@@ -15,3 +15,11 @@ test("the page is composed from the modules, the worker's script first", () => {
   assert.ok(html.startsWith("<!doctype html>\n<!-- GENERATED FILE."));
   assert.ok(!/\{\{[A-Z_]+\}\}/.test(html), "every placeholder is filled");
 });
+
+test("the vendored engine is composed in a closure of its own, and the workers' script does not carry it", () => {
+  const { worker, page } = composeScripts();
+  assert.ok(page.includes("const PARIS_ENGINE = (() => {"));
+  assert.ok(!worker.includes("PARIS_ENGINE"));
+  assert.match(page, /const \{ newSession, runScript, scAdoptTemp \} = PARIS_ENGINE;/);
+  assert.ok(composePage().includes('<script type="text/plain" id="metchurial-src">'));
+});

@@ -10,6 +10,7 @@ import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
+import { sqlRelation, sqlSession } from "../infrastructure/sql/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
@@ -178,6 +179,32 @@ app.actions.set = async (name, value) => {
     await app.corpus.relate({ k: settings.k, min: settings.min, pause });
     app.emit("edges");
   }
+};
+/* the SQL front-end: inert text in the page, evaluated the first time SQL runs */
+let frontend = null;
+const sqlFrontend = () => {
+  if (frontend) return frontend;
+  const src = document.getElementById("metchurial-src");
+  if (!src) throw new Error("this page carries no SQL front-end");
+  const t0 = performance.now();
+  const s = document.createElement("script");
+  s.textContent = src.textContent;
+  document.head.appendChild(s);
+  frontend = globalThis.Metchurial;
+  pageTrace.on && pageTrace.info("SQL front-end ready in", Math.round(performance.now() - t0), "ms");
+  return frontend;
+};
+let sql = null;
+app.on("corpus", () => { sql = null; });
+/** Runs SQL over the opened folder's tables; the session is made when SQL first runs after a folder is read. */
+app.actions.sql = async (text, o) => {
+  if (!sql) {
+    const docs = app.corpus ? app.corpus.docs : [];
+    sql = sqlSession(sqlFrontend, {
+      documents: sqlRelation([{ name: "doc_id", type: "int" }, { name: "path", type: "text" }, { name: "name", type: "text" }, { name: "family", type: "text" }], docs.map((d, i) => [i + 1, d.path, d.name, d.family])),
+    });
+  }
+  return sql.run(text, o);
 };
 /* what the browser tests drive the page through */
 globalThis.FUZZYDOCS = { app, graph };
