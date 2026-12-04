@@ -278,7 +278,11 @@ table.docs td .why{color:var(--warn)}
 .doc mark{background:var(--mark);color:inherit;border-radius:2px}
 .doc pre{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;white-space:pre-wrap}
 .cut{font:11px var(--mono);color:var(--warn);margin:6px 0}
-.kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:2px 0}
+.kwhint{font:11px var(--mono);color:var(--faint);margin:0 0 8px}
+.kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.kwrow:hover{background:var(--line2);color:var(--ink)}
+.kwrow[aria-pressed="true"]{background:var(--accent-soft)}
+.kwrow[aria-pressed="true"] span:first-child{color:var(--accent);font-weight:600}
 .kwrow .bar{height:8px;border-radius:4px;background:var(--accent);opacity:.75}
 .kwrow .w{color:var(--faint);text-align:right;font-size:11px}
 .relrow{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:6px;cursor:pointer}
@@ -392,9 +396,9 @@ table.docs td .why{color:var(--warn)}
     <div id="rdoc" hidden>
       <div class="rhead" id="rhead"></div>
       <div class="rtabs" role="tablist" id="rtabs">
-        <button type="button" role="tab" data-tab="content" aria-selected="true" data-t="reader.content">Content</button>
-        <button type="button" role="tab" data-tab="keywords" aria-selected="false" data-t="reader.keywords">Keywords</button>
+        <button type="button" role="tab" data-tab="keywords" aria-selected="true" data-t="reader.keywords">Keywords</button>
         <button type="button" role="tab" data-tab="related" aria-selected="false" data-t="reader.related">Related</button>
+        <button type="button" role="tab" data-tab="content" aria-selected="false" data-t="reader.content">Content</button>
         <button type="button" role="tab" data-tab="xml" aria-selected="false" data-t="reader.xml">XML</button>
       </div>
       <div class="rbody" id="rbody" role="tabpanel"></div>

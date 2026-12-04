@@ -279,7 +279,11 @@ table.docs td .why{color:var(--warn)}
 .doc mark{background:var(--mark);color:inherit;border-radius:2px}
 .doc pre{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;white-space:pre-wrap}
 .cut{font:11px var(--mono);color:var(--warn);margin:6px 0}
-.kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:2px 0}
+.kwhint{font:11px var(--mono);color:var(--faint);margin:0 0 8px}
+.kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.kwrow:hover{background:var(--line2);color:var(--ink)}
+.kwrow[aria-pressed="true"]{background:var(--accent-soft)}
+.kwrow[aria-pressed="true"] span:first-child{color:var(--accent);font-weight:600}
 .kwrow .bar{height:8px;border-radius:4px;background:var(--accent);opacity:.75}
 .kwrow .w{color:var(--faint);text-align:right;font-size:11px}
 .relrow{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:6px;cursor:pointer}
@@ -393,9 +397,9 @@ table.docs td .why{color:var(--warn)}
     <div id="rdoc" hidden>
       <div class="rhead" id="rhead"></div>
       <div class="rtabs" role="tablist" id="rtabs">
-        <button type="button" role="tab" data-tab="content" aria-selected="true" data-t="reader.content">Content</button>
-        <button type="button" role="tab" data-tab="keywords" aria-selected="false" data-t="reader.keywords">Keywords</button>
+        <button type="button" role="tab" data-tab="keywords" aria-selected="true" data-t="reader.keywords">Keywords</button>
         <button type="button" role="tab" data-tab="related" aria-selected="false" data-t="reader.related">Related</button>
+        <button type="button" role="tab" data-tab="content" aria-selected="false" data-t="reader.content">Content</button>
         <button type="button" role="tab" data-tab="xml" aria-selected="false" data-t="reader.xml">XML</button>
       </div>
       <div class="rbody" id="rbody" role="tabpanel"></div>
@@ -3317,7 +3321,7 @@ const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.keywords": "Keywords", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.content": "Content", "reader.keywords": "Keywords", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
@@ -3369,7 +3373,7 @@ const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.keywords": "키워드", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.content": "내용", "reader.keywords": "키워드", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
@@ -4375,17 +4379,21 @@ function mountGraph(app) {
     request();
   }
 
+  /* what is lit: what a search or a keyword matches (and the edges among them), else the selected document and its
+     neighbours; hovering only names a node, it lights nothing */
   const activeSet = () => {
     const c = app.corpus;
-    const at = app.state.selected >= 0 ? app.state.selected : hover;
-    if (at < 0 || !c) return null;
+    if (!c) return null;
+    if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
+    const at = app.state.selected;
+    if (at < 0) return null;
     return new Set([at, ...c.neighbours(at).map((x) => x.doc)]);
   };
   const retarget = () => {
     if (!L) return;
     active = activeSet();
     const m = app.state.matches;
-    for (let i = 0; i < L.n; i++) alphaTo[i] = active ? (active.has(i) ? 1 : 0.1) : m ? (m.has(i) ? 1 : 0.14) : 1;
+    for (let i = 0; i < L.n; i++) alphaTo[i] = active ? (active.has(i) ? 1 : m ? 0.12 : 0.1) : 1;
     if (reduced()) alpha.set(alphaTo);
     request();
   };
@@ -4461,7 +4469,7 @@ function mountGraph(app) {
   /* each edge's path on screen, in its shape: a gentle curve, a rail arc, or a bundle */
   function edgeGeometry(e) {
     const [ax, ay] = toScreen(e.a), [bx, by] = toScreen(e.b);
-    if (shape === "tree" && tree && !tween) {
+    if (shape === "tree" && tree) {
       if (Math.abs(py[e.a] - py[e.b]) < 0.5) return null;
       const arc = railArc(py[e.a], py[e.b]).map((v, i) => (i % 2 ? v * view.k + view.ty : v * view.k + view.tx));
       return { kind: "cubic", p: arc, mid: [cubicAt(0.5, arc[0], arc[2], arc[4], arc[6]), cubicAt(0.5, arc[1], arc[3], arc[5], arc[7])] };
@@ -5038,7 +5046,7 @@ function mountGraph(app) {
     const i = nodeAt(sx, sy);
     const edge = i < 0 ? edgeAt(sx, sy) : null;
     canvas.classList.toggle("over", i >= 0 || !!edge || !!folderRowAt(sx, sy));
-    if (i !== hover) { hover = i; retarget(); }
+    if (i !== hover) { hover = i; request(); }
     if (edge !== hoverEdge) { hoverEdge = edge; request(); }
     if (i >= 0) showTip(i, sx, sy);
     else if (edge) showEdgeTip(edge, sx, sy);
@@ -5060,11 +5068,13 @@ function mountGraph(app) {
       reshape(true);
       return;
     }
+    /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
+    if (app.state.matches) app.setQuery("", null);
     app.select(d.picked);
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("dragging"); });
-  canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; retarget(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
+  canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; request(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
   canvas.addEventListener("wheel", (e) => {
     if (!L) return;
     e.preventDefault();
@@ -5533,7 +5543,7 @@ const BLOCKS_SHOWN = 600;
 function mountReader(app) {
   const empty = document.getElementById("rempty"), box = document.getElementById("rdoc");
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
-  let tab = "content", blocksShown = BLOCKS_SHOWN;
+  let tab = "keywords", blocksShown = BLOCKS_SHOWN;
 
   /** The terms the current search matched in document d, to mark. */
   const termsFor = (d) => {
@@ -5584,7 +5594,7 @@ function mountReader(app) {
     } else if (tab === "keywords") {
       const kw = app.corpus.keywords(d, 20);
       const max = kw.length ? kw[0][1] : 1;
-      body.innerHTML = kw.length ? kw.map(([t, w]) => `<div class="kwrow"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></div>`).join("")
+      body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
     } else if (tab === "related") {
       const near = app.corpus.neighbours(d);
@@ -5630,10 +5640,28 @@ function mountReader(app) {
   }, true);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
+    const kw = e.target.closest("button[data-term]");
+    if (kw) {
+      const term = kw.dataset.term;
+      if (app.state.query === term) app.setQuery("", null);
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
+      return;
+    }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
   body.addEventListener("keydown", (e) => {
+    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
+    const kw = e.target.closest("button[data-term]");
+    if (kw) {
+      const term = kw.dataset.term;
+      if (app.state.query === term) app.setQuery("", null);
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
+      return;
+    }
     const rel = e.target.closest(".relrow");
     if (rel && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); app.select(Number(rel.dataset.doc)); }
   });
@@ -5668,7 +5696,7 @@ function mountReader(app) {
   app.on("lang", show);
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
-  app.on("corpus", () => { tab = "content"; show(); });
+  app.on("corpus", () => { tab = "keywords"; show(); });
 }
 
 // The reader. Other modules import from here only.
