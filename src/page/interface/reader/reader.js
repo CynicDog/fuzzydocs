@@ -13,6 +13,10 @@
 // Above it, a switch between the document and the keywords of the whole folder: each a button with how many documents
 // hold it, found by a box; a click lights every document holding it.
 //
+// A group clicked in the graph shows what it is: how many documents, of which kinds, how they link within it and out
+// of it, their size and dates, its heaviest words (each lighting its documents), the folders (or topics) it spans,
+// and its documents, each opening on a click.
+//
 // A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
 // share: a card opens its document, a word lights every document that holds it.
 
@@ -57,8 +61,34 @@ export function mountReader(app) {
       "</div>" +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
-      `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
+      `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` +
+      `<div class="racts"><button type="button" data-file="open">${esc(app.t("reader.openFile"))}</button><button type="button" data-file="copy">${esc(app.t("reader.copyPath"))}</button><span class="racted" aria-live="polite"></span></div>`;
   };
+  /* the file itself: opened from the folder read (a browser cannot show it in Explorer or Finder), or its path copied
+     to paste there */
+  head.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-file]");
+    const d = app.state.selected;
+    if (!b || d < 0) return;
+    const doc = app.corpus.docs[d], said = head.querySelector(".racted");
+    if (b.dataset.file === "copy") {
+      const full = [app.state.folderName, doc.path].filter(Boolean).join("/");
+      try { await navigator.clipboard.writeText(full); said.textContent = app.t("reader.copied"); } catch (_e) { said.textContent = full; }
+      return;
+    }
+    const file = app.actions.fileOf && app.actions.fileOf(doc.path);
+    if (!file) { said.textContent = app.t("reader.noFile"); return; }
+    const url = URL.createObjectURL(file);
+    /* what the browser shows opens in a tab; the rest (Office files) is handed to the computer to open */
+    const shows = /^(text\/|image\/|application\/pdf)/.test(file.type) || /\.(txt|md|csv|tsv|png|jpe?g|gif|pdf)$/i.test(doc.name);
+    const a = document.createElement("a");
+    a.href = url;
+    if (shows) { a.target = "_blank"; a.rel = "noopener"; } else a.download = doc.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
 
   const renderBody = (d) => {
     const doc = app.corpus.docs[d];
@@ -204,6 +234,35 @@ export function mountReader(app) {
     if (b) { app.setPane(b.dataset.pane); return; }
     if (e.target.closest("#rswitchclose")) app.setPane("close");
   });
+  /* a group: its numbers, its kinds, its words, where it lives, its documents */
+  const showGroup = (g) => {
+    const c = app.corpus, docs = c.docs, set = new Set(g.members);
+    head.innerHTML = `<div class="rtitle"><span class="gkind">${esc(app.t("reader.group." + g.kind))}</span><h2>${esc(g.name || app.t("reader.group.unnamed"))}</h2></div>`;
+    body.setAttribute("aria-label", g.name);
+    let inside = 0, out = 0, size = 0, t0 = Infinity, t1 = -Infinity;
+    for (const e of c.edges) { const a = set.has(e.a), b = set.has(e.b); if (a && b) inside++; else if (a || b) out++; }
+    const fams = new Map(), folders = new Map(), words = new Map();
+    for (const i of g.members) {
+      const d = docs[i];
+      size += d.size || 0;
+      const t = Date.parse((d.meta && d.meta.modified) || "") || d.modified;
+      if (t) { t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+      const fam = d.unreadable ? "none" : d.family;
+      fams.set(fam, (fams.get(fam) || 0) + 1);
+      const f = folderOf(d.path) || app.state.folderName;
+      folders.set(f, (folders.get(f) || 0) + 1);
+      for (const [w, v] of c.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
+    }
+    const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
+    const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
+    const top = [...words].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    body.innerHTML = `<div class="gstats"><div><b>${g.members.length}</b><span>${esc(app.t("reader.group.docsLabel"))}</span></div><div><b>${inside}</b><span>${esc(app.t("reader.group.inside"))}</span></div><div><b>${out}</b><span>${esc(app.t("reader.group.out"))}</span></div><div><b>${esc(sizeText(size))}</b><span>${esc(app.t("reader.group.size"))}</span></div></div>` +
+      `<p class="kwhint">${esc(app.t("reader.group.when", { when }))}</p>` +
+      `<h3 class="gh">${esc(app.t("reader.group.kinds"))}</h3><div class="grbars">${bar([...fams].sort((a, b) => b[1] - a[1]), g.members.length, (f) => `<span class="dot ${familyClass(f)}${f === "none" ? " hollow" : ""}"></span>${esc(app.t("family." + f))}`)}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><div class="kwchips">${top.map(([w]) => `<button type="button" class="kwchip" data-term="${esc(w)}" aria-pressed="${app.state.query === w}">${esc(w)}</button>`).join("")}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.where"))}</h3><div class="grbars">${bar([...folders].sort((a, b) => b[1] - a[1]).slice(0, 8), g.members.length, (f) => esc(f))}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.members"))}</h3><div class="gmembers">${[...g.members].sort((a, b) => c.neighbours(b).length - c.neighbours(a).length).map((i) => `<div class="relrow" role="button" tabindex="0" data-doc="${i}"><span class="dot ${familyClass(docs[i].family)}${docs[i].unreadable ? " hollow" : ""}"></span><span class="rn">${esc(docs[i].name)}</span><span class="rp">${esc(folderOf(docs[i].path) || app.state.folderName)}</span></div>`).join("")}</div>`;
+  };
   const show = () => {
     const pane = app.state.pane;
     for (const b of sw.querySelectorAll("button[data-pane]")) b.setAttribute("aria-pressed", String(b.dataset.pane === pane));
@@ -214,6 +273,15 @@ export function mountReader(app) {
       const was = body.querySelector(".kwfind");
       if (!was) body.innerHTML = "";
       showKeywords();
+      return;
+    }
+    const grp = app.state.group;
+    if (grp && app.corpus && pane !== "keywords") {
+      empty.hidden = true;
+      box.hidden = false;
+      tabs.hidden = true;
+      showGroup(grp);
+      body.scrollTop = 0;
       return;
     }
     const link = app.state.link;

@@ -420,6 +420,24 @@ table.docs td .why{color:var(--warn)}
 .kwchip:hover{border-color:var(--accent);color:var(--ink)}
 .kwchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .linkcards{grid-template-columns:1fr}
+.racts{display:flex;align-items:center;gap:6px;margin-top:8px}
+.racts button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.racts button:hover{border-color:var(--accent);color:var(--accent)}
+.racted{font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a group in the reader */
+.gkind{font:600 11px var(--mono);padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);flex:none}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
+.gstats div{display:flex;flex-direction:column;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.gstats b{font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+.gstats span{font:11px var(--mono);color:var(--faint)}
+.gh{margin:16px 0 8px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--accent);text-transform:uppercase}
+.grbars{display:flex;flex-direction:column;gap:4px}
+.grbar{display:grid;grid-template-columns:minmax(0,11em) 1fr 3em;gap:8px;align-items:center;font:12px var(--mono);color:var(--ink)}
+.grbar .k{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grbar .b{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}
+.grbar .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+.grbar .v{text-align:right;color:var(--faint);font-size:11px}
+.gmembers .rp{margin-left:auto;font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .kwrow:hover{background:var(--line2);color:var(--ink)}
 .kwrow[aria-pressed="true"]{background:var(--accent-soft)}
@@ -3469,7 +3487,7 @@ const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.content": "Content", "reader.group.topic": "Topic", "reader.group.folder": "Folder", "reader.group.unnamed": "A group", "reader.group.docs": "{n} documents", "reader.group.docsLabel": "documents", "reader.group.inside": "links within", "reader.group.out": "links out", "reader.group.size": "in all", "reader.group.when": "Changed {when}", "reader.group.kinds": "Kinds", "reader.group.words": "Its words", "reader.group.where": "Where", "reader.group.members": "Its documents", "reader.openFile": "Open file", "reader.copyPath": "Copy path", "reader.copied": "Path copied", "reader.noFile": "The file is no longer at hand; open the folder again.", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
@@ -3521,7 +3539,7 @@ const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.content": "내용", "reader.group.topic": "주제", "reader.group.folder": "폴더", "reader.group.unnamed": "묶음", "reader.group.docs": "문서 {n}개", "reader.group.docsLabel": "문서", "reader.group.inside": "안쪽 연결", "reader.group.out": "바깥 연결", "reader.group.size": "전체 크기", "reader.group.when": "수정: {when}", "reader.group.kinds": "종류", "reader.group.words": "이 묶음의 단어", "reader.group.where": "폴더", "reader.group.members": "문서 목록", "reader.openFile": "파일 열기", "reader.copyPath": "경로 복사", "reader.copied": "경로를 복사했습니다", "reader.noFile": "파일을 다시 찾을 수 없습니다. 폴더를 다시 여세요.", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
@@ -3716,7 +3734,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, pane: "doc", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -3736,6 +3754,7 @@ function createApp() {
     select(d) {
       app.state.selected = d;
       app.state.link = null;
+      app.state.group = null;
       if (d >= 0) app.state.pane = "doc";
       app.emit("select", d);
     },
@@ -3745,9 +3764,19 @@ function createApp() {
       app.state.pane = pane;
       app.emit("select", app.state.selected);
     },
+    /** Picks a group of the graph ({ kind: "topic" | "folder", name, members }): its documents are lit and the popup
+     * tells about it; no document is selected. */
+    selectGroup(g) {
+      app.state.selected = -1;
+      app.state.link = null;
+      app.state.group = g;
+      app.state.pane = "doc";
+      app.emit("select", -1);
+    },
     /** Picks a link (an edge of the graph): its two documents are shown together; no document is selected. */
     selectLink(e) {
       app.state.selected = -1;
+      app.state.group = null;
       app.state.link = e;
       app.state.pane = "doc";
       app.emit("select", -1);
@@ -4698,6 +4727,7 @@ function mountGraph(app, values) {
     const c = app.corpus;
     if (!c) return null;
     if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
+    if (app.state.group) return new Set(app.state.group.members);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
     if (at < 0) return null;
@@ -5448,6 +5478,17 @@ function mountGraph(app, values) {
     const row = tree.rows[Math.round(wy / TREE_ROW)];
     return row && row.kind === "folder" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 16 ? row : null;
   };
+  /** The group (in Network) whose outline holds a point, the smallest if several: its kind, name and members; or null. */
+  const groupAt = (sx, sy) => {
+    if (shape !== "network" || !L || !L.group || tween) return null;
+    const p = primary();
+    if (!p) return null;
+    const [wx, wy] = toWorld(sx, sy);
+    let best = null;
+    for (const [g, c] of groupCircles(L, shown)) if (Math.hypot(wx - c.x, wy - c.y) <= c.r && (!best || c.r < best.c.r)) best = { g, c };
+    if (!best) return null;
+    return { kind: groupBy.topics ? "topic" : "folder", name: p.names[best.g] || "", members: best.c.ids.slice() };
+  };
   /** The link nearest a point, within 6 pixels of its path, among those the last frame drew; or null. */
   const edgeAt = (sx, sy) => {
     if (!app.corpus) return null;
@@ -5553,6 +5594,9 @@ function mountGraph(app, values) {
     if (d.picked < 0) {
       const edge = edgeAt(sx, sy);
       if (edge) { app.selectLink(edge); return; }
+      /* in Network, a click inside a group's outline tells about the group */
+      const grp = groupAt(sx, sy);
+      if (grp) { app.selectGroup(grp); return; }
     }
     app.select(d.picked);
   };
@@ -5680,6 +5724,13 @@ function mountGraph(app, values) {
     resize();
     cycle = -1;
     clearBtn.hidden = i < 0;
+    const grp = app.state.group;
+    if (grp && app.corpus) {
+      live.textContent = grp.name + ": " + app.t("reader.group.docs", { n: grp.members.length });
+      clearBtn.hidden = false;
+      retarget();
+      return;
+    }
     const link = app.state.link;
     if (link && app.corpus) {
       live.textContent = app.corpus.docs[link.a].name + " ↔ " + app.corpus.docs[link.b].name;
@@ -5733,6 +5784,7 @@ function mountGraph(app, values) {
     isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
+    edgeAtScreen: (sx, sy) => edgeAt(sx, sy),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
@@ -6085,6 +6137,10 @@ function blockRenderer(app) {
 // Above it, a switch between the document and the keywords of the whole folder: each a button with how many documents
 // hold it, found by a box; a click lights every document holding it.
 //
+// A group clicked in the graph shows what it is: how many documents, of which kinds, how they link within it and out
+// of it, their size and dates, its heaviest words (each lighting its documents), the folders (or topics) it spans,
+// and its documents, each opening on a click.
+//
 // A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
 // share: a card opens its document, a word lights every document that holds it.
 
@@ -6127,8 +6183,34 @@ function mountReader(app) {
       "</div>" +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
-      `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
+      `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` +
+      `<div class="racts"><button type="button" data-file="open">${esc(app.t("reader.openFile"))}</button><button type="button" data-file="copy">${esc(app.t("reader.copyPath"))}</button><span class="racted" aria-live="polite"></span></div>`;
   };
+  /* the file itself: opened from the folder read (a browser cannot show it in Explorer or Finder), or its path copied
+     to paste there */
+  head.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-file]");
+    const d = app.state.selected;
+    if (!b || d < 0) return;
+    const doc = app.corpus.docs[d], said = head.querySelector(".racted");
+    if (b.dataset.file === "copy") {
+      const full = [app.state.folderName, doc.path].filter(Boolean).join("/");
+      try { await navigator.clipboard.writeText(full); said.textContent = app.t("reader.copied"); } catch (_e) { said.textContent = full; }
+      return;
+    }
+    const file = app.actions.fileOf && app.actions.fileOf(doc.path);
+    if (!file) { said.textContent = app.t("reader.noFile"); return; }
+    const url = URL.createObjectURL(file);
+    /* what the browser shows opens in a tab; the rest (Office files) is handed to the computer to open */
+    const shows = /^(text\/|image\/|application\/pdf)/.test(file.type) || /\.(txt|md|csv|tsv|png|jpe?g|gif|pdf)$/i.test(doc.name);
+    const a = document.createElement("a");
+    a.href = url;
+    if (shows) { a.target = "_blank"; a.rel = "noopener"; } else a.download = doc.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
 
   const renderBody = (d) => {
     const doc = app.corpus.docs[d];
@@ -6274,6 +6356,35 @@ function mountReader(app) {
     if (b) { app.setPane(b.dataset.pane); return; }
     if (e.target.closest("#rswitchclose")) app.setPane("close");
   });
+  /* a group: its numbers, its kinds, its words, where it lives, its documents */
+  const showGroup = (g) => {
+    const c = app.corpus, docs = c.docs, set = new Set(g.members);
+    head.innerHTML = `<div class="rtitle"><span class="gkind">${esc(app.t("reader.group." + g.kind))}</span><h2>${esc(g.name || app.t("reader.group.unnamed"))}</h2></div>`;
+    body.setAttribute("aria-label", g.name);
+    let inside = 0, out = 0, size = 0, t0 = Infinity, t1 = -Infinity;
+    for (const e of c.edges) { const a = set.has(e.a), b = set.has(e.b); if (a && b) inside++; else if (a || b) out++; }
+    const fams = new Map(), folders = new Map(), words = new Map();
+    for (const i of g.members) {
+      const d = docs[i];
+      size += d.size || 0;
+      const t = Date.parse((d.meta && d.meta.modified) || "") || d.modified;
+      if (t) { t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+      const fam = d.unreadable ? "none" : d.family;
+      fams.set(fam, (fams.get(fam) || 0) + 1);
+      const f = folderOf(d.path) || app.state.folderName;
+      folders.set(f, (folders.get(f) || 0) + 1);
+      for (const [w, v] of c.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
+    }
+    const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
+    const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
+    const top = [...words].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    body.innerHTML = `<div class="gstats"><div><b>${g.members.length}</b><span>${esc(app.t("reader.group.docsLabel"))}</span></div><div><b>${inside}</b><span>${esc(app.t("reader.group.inside"))}</span></div><div><b>${out}</b><span>${esc(app.t("reader.group.out"))}</span></div><div><b>${esc(sizeText(size))}</b><span>${esc(app.t("reader.group.size"))}</span></div></div>` +
+      `<p class="kwhint">${esc(app.t("reader.group.when", { when }))}</p>` +
+      `<h3 class="gh">${esc(app.t("reader.group.kinds"))}</h3><div class="grbars">${bar([...fams].sort((a, b) => b[1] - a[1]), g.members.length, (f) => `<span class="dot ${familyClass(f)}${f === "none" ? " hollow" : ""}"></span>${esc(app.t("family." + f))}`)}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><div class="kwchips">${top.map(([w]) => `<button type="button" class="kwchip" data-term="${esc(w)}" aria-pressed="${app.state.query === w}">${esc(w)}</button>`).join("")}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.where"))}</h3><div class="grbars">${bar([...folders].sort((a, b) => b[1] - a[1]).slice(0, 8), g.members.length, (f) => esc(f))}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.members"))}</h3><div class="gmembers">${[...g.members].sort((a, b) => c.neighbours(b).length - c.neighbours(a).length).map((i) => `<div class="relrow" role="button" tabindex="0" data-doc="${i}"><span class="dot ${familyClass(docs[i].family)}${docs[i].unreadable ? " hollow" : ""}"></span><span class="rn">${esc(docs[i].name)}</span><span class="rp">${esc(folderOf(docs[i].path) || app.state.folderName)}</span></div>`).join("")}</div>`;
+  };
   const show = () => {
     const pane = app.state.pane;
     for (const b of sw.querySelectorAll("button[data-pane]")) b.setAttribute("aria-pressed", String(b.dataset.pane === pane));
@@ -6284,6 +6395,15 @@ function mountReader(app) {
       const was = body.querySelector(".kwfind");
       if (!was) body.innerHTML = "";
       showKeywords();
+      return;
+    }
+    const grp = app.state.group;
+    if (grp && app.corpus && pane !== "keywords") {
+      empty.hidden = true;
+      box.hidden = false;
+      tabs.hidden = true;
+      showGroup(grp);
+      body.scrollTop = 0;
       return;
     }
     const link = app.state.link;
@@ -6745,7 +6865,7 @@ function mountShell(app) {
   let put = null;
   try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
-    const open = d >= 0 || !!app.state.link || app.state.pane === "keywords";
+    const open = d >= 0 || !!app.state.link || !!app.state.group || app.state.pane === "keywords";
     document.body.classList.toggle("noreader", !open);
     if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
@@ -6767,7 +6887,7 @@ function mountShell(app) {
   window.addEventListener("resize", () => { if (put && !document.body.classList.contains("noreader")) place(put[0], put[1]); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
-    if (app.state.selected >= 0 || app.state.link || app.state.pane === "keywords") { e.preventDefault(); app.setPane("close"); }
+    if (app.state.selected >= 0 || app.state.link || app.state.group || app.state.pane === "keywords") { e.preventDefault(); app.setPane("close"); }
   });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });

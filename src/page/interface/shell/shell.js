@@ -158,7 +158,7 @@ export function mountShell(app) {
   let put = null;
   try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
-    const open = d >= 0 || !!app.state.link || app.state.pane === "keywords";
+    const open = d >= 0 || !!app.state.link || !!app.state.group || app.state.pane === "keywords";
     document.body.classList.toggle("noreader", !open);
     if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
@@ -180,7 +180,7 @@ export function mountShell(app) {
   window.addEventListener("resize", () => { if (put && !document.body.classList.contains("noreader")) place(put[0], put[1]); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
-    if (app.state.selected >= 0 || app.state.link || app.state.pane === "keywords") { e.preventDefault(); app.setPane("close"); }
+    if (app.state.selected >= 0 || app.state.link || app.state.group || app.state.pane === "keywords") { e.preventDefault(); app.setPane("close"); }
   });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });

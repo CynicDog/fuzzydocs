@@ -419,6 +419,24 @@ table.docs td .why{color:var(--warn)}
 .kwchip:hover{border-color:var(--accent);color:var(--ink)}
 .kwchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .linkcards{grid-template-columns:1fr}
+.racts{display:flex;align-items:center;gap:6px;margin-top:8px}
+.racts button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.racts button:hover{border-color:var(--accent);color:var(--accent)}
+.racted{font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a group in the reader */
+.gkind{font:600 11px var(--mono);padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);flex:none}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 8px}
+.gstats div{display:flex;flex-direction:column;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.gstats b{font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+.gstats span{font:11px var(--mono);color:var(--faint)}
+.gh{margin:16px 0 8px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--accent);text-transform:uppercase}
+.grbars{display:flex;flex-direction:column;gap:4px}
+.grbar{display:grid;grid-template-columns:minmax(0,11em) 1fr 3em;gap:8px;align-items:center;font:12px var(--mono);color:var(--ink)}
+.grbar .k{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grbar .b{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}
+.grbar .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+.grbar .v{text-align:right;color:var(--faint);font-size:11px}
+.gmembers .rp{margin-left:auto;font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .kwrow:hover{background:var(--line2);color:var(--ink)}
 .kwrow[aria-pressed="true"]{background:var(--accent-soft)}

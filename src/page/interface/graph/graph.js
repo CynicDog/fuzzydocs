@@ -208,6 +208,7 @@ export function mountGraph(app, values) {
     const c = app.corpus;
     if (!c) return null;
     if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
+    if (app.state.group) return new Set(app.state.group.members);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
     if (at < 0) return null;
@@ -958,6 +959,17 @@ export function mountGraph(app, values) {
     const row = tree.rows[Math.round(wy / TREE_ROW)];
     return row && row.kind === "folder" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 16 ? row : null;
   };
+  /** The group (in Network) whose outline holds a point, the smallest if several: its kind, name and members; or null. */
+  const groupAt = (sx, sy) => {
+    if (shape !== "network" || !L || !L.group || tween) return null;
+    const p = primary();
+    if (!p) return null;
+    const [wx, wy] = toWorld(sx, sy);
+    let best = null;
+    for (const [g, c] of groupCircles(L, shown)) if (Math.hypot(wx - c.x, wy - c.y) <= c.r && (!best || c.r < best.c.r)) best = { g, c };
+    if (!best) return null;
+    return { kind: groupBy.topics ? "topic" : "folder", name: p.names[best.g] || "", members: best.c.ids.slice() };
+  };
   /** The link nearest a point, within 6 pixels of its path, among those the last frame drew; or null. */
   const edgeAt = (sx, sy) => {
     if (!app.corpus) return null;
@@ -1063,6 +1075,9 @@ export function mountGraph(app, values) {
     if (d.picked < 0) {
       const edge = edgeAt(sx, sy);
       if (edge) { app.selectLink(edge); return; }
+      /* in Network, a click inside a group's outline tells about the group */
+      const grp = groupAt(sx, sy);
+      if (grp) { app.selectGroup(grp); return; }
     }
     app.select(d.picked);
   };
@@ -1190,6 +1205,13 @@ export function mountGraph(app, values) {
     resize();
     cycle = -1;
     clearBtn.hidden = i < 0;
+    const grp = app.state.group;
+    if (grp && app.corpus) {
+      live.textContent = grp.name + ": " + app.t("reader.group.docs", { n: grp.members.length });
+      clearBtn.hidden = false;
+      retarget();
+      return;
+    }
     const link = app.state.link;
     if (link && app.corpus) {
       live.textContent = app.corpus.docs[link.a].name + " ↔ " + app.corpus.docs[link.b].name;
@@ -1243,6 +1265,7 @@ export function mountGraph(app, values) {
     isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
+    edgeAtScreen: (sx, sy) => edgeAt(sx, sy),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
