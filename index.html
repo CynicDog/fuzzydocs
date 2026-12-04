@@ -13,7 +13,7 @@
   --line:#e2e2dd; --line2:#efefea; --accent:#2a66d0; --accent-soft:#e8f0fd; --on-accent:#fff;
   --ok:#1a7a4a; --ok-soft:#e9f6ef; --err-soft:#fceded; --warn:#b3541e; --err:#b32020;
   /* each family's colour is 3:1 or better against the page and the panel, as a graphic must be */
-  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
+  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-chat:#12857a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
   --edge:#8d9093; --mark:#fff3b0; --grid:#d6d6d0;
   color-scheme:light;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
@@ -23,7 +23,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
   }
@@ -32,7 +32,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
 }
@@ -198,7 +198,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 .dot.hollow{background:transparent !important;border:2px solid var(--doc-none)}
 .f-word{background:var(--doc-word)} .f-excel{background:var(--doc-excel)} .f-powerpoint{background:var(--doc-ppt)}
-.f-pdf{background:var(--doc-pdf)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
+.f-pdf{background:var(--doc-pdf)} .f-chat{background:var(--doc-chat)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
 .dirrow{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .unread{padding:3px 12px;font:11px/1.5 var(--mono);color:var(--dim)}
@@ -672,10 +672,11 @@ const Family = Object.freeze({
   TEXT: "text",
   DATA: "data",
   PDF: "pdf",
+  CHAT: "chat",
   NONE: "none",
 });
 /** Every family, in the order the page lists them. */
-const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA]);
+const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT]);
 
 /**
  * Why a file could not be read. Each has a message, in each language, that says what the person can do.
@@ -720,6 +721,9 @@ const OOXML = {
 };
 /** Plain text, read by infrastructure/plain. */
 const PLAIN = { ".txt": Family.TEXT, ".md": Family.TEXT, ".markdown": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
+/** Conversations with AI assistants (Claude Code, Codex, ChatGPT and Claude.ai exports), read by infrastructure/chat;
+ * a .json or .jsonl that holds none is not listed. */
+const CHAT = { ".jsonl": Family.CHAT, ".json": Family.CHAT };
 /** PDF, read for its text by infrastructure/pdf. */
 const PDF = { ".pdf": Family.PDF };
 /** The old binary Office formats (an OLE compound file): listed, not read yet. */
@@ -740,7 +744,7 @@ function extensionOf(name) {
  * it is not one the page lists. Office's owner files (`~$name.docx`, left while a document is open) and hidden files
  * are not listed.
  * @param {string} name
- * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "legacy", ext: string } | null}
+ * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "chat" | "legacy", ext: string } | null}
  */
 function kindOf(name) {
   const base = String(name).split(/[\\/]/).pop() || "";
@@ -749,12 +753,13 @@ function kindOf(name) {
   if (OOXML[ext]) return { family: OOXML[ext], how: "ooxml", ext };
   if (PLAIN[ext]) return { family: PLAIN[ext], how: "plain", ext };
   if (PDF[ext]) return { family: PDF[ext], how: "pdf", ext };
+  if (CHAT[ext]) return { family: CHAT[ext], how: "chat", ext };
   if (LEGACY[ext]) return { family: LEGACY[ext], how: "legacy", ext };
   return null;
 }
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
-const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN), ...Object.keys(CHAT)]), legacy: Object.freeze(Object.keys(LEGACY)) });
 
 // A document's lines, in reading order, numbered from 1: what "mentioned at name:line" points to. A heading is a
 // line; a paragraph a line per line break; a list item a line; a code block a line per line; a table its title, a line
@@ -1478,6 +1483,158 @@ function collectTables(blocks, source, sheetTables = []) {
 }
 
 // Tables found in sheets, and the shape every table takes. Other modules import from here only.
+
+// Conversations with AI assistants, as their tools keep them on disk or export them, read as documents:
+// - Claude Code: ~/.claude/projects/<project>/<session>.jsonl, an event a line; the user's and the assistant's messages
+//   (text, and tool calls in brief), the session's title, its folder and branch, the models, and the tokens each reply
+//   used (input, output, read from and written to the cache);
+// - Codex CLI: ~/.codex/sessions/.../rollout-*.jsonl, a response item a line (messages and function calls);
+// - ChatGPT's export: conversations.json, each conversation a tree of messages, followed from its last;
+// - Claude.ai's export: conversations.json, each conversation its chat_messages.
+// A file of one conversation is a document of it; an export of many is a document with a section for each. A .json or
+// .jsonl that is none of these is not listed. Thinking and tool results are left out: they are long and not what was
+// said.
+
+const MESSAGES_MAX = 20000;
+const strip = (s) => String(s || "").replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, "").replace(/<(command-[a-z-]+|local-command-stdout)>[\s\S]*?<\/\1>/g, "").trim();
+const brief = (s, n = 240) => { const t = String(s || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+const when = (t) => { const ms = typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : Date.parse(t || ""); return Number.isFinite(ms) ? new Date(ms).toISOString() : ""; };
+
+/** One message as blocks: who and when, then its text as paragraphs, and its tool calls in brief. */
+function messageBlocks(m) {
+  const head = [m.role === "user" ? "User" : m.role === "assistant" ? "Assistant" : m.role, m.model, m.at ? m.at.slice(0, 16).replace("T", " ") : ""].filter(Boolean).join(" · ");
+  const out = [{ type: "heading", level: 4, text: head }];
+  for (const p of m.text.split(/\n{2,}/)) if (p.trim()) out.push({ type: "paragraph", text: p.trim() });
+  for (const t of m.tools) out.push({ type: "paragraph", text: "⚙ " + t });
+  return out;
+}
+
+/** A conversation as a section, with its numbers. */
+function conversation(title, messages, extra = {}) {
+  const shown = messages.filter((m) => m.text || m.tools.length);
+  const stats = {
+    messages: shown.length, user: shown.filter((m) => m.role === "user").length, tools: shown.reduce((n, m) => n + m.tools.length, 0),
+    models: [...new Set(shown.map((m) => m.model).filter(Boolean))],
+    first: shown.map((m) => m.at).filter(Boolean).sort()[0] || "", last: shown.map((m) => m.at).filter(Boolean).sort().pop() || "",
+    ...extra,
+  };
+  return { section: { type: "section", role: "chat", title, blocks: shown.slice(0, MESSAGES_MAX).flatMap(messageBlocks) }, stats };
+}
+
+/** Claude Code's transcript: its events, a message once by its id (a reply may span lines), the tokens summed. */
+function claudeCode(events) {
+  const messages = [], seen = new Map(), tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  let title = "", cwd = "", branch = "";
+  for (const o of events) {
+    if (o.type === "ai-title" || o.type === "summary") { title = o.aiTitle || o.summary || title; continue; }
+    if ((o.type !== "user" && o.type !== "assistant") || o.isMeta || !o.message) continue;
+    cwd = o.cwd || cwd;
+    branch = o.gitBranch || branch;
+    const msg = o.message, content = typeof msg.content === "string" ? [{ type: "text", text: msg.content }] : Array.isArray(msg.content) ? msg.content : [];
+    const text = strip(content.filter((c) => c.type === "text").map((c) => c.text).join("\n\n"));
+    const tools = content.filter((c) => c.type === "tool_use").map((c) => brief(c.name + ": " + (c.input ? c.input.command || c.input.file_path || c.input.description || c.input.prompt || c.input.pattern || c.input.url || JSON.stringify(c.input) : "")));
+    if (o.type === "assistant" && msg.usage && msg.id && !seen.has(msg.id)) {
+      const u = msg.usage;
+      tokens.input += u.input_tokens || 0;
+      tokens.output += u.output_tokens || 0;
+      tokens.cacheRead += u.cache_read_input_tokens || 0;
+      tokens.cacheWrite += u.cache_creation_input_tokens || 0;
+    }
+    /* a reply split across lines (one a content block) is one message */
+    const key = o.type === "assistant" && msg.id ? msg.id : null;
+    if (key && seen.has(key)) {
+      const m = seen.get(key);
+      if (text) m.text = m.text ? m.text + "\n\n" + text : text;
+      m.tools.push(...tools);
+      continue;
+    }
+    const m = { role: o.type, text, tools, model: o.type === "assistant" ? msg.model || "" : "", at: when(o.timestamp) };
+    if (key) seen.set(key, m);
+    messages.push(m);
+  }
+  if (!messages.length) return null;
+  const firstUser = messages.find((m) => m.role === "user" && m.text);
+  return [conversation(title || brief(firstUser ? firstUser.text : "", 80), messages, { tokens, cwd, branch, tool: "Claude Code" })];
+}
+
+/** Codex CLI's rollout: response items, a message's text parts and function calls. */
+function codex(events) {
+  const messages = [];
+  let cwd = "";
+  for (const o of events) {
+    const p = o.payload || o;
+    if ((o.type === "session_meta" || p.type === "session_meta") && p.cwd) cwd = p.cwd;
+    if (p.type === "message" && (p.role === "user" || p.role === "assistant")) {
+      const text = strip((Array.isArray(p.content) ? p.content : []).map((c) => c.text || "").join("\n\n"));
+      if (/^<(environment_context|user_instructions)>/.test(text)) continue;
+      messages.push({ role: p.role, text, tools: [], model: "", at: when(o.timestamp) });
+    } else if (p.type === "function_call" && messages.length) {
+      let args = p.arguments;
+      try { const a = JSON.parse(args); args = Array.isArray(a.command) ? a.command.join(" ") : a.command || args; } catch (_e) { /* as written */ }
+      messages[messages.length - 1].tools.push(brief(p.name + ": " + args));
+    }
+  }
+  if (!messages.length) return null;
+  const firstUser = messages.find((m) => m.role === "user" && m.text);
+  return [conversation(brief(firstUser ? firstUser.text : "", 80), messages, { cwd, tool: "Codex" })];
+}
+
+/** ChatGPT's export: each conversation's messages, from its current node back to its root. */
+function chatgpt(list) {
+  return list.map((c) => {
+    const chain = [];
+    for (let id = c.current_node, guard = 0; id && c.mapping[id] && guard < MESSAGES_MAX; id = c.mapping[id].parent, guard++) chain.push(c.mapping[id]);
+    const nodes = chain.length ? chain.reverse() : Object.values(c.mapping || {});
+    const messages = nodes.map((n) => n.message).filter((m) => m && m.author && (m.author.role === "user" || m.author.role === "assistant")).map((m) => ({
+      role: m.author.role, text: strip(((m.content && m.content.parts) || []).filter((p) => typeof p === "string").join("\n\n")), tools: [],
+      model: (m.metadata && m.metadata.model_slug) || "", at: when(m.create_time),
+    }));
+    return conversation(c.title || "", messages, { tool: "ChatGPT" });
+  }).filter((c) => c.stats.messages);
+}
+
+/** Claude.ai's export: each conversation's chat messages. */
+function claudeAi(list) {
+  return list.map((c) => conversation(c.name || "", (c.chat_messages || []).map((m) => ({
+    role: m.sender === "human" ? "user" : "assistant",
+    text: strip(m.text || (Array.isArray(m.content) ? m.content.map((x) => x.text || "").join("\n\n") : "")), tools: [], model: "", at: when(m.created_at),
+  })), { tool: "Claude" })).filter((c) => c.stats.messages);
+}
+
+/**
+ * Reads a file as conversations, or says it holds none (null).
+ * @param {string} text the file's text
+ * @param {string} ext ".jsonl" or ".json"
+ * @returns {{ blocks: object[], meta: object, chat: object } | null}
+ */
+function readChat(text, ext) {
+  let convs = null;
+  if (ext === ".jsonl") {
+    const events = [];
+    for (const line of text.split("\n")) {
+      const l = line.trim();
+      if (!l.startsWith("{")) continue;
+      try { events.push(JSON.parse(l)); } catch (_e) { /* a line cut short */ }
+    }
+    if (events.some((o) => (o.type === "user" || o.type === "assistant") && o.message)) convs = claudeCode(events);
+    else if (events.some((o) => (o.payload || o).type === "message" && (o.payload || o).role)) convs = codex(events);
+  } else {
+    let v;
+    try { v = JSON.parse(text); } catch (_e) { return null; }
+    if (Array.isArray(v) && v.some((c) => c && c.mapping && typeof c.mapping === "object")) convs = chatgpt(v);
+    else if (Array.isArray(v) && v.some((c) => c && Array.isArray(c.chat_messages))) convs = claudeAi(v);
+  }
+  if (!convs || !convs.length) return null;
+  const sum = (k) => convs.reduce((n, c) => n + (c.stats[k] || 0), 0);
+  const tokens = convs.some((c) => c.stats.tokens) ? convs.reduce((t, c) => { for (const [k, v] of Object.entries(c.stats.tokens || {})) t[k] = (t[k] || 0) + v; return t; }, {}) : null;
+  const first = convs.map((c) => c.stats.first).filter(Boolean).sort()[0] || "", last = convs.map((c) => c.stats.last).filter(Boolean).sort().pop() || "";
+  const models = [...new Set(convs.flatMap((c) => c.stats.models))];
+  const chat = { tool: convs[0].stats.tool, conversations: convs.length, messages: sum("messages"), user: sum("user"), tools: sum("tools"), models, tokens, cwd: convs[0].stats.cwd || "", branch: convs[0].stats.branch || "", first, last };
+  const meta = { title: convs.length === 1 ? convs[0].section.title : "", creator: models.join(", "), subject: chat.cwd, created: first, modified: last };
+  return { blocks: convs.map((c) => c.section), meta, chat };
+}
+
+// Conversations with AI assistants, read as documents. Other modules import from here only.
 
 // An XML reader that calls back on each element's start and end and on each run of text, without building a tree: a
 // worksheet's XML can be tens of megabytes. It runs in workers, where DOMParser does not exist.
@@ -3239,6 +3396,13 @@ async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "chat") {
+      /* a .json or .jsonl that is not a conversation is not one the page lists */
+      const read = readChat(decodeText(b).text, kind.ext);
+      if (!read) return null;
+      doc.blocks = read.blocks;
+      doc.meta = read.meta;
+      doc.chat = read.chat;
     } else if (kind.how === "pdf") {
       const read = await readPdf(b);
       doc.blocks = read.blocks;
@@ -4153,7 +4317,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -4205,7 +4369,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -5246,8 +5410,8 @@ function drawRoundHull(ctx, points, margin, o) {
 // fits.
 
 
-const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
-const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", text: "T", data: "▦", none: "" };
+const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", chat: "--doc-chat", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
+const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", chat: "✦", text: "T", data: "▦", none: "" };
 const FRAME_BUDGET = 6;
 const R_MIN = 5, R_MAX = 12.5;
 const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;
@@ -6856,7 +7020,7 @@ function blockRenderer(app) {
       else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
       else if (b.type === Block.TABLE) html += table(b, terms);
       else if (b.type === Block.SECTION) {
-        const label = b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
+        const label = b.role === "chat" ? b.title || app.t("reader.chat") : b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
         html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
           (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
       }
@@ -6923,6 +7087,14 @@ function mountReader(app) {
     const when = Date.parse(m.modified || "") || doc.modified;
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
+    /* a conversation: its tool, its numbers, its tokens */
+    const ch = doc.chat;
+    if (ch) {
+      const n = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v));
+      facts.push(ch.tool, app.t("reader.chat.numbers", { c: ch.conversations, m: ch.messages, t: ch.tools }));
+      if (ch.tokens) facts.push(app.t("reader.chat.tokens", { i: n(ch.tokens.input), o: n(ch.tokens.output), r: n(ch.tokens.cacheRead), w: n(ch.tokens.cacheWrite) }));
+      if (ch.branch) facts.push(ch.branch);
+    }
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
       "</div>" +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +

@@ -8,6 +8,7 @@
 import { emptyDoc, kindOf, markdownBlocks, ReadRefusal, textBlocks, textOf } from "../../domain/document/index.js";
 import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
+import { readChat } from "../chat/index.js";
 import { openPackage, readExcel, readPowerPoint, readWord } from "../ooxml/index.js";
 import { readPdf } from "../pdf/index.js";
 import { decodeText, delimitedBlocks } from "../plain/index.js";
@@ -47,6 +48,13 @@ export async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "chat") {
+      /* a .json or .jsonl that is not a conversation is not one the page lists */
+      const read = readChat(decodeText(b).text, kind.ext);
+      if (!read) return null;
+      doc.blocks = read.blocks;
+      doc.meta = read.meta;
+      doc.chat = read.chat;
     } else if (kind.how === "pdf") {
       const read = await readPdf(b);
       doc.blocks = read.blocks;
