@@ -8,6 +8,7 @@
 // A statement the engine refuses, or one with a mistake, is named with its line and column; nothing half-runs.
 
 import { esc } from "../app/index.js";
+import { mountData } from "../data/index.js";
 
 const SHOWN = 1000;
 
@@ -30,10 +31,25 @@ export function mountTables(app) {
   const host = document.getElementById("tablesview");
   host.innerHTML =
     '<aside class="tlist" id="tlist"></aside>' +
-    '<div class="tmain"><div class="tbarq"><button type="button" class="primary" id="trun"></button><span class="tkeys">Ctrl ⏎</span><span class="grow"></span><span class="tstatus" id="tstatus" aria-live="polite"></span></div>' +
+    '<div class="tmain"><div class="tmodes" role="tablist" id="tmodes"><button type="button" role="tab" data-mode="data" aria-selected="true"></button><button type="button" role="tab" data-mode="sql" aria-selected="false"></button></div>' +
+    '<div class="tpane" id="tdatapane"></div>' +
+    '<div class="tpane" id="tsqlpane" hidden><div class="tbarq"><button type="button" class="primary" id="trun"></button><span class="tkeys">Ctrl ⏎</span><span class="grow"></span><span class="tstatus" id="tstatus" aria-live="polite"></span></div>' +
     '<textarea id="tsql" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>' +
     '<div class="texamples" id="texamples"></div>' +
-    '<div class="tresult" id="tresult"></div></div>';
+    '<div class="tresult" id="tresult"></div></div></div>';
+  const data = mountData(app, host.querySelector("#tdatapane"));
+  let mode = "data";
+  const modes = host.querySelector("#tmodes");
+  const setMode = (m) => {
+    mode = m;
+    for (const b of modes.querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.mode === m));
+    host.querySelector("#tdatapane").hidden = m !== "data";
+    host.querySelector("#tsqlpane").hidden = m !== "sql";
+  };
+  modes.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (b) setMode(b.dataset.mode);
+  });
   const list = host.querySelector("#tlist"), sql = host.querySelector("#tsql"), runBtn = host.querySelector("#trun");
   const status = host.querySelector("#tstatus"), result = host.querySelector("#tresult"), examples = host.querySelector("#texamples");
   let last = null, busy = false;
@@ -66,6 +82,8 @@ export function mountTables(app) {
     examples.innerHTML = `<span class="tlbl">${esc(app.t("tables.examples"))}</span>` + EXAMPLES.map(([key], i) => `<button type="button" class="chip" data-ex="${i}">${esc(app.t(key))}</button>`).join("");
   };
   const labels = () => {
+    modes.querySelector('[data-mode="data"]').textContent = app.t("tables.data");
+    modes.querySelector('[data-mode="sql"]').textContent = "SQL";
     runBtn.textContent = app.t("tables.run");
     sql.setAttribute("aria-label", app.t("tables.sql"));
     sql.placeholder = app.t("tables.placeholder");
@@ -170,22 +188,38 @@ export function mountTables(app) {
   list.addEventListener("click", (e) => {
     const s = e.target.closest("summary[data-table]");
     if (!s || e.detail === 0) return;
-    queryTable(s.dataset.table);
+    if (mode === "data") data.open(s.dataset.table);
+    else queryTable(s.dataset.table);
   });
   /** Writes a query of a table and runs it. */
   const queryTable = (name) => {
     sql.value = `SELECT *\nFROM ${name}\nLIMIT 100;`;
     run(true);
   };
+  /** Opens a table in the grid. */
   app.actions.queryTable = (name) => {
     app.setView("tables");
-    queryTable(name);
+    setMode("data");
+    return data.open(name);
+  };
+  /** Takes a statement to the SQL view and runs it. */
+  app.actions.openSql = (text) => {
+    app.setView("tables");
+    setMode("sql");
+    sql.value = text;
+    return run(true);
   };
   app.on("corpus", () => { renderList(); result.innerHTML = ""; status.textContent = ""; if (!sql.value) sql.value = EXAMPLES[0][1]; });
+  /* the grid shows a table from the first time Tables is opened: the first table found, else the documents */
+  app.on("view", (v) => {
+    if (v !== "tables" || data.state() || !app.corpus) return;
+    const first = (app.actions.catalog ? app.actions.catalog() : []).find((e) => e.about === "found");
+    data.open(first ? first.name : "documents");
+  });
   app.on("edges", renderList);
   app.on("lang", () => { labels(); renderList(); renderExamples(); });
   labels();
   renderList();
   renderExamples();
-  return { run: (text) => { sql.value = text; return run(true); } };
+  return { run: (text) => { sql.value = text; setMode("sql"); return run(true); }, data, setMode };
 }
