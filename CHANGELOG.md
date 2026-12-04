@@ -63,7 +63,10 @@ Semantic Versioning.
 - Write, its view and its buttons.
 - The Documents tab: the documents are listed at the bottom of Home.
 - The Tables tab (the Data grid and SQL) and the reader's Query buttons; the page no longer carries the SQL engine and
-  its front-end, so it is 0.3 MB again. The engine and the catalog stay in the repository, tested.
+  its front-end.
+- The SQL engine itself: the vendored paris-parquet release (with its PostgreSQL front-end), `infrastructure/sql`, the
+  table catalog and the grid's query builder (`application/tables`), their tests and the build's engine composition.
+  The repository holds no third-party code; a module of the page may import nothing outside `src/page`.
 
 ### Changed
 

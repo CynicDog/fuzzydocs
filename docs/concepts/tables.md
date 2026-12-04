@@ -1,4 +1,4 @@
-# Tables: the ones found in sheets, and everything read, queried with SQL
+# Tables: the ones found in sheets and documents
 
 ## Tables found in a sheet
 
@@ -46,28 +46,3 @@ They are good on the sheets offices write by hand, and they say what they found 
 
 Word, PowerPoint and Markdown tables, and CSV and TSV files, are tables as written: the first row is the header, and
 the columns' types are read from their text.
-
-## Everything read, as tables
-
-The Tables view runs PostgreSQL's SQL over these tables, with paris-parquet's engine (`vendor/paris-parquet`), in the
-page. Those marked * are made the first time a statement names them.
-
-| table | a row per | columns |
-|---|---|---|
-| `documents` | file | doc_id, path, folder, name, ext, family, size, modified, title, subject, creator, last_modified_by, created, saved, unreadable, unreadable_why, encoding, chars, terms, tables |
-| `folders` | folder | path, parent, name, depth, documents (its whole subtree) |
-| `parts` | part of an Office file | doc_id, part, size, ext |
-| `blocks` | block, in order | doc_id, seq, section, section_role, section_title, type, level, text |
-| `cells` * | sheet cell with a value | doc_id, sheet, sheet_no, row, col, ref, value, kind, num, bold, style_id |
-| `found_tables` | table found | table_id, relation, doc_id, source, sheet, slide, range, title, columns, rows, header, total, notes, confidence |
-| `table_columns` | column of a found table | table_id, col_no, name, type, non_empty, distinct_values |
-| `table_cells` * | value of a found table | table_id, row_no, col_no, column_name, value, num |
-| `styles` | style | doc_id, kind (word-paragraph, word-character, word-table, word-numbering, excel-format, excel-font), style_id, name, based_on, heading, font, size, bold, italic, number_format |
-| `keywords` * | term of a document | doc_id, term, tf, weight (TF-IDF) |
-| `edges` | related pair | a, b, kind (similar, same, link), weight, why |
-| `links` | link in a document | doc_id, target, text, to_doc_id |
-| `xml_elements` * | element of an XML part | doc_id, part, seq, depth, parent_seq, element, attributes (JSON text), text |
-| `t_1`, `t_2`… | row of a found table | its own columns, typed as found |
-
-`found_tables.relation` names each found table's own table. Rows and columns of `cells` count from 1, as Excel shows
-them. `xml_elements` reads each file again, at most 300,000 elements a file.
