@@ -9,6 +9,9 @@ import { ReadRefusal } from "../../domain/document/index.js";
 import { Unreadable } from "../../domain/vocabulary/index.js";
 
 const NAMED = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+/* written in two pieces: the page inlines this module in a script element, where the four characters together would
+   start a comment state */
+const COMMENT_OPEN = "<!" + "--";
 
 /**
  * Text with its entity and character references replaced.
@@ -79,8 +82,8 @@ export function saxParse(text, on) {
       const e = text.indexOf("?>", lt);
       if (e < 0) throw new ReadRefusal(Unreadable.DAMAGED, "a processing instruction that does not close");
       i = e + 2;
-    } else if (c === 33) { /* <!-- -->, <![CDATA[ ]]>, <!DOCTYPE */
-      if (text.startsWith("<!--", lt)) {
+    } else if (c === 33) { /* a comment, a CDATA section or a DOCTYPE */
+      if (text.startsWith(COMMENT_OPEN, lt)) {
         const e = text.indexOf("-->", lt + 4);
         if (e < 0) throw new ReadRefusal(Unreadable.DAMAGED, "a comment that does not close");
         i = e + 3;
