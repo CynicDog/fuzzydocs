@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -40,6 +40,7 @@ export function createApp() {
       app.state.selected = d;
       app.state.link = null;
       app.state.group = null;
+      app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
       app.emit("select", d);
     },
@@ -55,14 +56,21 @@ export function createApp() {
       app.state.selected = -1;
       app.state.link = null;
       app.state.group = g;
+      app.state.linkWord = "";
       app.state.pane = "doc";
       app.emit("select", -1);
+    },
+    /** Within the group picked, lights only the links whose shared words hold `word` ("" for all of the group). */
+    setLinkWord(word) {
+      app.state.linkWord = word;
+      app.emit("query");
     },
     /** Picks a link (an edge of the graph): its two documents are shown together; no document is selected. */
     selectLink(e) {
       app.state.selected = -1;
       app.state.group = null;
       app.state.link = e;
+      app.state.linkWord = "";
       app.state.pane = "doc";
       app.emit("select", -1);
     },

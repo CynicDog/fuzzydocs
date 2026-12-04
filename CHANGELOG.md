@@ -23,7 +23,8 @@ Semantic Versioning.
 - Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too.
 - A group clicked in Network (inside its outline, off a node and a link): its documents lit, and the popup tells about
   it: how many documents, links within it and out of it, size, dates, kinds, its heaviest words (each lighting its
-  documents), the folders it spans, and its documents, each opening on a click.
+  documents), the folders it spans, and its documents, each opening on a click. Its words are bars with how many of
+  its links share each; a word clicked lights only those links and their documents.
 - Open file and Copy path in a document's popup: the file itself, from the folder read (in a tab when the browser shows
   it, else handed to the computer to open), or its path to paste in Explorer or Finder. A web page cannot open those
   itself.

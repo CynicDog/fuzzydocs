@@ -166,6 +166,14 @@ export function mountReader(app) {
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
+    /* a word of a group: only its links lit; again, the whole group */
+    const lw = e.target.closest("button[data-linkword]");
+    if (lw) {
+      const w = lw.dataset.linkword;
+      app.setLinkWord(app.state.linkWord === w ? "" : w);
+      for (const x of body.querySelectorAll("button[data-linkword]")) x.setAttribute("aria-pressed", String(x.dataset.linkword === app.state.linkWord));
+      return;
+    }
     const card = e.target.closest(".doccard");
     if (card) { app.select(Number(card.dataset.doc)); return; }
     const rel = e.target.closest(".relrow");
@@ -260,10 +268,12 @@ export function mountReader(app) {
     const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
     const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
     const top = [...words].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    /* how many of the group's links share a word */
+    const linksWith = (w) => { let n = 0; for (const e of c.edges) if (set.has(e.a) && set.has(e.b) && e.why.includes(w)) n++; return n; };
     body.innerHTML = `<div class="gstats"><div><b>${g.members.length}</b><span>${esc(app.t("reader.group.docsLabel"))}</span></div><div><b>${inside}</b><span>${esc(app.t("reader.group.inside"))}</span></div><div><b>${out}</b><span>${esc(app.t("reader.group.out"))}</span></div><div><b>${esc(sizeText(size))}</b><span>${esc(app.t("reader.group.size"))}</span></div></div>` +
       `<p class="kwhint">${esc(app.t("reader.group.when", { when }))}</p>` +
       `<h3 class="gh">${esc(app.t("reader.group.kinds"))}</h3><div class="grbars">${bar([...fams].sort((a, b) => b[1] - a[1]), g.members.length, (f) => `<span class="dot ${familyClass(f)}${f === "none" ? " hollow" : ""}"></span>${esc(app.t("family." + f))}`)}</div>` +
-      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><div class="kwchips">${top.map(([w]) => `<button type="button" class="kwchip" data-term="${esc(w)}" aria-pressed="${app.state.query === w}">${esc(w)}</button>`).join("")}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><p class="kwhint">${esc(app.t("reader.group.wordsHint"))}</p><div class="grbars">${top.map(([w, v]) => { const n = linksWith(w); return `<button type="button" class="grbar gword" data-linkword="${esc(w)}" aria-pressed="${app.state.linkWord === w}"><span class="k">${esc(w)}</span><span class="b"><i style="width:${Math.max(4, Math.round((v / top[0][1]) * 100))}%"></i></span><span class="v">${esc(app.t("reader.group.links", { n }))}</span></button>`; }).join("")}</div>` +
       `<h3 class="gh">${esc(app.t("reader.group.where"))}</h3><div class="grbars">${bar([...folders].sort((a, b) => b[1] - a[1]).slice(0, 8), g.members.length, (f) => esc(f))}</div>` +
       `<h3 class="gh">${esc(app.t("reader.group.members"))}</h3><div class="gmembers">${[...g.members].sort((a, b) => c.neighbours(b).length - c.neighbours(a).length).map((i) => `<div class="relrow" role="button" tabindex="0" data-doc="${i}"><span class="dot ${familyClass(docs[i].family)}${docs[i].unreadable ? " hollow" : ""}"></span><span class="rn">${esc(docs[i].name)}</span><span class="rp">${esc(folderOf(docs[i].path) || app.state.folderName)}</span></div>`).join("")}</div>`;
   };

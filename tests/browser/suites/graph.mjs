@@ -329,6 +329,14 @@ export const tests = [
     assert.deepEqual(g, { kind: "topic", n: at.n });
     assert.ok(await page.isVisible("#rbody .gstats"));
     assert.equal(await page.locator("#rbody .gmembers .relrow").count(), at.n);
+    /* a word of the group: only the links sharing it lit */
+    const word = await page.getAttribute("#rbody button[data-linkword] >> nth=0", "data-linkword");
+    await page.click("#rbody button[data-linkword] >> nth=0");
+    const lit = await page.evaluate((w) => { const g = new Set(FUZZYDOCS.app.state.group.members); return FUZZYDOCS.app.corpus.edges.filter((e) => g.has(e.a) && g.has(e.b) && e.why.includes(w)).length; }, word);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.linkWord), word);
+    assert.match(await page.textContent("#rbody button[data-linkword] >> nth=0"), new RegExp(String(lit)));
+    await page.click("#rbody button[data-linkword] >> nth=0");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.linkWord), "");
     await page.click("#rbody .gmembers .relrow >> nth=0");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0 && !FUZZYDOCS.app.state.group));
     assert.deepEqual(errors, []);

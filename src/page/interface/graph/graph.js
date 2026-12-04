@@ -211,6 +211,12 @@ export function mountGraph(app, values) {
     const c = app.corpus;
     if (!c) return null;
     if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
+    if (app.state.group && app.state.linkWord) {
+      /* a word of the group: the ends of its links that share it */
+      const g = new Set(app.state.group.members), w = app.state.linkWord, out = new Set();
+      for (const e of c.edges) if (g.has(e.a) && g.has(e.b) && e.why.includes(w)) { out.add(e.a); out.add(e.b); }
+      return out;
+    }
     if (app.state.group) return new Set(app.state.group.members);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
@@ -409,6 +415,7 @@ export function mountGraph(app, values) {
   const isLit = (e) => {
     if (hoverEdge === e || app.state.link === e) return true;
     if (!active || !active.has(e.a) || !active.has(e.b)) return false;
+    if (app.state.group && app.state.linkWord) return e.why.includes(app.state.linkWord);
     const sel = app.state.selected;
     return sel < 0 || !!app.state.matches || !!app.state.group || e.a === sel || e.b === sel;
   };
@@ -473,7 +480,7 @@ export function mountGraph(app, values) {
   function drawLitEdges(pills) {
     if (!active && !hoverEdge && !app.state.link) return;
     /* many lit at once (a search, a keyword, a group): each lights its strongest few links among them */
-    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0, litAt = new Uint8Array(vis.length);
+    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0 && !app.state.linkWord, litAt = new Uint8Array(vis.length);
     let n = 0;
     for (const e of edgeOrder) {
       if (!isLit(e)) continue;

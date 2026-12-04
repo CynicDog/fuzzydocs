@@ -436,6 +436,10 @@ table.docs td .why{color:var(--warn)}
 .grbar .k{display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grbar .b{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}
 .grbar .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+button.gword{width:100%;border:0;background:none;padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border-radius:6px;text-align:left;cursor:pointer;font:12px var(--mono);color:var(--ink);grid-template-columns:minmax(0,9em) 1fr 6.5em}
+button.gword:hover{background:var(--line2)}
+button.gword[aria-pressed="true"]{background:var(--accent-soft)}
+button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 .grbar .v{text-align:right;color:var(--faint);font-size:11px}
 .gmembers .rp{margin-left:auto;font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 .kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
@@ -3487,7 +3491,7 @@ const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.group.topic": "Topic", "reader.group.folder": "Folder", "reader.group.unnamed": "A group", "reader.group.docs": "{n} documents", "reader.group.docsLabel": "documents", "reader.group.inside": "links within", "reader.group.out": "links out", "reader.group.size": "in all", "reader.group.when": "Changed {when}", "reader.group.kinds": "Kinds", "reader.group.words": "Its words", "reader.group.where": "Where", "reader.group.members": "Its documents", "reader.openFile": "Open file", "reader.copyPath": "Copy path", "reader.copied": "Path copied", "reader.noFile": "The file is no longer at hand; open the folder again.", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.content": "Content", "reader.group.topic": "Topic", "reader.group.folder": "Folder", "reader.group.unnamed": "A group", "reader.group.docs": "{n} documents", "reader.group.docsLabel": "documents", "reader.group.inside": "links within", "reader.group.out": "links out", "reader.group.size": "in all", "reader.group.when": "Changed {when}", "reader.group.kinds": "Kinds", "reader.group.words": "Its words", "reader.group.where": "Where", "reader.group.members": "Its documents", "reader.openFile": "Open file", "reader.copyPath": "Copy path", "reader.copied": "Path copied", "reader.noFile": "The file is no longer at hand; open the folder again.", "reader.group.wordsHint": "Click a word to light only the links that share it; again, the whole group.", "reader.group.links": "{n} links", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
@@ -3539,7 +3543,7 @@ const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.group.topic": "주제", "reader.group.folder": "폴더", "reader.group.unnamed": "그룹", "reader.group.docs": "문서 {n}개", "reader.group.docsLabel": "문서", "reader.group.inside": "안쪽 연결", "reader.group.out": "바깥 연결", "reader.group.size": "전체 크기", "reader.group.when": "수정: {when}", "reader.group.kinds": "종류", "reader.group.words": "이 그룹의 단어", "reader.group.where": "폴더", "reader.group.members": "문서 목록", "reader.openFile": "파일 열기", "reader.copyPath": "경로 복사", "reader.copied": "경로를 복사했습니다", "reader.noFile": "파일을 다시 찾을 수 없습니다. 폴더를 다시 여세요.", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.content": "내용", "reader.group.topic": "주제", "reader.group.folder": "폴더", "reader.group.unnamed": "그룹", "reader.group.docs": "문서 {n}개", "reader.group.docsLabel": "문서", "reader.group.inside": "안쪽 연결", "reader.group.out": "바깥 연결", "reader.group.size": "전체 크기", "reader.group.when": "수정: {when}", "reader.group.kinds": "종류", "reader.group.words": "이 그룹의 단어", "reader.group.where": "폴더", "reader.group.members": "문서 목록", "reader.openFile": "파일 열기", "reader.copyPath": "경로 복사", "reader.copied": "경로를 복사했습니다", "reader.noFile": "파일을 다시 찾을 수 없습니다. 폴더를 다시 여세요.", "reader.group.wordsHint": "단어를 누르면 그 단어를 함께 쓰는 연결만 밝힙니다. 한 번 더 누르면 그룹 전체로 돌아갑니다.", "reader.group.links": "연결 {n}개", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
@@ -3734,7 +3738,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -3755,6 +3759,7 @@ function createApp() {
       app.state.selected = d;
       app.state.link = null;
       app.state.group = null;
+      app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
       app.emit("select", d);
     },
@@ -3770,14 +3775,21 @@ function createApp() {
       app.state.selected = -1;
       app.state.link = null;
       app.state.group = g;
+      app.state.linkWord = "";
       app.state.pane = "doc";
       app.emit("select", -1);
+    },
+    /** Within the group picked, lights only the links whose shared words hold `word` ("" for all of the group). */
+    setLinkWord(word) {
+      app.state.linkWord = word;
+      app.emit("query");
     },
     /** Picks a link (an edge of the graph): its two documents are shown together; no document is selected. */
     selectLink(e) {
       app.state.selected = -1;
       app.state.group = null;
       app.state.link = e;
+      app.state.linkWord = "";
       app.state.pane = "doc";
       app.emit("select", -1);
     },
@@ -4730,6 +4742,12 @@ function mountGraph(app, values) {
     const c = app.corpus;
     if (!c) return null;
     if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
+    if (app.state.group && app.state.linkWord) {
+      /* a word of the group: the ends of its links that share it */
+      const g = new Set(app.state.group.members), w = app.state.linkWord, out = new Set();
+      for (const e of c.edges) if (g.has(e.a) && g.has(e.b) && e.why.includes(w)) { out.add(e.a); out.add(e.b); }
+      return out;
+    }
     if (app.state.group) return new Set(app.state.group.members);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
@@ -4928,6 +4946,7 @@ function mountGraph(app, values) {
   const isLit = (e) => {
     if (hoverEdge === e || app.state.link === e) return true;
     if (!active || !active.has(e.a) || !active.has(e.b)) return false;
+    if (app.state.group && app.state.linkWord) return e.why.includes(app.state.linkWord);
     const sel = app.state.selected;
     return sel < 0 || !!app.state.matches || !!app.state.group || e.a === sel || e.b === sel;
   };
@@ -4992,7 +5011,7 @@ function mountGraph(app, values) {
   function drawLitEdges(pills) {
     if (!active && !hoverEdge && !app.state.link) return;
     /* many lit at once (a search, a keyword, a group): each lights its strongest few links among them */
-    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0, litAt = new Uint8Array(vis.length);
+    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0 && !app.state.linkWord, litAt = new Uint8Array(vis.length);
     let n = 0;
     for (const e of edgeOrder) {
       if (!isLit(e)) continue;
@@ -6310,6 +6329,14 @@ function mountReader(app) {
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
+    /* a word of a group: only its links lit; again, the whole group */
+    const lw = e.target.closest("button[data-linkword]");
+    if (lw) {
+      const w = lw.dataset.linkword;
+      app.setLinkWord(app.state.linkWord === w ? "" : w);
+      for (const x of body.querySelectorAll("button[data-linkword]")) x.setAttribute("aria-pressed", String(x.dataset.linkword === app.state.linkWord));
+      return;
+    }
     const card = e.target.closest(".doccard");
     if (card) { app.select(Number(card.dataset.doc)); return; }
     const rel = e.target.closest(".relrow");
@@ -6404,10 +6431,12 @@ function mountReader(app) {
     const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
     const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
     const top = [...words].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    /* how many of the group's links share a word */
+    const linksWith = (w) => { let n = 0; for (const e of c.edges) if (set.has(e.a) && set.has(e.b) && e.why.includes(w)) n++; return n; };
     body.innerHTML = `<div class="gstats"><div><b>${g.members.length}</b><span>${esc(app.t("reader.group.docsLabel"))}</span></div><div><b>${inside}</b><span>${esc(app.t("reader.group.inside"))}</span></div><div><b>${out}</b><span>${esc(app.t("reader.group.out"))}</span></div><div><b>${esc(sizeText(size))}</b><span>${esc(app.t("reader.group.size"))}</span></div></div>` +
       `<p class="kwhint">${esc(app.t("reader.group.when", { when }))}</p>` +
       `<h3 class="gh">${esc(app.t("reader.group.kinds"))}</h3><div class="grbars">${bar([...fams].sort((a, b) => b[1] - a[1]), g.members.length, (f) => `<span class="dot ${familyClass(f)}${f === "none" ? " hollow" : ""}"></span>${esc(app.t("family." + f))}`)}</div>` +
-      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><div class="kwchips">${top.map(([w]) => `<button type="button" class="kwchip" data-term="${esc(w)}" aria-pressed="${app.state.query === w}">${esc(w)}</button>`).join("")}</div>` +
+      `<h3 class="gh">${esc(app.t("reader.group.words"))}</h3><p class="kwhint">${esc(app.t("reader.group.wordsHint"))}</p><div class="grbars">${top.map(([w, v]) => { const n = linksWith(w); return `<button type="button" class="grbar gword" data-linkword="${esc(w)}" aria-pressed="${app.state.linkWord === w}"><span class="k">${esc(w)}</span><span class="b"><i style="width:${Math.max(4, Math.round((v / top[0][1]) * 100))}%"></i></span><span class="v">${esc(app.t("reader.group.links", { n }))}</span></button>`; }).join("")}</div>` +
       `<h3 class="gh">${esc(app.t("reader.group.where"))}</h3><div class="grbars">${bar([...folders].sort((a, b) => b[1] - a[1]).slice(0, 8), g.members.length, (f) => esc(f))}</div>` +
       `<h3 class="gh">${esc(app.t("reader.group.members"))}</h3><div class="gmembers">${[...g.members].sort((a, b) => c.neighbours(b).length - c.neighbours(a).length).map((i) => `<div class="relrow" role="button" tabindex="0" data-doc="${i}"><span class="dot ${familyClass(docs[i].family)}${docs[i].unreadable ? " hollow" : ""}"></span><span class="rn">${esc(docs[i].name)}</span><span class="rp">${esc(folderOf(docs[i].path) || app.state.folderName)}</span></div>`).join("")}</div>`;
   };
