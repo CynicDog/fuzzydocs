@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, popAt: null, query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */

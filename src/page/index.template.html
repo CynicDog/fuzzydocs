@@ -92,9 +92,12 @@ input[type=file]{display:none}
 #shell{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
 #side{flex:none;width:var(--sidew,300px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
 #work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
-/* the reader: a popup by what was clicked, over the graph */
+/* the reader: a popup over the graph, at the top right until it is dragged by its head */
 #reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
+#reader .rhead{cursor:grab;user-select:none}
+#reader.moving{opacity:.94}
+#reader.moving .rhead{cursor:grabbing}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}

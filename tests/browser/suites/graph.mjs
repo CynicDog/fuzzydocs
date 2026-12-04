@@ -167,9 +167,8 @@ export const tests = [
       assert.ok(await page.evaluate(() => !!FUZZYDOCS.app.state.link), shape);
       assert.equal(await page.locator("#rbody .linkcards .doccard").count(), 2, shape);
       await page.waitForTimeout(100);
-      const r = await page.locator("#reader").boundingBox();
-      const gap = Math.min(Math.abs(r.x - (box.x + mid[0])), Math.abs(r.x + r.width - (box.x + mid[0])));
-      assert.ok(gap < 60, `${shape}: the reader beside the click (${Math.round(gap)} px)`);
+      const r = await page.locator("#reader").boundingBox(), vw = page.viewportSize().width;
+      assert.ok(Math.abs(r.x + r.width - (vw - 24)) < 2 && r.y < 90, `${shape}: the reader at the top right (${Math.round(r.x)}, ${Math.round(r.y)})`);
       await page.keyboard.press("Escape");
       assert.ok(await page.isHidden("#reader"), "Esc closes it");
     }
@@ -247,6 +246,37 @@ export const tests = [
     await page.mouse.click(box.x + x, box.y + y);
     assert.equal(await page.evaluate(() => FUZZYDOCS.graph.sunburst().root), "");
     assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["the reader is dragged by its head and stays where it was put", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.evaluate(() => FUZZYDOCS.app.select(0));
+    const r0 = await page.locator("#reader").boundingBox();
+    const head = await page.locator("#rhead .rpath").boundingBox();
+    await page.mouse.move(head.x + 10, head.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(head.x - 290, head.y + 105, { steps: 6 });
+    await page.mouse.up();
+    const r1 = await page.locator("#reader").boundingBox();
+    assert.ok(Math.abs(r1.x - (r0.x - 300)) < 3 && Math.abs(r1.y - (r0.y + 100)) < 3, `moved: ${r0.x},${r0.y} -> ${r1.x},${r1.y}`);
+    await page.evaluate(() => FUZZYDOCS.app.select(-1));
+    await page.evaluate(() => FUZZYDOCS.app.select(1));
+    await page.waitForTimeout(100);
+    const r2 = await page.locator("#reader").boundingBox();
+    assert.ok(Math.abs(r2.x - r1.x) < 2 && Math.abs(r2.y - r1.y) < 2, "opened again where it was put");
+    await context.close();
+  }],
+  ["the side panel's Expand all and Collapse all open and fold every folder of the Tree too", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="tree"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const hiddenCount = () => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((_d, i) => !FUZZYDOCS.graph.screenOf(i) || FUZZYDOCS.graph.layout() && FUZZYDOCS.graph.isHidden(i)).length);
+    await page.click('#sidetreetools button[data-all="collapse"]');
+    assert.equal(await hiddenCount(), 14, "every file folded away into its folder");
+    await page.click('#sidetreetools button[data-all="expand"]');
+    assert.equal(await hiddenCount(), 0);
     await context.close();
   }],
 ];

@@ -15,7 +15,7 @@ Semantic Versioning.
 - How alike and Links each under the graph, as in Settings.
 - A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
   share; a card opens its document, a word lights every document that holds it.
-- Collapse all and Expand all on the side panel's folder tree.
+- Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too.
 - Sunburst, a fourth shape of the graph (after D3's sequences sunburst): the folder tree as rings from the centre out,
   each file a slice of the rim in its family's colour, by share. Hovering names the path in a trail and its share in
   the centre; a folder clicked fills the circle, the centre or the trail goes back up; a file clicked is read, its
@@ -36,7 +36,8 @@ Semantic Versioning.
 - The side panel no longer lists the unreadable files apart; they are in the folder tree, hollow.
 - The Tree moves only up and down, and zooms; it is no longer dragged or scrolled across. Folding a folder moves the
   rows at once; selecting scrolls to the row instead of zooming out.
-- The reader is a popup by what was clicked, over the graph, instead of a panel on the right; Esc closes it.
+- The reader is a popup over the graph instead of a panel on the right: at the top right at first, dragged by its head,
+  and kept where it was put; Esc closes it.
 - Nothing in the graph is dragged about but the view: not a node, not a group.
 - Faster with thousands of documents (3,000 documents, 158,630 links, Chromium; WebKit alike): a frame takes 3 ms in
   Network (was 36), 4 in Tree (76) and 2 in Radial (402); a pointer move 1 ms (34). The links behind are the strongest
