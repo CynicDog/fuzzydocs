@@ -36,7 +36,8 @@ const settings = {
   theme: remembered("theme", ""),
   palette: remembered("palette", ""),
   min: Number(remembered("min", "0.15")) || 0.15,
-  k: Number(remembered("k", "5")) || 5,
+  /* links each document keeps: 0 is no limit, the threshold alone deciding */
+  k: Number.isFinite(Number(remembered("k", "0"))) ? Number(remembered("k", "0")) : 0,
   trace: remembered("trace", "0") === "1",
 };
 const root = document.documentElement;

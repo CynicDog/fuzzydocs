@@ -22,7 +22,7 @@ export function mountSettings(app, values) {
       `<fieldset><legend>${esc(app.t("settings.related"))}</legend>` +
       `<div class="dlgrow"><label class="lbl" for="setmin">${esc(app.t("settings.min"))}</label><input id="setmin" type="range" min="0.05" max="0.6" step="0.05" value="${values.min}" data-set="min"><output>${values.min.toFixed(2)}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
-      `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="12" step="1" value="${values.k}" data-set="k"><output>${values.k}</output>` +
+      `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
       `<fieldset><legend>${esc(app.t("settings.developer"))}</legend><div class="dlgrow"><label class="lbl" for="settrace">${esc(app.t("settings.trace"))}</label>` +
       `<input id="settrace" type="checkbox" data-set="trace"${values.trace ? " checked" : ""}><span class="dlgwhy">${esc(app.t("settings.trace.why"))}</span></div></fieldset>`;
@@ -43,13 +43,15 @@ export function mountSettings(app, values) {
     const el = e.target;
     if (el.type === "range") {
       const v = Number(el.value);
-      el.nextElementSibling.textContent = el.dataset.set === "min" ? v.toFixed(2) : String(v);
+      el.nextElementSibling.textContent = el.dataset.set === "min" ? v.toFixed(2) : v >= 13 ? app.t("settings.k.none") : String(v);
     }
   });
   body.addEventListener("change", (e) => {
     const el = e.target;
     if (!el.dataset.set) return;
-    set(el.dataset.set, el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value);
+    /* the last step of "links each" is no limit, kept as 0 */
+    const v = el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value;
+    set(el.dataset.set, el.dataset.set === "k" && v >= 13 ? 0 : v);
   });
   document.getElementById("setbtn").addEventListener("click", () => { render(); dlg.showModal(); });
   document.getElementById("setclose").addEventListener("click", () => dlg.close());

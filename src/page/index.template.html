@@ -388,8 +388,14 @@ table.docs td .why{color:var(--warn)}
         <button type="button" class="gicon" id="gzoomin" data-t-label="graph.zoomIn">+</button>
         <button type="button" id="gfit" data-t="graph.fit">Fit</button>
         <span class="gsep" aria-hidden="true"></span>
-        <span class="glbl" data-t="graph.groups">Groups</span>
-        <div class="gseg" id="ggroups" role="group" data-t-label="graph.groups">
+        <div class="gseg" id="gshape" role="group" data-t-label="graph.shape">
+          <button type="button" data-shape="network" aria-pressed="true" data-t="graph.shape.network">Network</button>
+          <button type="button" data-shape="tree" aria-pressed="false" data-t="graph.shape.tree">Tree</button>
+          <button type="button" data-shape="radial" aria-pressed="false" data-t="graph.shape.radial">Radial</button>
+        </div>
+        <span class="gsep gnet" aria-hidden="true"></span>
+        <span class="glbl gnet" data-t="graph.groups">Groups</span>
+        <div class="gseg gnet" id="ggroups" role="group" data-t-label="graph.groups">
           <button type="button" data-groups="topics" aria-pressed="true" data-t="graph.groups.topics">Topics</button>
           <button type="button" data-groups="folders" aria-pressed="false" data-t="graph.groups.folders">Folders</button>
           <button type="button" data-groups="off" aria-pressed="false" data-t="graph.groups.off">Off</button>

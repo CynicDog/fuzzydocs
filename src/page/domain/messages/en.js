@@ -27,7 +27,7 @@ export const EN = Object.freeze({
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
   "list.title": "Documents", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
-  "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.groups.off": "Off", "graph.labels": "Labels", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
+  "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.groups.off": "Off", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.tree": "Tree", "graph.shape.radial": "Radial", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
   "graph.label": "A graph of {nodes} documents and {edges} links between them. The Documents view lists the same documents.",
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
@@ -46,7 +46,7 @@ export const EN = Object.freeze({
   "settings.theme": "Theme", "theme.auto": "As the system", "theme.light": "Light", "theme.dark": "Dark",
   "settings.palette": "Colour", "palette.default": "Blue", "palette.autumn": "Autumn", "palette.crimson": "Crimson", "palette.ocean": "Ocean", "palette.forest": "Forest",
   "settings.related": "Related documents", "settings.min": "How alike", "settings.min.why": "Two documents are linked when their words are at least this alike, from 0 to 1. Higher shows fewer, closer links.",
-  "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones.",
+  "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
 });

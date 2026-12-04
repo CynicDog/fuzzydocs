@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// The soft outline drawn behind a group of nodes: the convex hull (Andrew's monotone chain) of 24 points set around each
-// node at its radius plus a margin. The points around a node make the outline round where it turns about that node,
-// and straight between nodes; a spline through the hull's corners would overshoot where they are unevenly spaced.
+// The convex hull (Andrew's monotone chain) of a group's node centres. The outline drawn behind the group is that hull
+// widened by a margin, drawn with round joins (interface/graph/hulls.js): the set of points within the margin of the
+// hull, which has no corner, only arcs.
 
 /**
  * The convex hull of points, counter-clockwise, no point repeated.
@@ -23,30 +23,4 @@ export function convexHull(points) {
     upper.push(q);
   }
   return lower.slice(0, -1).concat(upper.slice(0, -1));
-}
-
-/**
- * The outline around circles (x, y, r), `margin` outside them: a closed path of segments, each
- * [x1, y1, x2, y2, x, y], starting at `start`.
- * @param {[number, number, number][]} circles
- * @param {number} margin
- * @returns {{ start: [number, number], curves: number[][] } | null}
- */
-export function softHull(circles, margin) {
-  if (!circles.length) return null;
-  const pts = [];
-  for (const [x, y, r] of circles) {
-    const R = r + margin;
-    for (let k = 0; k < 24; k++) pts.push([x + R * Math.cos((k * Math.PI) / 12), y + R * Math.sin((k * Math.PI) / 12)]);
-  }
-  const h = convexHull(pts);
-  const n = h.length;
-  if (n < 3) return null;
-  const curves = [];
-  /* each side a Bézier segment with its controls on the side itself: straight, in the form a canvas path takes */
-  for (let i = 0; i < n; i++) {
-    const p1 = h[i], p2 = h[(i + 1) % n];
-    curves.push([p1[0] + (p2[0] - p1[0]) / 3, p1[1] + (p2[1] - p1[1]) / 3, p1[0] + ((p2[0] - p1[0]) * 2) / 3, p1[1] + ((p2[1] - p1[1]) * 2) / 3, p2[0], p2[1]]);
-  }
-  return { start: h[0], curves };
 }

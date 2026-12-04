@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { communities, convexHull, softHull } from "../../../../src/page/domain/graph/index.js";
+import { basisPath, bundlePoints, communities, convexHull, radialLayout, TREE_ROW, treeLayout } from "../../../../src/page/domain/graph/index.js";
 
 test("two dense groups joined by one weak edge are two communities; a lone node its own; the same every time", () => {
   const e = (a, b, weight) => ({ a, b, weight });
@@ -22,12 +22,30 @@ test("the convex hull of a square with a point inside is the square", () => {
   assert.deepEqual(convexHull([[0, 0], [2, 0], [2, 2], [0, 2], [1, 1]]), [[0, 0], [2, 0], [2, 2], [0, 2]]);
 });
 
-test("a soft hull goes around every circle, outside it", () => {
-  const h = softHull([[0, 0, 5], [40, 0, 5], [20, 30, 5]], 10);
-  assert.ok(h && h.curves.length >= 3);
-  const ends = [h.start, ...h.curves.map((c) => [c[4], c[5]])];
-  for (const [x, y] of ends) {
-    const nearest = Math.min(Math.hypot(x, y), Math.hypot(x - 40, y), Math.hypot(x - 20, y - 30));
-    assert.ok(nearest >= 14.9, `a point ${nearest.toFixed(1)} from the nearest centre`);
-  }
+test("the tree: folders then files, by name, indented; a folded folder hides its files at its row", () => {
+  const docs = [{ path: "b/x.md", name: "x.md" }, { path: "a/c/y.md", name: "y.md" }, { path: "z.md", name: "z.md" }, { path: "a/w.md", name: "w.md" }];
+  const t = treeLayout(docs, new Set());
+  assert.deepEqual(t.rows.map((r) => r.depth + " " + r.name), ["0 a", "1 c", "2 y.md", "1 w.md", "0 b", "1 x.md", "0 z.md"]);
+  assert.deepEqual(t.rows.map((r) => r.kind), ["folder", "folder", "file", "file", "folder", "file", "file"]);
+  assert.equal(t.y[1], 2 * TREE_ROW);
+  const folded = treeLayout(docs, new Set(["a"]));
+  assert.deepEqual(folded.rows.map((r) => r.name), ["a", "b", "x.md", "z.md"]);
+  assert.equal(folded.hidden[1], 1);
+  assert.equal(folded.y[1], folded.rows[0].y, "a folded folder's file sits at its row");
+});
+
+test("the radial layout groups files by folder on one circle; a bundle passes through their common folder", () => {
+  const docs = [{ path: "a/1.md", name: "1.md" }, { path: "a/2.md", name: "2.md" }, { path: "b/3.md", name: "3.md" }, { path: "b/4.md", name: "4.md" }];
+  const r = radialLayout(docs);
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(Math.hypot(r.x[i], r.y[i]) - r.radius) < 1e-9);
+  const gapIn = Math.abs(r.angle[1] - r.angle[0]), gapAcross = Math.abs(r.angle[2] - r.angle[1]);
+  assert.ok(gapAcross > gapIn, "a gap between folders");
+  /* within one folder the path turns at that folder; across folders it goes through the root (0, 0) */
+  const within = bundlePoints(r.chain(0), r.chain(1), 1);
+  assert.equal(within.length, 3);
+  const across = bundlePoints(r.chain(0), r.chain(2), 1);
+  assert.deepEqual(across[2], [0, 0]);
+  const path = basisPath(across);
+  assert.equal(path[0][0], "M");
+  assert.deepEqual(path[path.length - 1], ["L", across[across.length - 1][0], across[across.length - 1][1]]);
 });
