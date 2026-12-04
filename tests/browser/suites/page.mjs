@@ -131,4 +131,27 @@ export const tests = [
     assert.equal(await page.locator("#openbtn").count(), 0, "no Open a folder in the bar");
     await context.close();
   }],
+  ["Ask: a circle at the bottom left; a question becomes a search, widened by the dictionary; the found lit on the graph", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page);
+    assert.ok(await page.isHidden("#ask .askpanel"), "closed at first");
+    assert.equal(await page.textContent("#ask .askfab"), "Ask");
+    await page.click("#ask .askfab");
+    const ask = async (q) => { await page.fill("#ask input", q); await page.keyboard.press("Enter"); return page.locator("#ask .askmsg.bot").last(); };
+    let a = await ask("Where are the interview notes?");
+    assert.match(await a.textContent(), /interview-notes\.txt/);
+    a = await ask("채용 파일 몇 개야?");
+    assert.match(await a.textContent(), /3/);
+    /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
+    await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="sample"]');
+    a = await ask("3분기 매출액 목표는 어디 있어?");
+    assert.match(await a.textContent(), /2026 예산 계획/);
+    await a.locator(".asklink[data-light]").click();
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

@@ -7,6 +7,12 @@ Semantic Versioning.
 
 ### Added
 
+- Ask, a corner at the bottom left (closed to a circle): a question in words becomes a search of the folder, in the
+  page's own rules, not a language model. The asking words and Korean particles are left out; a word naming a term of
+  the dictionary is also searched by the term's names and synonyms in its place; when no document holds every word,
+  those holding the most are found, and it says so. The answer: how many, the closest documents with the line each
+  matched, the term's definition; for "how many" the count by kind, for "latest" the newest first, for "who" the
+  writers. A document opens in the graph's reader; all can be lit on the graph.
 - Conversations with AI assistants as documents (AI chat, teal): Claude Code's transcripts (`~/.claude/projects`),
   Codex CLI's rollouts (`~/.codex/sessions`), ChatGPT's and Claude.ai's exports (`conversations.json`). Each
   conversation a section, each message with who and when, tool calls in brief; thinking, tool results and system
