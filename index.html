@@ -140,7 +140,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 .herotitle:focus{outline:none}
 .herosub{margin:10px auto 0;max-width:640px;font:13px/1.6 var(--mono);color:var(--dim)}
 .homesearch{max-width:900px;margin:22px auto 0;position:relative}
-.homesearch .srchq{font-size:15px;padding:14px 84px 14px 44px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px}
+.homesearch .srchq{font-size:15px;padding:14px 96px 14px 44px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px}
 .homesearch .srchq:focus{outline:none;border-color:var(--accent)}
 .homesearch .srchbox::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
@@ -159,11 +159,25 @@ body.dragging .homeopen,body.dragging #work{background:var(--accent-soft);outlin
 .card .n{display:flex;flex-direction:column;font:11px var(--mono);color:var(--dim)}
 .card .n b{font:600 18px/1.2 var(--mono);color:var(--ink)}
 
+/* choices as buttons: a group of pills, the chosen one(s) pressed */
+.choices{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0}
+.choice{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--dim);padding:3px 12px;font:12px var(--mono);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.choice:hover{border-color:var(--accent);color:var(--accent)}
+.choice[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.choice .sw{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.choice[aria-checked="true"] .sw{box-shadow:0 0 0 2px var(--on-accent)}
+.dlabel{font:11px var(--mono);color:var(--faint);margin:8px 0 4px}
+.dtables .choices{max-height:150px;overflow:auto}
+.ddocfind{display:block;margin-top:6px;font:12px var(--mono);padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:min(100%,22em)}
+
 /* the search: on Home and in its dialog */
 .srchbox{position:relative}
-.srchq{width:100%;font:14px var(--mono);padding:10px 72px 10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.srchq{width:100%;font:14px var(--mono);padding:10px 92px 10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .srchq:focus{border-color:var(--accent);outline:none}
-.srchms{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:10px var(--mono);color:var(--faint)}
+.srchq::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+.srchms{position:absolute;right:44px;top:50%;transform:translateY(-50%);font:10px var(--mono);color:var(--faint);pointer-events:none}
+.srchx{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border:0;border-radius:50%;background:var(--line2);color:var(--dim);font-size:14px;line-height:24px;text-align:center}
+.srchx:hover{background:var(--accent-soft);color:var(--accent)}
 .srchres{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-height:min(60vh,520px);overflow:auto;padding:4px 0}
 .srchres:empty{display:none}
 .srchg{padding:6px 14px 2px;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:6px}
@@ -417,7 +431,6 @@ table.docs td .why{color:var(--warn)}
   <div id="fileline" aria-live="polite"></div>
   <div id="loadbar" hidden><progress id="loadprog" max="1" value="0"></progress><span id="loadtext"></span></div>
   <span class="grow"></span>
-  <button type="button" id="openbtn" data-t="open.button">Open a folder</button>
   <button type="button" id="setbtn" data-t="settings.button">Settings</button>
 </header>
 <div id="err" role="alert" hidden><span id="errtext"></span><button type="button" class="dismiss" id="errclose" data-t-label="error.dismiss">×</button></div>
@@ -36008,7 +36021,7 @@ function mentionsOf(v) {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.data": "Data", "data.rows": "{n} rows", "data.first": "the first {n}", "data.noValues": "no values", "data.distinct": "{n} different", "data.dragHint": "drag onto Add a column", "data.removeFilter": "Remove this filter", "data.removeColumn": "Remove this column", "data.add": "Add a column", "data.openSql": "Open in SQL", "data.grid": "Rows of the table", "data.addHint": "Drag a column's name from the grid onto a column of another table, or onto Documents; or choose them here.", "data.joinTitle": "From another table", "data.column": "Column", "data.table": "Table", "data.dropKey": "Drop a column here to match on it", "data.pickKey": "Choose (or drop a column onto) the column of that table to match on.", "data.bring": "Bring:", "data.loose": "Match ignoring case and spaces", "data.addColumns": "Add", "data.mentionTitle": "Mentioned in documents", "data.mentionWhy": "Adds mentioned_at: the lines of the documents that contain each value, as name:line.", "data.scope": "In", "data.scopeAll": "every document", "data.addMentions": "Add mentioned_at", "data.mentionedRows": "{n} of {of} rows mentioned", "data.mentionedDocs": "in {n} documents", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
+  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.data": "Data", "data.rows": "{n} rows", "data.first": "the first {n}", "data.noValues": "no values", "data.distinct": "{n} different", "data.dragHint": "drag onto Add a column", "data.removeFilter": "Remove this filter", "data.removeColumn": "Remove this column", "data.add": "Add a column", "data.openSql": "Open in SQL", "data.grid": "Rows of the table", "data.addHint": "Drag a column's name from the grid onto a column of another table, or onto Documents; or choose them here.", "data.joinTitle": "From another table", "data.column": "Column", "data.table": "Table", "data.dropKey": "Drop a column here to match on it", "data.pickKey": "Choose (or drop a column onto) the column of that table to match on.", "data.bring": "Bring:", "data.loose": "Match ignoring case and spaces", "data.addColumns": "Add", "data.mentionTitle": "Mentioned in documents", "data.mentionWhy": "Adds mentioned_at: the lines of the documents that contain each value, as name:line.", "data.scope": "In", "data.scopeAll": "every document", "data.addMentions": "Add mentioned_at", "data.matchOn": "Match on its column (or drop a column here)", "data.exact": "Exactly", "data.findDoc": "Or find one document…", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear", "data.mentionedRows": "{n} of {of} rows mentioned", "data.mentionedDocs": "in {n} documents", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -36060,7 +36073,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.data": "데이터", "data.rows": "{n}행", "data.first": "처음 {n}행", "data.noValues": "값 없음", "data.distinct": "서로 다른 값 {n}개", "data.dragHint": "열 추가로 끌어 놓기", "data.removeFilter": "이 조건 빼기", "data.removeColumn": "이 열 빼기", "data.add": "열 추가", "data.openSql": "SQL로 열기", "data.grid": "표의 행", "data.addHint": "그리드의 열 이름을 다른 표의 열이나 문서 위로 끌어 놓거나, 여기에서 고르세요.", "data.joinTitle": "다른 표에서", "data.column": "열", "data.table": "표", "data.dropKey": "여기에 열을 놓아 이 열로 맞춥니다", "data.pickKey": "그 표에서 맞출 열을 고르거나 그 위로 열을 끌어 놓으세요.", "data.bring": "가져올 열:", "data.loose": "대소문자와 공백 무시", "data.addColumns": "추가", "data.mentionTitle": "문서에서 언급된 곳", "data.mentionWhy": "mentioned_at 열을 더합니다: 각 값을 담은 문서의 줄을 이름:줄로 보여줍니다.", "data.scope": "범위", "data.scopeAll": "모든 문서", "data.addMentions": "mentioned_at 추가", "data.mentionedRows": "{of}행 중 {n}행 언급됨", "data.mentionedDocs": "문서 {n}개에서", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.data": "데이터", "data.rows": "{n}행", "data.first": "처음 {n}행", "data.noValues": "값 없음", "data.distinct": "서로 다른 값 {n}개", "data.dragHint": "열 추가로 끌어 놓기", "data.removeFilter": "이 조건 빼기", "data.removeColumn": "이 열 빼기", "data.add": "열 추가", "data.openSql": "SQL로 열기", "data.grid": "표의 행", "data.addHint": "그리드의 열 이름을 다른 표의 열이나 문서 위로 끌어 놓거나, 여기에서 고르세요.", "data.joinTitle": "다른 표에서", "data.column": "열", "data.table": "표", "data.dropKey": "여기에 열을 놓아 이 열로 맞춥니다", "data.pickKey": "그 표에서 맞출 열을 고르거나 그 위로 열을 끌어 놓으세요.", "data.bring": "가져올 열:", "data.loose": "대소문자와 공백 무시", "data.addColumns": "추가", "data.mentionTitle": "문서에서 언급된 곳", "data.mentionWhy": "mentioned_at 열을 더합니다: 각 값을 담은 문서의 줄을 이름:줄로 보여줍니다.", "data.scope": "범위", "data.scopeAll": "모든 문서", "data.addMentions": "mentioned_at 추가", "data.matchOn": "맞출 그 표의 열 (열을 끌어 놓아도 됩니다)", "data.exact": "정확히", "data.findDoc": "또는 문서 하나 찾기…", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기", "data.mentionedRows": "{of}행 중 {n}행 언급됨", "data.mentionedDocs": "문서 {n}개에서", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -36474,6 +36487,29 @@ function applyMessages(root, t) {
     if (!el.matches("dialog,aside,section,[role=group]")) el.title = text;
   }
   for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
+}
+
+// Choices as buttons, never a drop-down: a row of buttons, the chosen one(s) pressed. One of a set is a radio group;
+// several of a set are checkboxes. Every choice is in sight, and one click picks it.
+
+
+/**
+ * A group of buttons, one chosen (`multi` false) or several.
+ * @param {string} group the name the group's buttons carry in `data-group`
+ * @param {{ value: string, label: string, title?: string, swatch?: string }[]} options
+ * @param {string | Set<string>} chosen
+ * @param {{ label: string, multi?: boolean }} o
+ */
+function choicesHtml(group, options, chosen, o) {
+  const on = (v) => (chosen instanceof Set ? chosen.has(v) : chosen === v);
+  return `<div class="choices" role="${o.multi ? "group" : "radiogroup"}" aria-label="${esc(o.label)}">` +
+    options.map((x) => `<button type="button" class="choice" role="${o.multi ? "checkbox" : "radio"}" data-group="${esc(group)}" data-v="${esc(x.value)}" aria-checked="${on(x.value)}"${x.title ? ` title="${esc(x.title)}"` : ""}>` +
+      (x.swatch ? `<i class="sw" style="background:${esc(x.swatch)}"></i>` : "") + `${esc(x.label)}</button>`).join("") + "</div>";
+}
+
+/** The button of a group an event came from, or null. */
+function choiceOf(e) {
+  return e.target.closest ? e.target.closest("button.choice[data-group]") : null;
 }
 
 // The page's state, its events and the helpers views share. Other modules import from here only.
@@ -37972,12 +38008,18 @@ let searchIds = 0;
  */
 function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
-  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span></div>` +
+  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
     `<div class="srchres" id="${id}r" role="listbox"></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
+  /* the box's own clear button, at its end: the browser's own sits where the padding begins */
+  const clearX = host.querySelector(".srchx");
+  clearX.addEventListener("mousedown", (e) => e.preventDefault());
+  clearX.addEventListener("click", () => { input.value = ""; run(); input.focus(); });
   let results = [], active = -1;
 
   const label = () => {
+    clearX.setAttribute("aria-label", app.t("search.clear"));
+    clearX.title = app.t("search.clear");
     const has = !!(app.corpus && app.corpus.docs.length);
     input.placeholder = app.t(has ? "search.placeholder" : "search.placeholderEmpty");
     input.setAttribute("aria-label", app.t("search.dialog"));
@@ -38029,6 +38071,7 @@ function mountSearch(host, app, o) {
   };
   const run = () => {
     const q = input.value.trim();
+    clearX.hidden = !input.value;
     if (!q || !app.corpus) {
       results = [];
       ms.textContent = "";
@@ -38463,34 +38506,37 @@ function mountReader(app) {
  */
 function mountSettings(app, values) {
   const dlg = document.getElementById("setdlg"), body = document.getElementById("setbody");
-  const seg = (name, options) => `<div class="seg" role="group" aria-label="${esc(app.t("settings." + name))}">` +
-    options.map(([v, key]) => `<button type="button" data-set="${name}" data-v="${v}" aria-pressed="${String(values[name]) === v}">${esc(app.t(key))}</button>`).join("") + "</div>";
+  const PALETTES = [["", "#2a66d0"], ["autumn", "#b04a12"], ["crimson", "#c01f35"], ["ocean", "#0b6d8c"], ["forest", "#2d7a3a"]];
   const render = () => {
+    const row = (name, html, why = "") => `<div class="dlgrow"><span class="lbl">${esc(app.t("settings." + name))}</span>${html}${why ? `<span class="dlgwhy">${esc(app.t(why))}</span>` : ""}</div>`;
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
-      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.language"))}</span>${seg("lang", [["", "lang.auto"], ["ko", "한국어"], ["en", "English"]].map(([v, k]) => [v, k]))}</div>` +
-      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.theme"))}</span>${seg("theme", [["", "theme.auto"], ["light", "theme.light"], ["dark", "theme.dark"]])}</div>` +
-      `<div class="dlgrow"><label class="lbl" for="setpalette">${esc(app.t("settings.palette"))}</label><select id="setpalette" data-set="palette">` +
-      ["", "autumn", "crimson", "ocean", "forest"].map((p) => `<option value="${p}"${values.palette === p ? " selected" : ""}>${esc(app.t("palette." + (p || "default")))}</option>`).join("") + "</select></div></fieldset>" +
+      row("language", choicesHtml("lang", [{ value: "", label: app.t("lang.auto") }, { value: "ko", label: "한국어" }, { value: "en", label: "English" }], values.lang, { label: app.t("settings.language") })) +
+      row("theme", choicesHtml("theme", [{ value: "", label: app.t("theme.auto") }, { value: "light", label: app.t("theme.light") }, { value: "dark", label: app.t("theme.dark") }], values.theme, { label: app.t("settings.theme") })) +
+      row("palette", choicesHtml("palette", PALETTES.map(([v, c]) => ({ value: v, label: app.t("palette." + (v || "default")), swatch: c })), values.palette, { label: app.t("settings.palette") })) +
+      "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.related"))}</legend>` +
       `<div class="dlgrow"><label class="lbl" for="setmin">${esc(app.t("settings.min"))}</label><input id="setmin" type="range" min="0.05" max="0.6" step="0.05" value="${values.min}" data-set="min"><output>${values.min.toFixed(2)}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
-      `<fieldset><legend>${esc(app.t("settings.developer"))}</legend><div class="dlgrow"><label class="lbl" for="settrace">${esc(app.t("settings.trace"))}</label>` +
-      `<input id="settrace" type="checkbox" data-set="trace"${values.trace ? " checked" : ""}><span class="dlgwhy">${esc(app.t("settings.trace.why"))}</span></div></fieldset>`;
-    /* the languages' own names are not translated */
-    for (const b of body.querySelectorAll('button[data-set="lang"]')) if (b.dataset.v) b.textContent = b.dataset.v === "ko" ? "한국어" : "English";
+      `<fieldset><legend>${esc(app.t("settings.developer"))}</legend>` +
+      row("trace", choicesHtml("trace", [{ value: "0", label: app.t("settings.off") }, { value: "1", label: app.t("settings.on") }], values.trace ? "1" : "0", { label: app.t("settings.trace") }), "settings.trace.why") +
+      "</fieldset>";
   };
   const set = (name, value) => {
     values[name] = value;
     app.actions.set(name, value);
   };
+  /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
+     drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-set]");
+    const b = choiceOf(e);
     if (!b) return;
-    set(b.dataset.set, b.dataset.v);
-    for (const x of body.querySelectorAll(`button[data-set="${b.dataset.set}"]`)) x.setAttribute("aria-pressed", String(x === b));
+    const name = b.dataset.group, v = b.dataset.v;
+    set(name, name === "trace" ? v === "1" : v);
+    const now = name === "trace" ? (values.trace ? "1" : "0") : String(values[name]);
+    for (const x of body.querySelectorAll(`button.choice[data-group="${name}"]`)) x.setAttribute("aria-checked", String(x.dataset.v === now));
   });
   body.addEventListener("input", (e) => {
     const el = e.target;
@@ -38726,7 +38772,7 @@ function mountShell(app) {
   });
 
   /* opening a folder */
-  for (const id of ["openbtn", "homeopenbtn"]) $(id).addEventListener("click", () => app.actions.openFolder());
+  $("homeopenbtn").addEventListener("click", () => app.actions.openFolder());
   let depth = 0;
   const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
   document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
@@ -38897,7 +38943,6 @@ function mountData(app, host) {
   /** @type {import("../../application/tables/query.js").GridState | null} */
   let state = null;
   let columns = [], values = [], n = 0, truncated = false, widths = [], kinds = [], cards = [], baseColumns = [];
-  let pending = null;
 
   const entries = () => (app.actions.catalog ? app.actions.catalog() : []);
   const labelOf = (name) => {
@@ -38931,7 +38976,7 @@ function mountData(app, host) {
       for (let i = 0; i < Math.min(n, 200); i++) w = Math.max(w, String(values[j][i] ?? "").length);
       return Math.max(90, Math.min(mentioned.has(c.name) ? 520 : 320, w * 7.5 + 28));
     });
-    if (!state.adds.length && !state.filters.length) baseColumns = columns.map((c) => c.name);
+    if (!state.adds.length && !state.filters.length && !baseColumns.length) { baseColumns = columns.map((c) => c.name); resetForm(); }
     $("dcount").textContent = app.t("data.rows", { n: n.toLocaleString(app.lang) }) + (truncated ? " · " + app.t("data.first", { n: FETCH.toLocaleString(app.lang) }) : "");
     renderHead();
     renderRows();
@@ -39003,50 +39048,87 @@ function mountData(app, host) {
     }).join("") + (state && state.adds.length ? state.adds.map((a, k) => `<span class="chip dchip dadded">+ ${esc(addedNames(a).join(", "))}<button type="button" data-unadd="${k}" aria-label="${esc(app.t("data.removeColumn"))}">×</button></span>`).join("") : "");
   };
 
-  /* the add-a-column panel: where a column's name is dropped, or chosen in its form */
+  /* the add-a-column panel: where a column's name is dropped, or chosen with its buttons */
+  const form = { jkey: "", jtable: "", jtableKey: "", bring: new Set(), loose: true, mkey: "", scope: "all", docFind: "" };
+  const resetForm = () => Object.assign(form, { jkey: baseColumns[0] || "", jtable: "", jtableKey: "", bring: new Set(), loose: true, mkey: baseColumns[0] || "", scope: "all", docFind: "" });
   const renderAdd = () => {
+    if (!form.jkey || !baseColumns.includes(form.jkey)) form.jkey = baseColumns[0] || "";
+    if (!form.mkey || !baseColumns.includes(form.mkey)) form.mkey = baseColumns[0] || "";
     const others = entries().filter((e) => e.name !== state.base && !e.lazy && e.name !== "lines");
-    const keyOpts = baseColumns.map((c) => `<option${pending && pending.key === c ? " selected" : ""}>${esc(c)}</option>`).join("");
-    const target = pending && pending.table ? entries().find((e) => e.name === pending.table) : null;
-    const folders = [...new Set((app.corpus ? app.corpus.docs : []).map((d) => (d.path.includes("/") ? d.path.slice(0, d.path.lastIndexOf("/")) : "")).filter(Boolean))].sort();
+    const target = form.jtable ? entries().find((e) => e.name === form.jtable) : null;
+    const cols = baseColumns.map((c) => ({ value: c, label: c }));
+    const docs = app.corpus ? app.corpus.docs : [];
+    const folders = [...new Set(docs.map((d) => (d.path.includes("/") ? d.path.slice(0, d.path.lastIndexOf("/")) : "")).filter(Boolean))].sort();
+    const found = form.docFind.trim().toLowerCase();
+    const docChoices = found ? docs.map((d, i) => [d, i]).filter(([d]) => !d.unreadable && d.path.toLowerCase().includes(found)).slice(0, 12).map(([d, i]) => ({ value: "doc:" + (i + 1), label: d.name, title: d.path })) : [];
+    const chosenDoc = form.scope.startsWith("doc:") && !docChoices.some((c) => c.value === form.scope) ? [{ value: form.scope, label: docs[Number(form.scope.slice(4)) - 1].name }] : [];
     add.innerHTML =
       `<p class="dhint">${esc(app.t("data.addHint"))}</p><div class="dzones">` +
       `<div class="dzone" id="dzjoin"><h4>${esc(app.t("data.joinTitle"))}</h4>` +
-      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="djkey">${keyOpts}</select></label> → <label>${esc(app.t("data.table"))} <select id="djtable"><option value=""></option>${others.map((e) => `<option value="${esc(e.name)}"${pending && pending.table === e.name ? " selected" : ""}>${esc(labelOf(e.name))}</option>`).join("")}</select></label></div>` +
-      (target ? `<div class="dtargets">${target.columns.map((c) => `<span class="chip dtarget${pending.tableKey === c.name ? " on" : ""}" data-tkey="${esc(c.name)}" title="${esc(app.t("data.dropKey"))}">${esc(c.name)}</span>`).join("")}</div>` +
-        (pending.tableKey ? `<div class="drow">${esc(app.t("data.bring"))} ${target.columns.filter((c) => c.name !== pending.tableKey).map((c) => `<label class="dcheck"><input type="checkbox" data-bring="${esc(c.name)}" checked> ${esc(c.name)}</label>`).join("")}</div>` +
-          `<div class="drow"><label class="dcheck"><input type="checkbox" id="dloose" checked> ${esc(app.t("data.loose"))}</label><button type="button" class="primary" id="djoin">${esc(app.t("data.addColumns"))}</button></div>` : `<div class="dfaint">${esc(app.t("data.pickKey"))}</div>`) : "") +
+      `<div class="dlabel">${esc(app.t("data.column"))}</div>${choicesHtml("jkey", cols, form.jkey, { label: app.t("data.column") })}` +
+      `<div class="dlabel">${esc(app.t("data.table"))}</div><div class="dtables">${choicesHtml("jtable", others.map((e) => ({ value: e.name, label: labelOf(e.name) })), form.jtable, { label: app.t("data.table") })}</div>` +
+      (target ? `<div class="dlabel">${esc(app.t("data.matchOn"))}</div><div class="dtargets">${target.columns.map((c) => `<span class="chip dtarget${form.jtableKey === c.name ? " on" : ""}" data-tkey="${esc(c.name)}" role="button" tabindex="0" title="${esc(app.t("data.dropKey"))}">${esc(c.name)}</span>`).join("")}</div>` +
+        (form.jtableKey ? `<div class="dlabel">${esc(app.t("data.bring"))}</div>${choicesHtml("bring", target.columns.filter((c) => c.name !== form.jtableKey).map((c) => ({ value: c.name, label: c.name })), form.bring, { label: app.t("data.bring"), multi: true })}` +
+          `<div class="drow">${choicesHtml("loose", [{ value: "loose", label: app.t("data.loose") }, { value: "exact", label: app.t("data.exact") }], form.loose ? "loose" : "exact", { label: app.t("data.loose") })}<span class="grow"></span><button type="button" class="primary" id="djoin"${form.bring.size ? "" : " disabled"}>${esc(app.t("data.addColumns"))}</button></div>` : `<div class="dfaint">${esc(app.t("data.pickKey"))}</div>`) : "") +
       "</div>" +
       `<div class="dzone" id="dzment" data-drop="mentions"><h4>${esc(app.t("data.mentionTitle"))}</h4><p class="dfaint">${esc(app.t("data.mentionWhy"))}</p>` +
-      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="dmkey">${keyOpts}</select></label><label>${esc(app.t("data.scope"))} <select id="dmscope"><option value="all">${esc(app.t("data.scopeAll"))}</option>` +
-      folders.map((f) => `<option value="folder:${esc(f)}">${esc(f)}/</option>`).join("") +
-      (app.corpus ? app.corpus.docs.map((d, i) => (d.unreadable ? "" : `<option value="doc:${i + 1}">${esc(d.path)}</option>`)).join("") : "") +
-      `</select></label><button type="button" class="primary" id="dmention">${esc(app.t("data.addMentions"))}</button></div></div></div>`;
+      `<div class="dlabel">${esc(app.t("data.column"))}</div>${choicesHtml("mkey", cols, form.mkey, { label: app.t("data.column") })}` +
+      `<div class="dlabel">${esc(app.t("data.scope"))}</div>${choicesHtml("scope", [{ value: "all", label: app.t("data.scopeAll") }, ...folders.map((f) => ({ value: "folder:" + f, label: f + "/" })), ...chosenDoc, ...docChoices], form.scope, { label: app.t("data.scope") })}` +
+      `<input type="search" class="ddocfind" id="ddocfind" placeholder="${esc(app.t("data.findDoc"))}" aria-label="${esc(app.t("data.findDoc"))}" value="${esc(form.docFind)}">` +
+      `<div class="drow"><span class="grow"></span><button type="button" class="primary" id="dmention">${esc(app.t("data.addMentions"))}</button></div></div></div>`;
   };
   const addMentions = (key) => {
-    const scope = $("dmscope").value;
+    const scope = form.scope;
     const s = scope === "all" ? { kind: "all" } : scope.startsWith("folder:") ? { kind: "folder", path: scope.slice(7) } : { kind: "doc", id: Number(scope.slice(4)) };
     const taken = new Set(state.adds.flatMap(addedNames));
     let as = "mentioned_at";
     for (let k = 2; taken.has(as); k++) as = "mentioned_at_" + k;
     state.adds.push({ kind: "mentions", key, scope: s, as });
-    pending = null;
     renderChips();
     run();
   };
-  add.addEventListener("change", (e) => {
-    if (e.target.id === "djtable") { pending = { key: $("djkey").value, table: e.target.value || null, tableKey: null }; renderAdd(); } else if (e.target.id === "djkey" && pending) pending.key = e.target.value;
-  });
+  /* the table's column to match on: the key's other side; every other column is brought, unless unticked */
+  const pickTableKey = (name) => {
+    const target = entries().find((e) => e.name === form.jtable);
+    form.jtableKey = name;
+    form.bring = new Set(target ? target.columns.map((c) => c.name).filter((c) => c !== name) : []);
+    renderAdd();
+  };
   add.addEventListener("click", (e) => {
+    const c = choiceOf(e);
+    if (c) {
+      const v = c.dataset.v;
+      if (c.dataset.group === "jkey") form.jkey = v;
+      else if (c.dataset.group === "jtable") { form.jtable = v; form.jtableKey = ""; form.bring = new Set(); }
+      else if (c.dataset.group === "bring") { if (form.bring.has(v)) form.bring.delete(v); else form.bring.add(v); }
+      else if (c.dataset.group === "loose") form.loose = v === "loose";
+      else if (c.dataset.group === "mkey") form.mkey = v;
+      else if (c.dataset.group === "scope") form.scope = v;
+      renderAdd();
+      return;
+    }
     const t = e.target.closest("[data-tkey]");
-    if (t && pending) { pending.tableKey = t.dataset.tkey; pending.key = $("djkey").value; renderAdd(); return; }
-    if (e.target.id === "djoin" && pending && pending.tableKey) {
-      const bring = [...add.querySelectorAll("input[data-bring]:checked")].map((x) => x.dataset.bring);
-      if (bring.length) state.adds.push({ kind: "table", key: pending.key, table: pending.table, tableKey: pending.tableKey, bring, loose: $("dloose").checked });
-      pending = null;
+    if (t) { pickTableKey(t.dataset.tkey); return; }
+    if (e.target.id === "djoin" && form.jtableKey && form.bring.size) {
+      state.adds.push({ kind: "table", key: form.jkey, table: form.jtable, tableKey: form.jtableKey, bring: [...form.bring], loose: form.loose });
+      form.jtable = "";
+      form.jtableKey = "";
       renderChips();
       run();
-    } else if (e.target.id === "dmention") addMentions($("dmkey").value);
+    } else if (e.target.id === "dmention") addMentions(form.mkey);
+  });
+  add.addEventListener("keydown", (e) => {
+    const t = e.target.closest("[data-tkey]");
+    if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickTableKey(t.dataset.tkey); }
+  });
+  add.addEventListener("input", (e) => {
+    if (e.target.id !== "ddocfind") return;
+    form.docFind = e.target.value;
+    const at = e.target.selectionStart;
+    renderAdd();
+    const box = $("ddocfind");
+    box.focus();
+    box.setSelectionRange(at, at);
   });
   /* drag a column's name: onto a column of the chosen table, or onto Documents */
   grid.addEventListener("dragstart", (e) => {
@@ -39066,8 +39148,8 @@ function mountData(app, host) {
     host.classList.remove("ddragging");
     if (!col || !baseColumns.includes(col)) return;
     const t = e.target.closest("[data-tkey]");
-    if (t && pending) { e.preventDefault(); pending.key = col; pending.tableKey = t.dataset.tkey; renderAdd(); return; }
-    if (e.target.closest("[data-drop=mentions]")) { e.preventDefault(); addMentions(col); }
+    if (t) { e.preventDefault(); form.jkey = col; pickTableKey(t.dataset.tkey); return; }
+    if (e.target.closest("[data-drop=mentions]")) { e.preventDefault(); form.mkey = col; addMentions(col); }
   });
 
   /* sorting, filtering by a card, opening a mention */
@@ -39132,7 +39214,6 @@ function mountData(app, host) {
   const open = (name) => {
     state = { base: name, adds: [], filters: [], order: null };
     baseColumns = [];
-    pending = null;
     $("dname").textContent = labelOf(name);
     scroll.scrollTop = 0;
     renderChips();

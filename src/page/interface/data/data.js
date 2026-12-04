@@ -12,7 +12,7 @@
 // by "Open in SQL".
 
 import { addedNames, gridSql, mentionsOf } from "../../application/tables/index.js";
-import { esc } from "../app/index.js";
+import { choiceOf, choicesHtml, esc } from "../app/index.js";
 
 const ROW_H = 26, OVERSCAN = 12, FETCH = 5000, BINS = 12;
 
@@ -55,7 +55,6 @@ export function mountData(app, host) {
   /** @type {import("../../application/tables/query.js").GridState | null} */
   let state = null;
   let columns = [], values = [], n = 0, truncated = false, widths = [], kinds = [], cards = [], baseColumns = [];
-  let pending = null;
 
   const entries = () => (app.actions.catalog ? app.actions.catalog() : []);
   const labelOf = (name) => {
@@ -89,7 +88,7 @@ export function mountData(app, host) {
       for (let i = 0; i < Math.min(n, 200); i++) w = Math.max(w, String(values[j][i] ?? "").length);
       return Math.max(90, Math.min(mentioned.has(c.name) ? 520 : 320, w * 7.5 + 28));
     });
-    if (!state.adds.length && !state.filters.length) baseColumns = columns.map((c) => c.name);
+    if (!state.adds.length && !state.filters.length && !baseColumns.length) { baseColumns = columns.map((c) => c.name); resetForm(); }
     $("dcount").textContent = app.t("data.rows", { n: n.toLocaleString(app.lang) }) + (truncated ? " · " + app.t("data.first", { n: FETCH.toLocaleString(app.lang) }) : "");
     renderHead();
     renderRows();
@@ -161,50 +160,87 @@ export function mountData(app, host) {
     }).join("") + (state && state.adds.length ? state.adds.map((a, k) => `<span class="chip dchip dadded">+ ${esc(addedNames(a).join(", "))}<button type="button" data-unadd="${k}" aria-label="${esc(app.t("data.removeColumn"))}">×</button></span>`).join("") : "");
   };
 
-  /* the add-a-column panel: where a column's name is dropped, or chosen in its form */
+  /* the add-a-column panel: where a column's name is dropped, or chosen with its buttons */
+  const form = { jkey: "", jtable: "", jtableKey: "", bring: new Set(), loose: true, mkey: "", scope: "all", docFind: "" };
+  const resetForm = () => Object.assign(form, { jkey: baseColumns[0] || "", jtable: "", jtableKey: "", bring: new Set(), loose: true, mkey: baseColumns[0] || "", scope: "all", docFind: "" });
   const renderAdd = () => {
+    if (!form.jkey || !baseColumns.includes(form.jkey)) form.jkey = baseColumns[0] || "";
+    if (!form.mkey || !baseColumns.includes(form.mkey)) form.mkey = baseColumns[0] || "";
     const others = entries().filter((e) => e.name !== state.base && !e.lazy && e.name !== "lines");
-    const keyOpts = baseColumns.map((c) => `<option${pending && pending.key === c ? " selected" : ""}>${esc(c)}</option>`).join("");
-    const target = pending && pending.table ? entries().find((e) => e.name === pending.table) : null;
-    const folders = [...new Set((app.corpus ? app.corpus.docs : []).map((d) => (d.path.includes("/") ? d.path.slice(0, d.path.lastIndexOf("/")) : "")).filter(Boolean))].sort();
+    const target = form.jtable ? entries().find((e) => e.name === form.jtable) : null;
+    const cols = baseColumns.map((c) => ({ value: c, label: c }));
+    const docs = app.corpus ? app.corpus.docs : [];
+    const folders = [...new Set(docs.map((d) => (d.path.includes("/") ? d.path.slice(0, d.path.lastIndexOf("/")) : "")).filter(Boolean))].sort();
+    const found = form.docFind.trim().toLowerCase();
+    const docChoices = found ? docs.map((d, i) => [d, i]).filter(([d]) => !d.unreadable && d.path.toLowerCase().includes(found)).slice(0, 12).map(([d, i]) => ({ value: "doc:" + (i + 1), label: d.name, title: d.path })) : [];
+    const chosenDoc = form.scope.startsWith("doc:") && !docChoices.some((c) => c.value === form.scope) ? [{ value: form.scope, label: docs[Number(form.scope.slice(4)) - 1].name }] : [];
     add.innerHTML =
       `<p class="dhint">${esc(app.t("data.addHint"))}</p><div class="dzones">` +
       `<div class="dzone" id="dzjoin"><h4>${esc(app.t("data.joinTitle"))}</h4>` +
-      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="djkey">${keyOpts}</select></label> → <label>${esc(app.t("data.table"))} <select id="djtable"><option value=""></option>${others.map((e) => `<option value="${esc(e.name)}"${pending && pending.table === e.name ? " selected" : ""}>${esc(labelOf(e.name))}</option>`).join("")}</select></label></div>` +
-      (target ? `<div class="dtargets">${target.columns.map((c) => `<span class="chip dtarget${pending.tableKey === c.name ? " on" : ""}" data-tkey="${esc(c.name)}" title="${esc(app.t("data.dropKey"))}">${esc(c.name)}</span>`).join("")}</div>` +
-        (pending.tableKey ? `<div class="drow">${esc(app.t("data.bring"))} ${target.columns.filter((c) => c.name !== pending.tableKey).map((c) => `<label class="dcheck"><input type="checkbox" data-bring="${esc(c.name)}" checked> ${esc(c.name)}</label>`).join("")}</div>` +
-          `<div class="drow"><label class="dcheck"><input type="checkbox" id="dloose" checked> ${esc(app.t("data.loose"))}</label><button type="button" class="primary" id="djoin">${esc(app.t("data.addColumns"))}</button></div>` : `<div class="dfaint">${esc(app.t("data.pickKey"))}</div>`) : "") +
+      `<div class="dlabel">${esc(app.t("data.column"))}</div>${choicesHtml("jkey", cols, form.jkey, { label: app.t("data.column") })}` +
+      `<div class="dlabel">${esc(app.t("data.table"))}</div><div class="dtables">${choicesHtml("jtable", others.map((e) => ({ value: e.name, label: labelOf(e.name) })), form.jtable, { label: app.t("data.table") })}</div>` +
+      (target ? `<div class="dlabel">${esc(app.t("data.matchOn"))}</div><div class="dtargets">${target.columns.map((c) => `<span class="chip dtarget${form.jtableKey === c.name ? " on" : ""}" data-tkey="${esc(c.name)}" role="button" tabindex="0" title="${esc(app.t("data.dropKey"))}">${esc(c.name)}</span>`).join("")}</div>` +
+        (form.jtableKey ? `<div class="dlabel">${esc(app.t("data.bring"))}</div>${choicesHtml("bring", target.columns.filter((c) => c.name !== form.jtableKey).map((c) => ({ value: c.name, label: c.name })), form.bring, { label: app.t("data.bring"), multi: true })}` +
+          `<div class="drow">${choicesHtml("loose", [{ value: "loose", label: app.t("data.loose") }, { value: "exact", label: app.t("data.exact") }], form.loose ? "loose" : "exact", { label: app.t("data.loose") })}<span class="grow"></span><button type="button" class="primary" id="djoin"${form.bring.size ? "" : " disabled"}>${esc(app.t("data.addColumns"))}</button></div>` : `<div class="dfaint">${esc(app.t("data.pickKey"))}</div>`) : "") +
       "</div>" +
       `<div class="dzone" id="dzment" data-drop="mentions"><h4>${esc(app.t("data.mentionTitle"))}</h4><p class="dfaint">${esc(app.t("data.mentionWhy"))}</p>` +
-      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="dmkey">${keyOpts}</select></label><label>${esc(app.t("data.scope"))} <select id="dmscope"><option value="all">${esc(app.t("data.scopeAll"))}</option>` +
-      folders.map((f) => `<option value="folder:${esc(f)}">${esc(f)}/</option>`).join("") +
-      (app.corpus ? app.corpus.docs.map((d, i) => (d.unreadable ? "" : `<option value="doc:${i + 1}">${esc(d.path)}</option>`)).join("") : "") +
-      `</select></label><button type="button" class="primary" id="dmention">${esc(app.t("data.addMentions"))}</button></div></div></div>`;
+      `<div class="dlabel">${esc(app.t("data.column"))}</div>${choicesHtml("mkey", cols, form.mkey, { label: app.t("data.column") })}` +
+      `<div class="dlabel">${esc(app.t("data.scope"))}</div>${choicesHtml("scope", [{ value: "all", label: app.t("data.scopeAll") }, ...folders.map((f) => ({ value: "folder:" + f, label: f + "/" })), ...chosenDoc, ...docChoices], form.scope, { label: app.t("data.scope") })}` +
+      `<input type="search" class="ddocfind" id="ddocfind" placeholder="${esc(app.t("data.findDoc"))}" aria-label="${esc(app.t("data.findDoc"))}" value="${esc(form.docFind)}">` +
+      `<div class="drow"><span class="grow"></span><button type="button" class="primary" id="dmention">${esc(app.t("data.addMentions"))}</button></div></div></div>`;
   };
   const addMentions = (key) => {
-    const scope = $("dmscope").value;
+    const scope = form.scope;
     const s = scope === "all" ? { kind: "all" } : scope.startsWith("folder:") ? { kind: "folder", path: scope.slice(7) } : { kind: "doc", id: Number(scope.slice(4)) };
     const taken = new Set(state.adds.flatMap(addedNames));
     let as = "mentioned_at";
     for (let k = 2; taken.has(as); k++) as = "mentioned_at_" + k;
     state.adds.push({ kind: "mentions", key, scope: s, as });
-    pending = null;
     renderChips();
     run();
   };
-  add.addEventListener("change", (e) => {
-    if (e.target.id === "djtable") { pending = { key: $("djkey").value, table: e.target.value || null, tableKey: null }; renderAdd(); } else if (e.target.id === "djkey" && pending) pending.key = e.target.value;
-  });
+  /* the table's column to match on: the key's other side; every other column is brought, unless unticked */
+  const pickTableKey = (name) => {
+    const target = entries().find((e) => e.name === form.jtable);
+    form.jtableKey = name;
+    form.bring = new Set(target ? target.columns.map((c) => c.name).filter((c) => c !== name) : []);
+    renderAdd();
+  };
   add.addEventListener("click", (e) => {
+    const c = choiceOf(e);
+    if (c) {
+      const v = c.dataset.v;
+      if (c.dataset.group === "jkey") form.jkey = v;
+      else if (c.dataset.group === "jtable") { form.jtable = v; form.jtableKey = ""; form.bring = new Set(); }
+      else if (c.dataset.group === "bring") { if (form.bring.has(v)) form.bring.delete(v); else form.bring.add(v); }
+      else if (c.dataset.group === "loose") form.loose = v === "loose";
+      else if (c.dataset.group === "mkey") form.mkey = v;
+      else if (c.dataset.group === "scope") form.scope = v;
+      renderAdd();
+      return;
+    }
     const t = e.target.closest("[data-tkey]");
-    if (t && pending) { pending.tableKey = t.dataset.tkey; pending.key = $("djkey").value; renderAdd(); return; }
-    if (e.target.id === "djoin" && pending && pending.tableKey) {
-      const bring = [...add.querySelectorAll("input[data-bring]:checked")].map((x) => x.dataset.bring);
-      if (bring.length) state.adds.push({ kind: "table", key: pending.key, table: pending.table, tableKey: pending.tableKey, bring, loose: $("dloose").checked });
-      pending = null;
+    if (t) { pickTableKey(t.dataset.tkey); return; }
+    if (e.target.id === "djoin" && form.jtableKey && form.bring.size) {
+      state.adds.push({ kind: "table", key: form.jkey, table: form.jtable, tableKey: form.jtableKey, bring: [...form.bring], loose: form.loose });
+      form.jtable = "";
+      form.jtableKey = "";
       renderChips();
       run();
-    } else if (e.target.id === "dmention") addMentions($("dmkey").value);
+    } else if (e.target.id === "dmention") addMentions(form.mkey);
+  });
+  add.addEventListener("keydown", (e) => {
+    const t = e.target.closest("[data-tkey]");
+    if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickTableKey(t.dataset.tkey); }
+  });
+  add.addEventListener("input", (e) => {
+    if (e.target.id !== "ddocfind") return;
+    form.docFind = e.target.value;
+    const at = e.target.selectionStart;
+    renderAdd();
+    const box = $("ddocfind");
+    box.focus();
+    box.setSelectionRange(at, at);
   });
   /* drag a column's name: onto a column of the chosen table, or onto Documents */
   grid.addEventListener("dragstart", (e) => {
@@ -224,8 +260,8 @@ export function mountData(app, host) {
     host.classList.remove("ddragging");
     if (!col || !baseColumns.includes(col)) return;
     const t = e.target.closest("[data-tkey]");
-    if (t && pending) { e.preventDefault(); pending.key = col; pending.tableKey = t.dataset.tkey; renderAdd(); return; }
-    if (e.target.closest("[data-drop=mentions]")) { e.preventDefault(); addMentions(col); }
+    if (t) { e.preventDefault(); form.jkey = col; pickTableKey(t.dataset.tkey); return; }
+    if (e.target.closest("[data-drop=mentions]")) { e.preventDefault(); form.mkey = col; addMentions(col); }
   });
 
   /* sorting, filtering by a card, opening a mention */
@@ -290,7 +326,6 @@ export function mountData(app, host) {
   const open = (name) => {
     state = { base: name, adds: [], filters: [], order: null };
     baseColumns = [];
-    pending = null;
     $("dname").textContent = labelOf(name);
     scroll.scrollTop = 0;
     renderChips();

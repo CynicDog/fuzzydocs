@@ -65,7 +65,7 @@ export function mountShell(app) {
   });
 
   /* opening a folder */
-  for (const id of ["openbtn", "homeopenbtn"]) $(id).addEventListener("click", () => app.actions.openFolder());
+  $("homeopenbtn").addEventListener("click", () => app.actions.openFolder());
   let depth = 0;
   const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
   document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
