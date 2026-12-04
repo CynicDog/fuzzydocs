@@ -96,20 +96,13 @@ export const tests = [
     assert.equal(await shownCount(page), 14);
     await context.close();
   }],
-  ["the side tree holds the files and their arcs: fitted at first, − and + resize its rows, a file row selects it", async ({ browser }) => {
+  ["the side tree holds folders and files; a file row selects it", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    assert.equal(await page.getAttribute('#sidetreetools button[data-z="fit"]', "aria-pressed"), "true");
     await page.click('#sidetree li[data-path="채용"] > .trow .tchev');
     const files = await page.$$eval('#sidetree li[data-path="채용"] li.tfile .tname', (els) => els.map((e) => e.textContent));
     assert.deepEqual(files, ["candidates.tsv", "Hiring plan 2027.pptx", "interview-notes.txt"]);
-    const tall = () => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("sidetree")).getPropertyValue("--tr")));
-    const h0 = await tall();
-    await page.click('#sidetreetools button[data-z="in"]');
-    assert.ok((await tall()) > h0, "+ makes the rows taller");
-    assert.equal(await page.getAttribute('#sidetreetools button[data-z="fit"]', "aria-pressed"), "false");
-    await page.click('#sidetreetools button[data-z="fit"]');
-    assert.equal(await tall(), h0, "Fit fits again");
+    assert.equal(await page.locator("#sidetree canvas").count(), 0, "no arcs in the side tree");
     await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     assert.equal(await page.getAttribute('#sidetree li.tfile:has-text("interview-notes.txt")', "aria-selected"), "true");

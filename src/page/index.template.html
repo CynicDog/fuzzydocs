@@ -121,25 +121,17 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 /* the folder tree */
 /* the tree: fills the panel below the types; the arcs in a gutter on its left */
 #sidetreesec{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.treehead{display:flex;align-items:center;gap:6px}
-.ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
-.ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;min-width:22px;height:20px;padding:0 6px;font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
-.ttools button:hover{color:var(--ink);background:var(--line2)}
-.ttools button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-#sidetree{position:relative;flex:1 1 auto;min-height:0;--tr:24px}
+#sidetree{position:relative;flex:1 1 auto;min-height:0}
 #sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
-#sidetree .tarcs{position:absolute;left:0;top:0;width:46px;pointer-events:none}
 .ftree,.ftree ul{list-style:none;margin:0;padding:0}
 .ftree li{outline:none}
-.ftree .trow{display:flex;align-items:center;gap:6px;height:var(--tr);box-sizing:border-box;padding:0 10px 0 8px;font:12px var(--mono);color:var(--dim);cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden}
+.ftree .trow{display:flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;padding:0 10px 0 8px;font:12px var(--mono);color:var(--dim);cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden}
 .ftree .tfile .trow{color:var(--ink);font-size:11.5px}
 .ftree .tfile .dot{flex:none;width:8px;height:8px}
 .ftree .tfile.near>.trow{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .ftree .tkw{display:inline-flex;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden}
 .ftree .tkw span{font-size:10px;padding:0 6px;border-radius:999px;background:var(--line2);color:var(--faint);white-space:nowrap}
-#sidetree.tiny .tname,#sidetree.tiny .tkw,#sidetree.tiny .n,#sidetree.tiny .tchev{visibility:hidden}
-#sidetree.tiny .tfile .dot{width:max(3px,calc(var(--tr) - 2px));height:max(3px,calc(var(--tr) - 2px))}
-#sidetree.tiny .tbar{height:max(2px,calc(var(--tr) / 3))}
+
 .ftree .trow:hover{background:var(--line2);color:var(--ink)}
 .ftree li[aria-selected="true"]>.trow{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .ftree li:focus-visible>.trow{outline:2px solid var(--accent);outline-offset:-2px}
@@ -418,10 +410,11 @@ table.docs td .why{color:var(--warn)}
         <span class="gsep" aria-hidden="true"></span>
         <div class="gseg" id="gshape" role="group" data-t-label="graph.shape">
           <button type="button" data-shape="network" aria-pressed="true" data-t="graph.shape.network">Network</button>
+          <button type="button" data-shape="tree" aria-pressed="false" data-t="graph.shape.tree">Tree</button>
           <button type="button" data-shape="radial" aria-pressed="false" data-t="graph.shape.radial">Radial</button>
         </div>
         <span class="gsep" aria-hidden="true"></span>
-        <span class="glbl" data-t="graph.groups">Groups</span>
+        <span class="glbl" id="ggroupslbl" data-t="graph.groups">Groups</span>
         <div class="gtoggles" id="ggroups" role="group" data-t-label="graph.groups">
           <button type="button" data-groups="topics" aria-pressed="true" data-t="graph.groups.topics">Topics</button>
           <button type="button" data-groups="folders" aria-pressed="false" data-t="graph.groups.folders">Folders</button>

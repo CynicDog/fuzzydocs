@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// The folder tree in the side panel, with the files in it and the relations between them (after D3's indented tree
-// and its arc diagram): every folder of the folder opened, at every level, with how many documents it holds and a thin
-// bar of their families' colours; an open folder's files under its subfolders, each with its heaviest words; and in a
-// gutter on the left, an arc between every two related rows, bulging the farther apart they are. A file in a closed
-// folder is drawn at its folder's row. The selected document's arcs, or a search's, are lit.
-//
-// It opens fitted: its rows as tall as lets them all be seen, their names hidden when too small to read. − and + make
-// the rows smaller or larger (the tree then scrolls), Fit fits it again; it is never dragged about.
+// The folder tree in the side panel, folders and files: every folder of the folder opened, at every level, with how
+// many documents it holds and a thin bar of their families' colours; an open folder's files under its subfolders, each
+// with its heaviest words, the selected document's related files marked.
 //
 // Picking a folder shows only what is under it, in the graph and the search; picking a file selects it. It follows the
 // ARIA tree pattern: ↑ and ↓ move, → opens a folder or goes to its first child, ← closes it or goes to its parent, Home
@@ -15,7 +10,7 @@
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass } from "../app/index.js";
 
-const ROW = 24, ROW_MIN = 4, ROW_MAX = 44, READABLE = 13, GUTTER = 46, INDENT = 13;
+const PAD = 8, INDENT = 14;
 
 /**
  * @typedef {{ name: string, path: string, depth: number, count: number, families: Map<string, number>,
@@ -47,20 +42,18 @@ export function folderTree(docs, rootName) {
 }
 
 /**
- * Mounts the tree in `host`, its zoom buttons in `tools`.
+ * Mounts the tree in `host`.
  * @param {HTMLElement} host
- * @param {HTMLElement} tools
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
  */
-export function mountTree(host, tools, app, store) {
-  let root = null, focused = "", rowH = ROW, fitted = true;
+export function mountTree(host, app, store) {
+  let root = null, focused = "";
   let open = new Set();
   try { open = new Set(JSON.parse(store.remembered("tree-open", "[]"))); } catch (_e) { open = new Set(); }
   const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-500)));
-  host.innerHTML = '<div class="tscroll"></div><canvas class="tarcs" aria-hidden="true"></canvas>';
-  const scroll = host.querySelector(".tscroll"), canvas = host.querySelector("canvas"), ctx = canvas.getContext("2d");
-  tools.innerHTML = '<button type="button" data-z="out">−</button><button type="button" data-z="in">+</button><button type="button" data-z="fit"></button>';
+  host.innerHTML = '<div class="tscroll"></div>';
+  const scroll = host.querySelector(".tscroll");
 
   const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));
   const files = (n) => n.files.filter((i) => app.visible(i)).sort((a, b) => app.corpus.docs[a].name.localeCompare(app.corpus.docs[b].name, app.lang));
@@ -83,7 +76,7 @@ export function mountTree(host, tools, app, store) {
   };
 
   const render = () => {
-    if (!root) { scroll.innerHTML = ""; draw(); return; }
+    if (!root) { scroll.innerHTML = ""; return; }
     const sel = app.state.folder, doc = app.state.selected, c = app.corpus;
     const near = new Set(doc >= 0 ? c.neighbours(doc).map((x) => x.doc) : []);
     const html = [];
@@ -92,7 +85,7 @@ export function mountTree(host, tools, app, store) {
       const expanded = isOpen(n);
       const label = n === root ? n.name || app.t("side.all") : n.name;
       html.push(`<li role="treeitem" data-path="${esc(n.path)}" aria-level="${n.depth + 1}" aria-selected="${n.path === sel}"${kids && n !== root ? ` aria-expanded="${expanded}"` : ""} tabindex="${n.path === focused ? 0 : -1}">` +
-        `<div class="trow" style="padding-left:${GUTTER + n.depth * INDENT}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
+        `<div class="trow" style="padding-left:${PAD + n.depth * INDENT}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
         `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span></div>`);
       if (expanded) {
         html.push('<ul role="group">');
@@ -101,7 +94,7 @@ export function mountTree(host, tools, app, store) {
           const d = c.docs[i], key = "#" + i;
           const words = d.unreadable ? "" : c.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
           html.push(`<li role="treeitem" class="tfile${near.has(i) ? " near" : ""}" data-doc="${i}" data-path="${key}" aria-level="${n.depth + 2}" aria-selected="${i === doc}" tabindex="${key === focused ? 0 : -1}">` +
-            `<div class="trow" style="padding-left:${GUTTER + (n.depth + 1) * INDENT}px"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}" aria-hidden="true"></span>` +
+            `<div class="trow" style="padding-left:${PAD + (n.depth + 1) * INDENT}px"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}" aria-hidden="true"></span>` +
             `<span class="tname" title="${esc(d.path)}">${esc(d.name)}</span><span class="tkw" aria-hidden="true">${words}</span></div></li>`);
         }
         html.push("</ul>");
@@ -110,75 +103,7 @@ export function mountTree(host, tools, app, store) {
     };
     item(root);
     scroll.innerHTML = `<ul class="ftree" role="tree" aria-label="${esc(app.t("side.folders"))}">${html.join("")}</ul>`;
-    size();
   };
-  /* the rows' height: fitted to the panel, or as − and + left it */
-  const size = () => {
-    const n = Math.max(1, rows().length);
-    if (fitted) rowH = Math.max(ROW_MIN, Math.min(ROW, Math.floor((scroll.clientHeight - 4) / n)));
-    host.style.setProperty("--tr", rowH + "px");
-    host.classList.toggle("tiny", rowH < READABLE);
-    tools.querySelector('[data-z="fit"]').setAttribute("aria-pressed", String(fitted));
-    draw();
-  };
-
-  /* the arcs: between the rows the two ends of every relation are shown at */
-  const rowOfDoc = () => {
-    const at = new Map();
-    if (!root) return at;
-    app.corpus.docs.forEach((d, i) => {
-      if (!app.visible(i)) return;
-      const parts = d.path.split("/").slice(0, -1);
-      let n = root, key = "#" + i;
-      for (const p of parts) {
-        n = n.children.get(p);
-        if (!n) break;
-        if (!open.has(n.path)) { key = n.path; break; }
-      }
-      at.set(i, key);
-    });
-    return at;
-  };
-  function draw() {
-    const w = GUTTER, h = scroll.clientHeight, dpr = window.devicePixelRatio || 1;
-    canvas.style.height = h + "px";
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    if (!root || !app.corpus) return;
-    const cs = getComputedStyle(document.documentElement), colour = (v) => cs.getPropertyValue(v).trim();
-    const ink = colour("--dim"), accent = colour("--accent");
-    const y = new Map(), top = scroll.scrollTop;
-    for (const el of scroll.querySelectorAll("li[role=treeitem] > .trow")) y.set(el.parentElement.dataset.path, el.offsetTop + el.offsetHeight / 2 - top);
-    const at = rowOfDoc(), sel = app.state.selected, m = app.state.matches;
-    const pairs = new Map();
-    for (const e of app.corpus.edges) {
-      const ka = at.get(e.a), kb = at.get(e.b);
-      if (ka === undefined || kb === undefined || ka === kb) continue;
-      const lit = sel >= 0 ? e.a === sel || e.b === sel : m ? m.has(e.a) && m.has(e.b) : false;
-      const key = ka < kb ? ka + "\n" + kb : kb + "\n" + ka;
-      const p = pairs.get(key) || { ya: y.get(ka), yb: y.get(kb), w: 0, lit: false };
-      p.w = Math.max(p.w, e.weight);
-      p.lit = p.lit || lit;
-      pairs.set(key, p);
-    }
-    const focus = sel >= 0 || !!m;
-    const list = [...pairs.values()].filter((p) => p.ya !== undefined && p.yb !== undefined && !(Math.max(p.ya, p.yb) < 0 || Math.min(p.ya, p.yb) > h));
-    list.sort((a, b) => Number(a.lit) - Number(b.lit));
-    const rail = w - 3;
-    for (const p of list) {
-      const bulge = Math.min(rail - 2, Math.abs(p.yb - p.ya) * 0.45 + 4);
-      ctx.beginPath();
-      ctx.moveTo(rail, p.ya);
-      ctx.bezierCurveTo(rail - bulge, p.ya, rail - bulge, p.yb, rail, p.yb);
-      ctx.strokeStyle = p.lit ? accent : ink;
-      ctx.globalAlpha = p.lit ? 0.9 : focus ? 0.07 : 0.1 + 0.35 * p.w;
-      ctx.lineWidth = p.lit ? 1.2 + 1.6 * p.w : 0.6 + 1.2 * p.w;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
   const nodeAt = (path) => {
     if (!root) return null;
     if (!path) return root;
@@ -245,20 +170,6 @@ export function mountTree(host, tools, app, store) {
       }
     } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(key); focus(key); }
   });
-  scroll.addEventListener("scroll", draw, { passive: true });
-  tools.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-z]");
-    if (!b) return;
-    if (b.dataset.z === "fit") fitted = true;
-    else { fitted = false; rowH = Math.max(ROW_MIN, Math.min(ROW_MAX, Math.round(rowH * (b.dataset.z === "in" ? 1.3 : 1 / 1.3)))); }
-    size();
-  });
-  const label = () => {
-    const [out, inn, fit] = tools.querySelectorAll("button");
-    out.setAttribute("aria-label", app.t("graph.zoomOut"));
-    inn.setAttribute("aria-label", app.t("graph.zoomIn"));
-    fit.textContent = app.t("graph.fit");
-  };
   /* a document selected elsewhere is shown here: its folders opened, its row in view */
   app.on("select", (i) => {
     if (i >= 0 && root) {
@@ -273,13 +184,9 @@ export function mountTree(host, tools, app, store) {
   app.on("corpus", () => {
     root = app.corpus ? folderTree(app.corpus.docs, app.state.folderName) : null;
     focused = "";
-    fitted = true;
     render();
   });
-  for (const ev of ["edges", "filter", "query"]) app.on(ev, render);
-  app.on("look", draw);
-  app.on("lang", () => { label(); render(); });
-  new ResizeObserver(() => size()).observe(scroll);
-  label();
+  for (const ev of ["edges", "filter"]) app.on(ev, render);
+  app.on("lang", render);
   return { tree: () => root };
 }
