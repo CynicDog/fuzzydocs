@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: Apache-2.0
+// The reader: a slide deck, a workbook and a Markdown file in one reading layout; the search's words marked; the
+// related documents with their reasons, each opening; an Office file's XML parts; a file that could not be read.
+import assert from "node:assert/strict";
+import AxeBuilder from "@axe-core/playwright";
+import { openPage, openSample } from "../launcher.mjs";
+
+const pick = (page, name) => page.evaluate((n) => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n)), name);
+const tab = (page, name) => page.click(`#rtabs button[data-tab="${name}"]`);
+
+export const tests = [
+  ["a slide deck: a section a slide, in order, with its title, bullets, table and notes", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "3분기 실적 보고.pptx");
+    assert.ok(await page.isVisible("#reader"));
+    assert.equal(await page.textContent("#rhead h2"), "3분기 실적 보고.pptx");
+    assert.deepEqual(await page.$$eval("#rbody .sect > .secttitle b", (els) => els.map((e) => e.textContent)), ["3분기 실적 보고", "매출 현황", "비용과 예산"]);
+    assert.match(await page.textContent("#rbody .notes"), /매출 증가는 신규 고객 덕분이라고 설명할 것/);
+    assert.equal(await page.locator("#rbody table tr").count(), 3);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["a workbook's XML: a sheet part laid out, a value on its element's line", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "예산_집계.xlsx");
+    await tab(page, "xml");
+    await page.click('#rbody details[data-part="xl/worksheets/sheet1.xml"] summary');
+    await page.waitForFunction(() => document.querySelector('#rbody details[data-part="xl/worksheets/sheet1.xml"] pre').textContent.length > 0);
+    const text = await page.textContent('#rbody details[data-part="xl/worksheets/sheet1.xml"] pre');
+    assert.match(text, /<worksheet/);
+    assert.match(text, /<v>920<\/v>/);
+    await context.close();
+  }],
+  ["the words a search matched are marked in the content", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("onboarding");
+    await page.waitForSelector("#dlgsearch .srcho");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#rbody mark");
+    const marks = await page.$$eval("#rbody mark", (els) => els.map((e) => e.textContent.toLowerCase()));
+    assert.ok(marks.length >= 2 && marks.every((m) => m === "onboarding"), marks.join(","));
+    await context.close();
+  }],
+  ["Related lists the neighbours with why; a click opens one", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "2026 예산 계획.docx");
+    await tab(page, "related");
+    const rows = await page.$$eval("#rbody .relrow", (els) => els.map((e) => e.textContent));
+    assert.equal(rows.length, 3);
+    assert.ok(rows.some((r) => r.includes("nearly the same")), rows.join(" | "));
+    assert.ok(rows.some((r) => r.includes("one links to the other")), rows.join(" | "));
+    await page.click('#rbody .relrow:has-text("3분기 실적 보고.pptx")');
+    assert.equal(await page.textContent("#rhead h2"), "3분기 실적 보고.pptx");
+    await context.close();
+  }],
+  ["a file that could not be read says why and what to do; Markdown reads as headings, a list and a table", async ({ browser }) => {
+    const { page, context } = await openPage(browser, { locale: "ko-KR" });
+    await openSample(page);
+    await pick(page, "secured.docx");
+    assert.match(await page.textContent("#rbody .problem"), /문서 보안 프로그램\(DRM\)/);
+    await pick(page, "old-report.xls");
+    assert.match(await page.textContent("#rbody .problem"), /\.xlsx 형식으로 저장하면/);
+    await pick(page, "고객 정보 관리 지침.md");
+    assert.equal(await page.textContent("#rbody .doc h2"), "고객 정보 관리 지침");
+    assert.equal(await page.locator("#rbody .doc li").count(), 2);
+    assert.equal(await page.locator("#rbody .doc th").count(), 3);
+    await context.close();
+  }],
+  ["no serious or critical accessibility violation with the graph and the reader open, on each tab", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "예산_집계.xlsx");
+    for (const name of ["content", "keywords", "related", "xml"]) {
+      await tab(page, name);
+      const bad = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => name + " " + v.id + ": " + v.nodes.map((n) => n.target.join(" ")).join(", "));
+      assert.deepEqual(bad, []);
+    }
+    await context.close();
+  }],
+];

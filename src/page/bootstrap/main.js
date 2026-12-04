@@ -12,10 +12,13 @@ import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
+import { xmlOutline } from "../infrastructure/xml/index.js";
+import { zipOpen, zipText } from "../infrastructure/zip/index.js";
 import { applyMessages, createApp } from "../interface/app/index.js";
 import { mountGraph } from "../interface/graph/index.js";
 import { mountHome } from "../interface/home/index.js";
 import { mountList } from "../interface/list/index.js";
+import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
 
@@ -51,6 +54,7 @@ mountShell(app);
 mountHome(app);
 mountList(app);
 const graph = mountGraph(app);
+mountReader(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -148,6 +152,16 @@ app.actions.openFolder = () => {
 };
 app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
+/* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
+let lastZip = { path: "", zip: null };
+app.actions.readPart = async (path, part) => {
+  if (lastZip.path !== path) {
+    const file = filesByPath.get(path);
+    if (!file) throw new Error(path);
+    lastZip = { path, zip: zipOpen(new Uint8Array(await file.arrayBuffer())) };
+  }
+  return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
+};
 app.actions.set = async (name, value) => {
   settings[name] = value;
   remember(name, name === "trace" ? (value ? "1" : "0") : value);
