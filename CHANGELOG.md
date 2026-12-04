@@ -5,6 +5,24 @@ Semantic Versioning.
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-04
+
+### Added
+
+- The graph in three shapes, Network, Tree (folders and files as rows, relations as arcs, each file's top words) and
+  Radial (files on a circle by folder, relations bundled through their folders), every node easing to its new place.
+- Write: notes in Markdown beside their preview, `[[` to link a document, saved into the folder where the browser
+  allows it, else as a download; the note then joins the folder's documents.
+- Data: a grid of any table with a card a column, filters and sorting, and columns added by joining another table or
+  by where each value is mentioned in documents (`mentioned_at`, `name:line`), by drag and drop or a form.
+- The `lines` table: every line of every document, which mentions point to.
+
+### Changed
+
+- Links have no cap by default: every document as alike as the threshold is linked (Settings › Links each).
+- Group outlines are drawn with round joins, so they have no corners.
+- The README is short, with the link to try the page.
+
 ## 0.2.0 - 2026-12-04
 
 ### Added

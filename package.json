@@ -1,7 +1,7 @@
 {
   "name": "fuzzydocs",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "Apache-2.0",
   "type": "module",
   "description": "One HTML file that reads the Office documents and text files in a folder on your computer, finds them by a search that forgives typos, and draws how they relate as a graph.",
