@@ -157,10 +157,29 @@ export function mountShell(app) {
     });
   };
   grip($("sidegrip"), "sidew", 1, 160, 520);
-  grip($("readgrip"), "readw", -1, 280, 900);
 
   /* the reader takes its room only while a document is open in it */
-  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0 && !app.state.link); app.emit("resize"); });
+  /* the reader is a popup: by the point clicked in the graph (to its right, or its left where there is no room), else
+     at the top right; Esc closes it */
+  const reader = $("reader");
+  app.on("select", (d) => {
+    const open = d >= 0 || !!app.state.link;
+    document.body.classList.toggle("noreader", !open);
+    const at = app.state.popAt;
+    app.state.popAt = null;
+    if (!open) return;
+    requestAnimationFrame(() => {
+      const w = reader.offsetWidth, h = reader.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      if (!at) { reader.style.left = ""; reader.style.top = ""; return; }
+      const left = at[0] + 28 + w < vw - 12 ? at[0] + 28 : Math.max(12, at[0] - 28 - w);
+      reader.style.left = left + "px";
+      reader.style.top = Math.max(64, Math.min(vh - h - 12, at[1] - 80)) + "px";
+    });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
+    if (app.state.selected >= 0 || app.state.link) { e.preventDefault(); app.select(-1); }
+  });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });
   return { openSearch, dialogSearch };

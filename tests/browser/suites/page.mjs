@@ -106,6 +106,7 @@ export const tests = [
     await page.click('#sidetreetools button[data-all="expand"]');
     assert.equal(await page.locator('#sidetree li[aria-expanded="false"]').count(), 0, "every folder open");
     assert.equal(await page.locator("#sidetree li.tfile").count(), 14, "every file shown");
+    assert.equal(await page.textContent('#sidetreetools button[data-all="expand"]'), "Expand all");
     await page.click('#sidetreetools button[data-all="collapse"]');
     assert.equal(await page.locator('#sidetree li[aria-expanded="true"]').count(), 0, "every folder closed");
     await page.click('#sidetree li[data-path="채용"] > .trow .tchev');

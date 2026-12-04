@@ -85,29 +85,20 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["a group is dragged by its outline, whole", async ({ browser }) => {
+  ["nothing is dragged about but the view: a drag on a node pans, the node keeps its place", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
-    const c = await page.evaluate(() => {
-      const circles = FUZZYDOCS.graph.groups().circles().sort((a, b) => b.ids.length - a.ids.length);
-      const g = circles[0], v = FUZZYDOCS.graph.view(), L = FUZZYDOCS.graph.layout();
-      /* a point inside the group's circle, away from every node */
-      for (let t = 0; t < 64; t++) {
-        const a = (t / 64) * Math.PI * 2, r = g.r * 0.8, x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r;
-        if (g.ids.every((i) => Math.hypot(L.x[i] - x, L.y[i] - y) > 18) && circles.slice(1).every((o) => Math.hypot(o.x - x, o.y - y) > o.r)) return { sx: x * v.k + v.tx, sy: y * v.k + v.ty, ids: g.ids, x0: L.x[g.ids[0]], y0: L.y[g.ids[0]], x1: L.x[g.ids[1]], y1: L.y[g.ids[1]] };
-      }
-      return null;
-    });
-    assert.ok(c, "a free point inside the largest group");
+    const i = await indexOf(page, "candidates.tsv");
+    const [x, y] = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
+    const before = await page.evaluate((j) => [FUZZYDOCS.graph.layout().x[j], FUZZYDOCS.graph.layout().y[j], FUZZYDOCS.graph.view().tx], i);
     const box = await page.locator("#graph").boundingBox();
-    await page.mouse.move(box.x + c.sx, box.y + c.sy);
+    await page.mouse.move(box.x + x, box.y + y);
     await page.mouse.down();
-    await page.mouse.move(box.x + c.sx + 60, box.y + c.sy + 40, { steps: 6 });
+    await page.mouse.move(box.x + x + 80, box.y + y + 30, { steps: 6 });
     await page.mouse.up();
-    const moved = await page.evaluate((ids) => { const L = FUZZYDOCS.graph.layout(); return [L.x[ids[0]], L.y[ids[0]], L.x[ids[1]], L.y[ids[1]]]; }, c.ids);
-    const d0 = [moved[0] - c.x0, moved[1] - c.y0], d1 = [moved[2] - c.x1, moved[3] - c.y1];
-    assert.ok(Math.hypot(...d0) > 20, `the group moved: ${d0}`);
-    assert.ok(Math.hypot(d0[0] - d1[0], d0[1] - d1[1]) < 8, `its members moved together: ${d0} ${d1}`);
+    const after = await page.evaluate((j) => [FUZZYDOCS.graph.layout().x[j], FUZZYDOCS.graph.layout().y[j], FUZZYDOCS.graph.view().tx], i);
+    assert.ok(Math.abs(after[0] - before[0]) < 1 && Math.abs(after[1] - before[1]) < 1, `the node stays: ${before} -> ${after}`);
+    assert.ok(Math.abs(after[2] - before[2] - 80) < 2, "the view moved");
     await context.close();
   }],
   ["Network, Tree and Radial: every document on screen in each, the same neighbours lit, no error", async ({ browser }) => {
@@ -158,6 +149,30 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.corpus.edges.every((e) => e.kind !== "similar" || e.weight >= 0.6), null, { timeout: 20000 });
     await page.click("#setbtn");
     assert.equal(await page.inputValue("#setmin"), "0.6", "Settings shows the same");
+    await context.close();
+  }],
+  ["a link is clicked, in Network and in Tree: its two documents shown, the reader by the click", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    for (const shape of ["network", "tree"]) {
+      await page.evaluate((s) => FUZZYDOCS.graph.setShape(s), shape);
+      await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+      await page.waitForTimeout(100);
+      const mid = await page.evaluate(() => {
+        const e = [...FUZZYDOCS.app.corpus.edges].filter((x) => FUZZYDOCS.graph.edgeMid(x)).sort((a, b) => b.weight - a.weight)[0];
+        return FUZZYDOCS.graph.edgeMid(e);
+      });
+      const box = await page.locator("#graph").boundingBox();
+      await page.mouse.click(box.x + mid[0], box.y + mid[1]);
+      assert.ok(await page.evaluate(() => !!FUZZYDOCS.app.state.link), shape);
+      assert.equal(await page.locator("#rbody .linkcards .doccard").count(), 2, shape);
+      await page.waitForTimeout(100);
+      const r = await page.locator("#reader").boundingBox();
+      const gap = Math.min(Math.abs(r.x - (box.x + mid[0])), Math.abs(r.x + r.width - (box.x + mid[0])));
+      assert.ok(gap < 60, `${shape}: the reader beside the click (${Math.round(gap)} px)`);
+      await page.keyboard.press("Escape");
+      assert.ok(await page.isHidden("#reader"), "Esc closes it");
+    }
     await context.close();
   }],
   ["a link is clicked, in Radial: its two documents shown as cards, with how alike and the words they share", async ({ browser }) => {

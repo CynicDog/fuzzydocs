@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basisPath, bundlePoints, communities, convexHull, radialLayout, TREE_ROW, treeLayout } from "../../../../src/page/domain/graph/index.js";
+import { basisPath, bundlePoints, communities, convexHull, radialLayout, roundHull, TREE_ROW, treeLayout } from "../../../../src/page/domain/graph/index.js";
 
 test("two dense groups joined by one weak edge are two communities; a lone node its own; the same every time", () => {
   const e = (a, b, weight) => ({ a, b, weight });
@@ -59,4 +59,20 @@ test("the radial layout groups by any key: by topic, or by topic and then folder
   const both = radialLayout(docs, () => true, (i) => [topic[i], docs[i].path.split("/")[0]]);
   assert.deepEqual(both.groups.filter((g) => g.depth === 2).map((g) => g.name), ["a", "b", "a", "b"]);
   assert.equal(bundlePoints(both.chain(0), both.chain(1), 1).length, 5, "across folders in one topic, through the topic");
+});
+
+test("a group's outline: the hull's sides moved out by the margin, an arc at each corner, no corner left", () => {
+  const r = 3, arcs = roundHull([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5]], r);
+  assert.equal(arcs.length, 4);
+  /* each corner turns a quarter, and the turns make one whole turn: the outline closes, convex, with no corner */
+  for (const [, , a0, a1] of arcs) assert.ok(Math.abs(a1 - a0 - Math.PI / 2) < 1e-9);
+  /* every arc's ends stand the margin from its corner, and the line to the next arc runs along a side, r out */
+  for (let i = 0; i < 4; i++) {
+    const [x, y, , a1] = arcs[i], [nx, ny, b0] = arcs[(i + 1) % 4];
+    const end = [x + r * Math.cos(a1), y + r * Math.sin(a1)], start = [nx + r * Math.cos(b0), ny + r * Math.sin(b0)];
+    assert.ok(Math.abs(Math.cos(a1) - Math.cos(b0)) < 1e-9 && Math.abs(Math.sin(a1) - Math.sin(b0)) < 1e-9, "parallel to the side");
+    assert.ok(Math.min(Math.abs(end[0] - start[0]), Math.abs(end[1] - start[1])) < 1e-9);
+  }
+  assert.deepEqual(roundHull([[4, 4]], 2), [[4, 4, 0, Math.PI * 2]]);
+  assert.equal(roundHull([[0, 0], [8, 0]], 2).length, 2, "two points: a capsule");
 });

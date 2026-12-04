@@ -19,6 +19,9 @@ const CHARGE = -60;
 const THETA2 = 0.81;
 const GRAVITY = 0.04;
 const DISTANCE_MIN2 = 1;
+/* the most links a node pulls on, its strongest: with thousands of documents and no cap on links, the rest add cost and
+   little shape */
+const LINKS_PER_NODE = 12;
 const COHESION = 0.1, COHESION_SUB = 0.05, ACROSS = 0.08, GROUP_PAD = 34, GROUP_MIN = 3;
 
 /**
@@ -28,12 +31,14 @@ const COHESION = 0.1, COHESION_SUB = 0.05, ACROSS = 0.08, GROUP_PAD = 34, GROUP_
  */
 
 /**
- * A layout of `n` nodes and the edges between them, each with a weight from 0 to 1.
+ * A layout of `n` nodes and the edges between them, each with a weight from 0 to 1; a node pulls on its `maxPer`
+ * strongest edges only.
  * @param {number} n
  * @param {{ a: number, b: number, weight: number }[]} edges
+ * @param {number} [maxPer]
  * @returns {Layout}
  */
-export function createLayout(n, edges) {
+export function createLayout(n, edges, maxPer = LINKS_PER_NODE) {
   const x = new Float64Array(n), y = new Float64Array(n);
   const angle = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < n; i++) {
@@ -41,6 +46,15 @@ export function createLayout(n, edges) {
     x[i] = r * Math.cos(a);
     y[i] = r * Math.sin(a);
   }
+  /* an edge pulls when it is among the strongest few of either of its ends */
+  const per = Array.from({ length: n }, () => []);
+  edges.forEach((e, k) => { per[e.a].push(k); per[e.b].push(k); });
+  const keep = new Uint8Array(edges.length);
+  for (const list of per) {
+    if (list.length > maxPer) list.sort((x, y) => edges[y].weight - edges[x].weight);
+    for (let k = 0; k < Math.min(maxPer, list.length); k++) keep[list[k]] = 1;
+  }
+  edges = edges.filter((_e, k) => keep[k]);
   const degree = new Int32Array(n);
   for (const e of edges) { degree[e.a]++; degree[e.b]++; }
   const links = edges.map((e) => ({

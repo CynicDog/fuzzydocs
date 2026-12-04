@@ -14,7 +14,7 @@ export const EN = Object.freeze({
   "card.folder": "Folder", "card.documents": "documents", "card.read": "read", "card.unread": "could not read",
   "card.related": "related pairs", "card.same": "near copies", "card.types": "By type", "card.graph": "See the graph", "card.list": "See the list",
   "family.word": "Word", "family.excel": "Excel", "family.powerpoint": "PowerPoint", "family.text": "Text", "family.data": "CSV / TSV", "family.none": "Could not read",
-  "side.label": "Documents by type and folder", "side.types": "Types", "side.collapse": "Collapse all folders", "side.expand": "Expand all folders", "side.folders": "Folders", "side.all": "All folders",
+  "side.label": "Documents by type and folder", "side.types": "Types", "side.collapse": "Collapse all", "side.expand": "Expand all", "side.folders": "Folders", "side.all": "All folders",
   "side.unread": "Could not read", "side.resize": "Resize the side panel",
   "load.listing": "Listing files…", "load.reading": "Reading {done} of {total} documents",
   "load.relating": "Finding related documents… {done} of {total}", "load.done": "{n} documents in {folder}",

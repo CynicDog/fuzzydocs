@@ -92,15 +92,17 @@ input[type=file]{display:none}
 #shell{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
 #side{flex:none;width:var(--sidew,300px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
 #work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
-#reader{flex:none;width:var(--readw,420px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-left:1px solid var(--line)}
+/* the reader: a popup by what was clicked, over the graph */
+#reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
+#reader .rbody{min-height:0;overflow:auto}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
-  #reader{position:absolute;z-index:21;top:0;bottom:0;right:0;width:min(94vw,460px);box-shadow:0 0 18px rgba(0,0,0,.35)}
+
   .grip{display:none}
 }
 
@@ -124,7 +126,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 #sidetree{position:relative;flex:1 1 auto;min-height:0}
 .treehead{display:flex;align-items:center;gap:6px}
 .ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
-.ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;min-width:24px;height:22px;padding:0 5px;font:13px/1 var(--mono);cursor:pointer}
+.ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;height:22px;padding:0 8px;font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap}
 .ttools button:hover{color:var(--ink);background:var(--line2)}
 #sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
 .ftree,.ftree ul{list-style:none;margin:0;padding:0}
@@ -236,8 +238,7 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gtune label{display:inline-flex;align-items:center;gap:8px}
 .gtune input[type=range]{width:110px;accent-color:var(--accent)}
 .gtune output{min-width:4.5em;font:11px var(--mono);color:var(--ink)}
-#graph.grab{cursor:grab}
-#graph.grab.dragging{cursor:grabbing}
+
 .gseg button{padding:4px 9px}
 .gseg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .gfoot{position:absolute;left:14px;bottom:12px;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;max-width:calc(100% - 230px)}
@@ -443,7 +444,6 @@ table.docs td .why{color:var(--warn)}
       <div class="gempty" id="gempty" hidden></div>
     </section>
   </main>
-  <div class="grip" id="readgrip" role="separator" aria-orientation="vertical" tabindex="0" data-t-label="reader.resize"></div>
   <aside id="reader" data-t-label="reader.label">
     <div class="rempty" id="rempty" data-t="reader.empty">Click a document in the graph or the list to read it here.</div>
     <div id="rdoc" hidden>

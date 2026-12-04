@@ -56,15 +56,8 @@ export function mountTree(host, tools, app, store) {
   const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-2000)));
   host.innerHTML = '<div class="tscroll"></div>';
   const scroll = host.querySelector(".tscroll");
-  tools.innerHTML = '<button type="button" data-all="collapse"></button><button type="button" data-all="expand"></button>';
-  const label = () => {
-    for (const b of tools.querySelectorAll("button")) {
-      const t = app.t("side." + b.dataset.all);
-      b.textContent = b.dataset.all === "collapse" ? "⊟" : "⊞";
-      b.setAttribute("aria-label", t);
-      b.title = t;
-    }
-  };
+  tools.innerHTML = '<button type="button" data-all="expand"></button><button type="button" data-all="collapse"></button>';
+  const label = () => { for (const b of tools.querySelectorAll("button")) b.textContent = app.t("side." + b.dataset.all); };
   tools.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-all]");
     if (!b || !root) return;
