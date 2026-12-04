@@ -54,7 +54,14 @@ test("each layer imports only the layers below it, and another module only throu
     const from = placeOf(rel(f));
     const text = readFileSync(f, "utf8");
     for (const m of text.matchAll(/^(?:import|export)\s*\{[^}]*\}\s*from\s*"(\.\.?\/[^"]+)"/gm)) {
-      const target = rel(path.resolve(path.dirname(f), m[1]));
+      const resolved = path.resolve(path.dirname(f), m[1]);
+      const target = rel(resolved);
+      /* the vendored engine is reached from infrastructure/sql alone */
+      if (target.startsWith("../")) {
+        const inVendor = path.relative(path.join(SRC, "..", ".."), resolved).startsWith("vendor/");
+        if (!inVendor || from.module !== "infrastructure/sql") bad.push(rel(f) + " imports " + target + " (only infrastructure/sql imports a vendored release)");
+        continue;
+      }
       const to = placeOf(target);
       const allowed = MAY[from.layer] || [];
       const ok = allowed.includes(to.layer) || allowed.some((a) => a.includes("/") && to.module === a);
