@@ -22,6 +22,9 @@ import { Block } from "../vocabulary/index.js";
  *   sheets?: { name: string, index: number, hidden: boolean, cells: object, merges: object[] }[], styles?: object }} Doc
  */
 
+/** A sheet cell's kind, by the number the compact cell lists store for it. */
+export const CELL_KIND_NAMES = Object.freeze(["text", "number", "date", "bool", "error"]);
+
 /** A cell holds a number when it reads as one: digits with separators, a sign, a decimal point or a percent. */
 export function isNumeric(s) {
   return /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());

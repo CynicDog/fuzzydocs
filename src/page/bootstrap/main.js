@@ -6,10 +6,12 @@
 
 import { Corpus } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
+import { catalogOf, lazyNamed } from "../application/tables/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
+import { xmlElementRows } from "../infrastructure/ooxml/index.js";
 import { sqlRelation, sqlSession } from "../infrastructure/sql/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
@@ -22,6 +24,7 @@ import { mountList } from "../interface/list/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
+import { mountTables } from "../interface/tables/index.js";
 
 traceInstall(consoleSink);
 const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
@@ -56,6 +59,7 @@ mountHome(app);
 mountList(app);
 const graph = mountGraph(app);
 mountReader(app);
+const tables = mountTables(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -194,18 +198,40 @@ const sqlFrontend = () => {
   pageTrace.on && pageTrace.info("SQL front-end ready in", Math.round(performance.now() - t0), "ms");
   return frontend;
 };
-let sql = null;
-app.on("corpus", () => { sql = null; });
-/** Runs SQL over the opened folder's tables; the session is made when SQL first runs after a folder is read. */
-app.actions.sql = async (text, o) => {
-  if (!sql) {
-    const docs = app.corpus ? app.corpus.docs : [];
-    sql = sqlSession(sqlFrontend, {
-      documents: sqlRelation([{ name: "doc_id", type: "int" }, { name: "path", type: "text" }, { name: "name", type: "text" }, { name: "family", type: "text" }], docs.map((d, i) => [i + 1, d.path, d.name, d.family])),
+/* the catalog of the folder read last, as tables, and the SQL session over them, both made when first wanted */
+let catalog = null, sql = null;
+app.on("corpus", () => { catalog = null; sql = null; });
+app.on("edges", () => { catalog = null; sql = null; });
+app.actions.catalog = () => {
+  if (!catalog && app.corpus) {
+    catalog = catalogOf(app.corpus, {
+      xmlElements: async (doc, id) => {
+        const file = filesByPath.get(doc.path);
+        return file ? xmlElementRows(new Uint8Array(await file.arrayBuffer()), id) : [];
+      },
     });
   }
-  return sql.run(text, o);
+  return catalog || [];
+};
+/** Runs SQL over the folder's tables; a large table a statement names is made first, once. */
+app.actions.sql = async (text, o) => {
+  const entries = app.actions.catalog();
+  if (!sql) sql = sqlSession(sqlFrontend, Object.fromEntries(entries.filter((e) => !e.lazy).map((e) => [e.name, sqlRelation(e.columns, e.rows)])));
+  const built = [];
+  for (const name of lazyNamed(text, entries)) {
+    const e = entries.find((x) => x.name === name);
+    if (e.made) continue;
+    const t0 = performance.now();
+    const rows = await e.build();
+    sql.add(e.name, sqlRelation(e.columns, rows));
+    e.made = true;
+    e.count = rows.length;
+    built.push(e.name);
+    indexTrace.on && indexTrace.info("made", e.name, rows.length, "rows in", Math.round(performance.now() - t0), "ms");
+  }
+  const out = await sql.run(text, o);
+  return { ...out, built };
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph };
+globalThis.FUZZYDOCS = { app, graph, tables };
 pageTrace.on && pageTrace.info("started", app.lang);

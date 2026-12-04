@@ -7,6 +7,7 @@
 //
 // A workbook can hold millions of cells. Reading stops at CELL_MAX cells a file, and the document says so.
 
+import { CELL_KIND_NAMES } from "../../domain/document/index.js";
 import { boxOf, detectTables } from "../../domain/tables/index.js";
 import { Block, Unreadable } from "../../domain/vocabulary/index.js";
 import { saxParse } from "../xml/index.js";
@@ -19,8 +20,6 @@ export const CELL_MAX = 200000;
 /** Excel's built-in number formats that are dates or times. */
 const DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 const PERCENT_FORMATS = new Set([9, 10]);
-/** A cell's kind, as stored in the compact cell lists. */
-export const CELL_KINDS = Object.freeze(["text", "number", "date", "bool", "error"]);
 
 /** Whether a format code shows a date or a time: a d, m, y, h or s outside quotes and brackets. */
 function isDateCode(code) {
@@ -149,7 +148,7 @@ function compact(cells) {
     out.r[i] = x.r;
     out.c[i] = x.c;
     out.v[i] = x.v;
-    out.kind[i] = CELL_KINDS.indexOf(x.kind);
+    out.kind[i] = CELL_KIND_NAMES.indexOf(x.kind);
     out.num[i] = x.num ?? Number.NaN;
     out.bold[i] = x.bold ? 1 : 0;
     out.style[i] = x.s;

@@ -11,27 +11,39 @@ import { saxParse } from "../xml/index.js";
 import { zipText } from "../zip/index.js";
 import { relsOf } from "./package.js";
 
-/** Each paragraph style's heading level (1 to 9), from styles.xml; a style based on a heading is one too. */
-async function headingLevels(zip, rels) {
+/**
+ * The document's styles, from styles.xml: each with its id, type (paragraph, character, table, numbering), name, the
+ * style it is based on, its outline level, font, size in points, bold and italic, and its heading level (1 to 9), which
+ * a style based on a heading has too.
+ */
+async function wordStyles(zip, rels) {
   const rel = rels.find((r) => r.type === "styles" && !r.external);
-  const levels = new Map();
-  if (!rel || !zip.byName.has(rel.target)) return levels;
+  const levels = new Map(), list = [];
+  if (!rel || !zip.byName.has(rel.target)) return { levels, list };
   const styles = new Map();
-  let cur = null;
+  let cur = null, inRun = 0;
   saxParse(await zipText(zip, rel.target), {
     open(local, a) {
-      if (local === "style") cur = { id: a["w:styleId"] || "", name: "", outline: null, basedOn: "" };
+      if (local === "style") cur = { id: a["w:styleId"] || "", type: a["w:type"] || "", name: "", outline: null, basedOn: "", font: "", size: null, bold: false, italic: false };
       else if (!cur) return;
-      else if (local === "name") cur.name = String(a["w:val"] || "").toLowerCase();
+      else if (local === "name") cur.name = String(a["w:val"] || "");
       else if (local === "outlineLvl") cur.outline = Number(a["w:val"]);
       else if (local === "basedOn") cur.basedOn = a["w:val"] || "";
+      else if (local === "rPr") inRun++;
+      else if (inRun && local === "rFonts") cur.font = a["w:eastAsia"] || a["w:ascii"] || a["w:hAnsi"] || cur.font;
+      else if (inRun && local === "sz") cur.size = Number(a["w:val"]) / 2;
+      else if (inRun && local === "b") cur.bold = a["w:val"] !== "0" && a["w:val"] !== "false";
+      else if (inRun && local === "i") cur.italic = a["w:val"] !== "0" && a["w:val"] !== "false";
     },
-    close(local) { if (local === "style" && cur) { styles.set(cur.id, cur); cur = null; } },
+    close(local) {
+      if (local === "rPr") inRun = Math.max(0, inRun - 1);
+      if (local === "style" && cur) { styles.set(cur.id, cur); cur = null; }
+    },
   });
   const own = (s) => {
-    const m = s.name.match(/^heading\s*(\d)$/);
+    const m = s.name.toLowerCase().match(/^heading\s*(\d)$/);
     if (m) return Number(m[1]);
-    if (s.name === "title") return 1;
+    if (s.name.toLowerCase() === "title") return 1;
     if (s.outline !== null && s.outline >= 0 && s.outline < 9) return s.outline + 1;
     return 0;
   };
@@ -39,8 +51,9 @@ async function headingLevels(zip, rels) {
     let level = 0;
     for (let x = s, hops = 0; x && hops < 10 && !level; x = styles.get(x.basedOn), hops++) level = own(x);
     if (level) levels.set(s.id, level);
+    list.push({ ...s, heading: level });
   }
-  return levels;
+  return { levels, list };
 }
 
 /**
@@ -143,7 +156,7 @@ const OTHER_PARTS = [["header", "headers"], ["footer", "headers"], ["footnotes",
  */
 export async function readWord(zip, main) {
   const rels = await relsOf(zip, main);
-  const levels = await headingLevels(zip, rels);
+  const { levels, list: styles } = await wordStyles(zip, rels);
   const blocks = wordBlocks(await zipText(zip, main), levels);
   const extra = new Map();
   for (const [type, role] of OTHER_PARTS) {
@@ -154,5 +167,5 @@ export async function readWord(zip, main) {
   }
   for (const [role, list] of extra) blocks.push({ type: Block.SECTION, role, title: "", blocks: list });
   const links = rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" }));
-  return { blocks, links };
+  return { blocks, links, styles: { word: styles } };
 }
