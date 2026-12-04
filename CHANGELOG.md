@@ -5,6 +5,20 @@ Semantic Versioning.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-04
+
 ### Added
 
-- The build: `tools/build/compose.mjs` makes `index.html` from `src/page`, in the order the imports give.
+- One HTML file, built by `tools/build/compose.mjs` from `src/page` in the order the imports give.
+- Reading a folder and every folder under it: the folder picker, the folder upload, or a folder dropped on the page.
+- Readers for Word, Excel and PowerPoint (Office Open XML and its macro and template variants), Markdown, text, CSV and
+  TSV, into one document shape; text files in UTF-8, UTF-16 or EUC-KR.
+- Files the page lists and does not read, each with its reason: the old binary Office formats, a password, a document
+  security program (DRM), a file over 300 MB.
+- Keywords by TF-IDF, related documents by cosine similarity (near copies marked), and links between documents.
+- Search over names and contents: typos forgiven, Korean particles ignored, BM25 ranking, the matched line shown.
+- The graph: a force layout on a canvas, coloured by family; a document clicked lights its neighbours.
+- The reader: content in one layout, keywords, related documents with their reasons, and an Office file's XML parts.
+- The Documents list, Settings (language, theme, colour, how alike, links per document, trace), Korean and English.
+- Tests: unit and architecture on `node:test`, the page in Chromium and WebKit with axe, and a 3,000-document
+  measurement.
