@@ -68,13 +68,13 @@ export const tests = [
     const { page, context, errors } = await openPage(browser);
     await settled(page);
     const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { by: g.by, same: g.of[names("2026 예산 계획.docx")] === g.of[names("3분기 실적 보고.pptx")], apart: g.of[names("2026 예산 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
-    assert.deepEqual(groups, { by: { topics: true, folders: false }, same: true, apart: true, name: "interview · candidate" });
+    assert.deepEqual(groups, { by: { topics: true, dates: false, folders: false }, same: true, apart: true, name: "interview · candidate" });
     await page.click('#ggroups button[data-groups="folders"]');
-    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: true, folders: true });
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: true, dates: false, folders: true });
     assert.equal(await page.getAttribute('#ggroups button[data-groups="topics"]', "aria-pressed"), "true");
     assert.equal(await page.getAttribute('#ggroups button[data-groups="folders"]', "aria-pressed"), "true");
     await page.click('#ggroups button[data-groups="topics"]');
-    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: false, folders: true });
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: false, dates: false, folders: true });
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const overlaps = await page.evaluate(() => { const c = FUZZYDOCS.graph.groups().circles(); let o = 0; for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) if (Math.hypot(c[a].x - c[b].x, c[a].y - c[b].y) < c[a].r + c[b].r - 1) o++; return o; });
     assert.equal(overlaps, 0, "no two groups overlap");
@@ -224,6 +224,9 @@ export const tests = [
     const { page, context, errors } = await openPage(browser);
     await settled(page);
     await page.click('#gshape button[data-shape="sunburst"]');
+    /* by folder only */
+    await page.click('#ggroups button[data-groups="topics"]');
+    await page.click('#ggroups button[data-groups="folders"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const box = await page.locator("#graph").boundingBox();
     const at = (r, a) => page.evaluate(([rr, aa]) => { const s = FUZZYDOCS.graph.sunburst(); return [s.centre[0] + rr * s.k * Math.cos(aa), s.centre[1] + rr * s.k * Math.sin(aa)]; }, [r, a]);
@@ -277,6 +280,58 @@ export const tests = [
     assert.equal(await hiddenCount(), 14, "every file folded away into its folder");
     await page.click('#sidetreetools button[data-all="expand"]');
     assert.equal(await hiddenCount(), 0);
+    await context.close();
+  }],
+  ["Sunburst by topic: the first ring is the topics, named by their words; by date: years, then months", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="sunburst"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const box = await page.locator("#graph").boundingBox();
+    const s = await page.evaluate(() => FUZZYDOCS.graph.sunburst());
+    await page.mouse.move(box.x + s.centre[0] + 90 * s.k * Math.cos(-Math.PI / 2 + 0.05), box.y + s.centre[1] + 90 * s.k * Math.sin(-Math.PI / 2 + 0.05));
+    const crumbs = await page.textContent("#gcrumbs");
+    const names = await page.evaluate(() => FUZZYDOCS.graph.groups().names.filter(Boolean));
+    assert.ok(names.some((n) => crumbs.includes(n)), `a topic in the trail: ${crumbs}`);
+    await page.click('#ggroups button[data-groups="topics"]');
+    await page.click('#ggroups button[data-groups="dates"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    await page.mouse.move(box.x + 5, box.y + 5);
+    await page.mouse.move(box.x + s.centre[0] + 90 * s.k * Math.cos(0.3), box.y + s.centre[1] + 90 * s.k * Math.sin(0.3));
+    assert.match(await page.textContent("#gcrumbs"), /2026/);
+    await context.close();
+  }],
+  ["the popup's Keywords: the folder's keywords, found by a box; one clicked lights its documents; the switch goes back", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    assert.ok(await page.isHidden("#reader"), "closed at first");
+    await page.click("#gkeywords");
+    assert.ok(await page.isVisible("#reader"));
+    assert.equal(await page.getAttribute('#rswitch button[data-pane="keywords"]', "aria-pressed"), "true");
+    assert.ok((await page.locator("#rbody .kwlist .kwrow").count()) > 10);
+    await page.fill("#rbody .kwfind", "interv");
+    assert.equal(await page.locator("#rbody .kwlist .kwrow").count(), 1);
+    await page.click('#rbody .kwlist button[data-term="interview"]');
+    const lit = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
+    assert.deepEqual(lit, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
+    await page.evaluate(() => FUZZYDOCS.app.select(0));
+    assert.equal(await page.getAttribute('#rswitch button[data-pane="doc"]', "aria-pressed"), "true");
+    await page.click('#rswitch button[data-pane="keywords"]');
+    assert.equal(await page.inputValue("#rbody .kwfind"), "interv", "the box keeps what was typed");
+    await page.click("#rswitchclose");
+    assert.ok(await page.isHidden("#reader"));
+    await context.close();
+  }],
+  ["the legend is the types' filter: a type clicked hides its documents, again shows them", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    assert.equal(await page.locator("#sidetypes").count(), 0, "not in the side panel");
+    const shown = () => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((_d, i) => FUZZYDOCS.app.visible(i)).length);
+    await page.click('#glegend button[data-family="word"]');
+    assert.equal(await shown(), 10);
+    assert.equal(await page.getAttribute('#glegend button[data-family="word"]', "aria-pressed"), "false");
+    await page.click('#glegend button[data-family="word"]');
+    assert.equal(await shown(), 14);
     await context.close();
   }],
 ];

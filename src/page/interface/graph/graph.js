@@ -7,9 +7,9 @@
 //   heaviest words; relations as arcs along a rail on the left; a folder row folds and unfolds.
 // - Radial (D3's hierarchical edge bundling): files on a circle grouped by topic, by folder, or by topic and then
 //   folder, relations bundled through the groups they are in.
-// - Sunburst (D3's sequences sunburst): the folder tree as rings from the centre out, each file a slice of the rim, by
-//   share; hovering names the path in a trail and its share in the centre; a folder clicked fills the circle, the
-//   centre clicked goes back up.
+// - Sunburst (D3's sequences sunburst): topics, folders, or topics and then folders, as rings from the centre out, each
+//   file a slice of the rim, by share; hovering names the path in a trail and its share in the centre; a group clicked
+//   fills the circle, the centre clicked goes back up.
 // In every shape a node is its family's colour (Word sky, Excel green, PowerPoint carrot, text violet, CSV/TSV amber)
 // with its type's letter once large enough, sized by how related it is; an edge is coloured from one end's family to
 // the other's, wider and stronger the more alike; a near copy dashed, a link with an arrow. Hovering or selecting a
@@ -80,11 +80,14 @@ export function mountGraph(app, values) {
   let view = { k: 1, tx: 0, ty: 0 }, size = { w: 0, h: 0, dpr: 1 };
   let hover = -1, hoverEdge = null, frame = 0, follow = true, cycle = -1, active = null, flight = null, lastT = 0;
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
-  const groupBy = { topics: true, folders: false };
+  /* topics, dates (the month a file was last changed) and folders are grouped by independently; with more than one,
+     each is grouped within the one before, in that order */
+  const groupBy = { topics: true, dates: false, folders: false };
   let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true;
+  let monthOf = new Int32Array(0), monthKeys = [];
   let shape = "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
   /* the sunburst: its slices, the folder at its centre, the slice under the pointer */
-  let sun = null, sunRoot = "", sunHover = null;
+  let sun = null, sunRoot = [], sunHover = null;
   const crumbs = document.getElementById("gcrumbs");
   const folded = new Set();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -262,7 +265,27 @@ export function mountGraph(app, values) {
 
   /* Network: the groups as rounded outlines: topics (named by their heaviest words) or folders filled; with both,
      each topic's folders as dashed outlines inside it */
-  const primary = () => (groupBy.topics ? { of: topicOf, names: topicNames } : groupBy.folders ? { of: dirOf, names: dirNames } : null);
+  /* the groupings on, in order; the first is outlined and kept apart, the second outlined within it */
+  const groupings = () => [
+    groupBy.topics && { of: topicOf, names: topicNames },
+    groupBy.dates && { of: monthOf, names: monthKeys.map((m) => monthLabel(m)) },
+    groupBy.folders && { of: dirOf, names: dirNames },
+  ].filter(Boolean);
+  const primary = () => groupings()[0] || null;
+  /** Each document's group within its group: the first two groupings on, together; null with fewer. */
+  const subGroups = () => {
+    const [a, b] = groupings();
+    if (!b) return null;
+    const ids = new Map(), names = [];
+    const of = Int32Array.from(a.of, (g, i) => {
+      if (g < 0 || b.of[i] < 0) return -1;
+      const key = g + "/" + b.of[i];
+      if (!ids.has(key)) { ids.set(key, ids.size); names.push(b.names[b.of[i]]); }
+      return ids.get(key);
+    });
+    return { of, names };
+  };
+  const monthLabel = (ym) => (ym ? new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(app.lang, { year: "numeric", month: "long" }) : "");
   function hullsOf(of) {
     const members = new Map();
     for (let i = 0; i < L.n; i++) {
@@ -293,15 +316,10 @@ export function mountGraph(app, values) {
         labels.push({ text: name, x: cx / ids.length, y: top - margin - 10, group: true, priority: 3 });
       }
     }
-    if (!(groupBy.topics && groupBy.folders)) return;
-    const sub = new Int32Array(L.n).fill(-1), subName = [], ids = new Map();
-    for (let i = 0; i < L.n; i++) {
-      if (topicOf[i] < 0 || dirOf[i] < 0) continue;
-      const key = topicOf[i] + "/" + dirOf[i];
-      if (!ids.has(key)) { ids.set(key, ids.size); subName.push(dirNames[dirOf[i]]); }
-      sub[i] = ids.get(key);
-    }
-    for (const [g, members] of hullsOf(sub)) {
+    const subs = subGroups();
+    if (!subs) return;
+    const subName = subs.names;
+    for (const [g, members] of hullsOf(subs.of)) {
       if (members.length < 2) continue;
       const faded = active ? members.every((i) => !active.has(i)) : false;
       if (faded) continue;
@@ -592,7 +610,11 @@ export function mountGraph(app, values) {
     }
   }
   /* a group's name on the circle: a topic's words, or a folder's name */
-  const groupLabel = (name) => (name.startsWith("\u0001") ? topicNames[Number(name.slice(1))] || "" : name);
+  const groupLabel = (name) => {
+    if (name.startsWith("\u0001")) return topicNames[Number(name.slice(1))] || "";
+    if (name.startsWith("\u0002")) return name.length > 5 ? monthLabel(name.slice(1)) : new Date(Number(name.slice(1)), 0, 1).toLocaleDateString(app.lang, { year: "numeric" });
+    return name;
+  };
 
   function drawLabels(list) {
     const placed = [];
@@ -743,12 +765,14 @@ export function mountGraph(app, values) {
      from the centre full, the rest faded; a selection's documents, and the folders that hold them, full */
   function drawSunburst() {
     const [cx, cy] = w2s(0, 0), k = view.k;
-    const docs = app.corpus.docs, sel = app.state.selected;
-    const onPath = sunHover ? (p) => p === sunHover.path || sunHover.path.startsWith(p + "/") : null;
+    const sel = app.state.selected;
+    /* the hovered slice's path: its groups, and itself */
+    const hoverKeys = sunHover ? (sunHover.doc >= 0 ? [...groupKeyOf(sunHover.doc), sunHover.path] : sunHover.path.split("\u0000")) : null;
+    const onPath = hoverKeys ? (p) => { if (p === sunHover.path) return true; const k = p.split("\u0000"); return k.length < hoverKeys.length && k.every((x, n) => hoverKeys[n] === x); } : null;
     let litFolders = null;
     if (active) {
       litFolders = new Set();
-      for (const i of active) { const parts = docs[i].path.split("/"); for (let n = 1; n < parts.length; n++) litFolders.add(parts.slice(0, n).join("/")); }
+      for (const i of active) { const keys = groupKeyOf(i); for (let n = 1; n <= keys.length; n++) litFolders.add(keys.slice(0, n).join("\u0000")); }
     }
     const buckets = new Map(), edges = new Path2D(), labels = [];
     for (const s of sun.slices) {
@@ -792,7 +816,7 @@ export function mountGraph(app, values) {
     let n = 0;
     for (const s of labels) {
       const mid = (s.a0 + s.a1) / 2, r = ((s.r0 + s.r1) / 2) * k;
-      const text = s.name.length > 22 ? s.name.slice(0, 21) + "…" : s.name, w = ctx.measureText(text).width;
+      const name = groupLabel(s.name), text = name.length > 22 ? name.slice(0, 21) + "…" : name, w = ctx.measureText(text).width;
       if ((s.a1 - s.a0) * r < w + 10) continue;
       ctx.save();
       ctx.translate(cx + r * Math.cos(mid), cy + r * Math.sin(mid));
@@ -812,7 +836,7 @@ export function mountGraph(app, values) {
     ctx.fill();
     const s = sunHover;
     const big = s ? ((s.count / Math.max(1, sun.total)) * 100).toFixed(s.count / sun.total < 0.1 ? 1 : 0) + "%" : sun.total.toLocaleString(app.lang);
-    const small = s ? app.t("graph.sun.of", { n: s.count.toLocaleString(app.lang), total: sun.total.toLocaleString(app.lang) }) : (sunRoot.split("/").pop() || app.state.folderName) + (sunRoot ? "  ↑" : "");
+    const small = s ? app.t("graph.sun.of", { n: s.count.toLocaleString(app.lang), total: sun.total.toLocaleString(app.lang) }) : (sunRoot.length ? groupLabel(sunRoot[sunRoot.length - 1]) : app.state.folderName) + (sunRoot.length ? "  ↑" : "");
     ctx.fillStyle = colours.ink;
     ctx.font = `700 ${Math.max(14, Math.min(30, hole * 0.32))}px ${SANS}`;
     ctx.fillText(big, cx, cy - hole * 0.12);
@@ -827,23 +851,23 @@ export function mountGraph(app, values) {
   const renderCrumbs = () => {
     crumbs.hidden = shape !== "sunburst" || !sun;
     if (crumbs.hidden) return;
-    const path = sunHover ? sunHover.path : sunRoot;
-    const parts = path ? path.split("/") : [];
-    const items = [{ path: "", name: app.state.folderName || "/" }, ...parts.map((p, n) => ({ path: parts.slice(0, n + 1).join("/"), name: p }))];
+    const keys = sunHover ? (sunHover.doc >= 0 ? groupKeyOf(sunHover.doc) : sunHover.path.split("\u0000")) : sunRoot;
+    const items = [{ keys: [], name: app.state.folderName || "/" }, ...keys.map((p, n) => ({ keys: keys.slice(0, n + 1), name: groupLabel(p) }))];
+    if (sunHover && sunHover.doc >= 0) items.push({ keys: null, name: sunHover.name });
     const last = sunHover && sunHover.doc >= 0 ? items.length - 1 : -1;
-    crumbs.innerHTML = items.map((c, n) => (n === last ? `<span class="crumb leaf">${esc(c.name)}</span>` : `<button type="button" class="crumb" data-root="${esc(c.path)}">${esc(c.name)}</button>`)).join('<span class="crumbsep" aria-hidden="true">›</span>');
+    crumbs.innerHTML = items.map((c, n) => (n === last ? `<span class="crumb leaf">${esc(c.name)}</span>` : `<button type="button" class="crumb" data-root="${esc(JSON.stringify(c.keys))}">${esc(c.name)}</button>`)).join('<span class="crumbsep" aria-hidden="true">›</span>');
   };
-  const setSunRoot = (path) => {
-    sunRoot = path;
+  const setSunRoot = (keys) => {
+    sunRoot = keys;
     sunHover = null;
-    if (app.corpus) sun = sunburstLayout(app.corpus.docs, (i) => app.visible(i), sunRoot);
+    if (app.corpus) sun = sunburstLayout(app.corpus.docs, (i) => app.visible(i), sunRoot, groupKeyOf);
     reshape(false);
     renderCrumbs();
     request();
   };
   crumbs.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-root]");
-    if (b) setSunRoot(b.dataset.root);
+    if (b) setSunRoot(JSON.parse(b.dataset.root));
   });
   /** The sunburst's slice under a point, and whether the point is in its hole. */
   const sliceAt = (sx, sy) => {
@@ -907,6 +931,16 @@ export function mountGraph(app, values) {
     const c = app.corpus;
     if (!c || !L) return;
     dirNames = [];
+    /* the month each document was last changed: its own record of it, else the file's */
+    const months = new Map();
+    monthKeys = [];
+    monthOf = Int32Array.from(c.docs, (d) => {
+      const t = Date.parse((d.meta && d.meta.modified) || "") || d.modified;
+      if (!t) return -1;
+      const at = new Date(t), ym = at.getFullYear() + "-" + String(at.getMonth() + 1).padStart(2, "0");
+      if (!months.has(ym)) { months.set(ym, months.size); monthKeys.push(ym); }
+      return months.get(ym);
+    });
     const ids = new Map();
     dirOf = Int32Array.from(c.docs, (d) => {
       const top = d.path.includes("/") ? d.path.slice(0, d.path.indexOf("/")) : "";
@@ -927,37 +961,34 @@ export function mountGraph(app, values) {
   };
   const applyGroups = () => {
     if (!L) return;
-    const p = primary();
-    let sub = null;
-    if (groupBy.topics && groupBy.folders) {
-      const ids = new Map();
-      sub = Int32Array.from(topicOf, (t, i) => {
-        if (t < 0 || dirOf[i] < 0) return -1;
-        const key = t + "/" + dirOf[i];
-        if (!ids.has(key)) ids.set(key, ids.size);
-        return ids.get(key);
-      });
-    }
-    setGroups(L, p ? p.of : null, sub);
+    const p = primary(), subs = subGroups();
+    setGroups(L, p ? p.of : null, subs ? subs.of : null);
+    sunRoot = [];
+    sunHover = null;
     layoutReheat(L, 0.5);
     reshapes();
-    if (shape === "radial") reshape(true);
+    if (shape === "radial" || shape === "sunburst") reshape(true);
     request();
   };
-  /* the tree's and the circle's places, made again when the filters, the folded folders or the groups change */
+  /* a document's groups, outermost first, as the toggles have them: its topic, its folders, or its topic and then its
+     folders; the circle and the sunburst are laid out by them */
+  const groupKeyOf = (i) => {
+    const out = [];
+    if (groupBy.topics && topicOf[i] >= 0) out.push("\u0001" + topicOf[i]);
+    if (groupBy.dates && monthOf[i] >= 0) { const ym = monthKeys[monthOf[i]]; out.push("\u0002" + ym.slice(0, 4), "\u0002" + ym); }
+    if (groupBy.folders) out.push(...app.corpus.docs[i].path.split("/").slice(0, -1));
+    return out;
+  };
+  /* the tree's, the circle's and the sunburst's places, made again when the filters, the folded folders or the groups
+     change */
   const reshapes = () => {
     if (!app.corpus) return;
     const docs = app.corpus.docs;
     tree = treeLayout(docs, folded, (i) => app.visible(i));
-    if (sunRoot && !docs.some((d, i) => app.visible(i) && d.path.startsWith(sunRoot + "/"))) sunRoot = "";
-    sun = sunburstLayout(docs, (i) => app.visible(i), sunRoot);
-    const keyOf = (i) => {
-      const out = [];
-      if (groupBy.topics && topicOf[i] >= 0) out.push("\u0001" + topicOf[i]);
-      if (groupBy.folders) out.push(...docs[i].path.split("/").slice(0, -1));
-      return out;
-    };
-    radial = radialLayout(docs, (i) => app.visible(i), keyOf);
+    const under = (i) => { const k = groupKeyOf(i); return sunRoot.every((r, n) => k[n] === r); };
+    if (sunRoot.length && !docs.some((_d, i) => app.visible(i) && under(i))) sunRoot = [];
+    sun = sunburstLayout(docs, (i) => app.visible(i), sunRoot, groupKeyOf);
+    radial = radialLayout(docs, (i) => app.visible(i), groupKeyOf);
     bundles = new Map();
   };
 
@@ -979,7 +1010,7 @@ export function mountGraph(app, values) {
     rank.forEach((d, k) => { rankAt[d] = k; });
     alpha = new Float32Array(c.docs.length).fill(1);
     alphaTo = new Float32Array(c.docs.length).fill(1);
-    if (!old) { px = Float64Array.from(L.x); py = Float64Array.from(L.y); folded.clear(); sunRoot = ""; sunHover = null; born = reduced() ? 0 : performance.now(); }
+    if (!old) { px = Float64Array.from(L.x); py = Float64Array.from(L.y); folded.clear(); sunRoot = []; sunHover = null; born = reduced() ? 0 : performance.now(); }
     follow = !old;
     hover = -1;
     empty.hidden = c.docs.length > 0;
@@ -996,7 +1027,7 @@ export function mountGraph(app, values) {
     const c = app.corpus;
     for (const b of groupsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(!!groupBy[b.dataset.groups]));
     for (const b of shapeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
-    groupsSeg.hidden = groupsLabel.hidden = shape === "tree" || shape === "sunburst";
+    groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderCrumbs();
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
@@ -1011,8 +1042,11 @@ export function mountGraph(app, values) {
     const n = c.docs.length.toLocaleString(app.lang), m = c.edges.length.toLocaleString(app.lang);
     note.textContent = app.t(shape === "tree" ? "graph.note.tree" : shape === "sunburst" ? "graph.note.sunburst" : "graph.note", { nodes: n, edges: m });
     canvas.setAttribute("aria-label", app.t("graph.label", { nodes: n, edges: m }));
-    const fams = FAMILIES.filter((f) => c.docs.some((d) => d.family === f && !d.unreadable));
-    legend.innerHTML = fams.map((f) => `<span><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}</span>`).join("") +
+    /* the legend is the types' filter: each type a toggle, its count beside it */
+    const count = new Map();
+    for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
+    const fams = FAMILIES.filter((f) => count.get(f));
+    legend.innerHTML = fams.map((f) => `<button type="button" class="ltype" data-family="${f}" aria-pressed="${app.state.families.has(f)}" title="${esc(app.t("graph.typeToggle"))}"><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></button>`).join("") +
       (c.docs.some((d) => d.unreadable) ? `<span><span class="dot hollow"></span>${esc(app.t("family.none"))}</span>` : "");
     clearBtn.hidden = app.state.selected < 0;
   };
@@ -1120,7 +1154,7 @@ export function mountGraph(app, values) {
     if (shape === "sunburst" && sun && !tween) {
       const { slice, hole } = sliceAt(sx, sy);
       if (slice !== sunHover) { sunHover = slice; renderCrumbs(); request(); }
-      canvas.classList.toggle("over", !!slice || (hole && !!sunRoot));
+      canvas.classList.toggle("over", !!slice || (hole && sunRoot.length > 0));
       if (slice && slice.doc >= 0) showTip(slice.doc, sx, sy);
       else tip.hidden = true;
       return;
@@ -1144,8 +1178,8 @@ export function mountGraph(app, values) {
     /* in the sunburst a folder fills the circle; the centre goes back up */
     if (shape === "sunburst" && sun && d.picked < 0) {
       const { slice, hole } = sliceAt(sx, sy);
-      if (slice && slice.doc < 0) { setSunRoot(slice.path); return; }
-      if (hole && sunRoot) { setSunRoot(sunRoot.includes("/") ? sunRoot.slice(0, sunRoot.lastIndexOf("/")) : ""); return; }
+      if (slice && slice.doc < 0) { setSunRoot(slice.path.split("\u0000")); return; }
+      if (hole && sunRoot.length) { setSunRoot(sunRoot.slice(0, -1)); return; }
     }
     const row = d.picked < 0 ? folderRowAt(sx, sy) : null;
     if (row) {
@@ -1206,6 +1240,17 @@ export function mountGraph(app, values) {
     app.select(near[cycle].doc);
   });
   clearBtn.addEventListener("click", () => app.select(-1));
+  legend.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-family]");
+    if (!b) return;
+    const f = b.dataset.family;
+    if (app.state.families.has(f)) app.state.families.delete(f);
+    else app.state.families.add(f);
+    app.emit("filter");
+  });
+  app.on("filter", renderChrome);
+  /* the keywords of the whole folder, in the popup */
+  document.getElementById("gkeywords").addEventListener("click", () => app.setPane(app.state.pane === "keywords" && !document.body.classList.contains("noreader") ? "close" : "keywords"));
   /* a link found again is a new object: the one picked is dropped when the links change */
   app.on("edges", () => { if (app.state.link) app.select(-1); });
   document.getElementById("gfit").addEventListener("click", () => { follow = true; fit(); });
@@ -1334,8 +1379,8 @@ export function mountGraph(app, values) {
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
-    groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
+    groups: () => ({ by: { ...groupBy }, months: monthKeys, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
     radial: () => radial,
-    sunburst: () => sun && { root: sunRoot, total: sun.total, slices: sun.slices.length, centre: w2s(0, 0), k: view.k },
+    sunburst: () => sun && { root: sunRoot.join("/"), total: sun.total, slices: sun.slices.length, centre: w2s(0, 0), k: view.k },
   };
 }
