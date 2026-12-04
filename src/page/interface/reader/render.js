@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: Apache-2.0
+// A document's blocks as the reader shows them, the Write view's preview too: headings, paragraphs, lists, code,
+// tables (the first row the header, numbers to the right, a found table's title, range, total row and notes), and a
+// slide or sheet as a framed section with its notes. Words given are marked wherever they occur.
+
+import { Block } from "../../domain/vocabulary/index.js";
+import { esc, marked } from "../app/index.js";
+
+const ROWS_SHOWN = 200;
+const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", endnotes: "reader.endnotes", comments: "reader.comments" };
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ relationOf?: (b: object) => string }} [o] the relation a table block is queried by, for its Query button
+ */
+export function blockRenderer(app, o = {}) {
+  /** Text with every occurrence of the terms marked, matched without regard to case. */
+  const mark = (text, terms) => {
+    if (!terms.length) return esc(text).replace(/\n/g, "<br>");
+    const lc = String(text).toLowerCase(), ranges = [];
+    for (const t of terms) for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
+    return marked(text, { ranges, tag: "mark" }).replace(/\n/g, "<br>");
+  };
+
+  const table = (b, terms) => {
+    const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
+    /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
+    const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
+    const rel = o.relationOf ? o.relationOf(b) : "";
+    const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
+    const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
+    const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
+    let html = caption + '<div class="tblwrap"><table>';
+    rows.forEach((row, r) => {
+      const th = b.header && r === 0;
+      const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
+    });
+    html += "</table></div>";
+    const more = b.rows.length - rows.length;
+    if (more > 0) html += `<div class="cut">${esc(app.t("reader.rowsMore", { n: more.toLocaleString(app.lang) }))}</div>`;
+    for (const n of b.notes || []) html += `<div class="tnote">${mark(n, terms)}</div>`;
+    return html;
+  };
+  const blocksHtml = (blocks, terms, depth) => {
+    let html = "";
+    for (const b of blocks) {
+      if (b.type === Block.HEADING) {
+        const h = Math.min(4, b.level + depth);
+        html += `<h${h}>${mark(b.text, terms)}</h${h}>`;
+      } else if (b.type === Block.PARAGRAPH) html += `<p>${mark(b.text, terms)}</p>`;
+      else if (b.type === Block.LIST) html += "<ul>" + b.items.map((i) => `<li>${mark(i, terms)}</li>`).join("") + "</ul>";
+      else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
+      else if (b.type === Block.TABLE) html += table(b, terms);
+      else if (b.type === Block.SECTION) {
+        const label = b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
+        html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
+          (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
+      }
+    }
+    return html;
+  };
+
+  return { mark, blocksHtml };
+}

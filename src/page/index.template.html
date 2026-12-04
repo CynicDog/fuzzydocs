@@ -96,7 +96,7 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.onwrite #reader,body.onwrite #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -265,6 +265,30 @@ table.docs td .why{color:var(--warn)}
 @media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
 .doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
 
+/* Write: the note's name and folder, a toolbar, the Markdown beside its preview */
+#writeview{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px;gap:8px}
+.wbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wbar select,.wbar input{font:13px var(--mono);padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.wbar input{width:min(22em,40vw)}
+.wsep,.wext{font:13px var(--mono);color:var(--faint)}
+.wstatus{font:11px var(--mono);color:var(--dim)}
+.wask{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--warn);border-radius:8px;background:var(--err-soft);font:12px var(--mono)}
+.wtools{display:flex;flex-wrap:wrap;gap:4px}
+.wtools button{font:12px var(--mono);padding:3px 9px;border-radius:6px}
+.wmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.weditor{position:relative;min-height:0;display:flex}
+#wtext{flex:1;resize:none;font:13.5px/1.65 var(--mono);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);tab-size:2}
+#wtext:focus{outline:none;border-color:var(--accent)}
+.wpreview{min-height:0;overflow:auto;padding:14px 20px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.wpop{position:absolute;left:12px;right:12px;top:12px;z-index:5;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}
+.wpick{display:flex;align-items:center;gap:8px;padding:5px 12px;font:12px var(--mono);cursor:pointer}
+.wpick[aria-selected="true"]{background:var(--accent-soft)}
+.wpick .wp{margin-left:auto;color:var(--faint);font-size:11px}
+@media (max-width:900px){.wmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+.ftree .tnew{margin-left:2px;padding:0 5px;font:11px var(--mono);line-height:16px;border-radius:4px;opacity:0}
+.ftree .trow:hover .tnew,.ftree .tnew:focus-visible{opacity:1}
+.rtitle .wedit{flex:none;font:11px var(--mono);padding:2px 9px}
+
 /* the reader */
 .rhead{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line2)}
 .rtitle{display:flex;align-items:flex-start;gap:8px}
@@ -354,6 +378,7 @@ table.docs td .why{color:var(--warn)}
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
     <button type="button" data-view="list" aria-pressed="false" data-t="nav.list">Documents</button>
     <button type="button" data-view="tables" aria-pressed="false" data-t="nav.tables">Tables</button>
+    <button type="button" data-view="write" aria-pressed="false" data-t="nav.write">Write</button>
   </div>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
   <div id="fileline" aria-live="polite"></div>
@@ -410,6 +435,7 @@ table.docs td .why{color:var(--warn)}
     </section>
     <section id="listview" hidden></section>
     <section id="tablesview" hidden></section>
+    <section id="writeview" hidden></section>
   </main>
   <div class="grip" id="readgrip" role="separator" aria-orientation="vertical" tabindex="0" data-t-label="reader.resize"></div>
   <aside id="reader" data-t-label="reader.label">

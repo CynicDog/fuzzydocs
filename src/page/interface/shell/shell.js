@@ -29,7 +29,7 @@ export function remember(key, value) {
  */
 export function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview") };
+  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview"), write: $("writeview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -41,6 +41,7 @@ export function mountShell(app) {
     document.body.classList.toggle("onhome", view === "home");
     /* SQL answers over every document: the filters and the reader have no part in it */
     document.body.classList.toggle("ontables", view === "tables");
+    document.body.classList.toggle("onwrite", view === "write");
   });
 
   /* the search dialog */

@@ -73,7 +73,8 @@ export function mountTree(host, app, store) {
       const label = n === root ? n.name || app.t("side.all") : n.name;
       html.push(`<li role="treeitem" data-path="${esc(n.path)}" aria-level="${n.depth + 1}" aria-selected="${n.path === sel}"${kids && n !== root ? ` aria-expanded="${expanded}"` : ""} tabindex="${n.path === focused ? 0 : -1}">` +
         `<div class="trow" style="padding-left:${8 + n.depth * 14}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
-        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span></div>`);
+        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span>` +
+        `<button type="button" class="tnew" data-new="${esc(n.path)}" tabindex="-1" title="${esc(app.t("write.newIn", { folder: label }))}" aria-label="${esc(app.t("write.newIn", { folder: label }))}">+</button></div>`);
       if (kids && expanded) {
         html.push('<ul role="group">');
         for (const c of sorted(n)) item(c);
@@ -113,6 +114,8 @@ export function mountTree(host, app, store) {
   };
 
   host.addEventListener("click", (e) => {
+    const plus = e.target.closest("button[data-new]");
+    if (plus && app.actions.openWrite) { app.actions.openWrite({ folder: plus.dataset.new }); return; }
     const li = e.target.closest("li[role=treeitem]");
     if (!li) return;
     const path = li.dataset.path;
