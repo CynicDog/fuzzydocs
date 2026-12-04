@@ -19,9 +19,9 @@ async function sampleCorpus() {
 const corpus = sampleCorpus();
 const named = (c, i) => c.docs[i].name;
 
-test("13 documents are listed (the owner file is not), three of them unreadable, in path order", async () => {
+test("14 documents are listed (the owner file is not), three of them unreadable, in path order", async () => {
   const c = await corpus;
-  assert.equal(c.docs.length, 13);
+  assert.equal(c.docs.length, 14);
   assert.deepEqual(c.docs.filter((d) => d.unreadable).map((d) => d.unreadable.why), ["protected", "legacy", "encrypted"]);
   assert.deepEqual(c.docs.map((d) => d.path), [...c.docs.map((d) => d.path)].sort());
 });
@@ -57,7 +57,8 @@ test("searches: a typo, a prefix, Korean with and without its particle, words wr
   assert.equal(top("onboard"), "customer-onboarding.docx");
   assert.equal(top("예산을"), top("예산"));
   assert.equal(top("고객정보"), "고객 정보 관리 지침.md");
-  assert.equal(top("3분기 매출"), "3분기 실적 보고.pptx");
+  assert.equal(top("3분기 매출"), "분기 매출 시트.xlsx", "the file named for it first");
+  assert.ok(c.search("3분기 매출", 3).some((r) => named(c, r.doc) === "3분기 실적 보고.pptx"));
   assert.equal(top("old-report"), "old-report.xls", "an unreadable file is found by its name");
   assert.deepEqual(c.search("interview zzzqqq"), [], "every word must match");
   const r = c.search("3분기 매출", 1)[0];

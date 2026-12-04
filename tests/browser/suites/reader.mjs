@@ -51,7 +51,7 @@ export const tests = [
     await pick(page, "2026 예산 계획.docx");
     await tab(page, "related");
     const rows = await page.$$eval("#rbody .relrow", (els) => els.map((e) => e.textContent));
-    assert.equal(rows.length, 3);
+    assert.equal(rows.length, 4);
     assert.ok(rows.some((r) => r.includes("nearly the same")), rows.join(" | "));
     assert.ok(rows.some((r) => r.includes("one links to the other")), rows.join(" | "));
     await page.click('#rbody .relrow:has-text("3분기 실적 보고.pptx")');
@@ -80,6 +80,16 @@ export const tests = [
       const bad = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => name + " " + v.id + ": " + v.nodes.map((n) => n.target.join(" ")).join(", "));
       assert.deepEqual(bad, []);
     }
+    await context.close();
+  }],
+  ["a sheet's tables found here and there, each with its title, range and total, a note under its table", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "분기 매출 시트.xlsx");
+    const caps = await page.$$eval("#rbody .tcap", (els) => els.map((e) => e.textContent));
+    assert.deepEqual(caps, ["2026 분기 매출 요약A3:C6 · ends in a total", "E3:F6", "A11:C13", "A14:C16", "업무목록A1:C3 · Excel table", "D1:H4"]);
+    assert.equal(await page.textContent("#rbody tr.total td"), "합계");
+    assert.equal(await page.textContent("#rbody .tnote"), "※ 단위: 백만원");
     await context.close();
   }],
 ];

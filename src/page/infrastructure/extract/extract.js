@@ -6,6 +6,7 @@
 // can say what the person can do.
 
 import { emptyDoc, kindOf, ReadRefusal, textOf } from "../../domain/document/index.js";
+import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
 import { openPackage, readExcel, readPowerPoint, readWord } from "../ooxml/index.js";
 import { decodeText, delimitedBlocks, markdownBlocks, textBlocks } from "../plain/index.js";
@@ -41,6 +42,9 @@ export async function extractFile(file) {
       doc.blocks = read.blocks;
       doc.links = read.links || [];
       doc.problems.push(...(read.problems || []));
+      if (read.sheets) doc.sheets = read.sheets;
+      if (read.styles) doc.styles = read.styles;
+      doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
     } else {
       const { text, encoding } = decodeText(b);
       doc.encoding = encoding;
@@ -54,6 +58,7 @@ export async function extractFile(file) {
         doc.links = m.links;
       } else doc.blocks = textBlocks(text);
     }
+    if (kind.how === "plain") doc.tables = collectTables(doc.blocks, kind.ext.slice(1) === "md" || kind.ext === ".markdown" ? "markdown" : kind.ext.slice(1));
     doc.text = textOf(doc.blocks, doc.meta);
     if (doc.text.length > TEXT_MAX) {
       doc.text = doc.text.slice(0, TEXT_MAX);
@@ -61,6 +66,7 @@ export async function extractFile(file) {
     }
   } catch (e) {
     doc.blocks = [];
+    doc.tables = [];
     doc.text = "";
     doc.unreadable = e instanceof ReadRefusal ? { why: e.why, detail: e.detail } : { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
   }
