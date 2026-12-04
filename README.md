@@ -9,6 +9,7 @@ files are read on your machine and never leave it.
 - **Graph** of related documents: Network, Tree or Radial, grouped by topic, folder or both; beside it, the folders
   and files as a tree.
 - **Read** any document in one layout, with its keywords and related documents.
+- **Terms**: open the company's dictionary of terms (JSON) and see where and how each term is used in the data.
 - **Tables** found in sheets, several a sheet, each with its title, header, total row and notes.
 
 Download `index.html` from the latest release and double-click it, or build it:

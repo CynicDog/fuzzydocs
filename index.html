@@ -108,7 +108,77 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
+/* 용어: the dictionary on the left, a term's definition and use on the right */
+#termsview{flex:1;min-height:0;display:flex}
+#termsview .tside{flex:none;width:320px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
+#termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tcount{font:11px var(--mono);color:var(--faint)}
+#termsview .tacts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
+#termsview .tacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+#termsview .tacts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#termsview .tfind{margin:0 14px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
+#termsview .ttree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
+#termsview .tcat,#termsview .tterm{display:flex;align-items:center;gap:6px;height:26px;padding-right:12px;font:12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+#termsview .tcat{color:var(--dim);font-weight:600}
+#termsview .tcat:hover,#termsview .tterm:hover{background:var(--line2)}
+#termsview .tchev{width:12px;color:var(--faint);font-size:10px}
+#termsview .tterm .tname{color:var(--ink)}
+#termsview .tterm .tko{color:var(--faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#termsview .tterm .n{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+#termsview .tterm.unused .tname{color:var(--faint)}
+#termsview .tterm[aria-selected="true"]{background:var(--accent-soft)}
+#termsview .tterm[aria-selected="true"] .tname{color:var(--accent);font-weight:600}
+#termsview .tmain{flex:1;min-width:0;overflow:auto;padding:22px 28px 60px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+#termsview .tmain>*{max-width:1100px}
+#termsview .tpath{font:11.5px var(--mono);color:var(--faint)}
+#termsview .tname1{margin:4px 0 12px;font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tname1 .tko{font-size:15px;font-weight:500;color:var(--dim)}
+#termsview .tdef{display:grid;grid-template-columns:7em 1fr;gap:8px 14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#termsview .tdef dt{color:var(--dim);font-size:12px}
+#termsview .tdef dd{margin:0}
+#termsview code{font:12px var(--mono);padding:1px 6px;border-radius:5px;background:var(--line2)}
+#termsview .tformula{display:inline-block;padding:4px 10px}
+#termsview .tkind{font:11px var(--mono);padding:1px 7px;border-radius:999px;background:var(--line2);color:var(--dim)}
+#termsview .tkind.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+#termsview .tchips{display:flex;flex-wrap:wrap;gap:5px}
+#termsview .tchip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+#termsview button.tchip{cursor:pointer}
+#termsview .tchip .n{font:10.5px var(--mono);color:var(--faint)}
+#termsview .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 18px}
+#termsview .tcard{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:2px}
+#termsview .tcard b{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tcard span{font-size:11.5px;color:var(--dim)}
+#termsview .tcard.warn b{color:var(--warn)}
+#termsview .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 24px}
+#termsview section{margin:0 0 20px}
+#termsview h3{margin:0 0 8px;font:600 12px var(--mono);letter-spacing:.06em;color:var(--accent);text-transform:uppercase}
+#termsview .tbars{display:flex;flex-direction:column;gap:4px}
+#termsview .tbar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:10px;align-items:center;font-size:12px}
+#termsview .tbar .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#termsview .tbar[data-term]{cursor:pointer;border-radius:6px}
+#termsview .tbar[data-term]:hover{background:var(--line2)}
+#termsview .tbar .b{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
+#termsview .tbar .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+#termsview .tbar .v{font:11px var(--mono);color:var(--dim)}
+#termsview .ttable{overflow:auto;border:1px solid var(--line);border-radius:10px}
+#termsview table{border-collapse:collapse;width:100%;font-size:12px}
+#termsview th{text-align:left;font:600 11px var(--mono);color:var(--dim);padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0}
+#termsview td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+#termsview tr.off td{background:color-mix(in srgb,var(--warn) 6%,transparent)}
+#termsview .tsub{font:11px var(--mono);color:var(--faint)}
+#termsview .tsamples{display:flex;flex-wrap:wrap;gap:4px}
+#termsview .tsamples span{font:11px var(--mono);padding:0 6px;border-radius:5px;background:var(--line2)}
+#termsview .tdoc{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+#termsview .tdoc:hover{color:var(--accent);text-decoration:underline}
+#termsview .tmentions{display:flex;flex-wrap:wrap;gap:6px 14px}
+#termsview .tmentions .n{font:10.5px var(--mono);color:var(--faint);margin-left:2px}
+#termsview .thint,#termsview .tnone{color:var(--faint);font-size:12px}
+#termsview .tempty{max-width:640px;margin:8vh auto 0}
+#termsview .tempty h2{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tshape{font:12px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -405,6 +475,7 @@ table.docs td .why{color:var(--warn)}
   <div class="seg" id="navbar" role="group" data-t-label="nav.label">
     <button type="button" data-view="home" aria-pressed="true" data-t="nav.home">Home</button>
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
+    <button type="button" data-view="terms" aria-pressed="false" data-t="nav.terms">Terms</button>
   </div>
   <h1>fuzzydocs <span>0.3.0</span></h1>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
@@ -433,6 +504,7 @@ table.docs td .why{color:var(--warn)}
       <div class="homecards" id="homecards"></div>
       <div id="listview" hidden></div>
     </section>
+    <section id="termsview" hidden></section>
     <section id="graphview" hidden>
       <canvas id="graph" tabindex="0" role="img"></canvas>
       <div class="gbar" role="toolbar" data-t-label="graph.tools">
@@ -3366,7 +3438,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -3418,7 +3490,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -6522,7 +6594,7 @@ function remember(key, value) {
  */
 function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview") };
+  const views = { home: $("home"), graph: $("graphview"), terms: $("termsview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -6532,6 +6604,7 @@ function mountShell(app) {
     for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
     for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
     document.body.classList.toggle("onhome", view === "home");
+    document.body.classList.toggle("onterms", view === "terms");
   });
 
   /* the search dialog */
@@ -6682,6 +6755,625 @@ function mountShell(app) {
 
 // What is around the views. Other modules import from here only.
 
+// A dictionary of the company's terms: each term under a 대분류 (major), 중분류 (middle) and 소분류 (minor) category,
+// with its 유사어 (synonyms), 계산식 (formula), 한글명 (Korean name) and 데이터타입 (data type). It is read from JSON in
+// any of the shapes such a dictionary is kept in:
+// - nested objects keyed by name: { "영업": { "매출": { "실적": { "매출액": { "유사어": [...], ... } } } } };
+// - levels as arrays: [{ "대분류": "영업", "중분류": [{ "중분류": "매출", "소분류": [{ "소분류": "실적", "용어": [...] }] }] }];
+// - a flat list, as a sheet exports it: [{ "대분류": "영업", "중분류": "매출", "소분류": "실적", "용어": "매출액", ... }];
+// and with English keys alike (category, synonyms, formula, koreanName, dataType). Synonyms may be a list or a string
+// split by commas, semicolons or slashes.
+//
+// A name is matched as it is written in data: case, spaces, underscores, hyphens, dots and brackets aside, so
+// "매출 액", "매출_액" and "매출액" are one.
+
+const LEVELS = ["대분류", "중분류", "소분류"];
+const LEVEL_KEYS = [["대분류", "major", "category1", "level1"], ["중분류", "middle", "category2", "level2"], ["소분류", "minor", "category3", "level3"]];
+const FIELDS = {
+  name: ["용어", "용어명", "term", "name", "이름"],
+  synonyms: ["유사어", "동의어", "synonyms", "aliases"],
+  formula: ["계산식", "산식", "formula"],
+  korean: ["한글명", "koreanName", "korean", "nameKo"],
+  type: ["데이터타입", "데이터 타입", "타입", "dataType", "type"],
+  about: ["설명", "정의", "description", "definition"],
+};
+const TERM_SIGNS = [...FIELDS.synonyms, ...FIELDS.formula, ...FIELDS.korean, ...FIELDS.type, ...FIELDS.about];
+const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "items", "middle", "minor"];
+
+/**
+ * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
+ *   about: string }} Term
+ */
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const first = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
+const text = (v) => (v === undefined || v === null ? "" : String(v).trim());
+const listOf = (v) => (Array.isArray(v) ? v.map(text) : text(v).split(/[,;/、·]|\s{2,}/).map((s) => s.trim())).filter(Boolean);
+const looksTerm = (o) => isObject(o) && TERM_SIGNS.some((k) => o[k] !== undefined);
+
+/**
+ * Reads a dictionary from its JSON (text or parsed). Throws, by name, when it holds no term.
+ * @param {string | unknown} json
+ * @returns {{ terms: Term[], categories: number }}
+ */
+function parseGlossary(json) {
+  const root = typeof json === "string" ? JSON.parse(json) : json;
+  const terms = [];
+  const add = (o, name, path) => {
+    const n = text(name);
+    if (!n) return;
+    terms.push({
+      id: terms.length, path: path.filter(Boolean).slice(0, 3), name: n, synonyms: [...new Set(listOf(first(o, FIELDS.synonyms)))].filter((s) => s !== n),
+      formula: text(first(o, FIELDS.formula)), korean: text(first(o, FIELDS.korean)), type: text(first(o, FIELDS.type)), about: text(first(o, FIELDS.about)),
+    });
+  };
+  /* an item of a list: a term (with its categories, in a flat list), or a level naming itself and holding the next */
+  const item = (o, path) => {
+    if (!isObject(o)) return;
+    const own = LEVEL_KEYS.map((keys) => first(o, keys)).map((v) => (typeof v === "string" || typeof v === "number" ? text(v) : ""));
+    const name = first(o, FIELDS.name);
+    if (looksTerm(o) || (typeof name === "string" && own.some(Boolean))) {
+      const p = [0, 1, 2].map((k) => own[k] || path[k] || "");
+      add(o, typeof name === "string" || typeof name === "number" ? name : "", p);
+      return;
+    }
+    /* a level: its name under its level's key (or "name"), its children under the next */
+    const level = own.findIndex(Boolean);
+    const label = level >= 0 ? own[level] : text(o.name ?? o.이름);
+    const depth = level >= 0 ? level : path.length;
+    const next = [...path.slice(0, depth), label];
+    for (const k of CHILD_KEYS) if (o[k] !== undefined && typeof o[k] !== "string") walk(o[k], next);
+  };
+  /* a value: a list of items, or an object keyed by names (a category, or a term when what it holds says so) */
+  const walk = (v, path) => {
+    if (Array.isArray(v)) { for (const o of v) item(o, path); return; }
+    if (!isObject(v)) return;
+    if (CHILD_KEYS.some((k) => v[k] !== undefined && typeof v[k] !== "string") || LEVEL_KEYS.some((keys) => keys.some((k) => typeof v[k] === "string"))) { item(v, path); return; }
+    for (const [k, child] of Object.entries(v)) {
+      if (looksTerm(child)) add(child, first(child, FIELDS.name) ?? k, path);
+      else walk(child, [...path, k]);
+    }
+  };
+  walk(root, []);
+  if (!terms.length) throw new Error("no-terms");
+  return { terms, categories: new Set(terms.map((t) => t.path.join("\u0000"))).size };
+}
+
+/** A name as data writes it, compared: lower case, without spaces, underscores, hyphens, dots and brackets. */
+function normalName(s) {
+  return String(s).normalize("NFC").toLowerCase().replace(/[\s_\-.()[\]{}·]+/g, "");
+}
+
+/** Every name a term is written as: its own, its Korean name, its synonyms; each once, as written. */
+function termNames(term) {
+  const out = [], seen = new Set();
+  for (const n of [term.name, term.korean, ...term.synonyms]) {
+    const k = normalName(n);
+    if (k && !seen.has(k)) { seen.add(k); out.push(n); }
+  }
+  return out;
+}
+
+/**
+ * The kind of value a declared data type holds, in the page's column types: "number", "date", "bool" or "text"; ""
+ * when it says none the page knows.
+ * @param {string} type as the dictionary writes it: NUMBER(18,2), DECIMAL, INT, 금액, DATE, 일자, VARCHAR(50), 문자, Y/N...
+ */
+function typeKind(type) {
+  const t = String(type || "").toLowerCase();
+  if (!t) return "";
+  if (/bool|y\/n|yn|여부|flag/.test(t)) return "bool";
+  if (/date|time|일자|일시|날짜|년월|timestamp/.test(t)) return "date";
+  if (/num|int|dec|float|double|real|money|금액|수치|숫자|정수|실수|비율|율|수량/.test(t)) return "number";
+  if (/char|text|string|clob|문자|코드|명/.test(t)) return "text";
+  return "";
+}
+
+// The company's dictionary of terms. Other modules import from here only.
+
+// How the dictionary's terms are used in the folder read:
+// - as column names: every column of every table found (sheets, CSV and TSV, tables in documents), indexed once by its
+//   name as data writes it; a term's columns are those named by any of its names, each with the kind of values it
+//   holds, how many, how many distinct, a few of them, and whether that kind is the one the term declares;
+// - in text: the documents whose text holds any of its names, and how often;
+// - spread: across the top folders and the kinds of file, and across its names (which name is used where).
+// The overview needs only the column index; a term's mentions are counted when it is opened.
+
+
+/**
+ * @typedef {{ doc: number, table: number, col: number, header: string, kind: string, filled: number, distinct: number,
+ *   rows: number, samples: string[], where: string }} ColumnUse
+ */
+
+/** Every column of every table found in the documents, by its name as data writes it. */
+function columnIndex(docs) {
+  /** @type {Map<string, ColumnUse[]>} */
+  const index = new Map();
+  docs.forEach((d, i) => {
+    (d.tables || []).forEach((t, k) => {
+      t.columns.forEach((c, j) => {
+        const key = normalName(c.name);
+        if (!key) return;
+        const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined).map(String);
+        const where = [t.sheet, t.range].filter(Boolean).join(" ") || (t.slide ? "#" + t.slide : "");
+        const use = { doc: i, table: k, col: j, header: c.name, kind: c.type, filled: values.length, distinct: new Set(values).size, rows: t.rows.length, samples: [...new Set(values)].slice(0, 5), where };
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(use);
+      });
+    });
+  });
+  return index;
+}
+
+/** The columns named by any of a term's names, each with the name it was found by. */
+function columnsOf(term, index) {
+  const out = [];
+  for (const name of termNames(term)) for (const c of index.get(normalName(name)) || []) out.push({ ...c, by: name });
+  return out;
+}
+
+/** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
+function count(hay, needle, cap = 500) {
+  let n = 0;
+  for (let at = hay.indexOf(needle); at >= 0 && n < cap; at = hay.indexOf(needle, at + needle.length)) n++;
+  return n;
+}
+
+const lowered = new WeakMap();
+const lowerOf = (doc) => {
+  if (!lowered.has(doc)) lowered.set(doc, String(doc.text || "").toLowerCase());
+  return lowered.get(doc);
+};
+const topFolder = (path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
+
+/**
+ * A term's use in full: its columns and how their kinds agree with its type, the documents mentioning it, and the spread
+ * of both across folders, kinds of file and its names.
+ * @param {import("../../domain/glossary/glossary.js").Term} term
+ * @param {{ docs: { path: string, family: string, text: string, unreadable?: object }[] }} corpus
+ * @param {Map<string, ColumnUse[]>} index
+ */
+function usageOf(term, corpus, index) {
+  const docs = corpus.docs, names = termNames(term), declared = typeKind(term.type);
+  const columns = columnsOf(term, index);
+  for (const c of columns) c.agrees = !declared || c.kind === declared;
+  /* mentions: a name of two characters or more, in the text */
+  const mentions = [];
+  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2);
+  docs.forEach((d, i) => {
+    if (d.unreadable) return;
+    const hay = lowerOf(d), by = {};
+    let total = 0;
+    for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
+    if (total) mentions.push({ doc: i, count: total, by });
+  });
+  mentions.sort((a, b) => b.count - a.count || a.doc - b.doc);
+  /* the spread: each document once, whether it names the term in a column, in text, or both */
+  const used = new Map();
+  for (const c of columns) used.set(c.doc, (used.get(c.doc) || 0) | 1);
+  for (const m of mentions) used.set(m.doc, (used.get(m.doc) || 0) | 2);
+  const byFolder = new Map(), byFamily = new Map();
+  for (const [d] of used) {
+    const f = topFolder(docs[d].path), fam = docs[d].family;
+    byFolder.set(f, (byFolder.get(f) || 0) + 1);
+    byFamily.set(fam, (byFamily.get(fam) || 0) + 1);
+  }
+  const byName = names.map((n) => ({ name: n, columns: columns.filter((c) => normalName(c.by) === normalName(n)).length, docs: mentions.filter((m) => m.by[n.toLowerCase()]).length }));
+  const kinds = new Map();
+  for (const c of columns) kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
+  return {
+    names, declared, columns, mentions, byName,
+    byFolder: [...byFolder].sort((a, b) => b[1] - a[1]), byFamily: [...byFamily].sort((a, b) => b[1] - a[1]), kinds: [...kinds].sort((a, b) => b[1] - a[1]),
+    documents: used.size, agree: columns.filter((c) => c.agrees).length,
+  };
+}
+
+/** The column names used in the data that no term names: the most used first, with how many columns and documents. */
+function unknownColumns(terms, index, limit = 30) {
+  const known = new Set();
+  for (const t of terms) for (const n of termNames(t)) known.add(normalName(n));
+  const out = [];
+  for (const [key, uses] of index) {
+    if (known.has(key)) continue;
+    out.push({ header: uses[0].header, columns: uses.length, docs: new Set(uses.map((u) => u.doc)).size });
+  }
+  return out.sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1)).slice(0, limit);
+}
+
+// How the dictionary's terms are used in the documents read. Other modules import from here only.
+
+// An example dictionary, to see the view before opening one's own: the terms of the sample folder's tables. The same
+// as fixtures/glossary.sample.json.
+
+const SAMPLE_GLOSSARY = {
+  "재무": {
+    "예산": {
+      "부서 예산": {
+        "예산": {
+          "유사어": [
+            "예산(백만원)",
+            "Budget"
+          ],
+          "한글명": "예산 금액",
+          "계산식": "부서별 배정액 합계",
+          "데이터타입": "NUMBER(18,0)",
+          "설명": "한 해에 부서가 쓸 수 있도록 배정한 금액(백만원)."
+        },
+        "집행": {
+          "유사어": [
+            "집행액",
+            "집행 금액"
+          ],
+          "한글명": "예산 집행액",
+          "계산식": "Σ 지출 전표 금액",
+          "데이터타입": "NUMBER(18,0)"
+        },
+        "집행률": {
+          "유사어": [
+            "집행 비율"
+          ],
+          "한글명": "예산 집행률",
+          "계산식": "집행 ÷ 예산 × 100",
+          "데이터타입": "NUMBER(5,2)"
+        }
+      }
+    },
+    "실적": {
+      "매출": {
+        "매출": {
+          "유사어": [
+            "매출액",
+            "Revenue",
+            "Sales"
+          ],
+          "한글명": "매출 금액",
+          "계산식": "단가 × 수량",
+          "데이터타입": "NUMBER(18,2)"
+        },
+        "단가": {
+          "유사어": [
+            "Unit Price"
+          ],
+          "한글명": "판매 단가",
+          "데이터타입": "NUMBER(18,2)"
+        },
+        "수량": {
+          "유사어": [
+            "Qty",
+            "판매수량"
+          ],
+          "한글명": "판매 수량",
+          "데이터타입": "INTEGER"
+        },
+        "합계": {
+          "유사어": [
+            "총계",
+            "Total"
+          ],
+          "한글명": "합계 금액",
+          "계산식": "Σ 분기별 금액",
+          "데이터타입": "NUMBER(18,2)"
+        }
+      }
+    }
+  },
+  "고객": {
+    "고객 정보": {
+      "기본": {
+        "고객번호": {
+          "유사어": [
+            "고객 ID",
+            "Customer ID",
+            "ID"
+          ],
+          "한글명": "고객 식별번호",
+          "데이터타입": "VARCHAR(10)"
+        },
+        "고객명": {
+          "유사어": [
+            "이름",
+            "Name",
+            "성명"
+          ],
+          "한글명": "고객 이름",
+          "데이터타입": "VARCHAR(100)"
+        },
+        "지역": {
+          "유사어": [
+            "Region",
+            "권역"
+          ],
+          "한글명": "거주 지역",
+          "데이터타입": "VARCHAR(20)"
+        },
+        "등급": {
+          "유사어": [
+            "고객등급",
+            "Grade"
+          ],
+          "한글명": "고객 등급",
+          "데이터타입": "CHAR(2)"
+        }
+      }
+    }
+  },
+  "공통": {
+    "조직": {
+      "부서": {
+        "부서": {
+          "유사어": [
+            "부서명",
+            "Department",
+            "조직"
+          ],
+          "한글명": "부서 이름",
+          "데이터타입": "VARCHAR(50)"
+        },
+        "담당": {
+          "유사어": [
+            "담당자",
+            "Owner"
+          ],
+          "한글명": "담당자 이름",
+          "데이터타입": "VARCHAR(50)"
+        }
+      }
+    },
+    "일정": {
+      "기한": {
+        "마감일": {
+          "유사어": [
+            "마감",
+            "Due Date",
+            "기한"
+          ],
+          "한글명": "마감 일자",
+          "데이터타입": "DATE"
+        },
+        "분기": {
+          "유사어": [
+            "Quarter"
+          ],
+          "한글명": "회계 분기",
+          "데이터타입": "CHAR(2)"
+        }
+      }
+    }
+  },
+  "인사": {
+    "채용": {
+      "지원자": {
+        "직무": {
+          "유사어": [
+            "Role",
+            "포지션"
+          ],
+          "한글명": "지원 직무",
+          "데이터타입": "VARCHAR(50)"
+        },
+        "전형 단계": {
+          "유사어": [
+            "Stage",
+            "단계"
+          ],
+          "한글명": "채용 전형 단계",
+          "데이터타입": "VARCHAR(20)"
+        },
+        "면접 횟수": {
+          "유사어": [
+            "Interviews"
+          ],
+          "한글명": "면접 횟수",
+          "데이터타입": "INTEGER"
+        }
+      }
+    }
+  }
+};
+
+// 용어 (Terms): the company's dictionary and how its terms are used in the folder read.
+// - Left: the dictionary as its tree, 대분류 › 중분류 › 소분류 › 용어, found by a box; each term with how many columns
+//   it names, a term no column names faded.
+// - Right, with no term picked: an overview: how many terms, how many name a column, how many columns hold a kind of
+//   value other than the term declares, the terms used most, how much of each 대분류 is used, and the column names in
+//   the data that no term names.
+// - Right, a term picked: its definition (names, 한글명, 데이터타입, 계산식, 설명) and its use: the columns it names, by
+//   which of its names, with the kind of values each holds against the declared type; the documents mentioning it; and
+//   the spread over folders, kinds of file and its names. A file opens in the graph's reader.
+// The dictionary is opened from a JSON file (or dropped on the view), kept in this browser, and can be cleared.
+
+
+const KEY = "glossary";
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
+ */
+function mountTerms(app, store) {
+  const host = document.getElementById("termsview");
+  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
+  const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]");
+  let glossary = null, picked = -1, filter = "", index = null, problem = "";
+  const open = new Set();
+
+  const load = (text, keep) => {
+    try {
+      glossary = parseGlossary(text);
+      problem = "";
+      picked = -1;
+      open.clear();
+      /* a dictionary of a few hundred terms opens whole; a larger one, at its 대분류 */
+      const whole = glossary.terms.length <= 300;
+      for (const t of glossary.terms) for (let d = 1; d <= (whole ? t.path.length : 1); d++) open.add(t.path.slice(0, d).join("\u0000"));
+      if (keep) store.remember(KEY, text);
+    } catch (e) {
+      problem = app.t(String(e.message) === "no-terms" ? "terms.err.empty" : "terms.err.json");
+    }
+    render();
+  };
+  try { const kept = store.remembered(KEY, ""); if (kept) load(kept, false); } catch (_e) { /* nothing kept */ }
+
+  const cols = () => {
+    if (!app.corpus) return null;
+    if (!index) index = columnIndex(app.corpus.docs);
+    return index;
+  };
+  const colCount = (t) => { const ix = cols(); if (!ix) return 0; let n = 0; for (const name of [t.name, t.korean, ...t.synonyms]) if (name) n += (ix.get(normalName(name)) || []).length; return n; };
+  const matches = (t) => !filter || [t.name, t.korean, ...t.synonyms, ...t.path].some((s) => s && normalName(s).includes(normalName(filter)));
+
+  /* the tree: 대분류 › 중분류 › 소분류 as folding rows, the terms under them */
+  const renderTree = () => {
+    if (!glossary) { tree.innerHTML = ""; return; }
+    const groups = new Map();
+    for (const t of glossary.terms) {
+      if (!matches(t)) continue;
+      const key = t.path.join("\u0000");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    const html = [];
+    let last = [];
+    for (const [key, terms] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const path = key ? key.split("\u0000") : [];
+      for (let d = 0; d < path.length; d++) {
+        if (last[d] === path[d] && last.slice(0, d).join() === path.slice(0, d).join()) continue;
+        const p = path.slice(0, d + 1).join("\u0000"), shown = filter || d === 0 || path.slice(0, d).every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")));
+        if (shown) html.push(`<div class="tcat" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${filter || open.has(p)}" data-cat="${esc(p)}" style="padding-left:${10 + d * 14}px"><span class="tchev">${filter || open.has(p) ? "▾" : "▸"}</span>${esc(path[d])}</div>`);
+      }
+      last = path;
+      if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
+      for (const t of terms) {
+        const n = colCount(t);
+        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
+      }
+    }
+    tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
+  };
+
+  const bars = (rows, total, label = (k) => k, ids = null) => rows.length ? `<div class="tbars">${rows.map(([k, n], r) => `<div class="tbar"${ids ? ` data-term="${ids[r]}" role="button" tabindex="0"` : ""}><span class="k">${esc(label(k))}</span><span class="b"><i style="width:${Math.max(3, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n.toLocaleString(app.lang)}</span></div>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+  const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
+  const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
+
+  const renderOverview = () => {
+    const terms = glossary.terms, ix = cols();
+    let html = `<div class="tcards"><div class="tcard"><b>${terms.length.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.terms"))}</span></div><div class="tcard"><b>${glossary.categories.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.categories"))}</span></div>`;
+    if (!ix) {
+      main.innerHTML = html + `</div><p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
+      return;
+    }
+    const counts = terms.map((t) => [t, colCount(t)]);
+    const used = counts.filter(([, n]) => n > 0);
+    let off = 0, all = 0;
+    for (const t of terms) {
+      const kind = typeKind(t.type);
+      for (const name of new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName))) for (const c of ix.get(name) || []) { all++; if (kind && c.kind !== kind) off++; }
+    }
+    html += `<div class="tcard"><b>${used.length.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.used"))}</span></div><div class="tcard${off ? " warn" : ""}"><b>${off.toLocaleString(app.lang)} / ${all.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.off"))}</span></div></div>`;
+    const top = used.sort((a, b) => b[1] - a[1]).slice(0, 12);
+    html += `<div class="tgrid"><section><h3>${esc(app.t("terms.most"))}</h3>${bars(top.map(([t, n]) => [t.name, n]), top.length ? top[0][1] : 1, (k) => k, top.map(([t]) => t.id))}</section>`;
+    const byMajor = new Map();
+    for (const [t, n] of counts) { const m = t.path[0] || "—", v = byMajor.get(m) || [0, 0]; v[0]++; if (n) v[1]++; byMajor.set(m, v); }
+    html += `<section><h3>${esc(app.t("terms.coverage"))}</h3><div class="tbars">${[...byMajor].map(([m, [total, u]]) => `<div class="tbar"><span class="k">${esc(m)}</span><span class="b"><i style="width:${Math.max(3, Math.round((u / total) * 100))}%"></i></span><span class="v">${u}/${total}</span></div>`).join("")}</div></section></div>`;
+    const unknown = unknownColumns(terms, ix, 25);
+    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? `<div class="tchips">${unknown.map((u) => `<span class="tchip">${esc(u.header)}<span class="n">${u.columns}</span></span>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
+    const unusedList = counts.filter(([, n]) => !n).slice(0, 40);
+    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))}</h3><div class="tchips">${unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`).join("")}</div></section>`;
+    main.innerHTML = html;
+  };
+
+  const renderTerm = (t) => {
+    const kind = typeKind(t.type);
+    let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
+      `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span>` : "—"}</dd>` +
+      `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
+      `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
+      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + "</dl>";
+    const ix = cols();
+    if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
+    const u = usageOf(t, app.corpus, ix);
+    const files = new Set(u.columns.map((c) => c.doc)).size;
+    html += `<div class="tcards"><div class="tcard"><b>${u.columns.length}</b><span>${esc(app.t("terms.stat.columns", { files }))}</span></div><div class="tcard"><b>${u.mentions.length}</b><span>${esc(app.t("terms.stat.mentions"))}</span></div><div class="tcard"><b>${u.documents}</b><span>${esc(app.t("terms.stat.documents"))}</span></div>` +
+      (u.declared ? `<div class="tcard${u.agree < u.columns.length ? " warn" : ""}"><b>${u.agree} / ${u.columns.length}</b><span>${esc(app.t("terms.stat.agree", { kind: kindName(u.declared) }))}</span></div>` : "") + "</div>";
+    html += `<div class="tgrid"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
+      `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName)}</section>` +
+      `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
+      `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
+    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
+      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc(folderOf(app.corpus.docs[c.doc].path) || app.state.folderName)}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div></td></tr>`).join("") +
+      "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    main.innerHTML = html;
+  };
+
+  const render = () => {
+    side.querySelector("h2").textContent = app.t("terms.title");
+    side.querySelector(".tcount").textContent = glossary ? app.t("terms.count", { n: glossary.terms.length.toLocaleString(app.lang) }) : "";
+    const [o, sm, cl] = side.querySelectorAll(".tacts button");
+    o.textContent = app.t(glossary ? "terms.replace" : "terms.open");
+    sm.textContent = app.t("terms.sample");
+    cl.textContent = app.t("terms.clear");
+    cl.hidden = !glossary;
+    sm.hidden = !!glossary;
+    find.placeholder = app.t("terms.find");
+    find.setAttribute("aria-label", app.t("terms.find"));
+    find.hidden = !glossary;
+    tree.setAttribute("aria-label", app.t("terms.title"));
+    renderTree();
+    if (!glossary) {
+      main.innerHTML = `<div class="tempty"><h2>${esc(app.t("terms.empty.title"))}</h2><p>${esc(app.t("terms.empty.body"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<pre class="tshape">${esc('{\n  "대분류": {\n    "중분류": {\n      "소분류": {\n        "용어": {\n          "유사어": ["…"],\n          "계산식": "…",\n          "한글명": "…",\n          "데이터타입": "NUMBER(18,2)"\n        }\n      }\n    }\n  }\n}')}</pre><p class="thint">${esc(app.t("terms.empty.shapes"))}</p></div>`;
+      return;
+    }
+    const t = glossary.terms[picked];
+    if (t) renderTerm(t);
+    else renderOverview();
+  };
+
+  side.addEventListener("click", (e) => {
+    const a = e.target.closest("button[data-act]");
+    if (a) {
+      if (a.dataset.act === "open") file.click();
+      else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
+      else if (a.dataset.act === "clear") { glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      return;
+    }
+    const cat = e.target.closest("[data-cat]");
+    if (cat) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); return; }
+    const term = e.target.closest("[data-term]");
+    if (term) { picked = Number(term.dataset.term); render(); main.scrollTop = 0; }
+  });
+  side.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term]")) { e.preventDefault(); e.target.click(); }
+  });
+  main.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-doc]");
+    if (d) { app.setView("graph"); app.select(Number(d.dataset.doc)); return; }
+    const term = e.target.closest("[data-term]");
+    if (term) { picked = Number(term.dataset.term); render(); }
+  });
+  file.addEventListener("change", async () => {
+    const f = file.files && file.files[0];
+    if (f) load(await f.text(), true);
+    file.value = "";
+  });
+  /* a dictionary dropped on the view */
+  host.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === "file")) { e.preventDefault(); e.stopPropagation(); } });
+  host.addEventListener("drop", async (e) => {
+    const f = [...(e.dataTransfer?.files || [])].find((x) => /\.json$/i.test(x.name));
+    if (!f) return;
+    e.preventDefault();
+    e.stopPropagation();
+    load(await f.text(), true);
+  });
+  find.addEventListener("input", () => { filter = find.value.trim(); renderTree(); });
+  app.on("corpus", () => { index = null; render(); });
+  app.on("lang", render);
+  app.on("view", (v) => { if (v === "terms") render(); });
+  render();
+  return { glossary: () => glossary, pick: (id) => { picked = id; render(); } };
+}
+
+// 용어 (Terms): the company's dictionary and its use in the folder. Other modules import from here only.
+
 // The page's entry: the settings remembered, the language, the views, and the actions the views call, which reach
 // the file system and the workers. Opening a folder lists its files, reads them in the workers (a few at a time each,
 // so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
@@ -6723,6 +7415,7 @@ mountList(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
+const terms = mountTerms(app, { remembered, remember });
 
 let pool = null;
 const getPool = () => {
@@ -6846,7 +7539,7 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph };
+globalThis.FUZZYDOCS = { app, graph, terms };
 pageTrace.on && pageTrace.info("started", app.lang);
 
 </script>

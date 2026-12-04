@@ -25,7 +25,7 @@ export const tests = [
     });
     assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "home" });
     assert.equal(await page.locator("#home #listview .doccard").count(), 14);
-    assert.equal(await page.locator("#navbar button").count(), 2, "Home and Graph only");
+    assert.equal(await page.locator("#navbar button").count(), 3, "Home, Graph and Terms");
     assert.match(await page.textContent("#fileline"), /14 documents in sample/);
     assert.deepEqual(errors, []);
     await context.close();

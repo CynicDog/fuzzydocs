@@ -1,0 +1,40 @@
+# Terms
+
+The 용어 view reads the company's dictionary of terms and shows how each term is used in the folder opened.
+
+## The dictionary
+
+Each term sits under a 대분류, a 중분류 and a 소분류, and has a 유사어 (synonyms), 계산식 (formula), 한글명 (Korean
+name) and 데이터타입 (data type), and optionally 설명 (definition). It is read from JSON in any of these shapes:
+
+```json
+{ "재무": { "실적": { "매출": { "매출": { "유사어": ["매출액", "Revenue"], "계산식": "단가 × 수량", "한글명": "매출 금액", "데이터타입": "NUMBER(18,2)" } } } } }
+```
+
+```json
+[{ "대분류": "재무", "중분류": [{ "중분류": "실적", "소분류": [{ "소분류": "매출", "용어": [{ "용어": "매출", "유사어": "매출액, Revenue" }] }] }] }]
+```
+
+```json
+[{ "대분류": "재무", "중분류": "실적", "소분류": "매출", "용어": "매출", "유사어": "매출액; Revenue", "데이터타입": "NUMBER(18,2)" }]
+```
+
+English keys are read too: `major`, `middle`, `minor`, `name`, `synonyms`, `formula`, `koreanName`, `dataType`,
+`description`. Synonyms may be a list or a string split by commas, semicolons or slashes. The dictionary is kept in the
+browser (local storage) and can be cleared; it is never sent anywhere. `fixtures/glossary.sample.json` is an example
+matching the sample folder.
+
+## How use is measured
+
+- **Columns.** Every column of every table the page found (sheets, CSV and TSV, tables in Word, PowerPoint and Markdown)
+  is indexed once by its name, compared as data writes it: case, spaces, underscores, hyphens, dots and brackets aside.
+  A term's columns are those named by its name, its 한글명 or any synonym.
+- **Type agreement.** The declared type maps to a kind of value: `NUMBER`, `DECIMAL`, `INT`, 금액, 수량 → numbers;
+  `DATE`, `TIMESTAMP`, 일자 → dates; `VARCHAR`, `CHAR`, 문자, 코드 → text; `BOOLEAN`, Y/N, 여부 → true/false. A
+  column whose values are of another kind (as the table detector typed them) is flagged.
+- **Mentions.** The documents whose text holds any of the term's names (two characters or more), and how often.
+- **Spread.** The documents using the term, in a column or in text, by top folder and by kind of file; and each of the
+  term's names, by how many columns and documents use it.
+- **Gaps.** Column names used in the data that no term names, and terms no column names.
+
+Code: `domain/glossary` (reading, names, types), `application/glossary` (use), `interface/terms` (the view).
