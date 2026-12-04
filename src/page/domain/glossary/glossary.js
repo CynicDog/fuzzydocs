@@ -113,4 +113,43 @@ export function typeKind(type) {
   return "";
 }
 
+/**
+ * How many edits (a letter put in, taken out or changed, or two side by side swapped) make one string the other; more
+ * than `max` is reported as max + 1, found early. Compared by code point.
+ * @param {string} a
+ * @param {string} b
+ * @param {number} [max]
+ */
+export function editDistance(a, b, max = Infinity) {
+  const s = [...a], t = [...b];
+  if (Math.abs(s.length - t.length) > max) return max + 1;
+  let prev2 = null, prev = Array.from({ length: t.length + 1 }, (_v, j) => j);
+  for (let i = 1; i <= s.length; i++) {
+    const cur = [i];
+    let low = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur.push(v);
+      low = Math.min(low, v);
+    }
+    if (low > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return Math.min(prev[t.length], max + 1);
+}
+
+/** A name as edits are counted on it: as compared (normalName), Hangul split into its letters (jamo). */
+export function spelled(s) {
+  return normalName(s).normalize("NFD");
+}
+
+/** How many edits a name of this spelled length may be from another and still be near: none for three letters or
+ * fewer, then one, two, three as it grows. */
+export function editsAllowed(spelledLength) {
+  return spelledLength <= 3 ? 0 : spelledLength <= 6 ? 1 : spelledLength <= 11 ? 2 : 3;
+}
+
 export { LEVELS };

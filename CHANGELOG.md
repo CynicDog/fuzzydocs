@@ -11,7 +11,9 @@ Semantic Versioning.
   with 유사어, 계산식, 한글명, 데이터타입), opened from JSON in any of the shapes it is kept in, and how each term is
   used in the folder: the columns it names (by which of its names), whether their values are the kind its type
   declares, the documents mentioning it, and the spread over folders, kinds of file and names; with an overview of the
-  terms used most, how much of each 대분류 is used, and the column names no term names. See `docs/concepts/terms.md`.
+  terms used most, how much of each 대분류 is used, and the column names no term names. Columns with a near name
+  (Levenshtein, Hangul by its letters) are listed apart, and an unknown column name is pointed at the term it is
+  nearest. See `docs/concepts/terms.md`.
 - The folder tree in the side panel holds the files too, each with its heaviest words. A document selected in the
   graph is shown in it, its folders opened.
 - Network keeps its groups apart, and a group is dragged by its outline, whole.
