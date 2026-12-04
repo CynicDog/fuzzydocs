@@ -72,7 +72,9 @@ export function mountReader(app) {
     if (!b || d < 0) return;
     const doc = app.corpus.docs[d], said = head.querySelector(".racted");
     if (b.dataset.file === "copy") {
-      const full = [app.state.folderName, doc.path].filter(Boolean).join("/");
+      /* on Windows, as Explorer writes a path; from the folder opened, as a browser never says where it is on disk */
+      const windows = /Windows/i.test(navigator.userAgent || "");
+      const full = [app.state.folderName, doc.path].filter(Boolean).join("/").replaceAll("/", windows ? "\\" : "/");
       try { await navigator.clipboard.writeText(full); said.textContent = app.t("reader.copied"); } catch (_e) { said.textContent = full; }
       return;
     }
@@ -157,6 +159,8 @@ export function mountReader(app) {
     const kw = e.target.closest("button[data-term]");
     if (kw) {
       const term = kw.dataset.term;
+      /* in the folder's keywords, a keyword is the one thing lit: a document selected before is let go */
+      if (app.state.pane === "keywords" && app.state.selected >= 0) app.select(-1);
       if (app.state.query === term) app.setQuery("", null);
       else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));

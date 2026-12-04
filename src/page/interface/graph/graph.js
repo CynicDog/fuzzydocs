@@ -33,6 +33,9 @@ const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
 /* behind the lit ones, each document's strongest few links only: with thousands of documents and no cap on links,
    every link drawn is ink without meaning; in the tree and on the circle, where long links pile up, fewer still */
 const BACK_PER_NODE = 4, BACK_PER_ROW = 2;
+/* a selected document lights its strongest few neighbours, not all: the popup's Related lists every one */
+const FOCUS_NEIGHBOURS = 12;
+const LIT_PER_NODE = 3;
 const SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 /** A colour as [r, g, b] from "#rrggbb" or "rgb(...)". */
@@ -212,7 +215,7 @@ export function mountGraph(app, values) {
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
     if (at < 0) return null;
-    return new Set([at, ...c.neighbours(at).map((x) => x.doc)]);
+    return new Set([at, ...c.neighbours(at).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc)]);
   };
   const retarget = () => {
     if (!L) return;
@@ -402,7 +405,13 @@ export function mountGraph(app, values) {
       }
     }
   }
-  const isLit = (e) => !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e || app.state.link === e;
+  /* lit: the hovered or picked link; among what is lit, each link, but for a selected document only its own */
+  const isLit = (e) => {
+    if (hoverEdge === e || app.state.link === e) return true;
+    if (!active || !active.has(e.a) || !active.has(e.b)) return false;
+    const sel = app.state.selected;
+    return sel < 0 || !!app.state.matches || !!app.state.group || e.a === sel || e.b === sel;
+  };
   const familyOf = (d) => (app.corpus.docs[d].unreadable ? "none" : app.corpus.docs[d].family);
 
   /* the links behind: the strongest in view, up to the budget, gathered by colour, strength and fade into a few paths,
@@ -463,9 +472,16 @@ export function mountGraph(app, values) {
   /* the lit links: the selection's, a search's, the one hovered or picked; each from one end's colour to the other's */
   function drawLitEdges(pills) {
     if (!active && !hoverEdge && !app.state.link) return;
+    /* many lit at once (a search, a keyword, a group): each lights its strongest few links among them */
+    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0, litAt = new Uint8Array(vis.length);
     let n = 0;
     for (const e of edgeOrder) {
       if (!isLit(e)) continue;
+      if (many && hoverEdge !== e && app.state.link !== e) {
+        if (litAt[e.a] >= LIT_PER_NODE && litAt[e.b] >= LIT_PER_NODE) continue;
+        litAt[e.a]++;
+        litAt[e.b]++;
+      }
       if (!vis[e.a] || !vis[e.b]) continue;
       if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       const picked = app.state.link === e;
@@ -702,14 +718,20 @@ export function mountGraph(app, values) {
     }
     if (shape === "radial" && radial && !tween) {
       const [cx, cy] = w2s(0, 0), R = radial.radius * view.k;
-      /* a file's name only when the names around the circle stand 11 px apart, else the selection's and the hovered */
-      const shownN = order.length, room = shownN ? (2 * Math.PI * R) / shownN : 0;
-      for (const i of order) {
-        const focus = i === sel || i === hover || (active && active.has(i));
-        if (active && !active.has(i)) continue;
-        if (room < 11 && !focus) continue;
+      /* files' names take turns around the circle: the selected and the hovered first, then what is lit, then the most
+         related; each only where no other name stands within 11 px along the circle; zooming in spreads them */
+      const step = 11 / Math.max(1, R), placed = [];
+      const free = (a) => placed.every((t) => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) >= step);
+      const turn = (i) => (i === sel || i === hover ? 3 : active && active.has(i) ? 2 : 1) * 1e6 + importance[i];
+      for (const i of [...order].sort((a, b) => turn(b) - turn(a))) {
+        if (active && !active.has(i) && i !== hover) continue;
         const [x, y] = toScreen(i);
-        labels.push({ text: app.corpus.docs[i].name, x, y, rotate: Math.atan2(y - cy, x - cx), gap: screenR(i) + 5, bold: i === sel, priority: 1, alpha: Math.max(alpha[i], 0.25) });
+        if (x < -40 || y < -40 || x > size.w + 40 || y > size.h + 40) continue;
+        const a = Math.atan2(y - cy, x - cx), must = i === sel || i === hover;
+        if (!must && !free(a)) continue;
+        placed.push(a);
+        labels.push({ text: app.corpus.docs[i].name, x, y, rotate: a, gap: screenR(i) + 5, bold: i === sel, priority: 1, alpha: Math.max(alpha[i], 0.25) });
+        if (placed.length > 400) break;
       }
       /* a group's name inside the circle where its arc has room for a line of text, the largest first, none on another;
          cut to what the radius leaves; zooming in brings the rest */
@@ -1184,7 +1206,7 @@ export function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
-    revealIds([i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])]);
+    revealIds([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc).filter((j) => !hidden[j])]);
   };
   const revealIds = (ids) => {
     if (!L) return;
