@@ -6,6 +6,7 @@
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass } from "../app/index.js";
 import { mountSearch } from "../search/index.js";
+import { mountTree } from "./tree.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -99,50 +100,41 @@ export function mountShell(app) {
   $("errclose").addEventListener("click", () => { err.hidden = true; });
   app.actions.error = (text) => { $("errtext").textContent = text; err.hidden = false; };
 
-  /* the side panel */
+  /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
+  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead" id="sidetreehead"></div><div id="sidetree"></div></div><div class="sec" id="sideunread"></div>';
+  const types = $("sidetypes"), unreadSec = $("sideunread"), treeSec = $("sidetreesec");
+  mountTree($("sidetree"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
-    if (!c) { side.innerHTML = ""; return; }
-    const count = new Map(), folders = new Map();
-    for (const d of c.docs) {
-      count.set(d.family, (count.get(d.family) || 0) + 1);
-      const top = d.path.includes("/") ? d.path.slice(0, d.path.indexOf("/")) : "";
-      if (top) folders.set(top, (folders.get(top) || 0) + 1);
-    }
-    let html = `<div class="sec"><div class="sechead">${esc(app.t("side.types"))}</div>`;
+    treeSec.hidden = !c;
+    if (!c) { types.innerHTML = ""; unreadSec.innerHTML = ""; return; }
+    $("sidetreehead").className = "sechead";
+    $("sidetreehead").textContent = app.t("side.folders");
+    const count = new Map();
+    for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
+    let html = `<div class="sechead">${esc(app.t("side.types"))}</div>`;
     for (const f of FAMILIES) {
       if (!count.get(f)) continue;
       html += `<label class="famrow"><input type="checkbox" data-family="${f}"${app.state.families.has(f) ? " checked" : ""}><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></label>`;
     }
-    html += "</div>";
-    if (folders.size) {
-      html += `<div class="sec"><div class="sechead">${esc(app.t("side.folders"))}</div>`;
-      html += `<div class="dirrow" role="button" tabindex="0" data-folder="" aria-pressed="${!app.state.folder}">${esc(app.t("side.all"))}<span class="n">${c.docs.length}</span></div>`;
-      for (const [name, n] of [...folders].sort((a, b) => a[0].localeCompare(b[0]))) {
-        html += `<div class="dirrow" role="button" tabindex="0" data-folder="${esc(name)}" aria-pressed="${app.state.folder === name}" title="${esc(name)}">${esc(name)}<span class="n">${n}</span></div>`;
-      }
-      html += "</div>";
-    }
+    types.innerHTML = html;
     const unread = c.docs.map((d, i) => [d, i]).filter(([d]) => d.unreadable);
-    if (unread.length) {
-      html += `<div class="sec"><div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>`;
-      for (const [d, i] of unread.slice(0, 50)) html += `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`;
-      html += "</div>";
-    }
-    side.innerHTML = html;
+    unreadSec.hidden = !unread.length;
+    unreadSec.innerHTML = unread.length ? `<div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>` +
+      unread.slice(0, 50).map(([d, i]) => `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`).join("") : "";
   };
   side.addEventListener("change", (e) => {
     const f = e.target.dataset && e.target.dataset.family;
     if (!f) return;
-    if (e.target.checked) app.state.families.add(f); else app.state.families.delete(f);
+    if (e.target.checked) app.state.families.add(f);
+    else app.state.families.delete(f);
     app.emit("filter");
   });
   const sideAct = (el) => {
-    if (el.dataset.doc !== undefined) { if (app.state.view === "home") app.setView("graph"); app.select(Number(el.dataset.doc)); return; }
-    app.state.folder = el.dataset.folder || "";
-    app.emit("filter");
-    renderSide();
+    if (el.dataset.doc === undefined) return;
+    if (app.state.view === "home") app.setView("graph");
+    app.select(Number(el.dataset.doc));
   };
   side.addEventListener("click", (e) => { const el = e.target.closest(".dirrow"); if (el) sideAct(el); });
   side.addEventListener("keydown", (e) => { const el = e.target.closest(".dirrow"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sideAct(el); } });
