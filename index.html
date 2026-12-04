@@ -5762,6 +5762,16 @@ function mountGraph(app, values) {
     if (to) { follow = false; fly(to, true); }
   };
   app.on("select", (i) => {
+    /* a document selected anywhere (the search, the side tree, a card) is shown in the Tree: its folders opened */
+    if (i >= 0 && app.corpus) {
+      const parts = app.corpus.docs[i].path.split("/").slice(0, -1);
+      let opened = false;
+      for (let n = 1; n <= parts.length; n++) if (folded.delete(parts.slice(0, n).join("/"))) opened = true;
+      if (opened) {
+        tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+        if (shape === "tree") reshape(false);
+      }
+    }
     resize();
     cycle = -1;
     clearBtn.hidden = i < 0;
