@@ -9,6 +9,7 @@ import { emptyDoc, kindOf, markdownBlocks, ReadRefusal, textBlocks, textOf } fro
 import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
 import { readChat } from "../chat/index.js";
+import { canOcr, ocrImage } from "../ocr/index.js";
 import { openPackage, readExcel, readPowerPoint, readWord } from "../ooxml/index.js";
 import { readPdf } from "../pdf/index.js";
 import { decodeText, delimitedBlocks } from "../plain/index.js";
@@ -48,6 +49,13 @@ export async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "image") {
+      /* the text in an image, by the page's own OCR, where the browser can draw off screen */
+      if (!canOcr()) throw new ReadRefusal(Unreadable.UNSUPPORTED, "no canvas off screen");
+      const lines = await ocrImage(b);
+      if (lines === null) throw new ReadRefusal(Unreadable.TOO_LARGE, "image");
+      doc.blocks = lines.map((text) => ({ type: "paragraph", text }));
+      if (!lines.length) doc.problems.push({ why: Unreadable.NO_TEXT, detail: "image" });
     } else if (kind.how === "chat") {
       /* a .json or .jsonl that is not a conversation is not one the page lists */
       const read = readChat(decodeText(b).text, kind.ext);

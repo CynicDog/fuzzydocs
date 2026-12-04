@@ -12,7 +12,10 @@ test("a file's family and how it is read come from its extension, in any case", 
   assert.deepEqual(kindOf("old.ppt"), { family: "powerpoint", how: "legacy", ext: ".ppt" });
   assert.deepEqual(kindOf("notes.md"), { family: "text", how: "plain", ext: ".md" });
   assert.deepEqual(kindOf("rows.tsv"), { family: "data", how: "plain", ext: ".tsv" });
-  assert.equal(kindOf("photo.png"), null);
+  assert.deepEqual(kindOf("scan.PNG"), { family: "image", how: "image", ext: ".png" });
+  assert.deepEqual(kindOf("report.pdf"), { family: "pdf", how: "pdf", ext: ".pdf" });
+  assert.deepEqual(kindOf("session.jsonl"), { family: "chat", how: "chat", ext: ".jsonl" });
+  assert.equal(kindOf("movie.mp4"), null);
   assert.equal(kindOf("~$Report.docx"), null);
   assert.equal(kindOf(".hidden.txt"), null);
   assert.equal(kindOf("README"), null);

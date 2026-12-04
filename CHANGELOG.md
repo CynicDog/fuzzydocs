@@ -7,6 +7,11 @@ Semantic Versioning.
 
 ### Added
 
+- Images (`.png .jpg .jpeg .webp .gif .bmp`), their text read by the page's own OCR (no model, no library): Otsu's
+  threshold, lines and atoms by profiles, glyphs drawn from the computer's fonts (Hangul syllables of KS X 1001, ASCII),
+  matched by zoning, each word read as Latin and as Hangul, characters joined by dynamic programming; PNG by its own
+  decoder. About 78% of characters right in Chromium and 75% in WebKit on screenshots of print; see
+  `docs/concepts/ocr.md`. The build's check of top-level names now reads every name a declaration lists.
 - Export as Ossie, in 용어: the folder's tables and the dictionary as an Apache Ossie (OSI 0.1.1) semantic model in
   YAML: datasets, fields with their terms' synonyms, place, type and agreement, metrics from formulas.
 - Ask, a corner at the bottom left (closed to a circle): a question in words becomes a search of the folder, in the

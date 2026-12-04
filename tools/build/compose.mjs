@@ -96,12 +96,30 @@ export function stripModule(text, file = null) {
 /* one scope: a top-level name declared in two modules is a SyntaxError for const and let, and a silent override for a
    function, so the build refuses it and names both modules */
 const TOP_NAME = /^(?:async\s+function\*?|function\*?|const|let|var|class)\s+([\w$]+)/gm;
+/** Every name a top-level `const a = 1, b = 2;` declares: the first, and each after a comma outside brackets. */
+function declaredOn(line, first) {
+  const out = [first];
+  let depth = 0;
+  for (let i = line.indexOf("=") + 1; i < line.length; i++) {
+    const c = line[i];
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth--;
+    else if (c === '"' || c === "'" || c === "`") { const q = c; for (i++; i < line.length && line[i] !== q; i++) if (line[i] === "\\") i++; }
+    else if (c === ";" && depth === 0) break;
+    else if (c === "," && depth === 0) { const m = /^\s*([\w$]+)\s*=/.exec(line.slice(i + 1)); if (m) out.push(m[1]); }
+  }
+  return out;
+}
 function checkUniqueNames(named) {
   const seen = new Map(), dup = [];
   for (const [name, text] of named) {
     for (const m of text.matchAll(TOP_NAME)) {
-      if (seen.has(m[1]) && seen.get(m[1]) !== name) dup.push(m[1] + " (" + seen.get(m[1]) + ", " + name + ")");
-      else seen.set(m[1], name);
+      const line = text.slice(m.index, text.indexOf("\n", m.index) < 0 ? text.length : text.indexOf("\n", m.index));
+      const names = /^(const|let|var)\s/.test(m[0]) ? declaredOn(line, m[1]) : [m[1]];
+      for (const n of names) {
+        if (seen.has(n) && seen.get(n) !== name) dup.push(n + " (" + seen.get(n) + ", " + name + ")");
+        else seen.set(n, name);
+      }
     }
   }
   if (dup.length) throw new Error("top-level names declared in more than one module: " + dup.join(", "));

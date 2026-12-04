@@ -30,6 +30,7 @@ npm ci && npm run build && open index.html
 | PowerPoint `.pptx .pptm .ppsx .ppsm .potx .potm` | carrot |
 | PDF `.pdf` (its text) | red |
 | AI chat: Claude Code and Codex transcripts `.jsonl`, ChatGPT and Claude.ai exports `conversations.json` | teal |
+| Images `.png .jpg .jpeg .webp .gif .bmp`: their text by the page's own OCR (screenshots and clean print) | taupe |
 | Text `.txt .md` | violet |
 | CSV / TSV | amber |
 

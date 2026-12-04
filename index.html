@@ -13,7 +13,7 @@
   --line:#e2e2dd; --line2:#efefea; --accent:#2a66d0; --accent-soft:#e8f0fd; --on-accent:#fff;
   --ok:#1a7a4a; --ok-soft:#e9f6ef; --err-soft:#fceded; --warn:#b3541e; --err:#b32020;
   /* each family's colour is 3:1 or better against the page and the panel, as a graphic must be */
-  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-chat:#12857a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
+  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-chat:#12857a; --doc-image:#7a6a58; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
   --edge:#8d9093; --mark:#fff3b0; --grid:#d6d6d0;
   color-scheme:light;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
@@ -23,7 +23,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-image:#b8a48c; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
   }
@@ -32,7 +32,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-image:#b8a48c; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
 }
@@ -225,7 +225,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 .dot.hollow{background:transparent !important;border:2px solid var(--doc-none)}
 .f-word{background:var(--doc-word)} .f-excel{background:var(--doc-excel)} .f-powerpoint{background:var(--doc-ppt)}
-.f-pdf{background:var(--doc-pdf)} .f-chat{background:var(--doc-chat)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
+.f-pdf{background:var(--doc-pdf)} .f-chat{background:var(--doc-chat)} .f-image{background:var(--doc-image)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
 .dirrow{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .unread{padding:3px 12px;font:11px/1.5 var(--mono);color:var(--dim)}
@@ -701,10 +701,11 @@ const Family = Object.freeze({
   DATA: "data",
   PDF: "pdf",
   CHAT: "chat",
+  IMAGE: "image",
   NONE: "none",
 });
 /** Every family, in the order the page lists them. */
-const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT]);
+const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT, Family.IMAGE]);
 
 /**
  * Why a file could not be read. Each has a message, in each language, that says what the person can do.
@@ -719,6 +720,7 @@ const Unreadable = Object.freeze({
   UNSUPPORTED: "unsupported",
   NOT_TEXT: "not-text",
   SCANNED: "scanned",
+  NO_TEXT: "no-text",
 });
 
 /**
@@ -752,6 +754,8 @@ const PLAIN = { ".txt": Family.TEXT, ".md": Family.TEXT, ".markdown": Family.TEX
 /** Conversations with AI assistants (Claude Code, Codex, ChatGPT and Claude.ai exports), read by infrastructure/chat;
  * a .json or .jsonl that holds none is not listed. */
 const CHAT = { ".jsonl": Family.CHAT, ".json": Family.CHAT };
+/** Images, their text read by the page's own OCR (infrastructure/ocr). */
+const IMAGE = { ".png": Family.IMAGE, ".jpg": Family.IMAGE, ".jpeg": Family.IMAGE, ".webp": Family.IMAGE, ".gif": Family.IMAGE, ".bmp": Family.IMAGE };
 /** PDF, read for its text by infrastructure/pdf. */
 const PDF = { ".pdf": Family.PDF };
 /** The old binary Office formats (an OLE compound file): listed, not read yet. */
@@ -772,7 +776,7 @@ function extensionOf(name) {
  * it is not one the page lists. Office's owner files (`~$name.docx`, left while a document is open) and hidden files
  * are not listed.
  * @param {string} name
- * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "chat" | "legacy", ext: string } | null}
+ * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "chat" | "image" | "legacy", ext: string } | null}
  */
 function kindOf(name) {
   const base = String(name).split(/[\\/]/).pop() || "";
@@ -782,12 +786,13 @@ function kindOf(name) {
   if (PLAIN[ext]) return { family: PLAIN[ext], how: "plain", ext };
   if (PDF[ext]) return { family: PDF[ext], how: "pdf", ext };
   if (CHAT[ext]) return { family: CHAT[ext], how: "chat", ext };
+  if (IMAGE[ext]) return { family: IMAGE[ext], how: "image", ext };
   if (LEGACY[ext]) return { family: LEGACY[ext], how: "legacy", ext };
   return null;
 }
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
-const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN), ...Object.keys(CHAT)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN), ...Object.keys(CHAT), ...Object.keys(IMAGE)]), legacy: Object.freeze(Object.keys(LEGACY)) });
 
 // A document's lines, in reading order, numbered from 1: what "mentioned at name:line" points to. A heading is a
 // line; a paragraph a line per line break; a list item a line; a code block a line per line; a table its title, a line
@@ -1663,6 +1668,407 @@ function readChat(text, ext) {
 }
 
 // Conversations with AI assistants, read as documents. Other modules import from here only.
+
+// Text read from an image by its shapes, in the page's own code (no model, no library): the classical method.
+// 1. Ink: the image in grey made black and white by Otsu's threshold; dark text on light, or light on dark turned over.
+// 2. Lines: rows with ink, gathered by the horizontal profile into lines (a gap of a few blank rows ends one).
+// 3. Atoms: in each line, the runs of columns with ink between blank columns. A character is one atom or several side
+//    by side (a Hangul syllable's letters often stand apart: 가 is ㄱ and ㅏ).
+// 4. Matching: a run of atoms is described by where its ink sits in the line (top, bottom, width, as shares of the
+//    line's height) and by its ink's density in a grid over its box; it is compared with the same description of each
+//    glyph of a reference set (drawn from the computer's fonts: infrastructure/ocr), first coarsely (a 4×4 grid) to
+//    keep the nearest few, then finely (a 10×10 grid).
+// 5. Reading: a line's words (atoms apart by more than a third of the line's height) are each read twice, by Latin
+//    glyphs and by Hangul ones (digits and signs in both), the cheaper kept, so close Latin letters are not taken for
+//    a syllable; in each, the atoms are joined into characters so the word costs least (dynamic programming over where
+//    characters begin).
+// It reads screenshots and clean print in common fonts; photographs, skewed scans and handwriting it reads poorly.
+
+const FINE = 10, COARSE = 4;
+
+/** Otsu's threshold of a grey image (0 dark, 255 light): the level that best splits its histogram in two. */
+function otsu(gray) {
+  const hist = new Float64Array(256);
+  for (const v of gray) hist[v]++;
+  const total = gray.length;
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, level = 127;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF, between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; level = t; }
+  }
+  return level;
+}
+
+/** Ink (1) and paper (0), the paper the commoner of the two. */
+function inkOf(gray) {
+  const level = otsu(gray), ink = new Uint8Array(gray.length);
+  let dark = 0;
+  for (let i = 0; i < gray.length; i++) if (gray[i] <= level) { ink[i] = 1; dark++; }
+  if (dark > gray.length / 2) for (let i = 0; i < ink.length; i++) ink[i] ^= 1;
+  return ink;
+}
+
+/** The text lines: bands of rows with ink, split where a few blank rows stand. */
+function inkLines(ink, w, h) {
+  const rows = new Uint32Array(h);
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) n += ink[y * w + x]; rows[y] = n; }
+  const min = Math.max(1, Math.round(w * 0.002)), out = [];
+  let start = -1;
+  for (let y = 0; y <= h; y++) {
+    const on = y < h && rows[y] >= min;
+    if (on && start < 0) start = y;
+    if (!on && start >= 0) { if (y - start >= 4) out.push({ top: start, bottom: y }); start = -1; }
+  }
+  /* a line's accents and dots apart from it (a short band close above or below) join it */
+  const merged = [];
+  for (const l of out) {
+    const last = merged[merged.length - 1];
+    if (last && l.top - last.bottom < 3 && Math.min(l.bottom - l.top, last.bottom - last.top) < (Math.max(l.bottom - l.top, last.bottom - last.top)) * 0.45) last.bottom = l.bottom;
+    else merged.push({ ...l });
+  }
+  return merged;
+}
+
+/** The atoms of a line: runs of columns with ink, each with its ink's box; a run wider than half the line's height
+ * also cut where its column of ink is thinnest (letters that touch, as kerned Latin does), the reading joining the
+ * pieces again where they are one character. */
+function inkAtoms(ink, w, line) {
+  const H = Math.max(1, line.bottom - line.top), col = new Uint16Array(w + 1);
+  for (let x = 0; x < w; x++) { let n = 0; for (let y = line.top; y < line.bottom; y++) n += ink[y * w + x]; col[x] = n; }
+  const box = (a, b) => {
+    let top = line.bottom, bottom = line.top;
+    for (let y = line.top; y < line.bottom; y++) for (let xx = a; xx < b; xx++) if (ink[y * w + xx]) { if (y < top) top = y; if (y + 1 > bottom) bottom = y + 1; }
+    return { left: a, right: b, top, bottom };
+  };
+  const out = [];
+  let start = -1;
+  for (let x = 0; x <= w; x++) {
+    const on = x < w && col[x] > 0;
+    if (on && start < 0) start = x;
+    if (!on && start >= 0) {
+      /* the thin columns of a wide run, each a local least, at least a fifth of the line apart */
+      const cuts = [start];
+      if (x - start > H * 0.5) {
+        const thin = Math.max(1, Math.round(H * 0.08));
+        for (let c = start + Math.round(H * 0.2); c < x - Math.round(H * 0.2); c++) {
+          if (col[c] <= thin && col[c] <= col[c - 1] && col[c] <= col[c + 1] && c - cuts[cuts.length - 1] >= H * 0.2) cuts.push(c);
+        }
+      }
+      cuts.push(x);
+      for (let k = 1; k < cuts.length; k++) if (cuts[k] > cuts[k - 1]) { const b = box(cuts[k - 1], cuts[k]); if (b.bottom > b.top) out.push({ ...b, touching: k > 1 }); }
+      start = -1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The description of ink in a box: where the box sits in its line (top, bottom, width, as shares of the line's
+ * height), then its ink's density in a grid of n×n over the box.
+ * @param {(x: number, y: number) => number} at ink at a point
+ */
+function describe(at, box, line, n) {
+  const H = Math.max(1, line.bottom - line.top), bw = Math.max(1, box.right - box.left), bh = Math.max(1, box.bottom - box.top);
+  const f = new Float32Array(3 + n * n);
+  f[0] = ((box.top - line.top) / H) * 2;
+  f[1] = ((line.bottom - box.bottom) / H) * 2;
+  f[2] = (bw / H) * 1.5;
+  for (let gy = 0; gy < n; gy++) for (let gx = 0; gx < n; gx++) {
+    const x0 = box.left + Math.floor((gx * bw) / n), x1 = box.left + Math.max(Math.floor(((gx + 1) * bw) / n), Math.floor((gx * bw) / n) + 1);
+    const y0 = box.top + Math.floor((gy * bh) / n), y1 = box.top + Math.max(Math.floor(((gy + 1) * bh) / n), Math.floor((gy * bh) / n) + 1);
+    let s = 0, c = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { s += at(x, y); c++; }
+    f[3 + gy * n + gx] = c ? s / c : 0;
+  }
+  return f;
+}
+
+const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return s / a.length; };
+
+/**
+ * The best glyphs for a box: the nearest few by the coarse description, then the nearest by the fine one.
+ * @param {{ ch: string, coarse: Float32Array, fine: Float32Array }[]} glyphs
+ */
+function nearest(glyphs, coarse, fine, keep = 24) {
+  const shortlist = [];
+  for (const g of glyphs) {
+    const d = dist(g.coarse, coarse);
+    if (shortlist.length < keep) { shortlist.push([d, g]); shortlist.sort((a, b) => a[0] - b[0]); }
+    else if (d < shortlist[keep - 1][0]) { shortlist[keep - 1] = [d, g]; shortlist.sort((a, b) => a[0] - b[0]); }
+  }
+  let best = null;
+  for (const [, g] of shortlist) { const d = dist(g.fine, fine); if (!best || d < best.d) best = { ch: g.ch, d }; }
+  return best;
+}
+
+/** The cheapest reading of a run of atoms with a set of glyphs: its text and its cost. */
+function readAtoms(atoms, line, at, glyphs) {
+  const H = line.bottom - line.top, n = atoms.length;
+  const best = new Float64Array(n + 1).fill(Infinity), from = new Int32Array(n + 1), ch = new Array(n + 1);
+  best[0] = 0;
+  for (let j = 1; j <= n; j++) {
+    for (let i = Math.max(0, j - 5); i < j; i++) {
+      if (!Number.isFinite(best[i])) continue;
+      const span = atoms.slice(i, j);
+      const box = { left: span[0].left, right: span[span.length - 1].right, top: Math.min(...span.map((a) => a.top)), bottom: Math.max(...span.map((a) => a.bottom)) };
+      if (j - i > 1 && box.right - box.left > H * 1.4) continue;
+      const g = nearest(glyphs, describe(at, box, line, COARSE), describe(at, box, line, FINE));
+      if (!g) continue;
+      const cost = best[i] + g.d + 0.02;
+      if (cost < best[j]) { best[j] = cost; from[j] = i; ch[j] = g.ch; }
+    }
+  }
+  let text = "";
+  for (let j = n; j > 0; j = from[j]) text = ch[j] + text;
+  return { text, cost: best[n] };
+}
+
+/**
+ * Reads a grey image (w×h bytes, 0 dark) with a reference set of glyphs: its lines of text.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {{ ch: string, coarse: Float32Array, fine: Float32Array }[]} glyphs
+ * @returns {string[]}
+ */
+function readImage(gray, w, h, glyphs) {
+  const ink = inkOf(gray), at = (x, y) => ink[y * w + x], out = [];
+  const latin = glyphs.filter((g) => g.script !== "hangul"), hangul = glyphs.filter((g) => g.script !== "latin");
+  for (const line of inkLines(ink, w, h)) {
+    const atoms = inkAtoms(ink, w, line), H = line.bottom - line.top;
+    if (!atoms.length) continue;
+    /* the line's words, each read by the script that fits it better; a word gap wider than the line's usual gap
+       between letters, by more than half, and at least a fifth of its height */
+    const gaps = [];
+    for (let k = 1; k < atoms.length; k++) if (!atoms[k].touching) gaps.push(atoms[k].left - atoms[k - 1].right);
+    const sorted = [...gaps].sort((a, b) => a - b), usual = sorted.length ? sorted[Math.floor(sorted.length * 0.4)] : 0;
+    const wordGap = Math.max(H * 0.2, usual * 2.2 + 1);
+    const words = [[atoms[0]]];
+    for (let k = 1; k < atoms.length; k++) {
+      if (!atoms[k].touching && atoms[k].left - atoms[k - 1].right > wordGap) words.push([atoms[k]]);
+      else words[words.length - 1].push(atoms[k]);
+    }
+    const text = words.map((ws) => {
+      const a = readAtoms(ws, line, at, latin), b = readAtoms(ws, line, at, hangul);
+      return a.cost <= b.cost ? a.text : b.text;
+    }).join(" ");
+    if (text.trim()) out.push(text.trim());
+  }
+  return out;
+}
+
+// Text read from an image by its shapes. Other modules import from here only.
+
+// A PNG decoded to grey in the page's own code (the PNG specification, ISO/IEC 15948), for where the browser's decoder
+// cannot be reached (WebKit cannot read a Blob into an image from a page opened as a file): its chunks, its IDAT data
+// inflated by the browser's DecompressionStream, each row's filter undone (None, Sub, Up, Average, Paeth), and its
+// pixels made grey whatever their colour type (grey, RGB, palette, with or without alpha over white) at 8 or 16 bits.
+// An interlaced PNG is not read here.
+
+const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+
+/** Whether the bytes are a PNG. */
+function isPng(b) {
+  return SIGNATURE.every((v, i) => b[i] === v);
+}
+
+async function pngInflate(data) {
+  const ds = new DecompressionStream("deflate"), w = ds.writable.getWriter(), r = ds.readable.getReader(), parts = [];
+  w.write(data).catch(() => {});
+  w.close().catch(() => {});
+  for (;;) { const { value, done } = await r.read(); if (done) break; parts.push(value); }
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/**
+ * @param {Uint8Array} b
+ * @returns {Promise<{ gray: Uint8Array, w: number, h: number } | null>} null for a PNG not read here
+ */
+async function decodePng(b) {
+  if (!isPng(b)) return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), idat = [];
+  let w = 0, h = 0, depth = 8, type = 0, interlace = 0, palette = null, trns = null;
+  for (let at = 8; at + 8 <= b.length;) {
+    const len = dv.getUint32(at), kind = String.fromCharCode(b[at + 4], b[at + 5], b[at + 6], b[at + 7]), data = b.subarray(at + 8, at + 8 + len);
+    if (kind === "IHDR") { w = dv.getUint32(at + 8); h = dv.getUint32(at + 12); depth = b[at + 16]; type = b[at + 17]; interlace = b[at + 20]; }
+    else if (kind === "PLTE") palette = data;
+    else if (kind === "tRNS") trns = data;
+    else if (kind === "IDAT") idat.push(data);
+    else if (kind === "IEND") break;
+    at += 12 + len;
+  }
+  if (!w || !h || interlace || (depth !== 8 && depth !== 16 && !(type === 3 && depth <= 8) && !(type === 0 && depth <= 8))) return null;
+  const all = new Uint8Array(idat.reduce((n, p) => n + p.length, 0));
+  let off = 0;
+  for (const p of idat) { all.set(p, off); off += p.length; }
+  const raw = await pngInflate(all);
+  const channels = type === 0 ? 1 : type === 2 ? 3 : type === 3 ? 1 : type === 4 ? 2 : 4, bits = depth * channels;
+  const bpp = Math.max(1, bits >> 3), stride = Math.ceil((w * bits) / 8), px = new Uint8Array(stride * h);
+  let prev = new Uint8Array(stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), cur = px.subarray(y * stride, (y + 1) * stride);
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, up = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      let v = src[i] || 0;
+      if (f === 1) v += a;
+      else if (f === 2) v += up;
+      else if (f === 3) v += (a + up) >> 1;
+      else if (f === 4) { const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      cur[i] = v & 255;
+    }
+    prev = cur;
+  }
+  /* a sample at x of channel k, scaled to 0..255 */
+  const sample = (row, x, k) => {
+    if (depth === 16) return row[(x * channels + k) * 2];
+    if (depth === 8) return row[x * channels + k];
+    const per = 8 / depth, byte = row[Math.floor(x / per)], shift = 8 - depth * ((x % per) + 1);
+    return (byte >> shift) & ((1 << depth) - 1);
+  };
+  const gray = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = px.subarray(y * stride, (y + 1) * stride);
+    for (let x = 0; x < w; x++) {
+      let r, g, bl, alpha = 255;
+      if (type === 3) {
+        const i = sample(row, x, 0);
+        r = palette ? palette[i * 3] : i; g = palette ? palette[i * 3 + 1] : i; bl = palette ? palette[i * 3 + 2] : i;
+        if (trns && i < trns.length) alpha = trns[i];
+      } else if (type === 0 || type === 4) {
+        r = g = bl = depth < 8 ? (sample(row, x, 0) * 255) / ((1 << depth) - 1) : sample(row, x, 0);
+        if (type === 4) alpha = sample(row, x, 1);
+      } else {
+        r = sample(row, x, 0); g = sample(row, x, 1); bl = sample(row, x, 2);
+        if (type === 6) alpha = sample(row, x, 3);
+      }
+      const v = (r * 299 + g * 587 + bl * 114) / 1000;
+      gray[y * w + x] = Math.round((v * alpha + 255 * (255 - alpha)) / 255);
+    }
+  }
+  return { gray, w, h };
+}
+
+// The browser's part of reading text in images: the image decoded by the browser (createImageBitmap) and drawn in grey
+// on a canvas off screen, at most 2,400 pixels wide, enlarged when its lines are short (fewer than 36 pixels high), as
+// small print is read better large; the reference glyphs drawn from the computer's own fonts (sans serif and serif) on
+// such a canvas and described as domain/ocr describes a box, each with its script (Latin, Hangul, or either): the printable ASCII, common punctuation, and the
+// 2,350 Hangul syllables of KS X 1001 (the EUC-KR table, decoded by the browser). The set is made once a worker.
+
+
+const OCR_SIZE = 48, OCR_PAD = 12, OCR_MAX_WIDTH = 2400, OCR_MAX_PIXELS = 24e6;
+let glyphSet = null;
+
+/** Whether this browser (or worker) can draw off screen; the page reads no image text where it cannot. */
+function canOcr() {
+  return typeof OffscreenCanvas === "function";
+}
+
+/** A grey image scaled by `scale`, smoothly. */
+function scaled(src, scale) {
+  const w = Math.max(1, Math.round(src.w * scale)), h = Math.max(1, Math.round(src.h * scale));
+  const from = new OffscreenCanvas(src.w, src.h), fctx = from.getContext("2d"), data = new ImageData(src.w, src.h);
+  for (let i = 0; i < src.gray.length; i++) { const v = src.gray[i]; data.data[i * 4] = v; data.data[i * 4 + 1] = v; data.data[i * 4 + 2] = v; data.data[i * 4 + 3] = 255; }
+  fctx.putImageData(data, 0, 0);
+  const to = new OffscreenCanvas(w, h), ctx = to.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(from, 0, 0, w, h);
+  const out = ctx.getImageData(0, 0, w, h).data, gray = new Uint8Array(w * h);
+  for (let i = 0; i < gray.length; i++) gray[i] = out[i * 4];
+  return { gray, w, h };
+}
+
+/** The characters of the reference set. */
+function characters() {
+  const out = [];
+  for (let c = 33; c < 127; c++) out.push(String.fromCharCode(c));
+  out.push("·", "…", "‘", "’", "“", "”", "○", "●", "□", "■", "※", "→", "₩");
+  try {
+    const dec = new TextDecoder("euc-kr");
+    for (let hi = 0xb0; hi <= 0xc8; hi++) for (let lo = 0xa1; lo <= 0xfe; lo++) {
+      const s = dec.decode(Uint8Array.of(hi, lo));
+      if (/^[가-힣]$/.test(s)) out.push(s);
+    }
+  } catch (_e) { /* no EUC-KR table here: Latin only */ }
+  return out;
+}
+
+/** The reference glyphs, each described within the line box its font gives (from "Agjy가힣" drawn alike). */
+function referenceGlyphs() {
+  if (glyphSet) return glyphSet;
+  const w = OCR_SIZE * 2 + OCR_PAD * 2, h = OCR_SIZE + OCR_PAD * 2, canvas = new OffscreenCanvas(w, h), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  let family = "sans-serif";
+  const inkFor = (text) => {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#000";
+    ctx.font = `${OCR_SIZE}px ${family}`;
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(text, OCR_PAD, OCR_PAD + OCR_SIZE * 0.8);
+    const data = ctx.getImageData(0, 0, w, h).data, gray = new Uint8Array(w * h);
+    for (let i = 0; i < gray.length; i++) gray[i] = data[i * 4];
+    return inkOf(gray);
+  };
+  glyphSet = [];
+  const chars = characters();
+  for (family of ["sans-serif", "serif"]) {
+    const ref = inkLines(inkFor("Agjy가힣"), w, h)[0];
+    for (const ch of chars) {
+      const ink = inkFor(ch), at = (x, y) => ink[y * w + x];
+      const atoms = inkAtoms(ink, w, { top: 0, bottom: h });
+      if (!atoms.length) continue;
+      const box = { left: atoms[0].left, right: atoms[atoms.length - 1].right, top: Math.min(...atoms.map((a) => a.top)), bottom: Math.max(...atoms.map((a) => a.bottom)) };
+      const script = /[가-힣]/.test(ch) ? "hangul" : /[A-Za-z]/.test(ch) ? "latin" : "common";
+      glyphSet.push({ ch, script, coarse: describe(at, box, ref, COARSE), fine: describe(at, box, ref, FINE) });
+    }
+  }
+  return glyphSet;
+}
+
+/**
+ * The text of an image's bytes: its lines; null when the image is too large to read here.
+ * @param {Uint8Array} bytes
+ */
+async function ocrImage(bytes) {
+  /* a PNG by the page's own decoder, alike in every browser; other kinds by the browser's (which WebKit cannot reach
+     from a page opened as a file) */
+  let src = await decodePng(bytes);
+  if (src && src.w * src.h > OCR_MAX_PIXELS) return null;
+  if (!src) try {
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    if (bitmap.width * bitmap.height > OCR_MAX_PIXELS) { bitmap.close(); return null; }
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, bitmap.width, bitmap.height);
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, gray = new Uint8Array(bitmap.width * bitmap.height);
+    for (let i = 0; i < gray.length; i++) gray[i] = (data[i * 4] * 299 + data[i * 4 + 1] * 587 + data[i * 4 + 2] * 114) / 1000;
+    src = { gray, w: bitmap.width, h: bitmap.height };
+    bitmap.close();
+  } catch (_e) {
+    throw new ReadRefusal(Unreadable.UNSUPPORTED, "an image this browser cannot decode here");
+  }
+  let img = src.w > OCR_MAX_WIDTH ? scaled(src, OCR_MAX_WIDTH / src.w) : src;
+  /* short lines read better large: up to three times, as wide as allowed */
+  const heights = inkLines(inkOf(img.gray), img.w, img.h).map((l) => l.bottom - l.top).sort((a, b) => a - b);
+  const typical = heights.length ? heights[Math.floor(heights.length / 2)] : 0;
+  if (typical && typical < 36) {
+    const up = Math.min(3, 40 / typical, OCR_MAX_WIDTH / img.w);
+    if (up > 1.2) img = scaled(img, up);
+  }
+  return readImage(img.gray, img.w, img.h, referenceGlyphs());
+}
+
+// Text in images, read in the browser by the page's own OCR. Other modules import from here only.
 
 // An XML reader that calls back on each element's start and end and on each run of text, without building a tree: a
 // worksheet's XML can be tens of megabytes. It runs in workers, where DOMParser does not exist.
@@ -3424,6 +3830,13 @@ async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "image") {
+      /* the text in an image, by the page's own OCR, where the browser can draw off screen */
+      if (!canOcr()) throw new ReadRefusal(Unreadable.UNSUPPORTED, "no canvas off screen");
+      const lines = await ocrImage(b);
+      if (lines === null) throw new ReadRefusal(Unreadable.TOO_LARGE, "image");
+      doc.blocks = lines.map((text) => ({ type: "paragraph", text }));
+      if (!lines.length) doc.problems.push({ why: Unreadable.NO_TEXT, detail: "image" });
     } else if (kind.how === "chat") {
       /* a .json or .jsonl that is not a conversation is not one the page lists */
       const read = readChat(decodeText(b).text, kind.ext);
@@ -4345,7 +4758,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -4397,7 +4810,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -5787,8 +6200,8 @@ function drawRoundHull(ctx, points, margin, o) {
 // fits.
 
 
-const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", chat: "--doc-chat", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
-const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", chat: "✦", text: "T", data: "▦", none: "" };
+const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", chat: "--doc-chat", image: "--doc-image", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
+const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", chat: "✦", image: "▣", text: "T", data: "▦", none: "" };
 const FRAME_BUDGET = 6;
 const R_MIN = 5, R_MAX = 12.5;
 const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;
