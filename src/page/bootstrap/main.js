@@ -1,9 +1,168 @@
 // SPDX-License-Identifier: Apache-2.0
-// The page's entry: installs the trace and starts the views.
+// The page's entry: the settings remembered, the language, the views, and the actions the views call, which reach
+// the file system and the workers. Opening a folder lists its files, reads them in the workers (a few at a time each,
+// so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
+// while one is being read drops the first: its late answers are ignored.
 
-import { traceFor, traceInstall } from "../application/ports/index.js";
+import { Corpus } from "../application/indexing/index.js";
+import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
+import { emptyDoc, kindOf } from "../domain/document/index.js";
+import { pickLanguage } from "../domain/messages/index.js";
+import { Unreadable } from "../domain/vocabulary/index.js";
+import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
+import { startPool } from "../infrastructure/workers/index.js";
+import { applyMessages, createApp } from "../interface/app/index.js";
+import { mountHome } from "../interface/home/index.js";
+import { mountList } from "../interface/list/index.js";
+import { mountSettings } from "../interface/settings/index.js";
+import { mountShell, remember, remembered } from "../interface/shell/index.js";
 
 traceInstall(consoleSink);
-const pageTrace = traceFor("page");
-pageTrace.on && pageTrace.info("started");
+const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
+window.addEventListener("error", (e) => pageTrace.error("uncaught", String(e.message)));
+window.addEventListener("unhandledrejection", (e) => pageTrace.error("unhandled rejection", String((e.reason && e.reason.message) || e.reason)));
+
+const settings = {
+  lang: remembered("lang", ""),
+  theme: remembered("theme", ""),
+  palette: remembered("palette", ""),
+  min: Number(remembered("min", "0.15")) || 0.15,
+  k: Number(remembered("k", "5")) || 5,
+  trace: remembered("trace", "0") === "1",
+};
+const root = document.documentElement;
+const applyLook = () => {
+  if (settings.theme) root.dataset.theme = settings.theme;
+  else delete root.dataset.theme;
+  if (settings.palette) root.dataset.palette = settings.palette;
+  else delete root.dataset.palette;
+};
+applyLook();
+traceSet(settings.trace ? "on" : "off");
+
+const app = createApp();
+app.lang = pickLanguage(settings.lang, navigator.languages || [navigator.language]);
+root.lang = app.lang;
+applyMessages(document, app.t);
+
+mountShell(app);
+mountHome(app);
+mountList(app);
+mountSettings(app, settings);
+
+let pool = null;
+const getPool = () => {
+  if (!pool) pool = startPool(document.getElementById("fdworker").textContent);
+  return pool;
+};
+/** The files of the folder read last, by path: the reader reads a part of one again when asked. */
+let filesByPath = new Map();
+let generation = 0;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Reads a folder, given by `list`, a function that lists it. It is called at once, so a drop's items are taken while
+ * the drop event lasts.
+ * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
+ */
+async function load(list) {
+  const gen = ++generation;
+  const listing = list();
+  app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
+  let folder;
+  try {
+    folder = await listing;
+  } catch (e) {
+    app.emit("busy", null);
+    app.actions.error(app.t("error.open", { why: String((e && e.message) || e) }));
+    return;
+  }
+  if (gen !== generation) return;
+  if (!folder) { app.emit("busy", null); return; }
+  const records = folder.records, total = records.length;
+  filesTrace.on && filesTrace.info("listed", total, "skipped", folder.skipped, "cut", folder.cut);
+  if (!total) {
+    app.emit("busy", null);
+    app.actions.error(app.t("load.none", { folder: folder.root || "" }));
+    return;
+  }
+  const corpus = new Corpus(), p = getPool(), t0 = performance.now();
+  let next = 0, done = 0;
+  const say = () => app.emit("busy", { text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: total.toLocaleString(app.lang) }), done, total });
+  say();
+  const lane = async () => {
+    while (next < total && gen === generation) {
+      const rec = records[next++];
+      let got = null;
+      try {
+        got = await p.read(rec);
+      } catch (e) {
+        const kind = kindOf(rec.name);
+        if (kind) {
+          const doc = emptyDoc(rec, kind);
+          doc.unreadable = { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
+          got = { doc, terms: [] };
+        }
+      }
+      if (gen !== generation) return;
+      if (got) corpus.add(got.doc, got.terms);
+      done++;
+      if (done % 8 === 0 || done === total) say();
+    }
+  };
+  await Promise.all(Array.from({ length: p.size * 2 }, lane));
+  if (gen !== generation) return;
+  indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents in", Math.round(performance.now() - t0), "ms");
+  await corpus.build({
+    k: settings.k,
+    min: settings.min,
+    pause,
+    progress: (d, n) => app.emit("busy", { text: app.t("load.relating", { done: d.toLocaleString(app.lang), total: n.toLocaleString(app.lang) }), done: d, total: n }),
+  });
+  if (gen !== generation) return;
+  indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
+  filesByPath = new Map(records.map((r) => [r.path, r.file]));
+  app.corpus = corpus;
+  Object.assign(app.state, { folderName: folder.root || "", selected: -1, folder: "", query: "", matches: null });
+  app.emit("busy", null);
+  app.emit("corpus", corpus);
+  if (folder.cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
+  if (app.state.view === "home") app.setView("graph");
+}
+
+const picker = document.getElementById("picker");
+picker.addEventListener("change", () => {
+  const files = Array.from(picker.files || []);
+  picker.value = "";
+  if (files.length) load(async () => folderFromInput(files));
+});
+app.actions.openFolder = () => {
+  if (!canPickFolder()) { picker.click(); return; }
+  load(async () => {
+    const handle = await pickFolder();
+    return handle ? folderFromHandle(handle) : null;
+  });
+};
+app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
+app.actions.fileOf = (path) => filesByPath.get(path) || null;
+app.actions.set = async (name, value) => {
+  settings[name] = value;
+  remember(name, name === "trace" ? (value ? "1" : "0") : value);
+  if (name === "lang") {
+    app.lang = pickLanguage(value, navigator.languages || [navigator.language]);
+    root.lang = app.lang;
+    applyMessages(document, app.t);
+    app.emit("lang", app.lang);
+  } else if (name === "theme" || name === "palette") {
+    applyLook();
+    app.emit("look");
+  } else if (name === "trace") traceSet(value ? "on" : "off");
+  else if ((name === "min" || name === "k") && app.corpus) {
+    await app.corpus.relate({ k: settings.k, min: settings.min, pause });
+    app.emit("edges");
+  }
+};
+/* what the browser tests drive the page through */
+globalThis.FUZZYDOCS = { app };
+pageTrace.on && pageTrace.info("started", app.lang);
