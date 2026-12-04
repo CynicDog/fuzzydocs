@@ -13,10 +13,11 @@ export const Family = Object.freeze({
   DATA: "data",
   PDF: "pdf",
   CHAT: "chat",
+  IMAGE: "image",
   NONE: "none",
 });
 /** Every family, in the order the page lists them. */
-export const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT]);
+export const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT, Family.IMAGE]);
 
 /**
  * Why a file could not be read. Each has a message, in each language, that says what the person can do.
@@ -31,6 +32,7 @@ export const Unreadable = Object.freeze({
   UNSUPPORTED: "unsupported",
   NOT_TEXT: "not-text",
   SCANNED: "scanned",
+  NO_TEXT: "no-text",
 });
 
 /**

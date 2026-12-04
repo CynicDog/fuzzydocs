@@ -177,4 +177,27 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["an image's text is read by the page's own OCR: a screenshot of a sentence is found by its words", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const data = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 760; c.height = 90;
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#111"; x.font = "30px sans-serif";
+      x.fillText("Revenue grew in Q3", 20, 55);
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-ocr-")), "shots");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(dir);
+    writeFileSync(path.join(dir, "screenshot.png"), Buffer.from(data, "base64"));
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 1, null, { timeout: 60000 });
+    const d = await page.evaluate(() => { const x = FUZZYDOCS.app.corpus.docs[0]; return { family: x.family, unreadable: x.unreadable, text: x.text }; });
+    assert.equal(d.family, "image");
+    assert.equal(d.unreadable, null, JSON.stringify(d.unreadable));
+    assert.match(d.text, /Revenue/, d.text);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
