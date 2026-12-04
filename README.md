@@ -50,4 +50,4 @@ How relevance and tables work: `docs/concepts/`.
 
 ## License
 
-Apache-2.0. See `PROVENANCE.md` for what began in paris-parquet and for the vendored engine's notices.
+Apache-2.0. See `PROVENANCE.md` for what began in paris-parquet. The page carries no third-party code.
