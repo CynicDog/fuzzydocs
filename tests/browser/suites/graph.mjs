@@ -204,11 +204,14 @@ export const tests = [
     await settled(page);
     await page.click('#gshape button[data-shape="tree"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    /* taller than the view, so it has somewhere to go */
+    for (let n = 0; n < 4; n++) await page.click("#gzoomin");
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const box = await page.locator("#graph").boundingBox();
     const v0 = await page.evaluate(() => ({ ...FUZZYDOCS.graph.view() }));
     await page.mouse.move(box.x + box.width - 60, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 260, box.y + box.height / 2 - 80, { steps: 6 });
+    await page.mouse.move(box.x + box.width - 260, box.y + box.height / 2 - 120, { steps: 6 });
     await page.mouse.up();
     await page.mouse.wheel(300, 0);
     await page.waitForTimeout(200);
@@ -332,6 +335,26 @@ export const tests = [
     assert.equal(await page.getAttribute('#glegend button[data-family="word"]', "aria-pressed"), "false");
     await page.click('#glegend button[data-family="word"]');
     assert.equal(await shown(), 14);
+    await context.close();
+  }],
+  ["the Tree stops at its first and last rows when scrolled", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="tree"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    for (let n = 0; n < 4; n++) await page.click("#gzoomin");
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const rowsY = () => page.evaluate(() => { const ys = FUZZYDOCS.app.corpus.docs.map((_d, i) => FUZZYDOCS.graph.screenOf(i)[1]); return [Math.min(...ys), Math.max(...ys)]; });
+    for (let n = 0; n < 30; n++) await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(150);
+    const [top] = await rowsY();
+    assert.ok(top > 0 && top < 200, `the first rows stay in view at the top: ${top}`);
+    for (let n = 0; n < 60; n++) await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(150);
+    const [, bottom] = await rowsY();
+    assert.ok(bottom < box.height && bottom > box.height - 200, `the last row stays in view at the bottom: ${bottom}`);
     await context.close();
   }],
 ];

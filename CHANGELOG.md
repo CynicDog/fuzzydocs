@@ -41,7 +41,8 @@ Semantic Versioning.
 - The side panel no longer lists the unreadable files apart; they are in the folder tree, hollow.
 - The types are filtered from the legend under the graph, each a toggle with its count, not from the side panel.
 - The header begins with Home and Graph, then the name and version.
-- The Tree moves only up and down, and zooms; it is no longer dragged or scrolled across. Folding a folder moves the
+- The Tree moves only up and down, and zooms, stopping at its first and last rows; it sits a little left of the middle,
+  clear of the popup. Folding a folder moves the
   rows at once; selecting scrolls to the row instead of zooming out.
 - The reader is a popup over the graph instead of a panel on the right: at the top right at first, dragged by its head,
   and kept where it was put; Esc closes it.
