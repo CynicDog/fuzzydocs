@@ -14,7 +14,7 @@ export const KO = Object.freeze({
   "card.folder": "폴더", "card.documents": "문서", "card.read": "읽음", "card.unread": "읽지 못함",
   "card.related": "관련된 쌍", "card.same": "거의 같은 문서", "card.types": "종류별", "card.graph": "그래프 보기", "card.list": "목록 보기",
   "family.word": "워드", "family.excel": "엑셀", "family.powerpoint": "파워포인트", "family.text": "텍스트", "family.data": "CSV / TSV", "family.none": "읽지 못함",
-  "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.collapse": "모든 폴더 접기", "side.expand": "모든 폴더 펼치기", "side.folders": "폴더", "side.all": "모든 폴더",
+  "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.collapse": "폴더 접기", "side.expand": "폴더 펼치기", "side.folders": "폴더", "side.all": "모든 폴더",
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
   "load.listing": "파일 목록을 만드는 중…", "load.reading": "문서 {total}개 중 {done}개 읽는 중",
   "load.relating": "관련 문서를 찾는 중… {total}개 중 {done}개", "load.done": "{folder}의 문서 {n}개",

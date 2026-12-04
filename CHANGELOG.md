@@ -16,6 +16,7 @@ Semantic Versioning.
 - A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
   share; a card opens its document, a word lights every document that holds it.
 - Collapse all and Expand all on the side panel's folder tree.
+- `tests/bench/frames.mjs`: how long a frame takes and a pointer move costs in each shape over a large folder.
 
 ### Removed
 
@@ -29,7 +30,15 @@ Semantic Versioning.
 - The word on a focused edge sits on a neutral pill, whatever the colour set; the selection's 12 strongest edges get
   one.
 - The side panel no longer lists the unreadable files apart; they are in the folder tree, hollow.
-- The Tree moves only up and down, and zooms; it is no longer dragged or scrolled across.
+- The Tree moves only up and down, and zooms; it is no longer dragged or scrolled across. Folding a folder moves the
+  rows at once; selecting scrolls to the row instead of zooming out.
+- The reader is a popup by what was clicked, over the graph, instead of a panel on the right; Esc closes it.
+- Nothing in the graph is dragged about but the view: not a node, not a group.
+- Faster with thousands of documents (3,000 documents, 158,630 links, Chromium; WebKit alike): a frame takes 3 ms in
+  Network (was 36), 4 in Tree (76) and 2 in Radial (402); a pointer move 1 ms (34). The links behind are the strongest
+  2,500 in view, drawn in a few batches; the pointer looks only at the links drawn; a group's outline is one path; the
+  layout pulls on each document's 12 strongest links and takes at most 6 ms of a frame.
+- On a dark ground, crossing links no longer add up to white.
 - Text saved under an Office name (a CSV renamed .xlsx) is reported as not what its name says, not as protected.
 
 ## 0.3.0 - 2026-12-04
