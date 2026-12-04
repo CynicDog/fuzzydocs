@@ -33,6 +33,14 @@ export const tests = [
     await page.click("#termsview .ttable .tdoc >> nth=0");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0));
+    /* the tables and the dictionary as an Ossie semantic model */
+    await page.click('#navbar button[data-view="terms"]');
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click('#termsview button[data-act="ossie"]')]);
+    assert.equal(file.suggestedFilename(), "sample.ossie.yaml");
+    const yaml = await (await import("node:fs/promises")).readFile(await file.path(), "utf8");
+    assert.match(yaml, /^# Apache Ossie/);
+    assert.match(yaml, /semantic_model:\n {2}- name: sample/);
+    assert.match(yaml, /Customer ID/);
     /* kept in this browser */
     await page.reload();
     await page.click('#navbar button[data-view="terms"]');

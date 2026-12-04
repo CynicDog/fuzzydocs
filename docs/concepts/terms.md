@@ -44,3 +44,19 @@ matching the sample folder.
   (perhaps a synonym the dictionary lacks); and terms no column names.
 
 Code: `domain/glossary` (reading, names, types), `application/glossary` (use), `interface/terms` (the view).
+
+## Ossie export
+
+**Export as Ossie** saves the folder's tables and the dictionary as an [Apache Ossie](https://ossie.apache.org/)
+(formerly Open Semantic Interchange, OSI) semantic model, after its core-spec 0.1.1: a vendor-neutral YAML a semantic
+layer, a BI tool or an AI agent can read.
+
+- `datasets`: each table found whose columns the dictionary names (every table, with no dictionary); `source` is the
+  file and where in it (`재무/보고서/분기 매출 시트.xlsx#Sheet1!A3:C6`).
+- `fields`: every column, its expression the quoted column name (ANSI SQL), its label the name as written; a date
+  column a time dimension. A column named by a term has the term's names and synonyms as `ai_context.synonyms`, its
+  place, declared type and definition as `ai_context.instructions`, and a `COMMON` custom extension with the declared
+  type, the kind of values seen and whether they agree.
+- `metrics`: each term with a formula, the formula as the dictionary writes it, marked as not checked SQL.
+
+Code: `application/glossary/ossie.js`.

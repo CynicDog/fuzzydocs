@@ -10,7 +10,7 @@
 //   the spread over folders, kinds of file and its names. A file opens in the graph's reader.
 // The dictionary is opened from a JSON file (or dropped on the view), kept in this browser, and can be cleared.
 
-import { columnIndex, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, ossieModel, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { normalName, parseGlossary, typeKind } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
@@ -23,7 +23,7 @@ const KEY = "glossary";
  */
 export function mountTerms(app, store) {
   const host = document.getElementById("termsview");
-  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
+  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><button type="button" data-act="ossie"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
   const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]");
   let glossary = null, picked = -1, filter = "", index = null, problem = "";
   const open = new Set();
@@ -145,7 +145,10 @@ export function mountTerms(app, store) {
   const render = () => {
     side.querySelector("h2").textContent = app.t("terms.title");
     side.querySelector(".tcount").textContent = glossary ? app.t("terms.count", { n: glossary.terms.length.toLocaleString(app.lang) }) : "";
-    const [o, sm, cl] = side.querySelectorAll(".tacts button");
+    const [o, sm, cl, os] = side.querySelectorAll(".tacts button");
+    os.textContent = app.t("terms.ossie");
+    os.title = app.t("terms.ossie.why");
+    os.hidden = !app.corpus;
     o.textContent = app.t(glossary ? "terms.replace" : "terms.open");
     sm.textContent = app.t("terms.sample");
     cl.textContent = app.t("terms.clear");
@@ -170,7 +173,17 @@ export function mountTerms(app, store) {
     if (a) {
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
-      else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      else if (a.dataset.act === "ossie") {
+        /* the folder's tables and the dictionary as an Ossie semantic model, saved as YAML */
+        const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n";
+        const url = URL.createObjectURL(new Blob([yaml], { type: "application/yaml" })), link = document.createElement("a");
+        link.href = url;
+        link.download = (app.state.folderName || "folder") + ".ossie.yaml";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
       return;
     }
     const cat = e.target.closest("[data-cat]");
