@@ -19,12 +19,18 @@ let searchIds = 0;
  */
 export function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
-  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span></div>` +
+  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
     `<div class="srchres" id="${id}r" role="listbox"></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
+  /* the box's own clear button, at its end: the browser's own sits where the padding begins */
+  const clearX = host.querySelector(".srchx");
+  clearX.addEventListener("mousedown", (e) => e.preventDefault());
+  clearX.addEventListener("click", () => { input.value = ""; run(); input.focus(); });
   let results = [], active = -1;
 
   const label = () => {
+    clearX.setAttribute("aria-label", app.t("search.clear"));
+    clearX.title = app.t("search.clear");
     const has = !!(app.corpus && app.corpus.docs.length);
     input.placeholder = app.t(has ? "search.placeholder" : "search.placeholderEmpty");
     input.setAttribute("aria-label", app.t("search.dialog"));
@@ -76,6 +82,7 @@ export function mountSearch(host, app, o) {
   };
   const run = () => {
     const q = input.value.trim();
+    clearX.hidden = !input.value;
     if (!q || !app.corpus) {
       results = [];
       ms.textContent = "";

@@ -41,7 +41,7 @@ export const tests = [
     /* Playwright drives HTML drag and drop in Chromium; in WebKit the form does the same */
     if (browserName === "chromium") await page.locator('#dgrid th[data-col="0"]').dragTo(page.locator("#dzment"));
     else {
-      await page.selectOption("#dmkey", "부서");
+      await page.click('#dadd button.choice[data-group="mkey"][data-v="부서"]');
       await page.click("#dmention");
     }
     await page.waitForSelector("#dgrid a.mention");
@@ -61,10 +61,11 @@ export const tests = [
     const budget = await relation(page, "sheet = '부서별 예산'");
     await openTable(page, summary);
     await page.click("#daddbtn");
-    await page.selectOption("#djkey", "부서");
-    await page.selectOption("#djtable", budget);
+    await page.click('#dadd button.choice[data-group="jkey"][data-v="부서"]');
+    await page.click(`#dadd button.choice[data-group="jtable"][data-v="${budget}"]`);
     await page.click('#dadd .dtarget[data-tkey="부서"]');
-    for (const c of ["1분기", "2분기", "3분기"]) await page.uncheck(`#dadd input[data-bring="${c}"]`);
+    for (const c of ["1분기", "2분기", "3분기"]) await page.click(`#dadd button.choice[data-group="bring"][data-v="${c}"]`);
+    assert.equal(await page.getAttribute('#dadd button.choice[data-group="bring"][data-v="합계"]', "aria-checked"), "true");
     await page.click("#djoin");
     await page.waitForFunction((b) => [...document.querySelectorAll("#dgrid thead .dsort")].some((x) => x.textContent.startsWith("합계 (" + b + ")")), budget);
     const r = await rows(page);

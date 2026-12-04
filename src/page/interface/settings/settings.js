@@ -2,7 +2,7 @@
 // Settings: the language, the theme and colour, how alike two documents must be to be linked and how many links each
 // keeps, and the trace. Each choice takes effect at once; bootstrap applies and remembers it (`app.actions.set`).
 
-import { esc } from "../app/index.js";
+import { choiceOf, choicesHtml, esc } from "../app/index.js";
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -10,34 +10,37 @@ import { esc } from "../app/index.js";
  */
 export function mountSettings(app, values) {
   const dlg = document.getElementById("setdlg"), body = document.getElementById("setbody");
-  const seg = (name, options) => `<div class="seg" role="group" aria-label="${esc(app.t("settings." + name))}">` +
-    options.map(([v, key]) => `<button type="button" data-set="${name}" data-v="${v}" aria-pressed="${String(values[name]) === v}">${esc(app.t(key))}</button>`).join("") + "</div>";
+  const PALETTES = [["", "#2a66d0"], ["autumn", "#b04a12"], ["crimson", "#c01f35"], ["ocean", "#0b6d8c"], ["forest", "#2d7a3a"]];
   const render = () => {
+    const row = (name, html, why = "") => `<div class="dlgrow"><span class="lbl">${esc(app.t("settings." + name))}</span>${html}${why ? `<span class="dlgwhy">${esc(app.t(why))}</span>` : ""}</div>`;
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
-      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.language"))}</span>${seg("lang", [["", "lang.auto"], ["ko", "한국어"], ["en", "English"]].map(([v, k]) => [v, k]))}</div>` +
-      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.theme"))}</span>${seg("theme", [["", "theme.auto"], ["light", "theme.light"], ["dark", "theme.dark"]])}</div>` +
-      `<div class="dlgrow"><label class="lbl" for="setpalette">${esc(app.t("settings.palette"))}</label><select id="setpalette" data-set="palette">` +
-      ["", "autumn", "crimson", "ocean", "forest"].map((p) => `<option value="${p}"${values.palette === p ? " selected" : ""}>${esc(app.t("palette." + (p || "default")))}</option>`).join("") + "</select></div></fieldset>" +
+      row("language", choicesHtml("lang", [{ value: "", label: app.t("lang.auto") }, { value: "ko", label: "한국어" }, { value: "en", label: "English" }], values.lang, { label: app.t("settings.language") })) +
+      row("theme", choicesHtml("theme", [{ value: "", label: app.t("theme.auto") }, { value: "light", label: app.t("theme.light") }, { value: "dark", label: app.t("theme.dark") }], values.theme, { label: app.t("settings.theme") })) +
+      row("palette", choicesHtml("palette", PALETTES.map(([v, c]) => ({ value: v, label: app.t("palette." + (v || "default")), swatch: c })), values.palette, { label: app.t("settings.palette") })) +
+      "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.related"))}</legend>` +
       `<div class="dlgrow"><label class="lbl" for="setmin">${esc(app.t("settings.min"))}</label><input id="setmin" type="range" min="0.05" max="0.6" step="0.05" value="${values.min}" data-set="min"><output>${values.min.toFixed(2)}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
-      `<fieldset><legend>${esc(app.t("settings.developer"))}</legend><div class="dlgrow"><label class="lbl" for="settrace">${esc(app.t("settings.trace"))}</label>` +
-      `<input id="settrace" type="checkbox" data-set="trace"${values.trace ? " checked" : ""}><span class="dlgwhy">${esc(app.t("settings.trace.why"))}</span></div></fieldset>`;
-    /* the languages' own names are not translated */
-    for (const b of body.querySelectorAll('button[data-set="lang"]')) if (b.dataset.v) b.textContent = b.dataset.v === "ko" ? "한국어" : "English";
+      `<fieldset><legend>${esc(app.t("settings.developer"))}</legend>` +
+      row("trace", choicesHtml("trace", [{ value: "0", label: app.t("settings.off") }, { value: "1", label: app.t("settings.on") }], values.trace ? "1" : "0", { label: app.t("settings.trace") }), "settings.trace.why") +
+      "</fieldset>";
   };
   const set = (name, value) => {
     values[name] = value;
     app.actions.set(name, value);
   };
+  /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
+     drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-set]");
+    const b = choiceOf(e);
     if (!b) return;
-    set(b.dataset.set, b.dataset.v);
-    for (const x of body.querySelectorAll(`button[data-set="${b.dataset.set}"]`)) x.setAttribute("aria-pressed", String(x === b));
+    const name = b.dataset.group, v = b.dataset.v;
+    set(name, name === "trace" ? v === "1" : v);
+    const now = name === "trace" ? (values.trace ? "1" : "0") : String(values[name]);
+    for (const x of body.querySelectorAll(`button.choice[data-group="${name}"]`)) x.setAttribute("aria-checked", String(x.dataset.v === now));
   });
   body.addEventListener("input", (e) => {
     const el = e.target;

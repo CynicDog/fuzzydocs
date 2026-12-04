@@ -52,8 +52,15 @@ export const tests = [
     const { page, context } = await openPage(browser, { locale: "ko-KR" });
     assert.equal(await page.textContent("#homeopenbtn"), "폴더 열기");
     await page.click("#setbtn");
-    await page.click('#setbody button[data-set="lang"][data-v="en"]');
+    await page.click('#setbody button.choice[data-group="lang"][data-v="en"]');
     assert.equal(await page.textContent("#homeopenbtn"), "Open a folder");
+    /* the language chosen stays pressed, though the settings were drawn again in English */
+    assert.equal(await page.getAttribute('#setbody button.choice[data-group="lang"][data-v="en"]', "aria-checked"), "true");
+    assert.equal(await page.getAttribute('#setbody button.choice[data-group="lang"][data-v="ko"]', "aria-checked"), "false");
+    await page.click('#setbody button.choice[data-group="palette"][data-v="forest"]');
+    assert.equal(await page.getAttribute("html", "data-palette"), "forest");
+    assert.equal(await page.getAttribute('#setbody button.choice[data-group="palette"][data-v="forest"]', "aria-checked"), "true");
+    assert.equal(await page.locator("#setbody select").count(), 0);
     await context.close();
   }],
   ["no serious or critical accessibility violation on Home and on the list", async ({ browser }) => {
@@ -83,6 +90,18 @@ export const tests = [
     assert.equal(await page.locator("#listview tr.row").count(), 1);
     await page.click('#sidetree li[data-path=""] > .trow');
     assert.equal(await page.locator("#listview tr.row").count(), 14);
+    await context.close();
+  }],
+  ["the search box's clear button sits at its end and clears it", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("예산");
+    const input = await page.locator("#dlgsearch .srchq").boundingBox(), x = await page.locator("#dlgsearch .srchx").boundingBox();
+    assert.ok(input.x + input.width - (x.x + x.width) >= 6 && input.x + input.width - (x.x + x.width) <= 16, "near the end, inside");
+    await page.click("#dlgsearch .srchx");
+    assert.equal(await page.inputValue("#dlgsearch .srchq"), "");
+    assert.equal(await page.locator("#openbtn").count(), 0, "no Open a folder in the bar");
     await context.close();
   }],
 ];
