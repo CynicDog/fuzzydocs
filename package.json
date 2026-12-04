@@ -1,0 +1,24 @@
+{
+  "name": "fuzzydocs",
+  "private": true,
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "One HTML file that reads the Office documents and text files in a folder on your computer, finds them by a search that forgives typos, and draws how they relate as a graph.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build/compose.mjs",
+    "check:build": "node tools/build/compose.mjs --check",
+    "fixtures": "node tools/fixtures/make.mjs",
+    "lint": "biome check src/ tests/ tools/ && node tools/build/check-comments.mjs",
+    "test": "node --test \"tests/unit/**/*.test.js\" \"tests/architecture/*.test.js\"",
+    "test:browser": "node tests/browser/run.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@biomejs/biome": "2.5.13",
+    "playwright": "1.63.0"
+  }
+}
