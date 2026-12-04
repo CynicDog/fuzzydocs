@@ -9,6 +9,7 @@ import { emptyDoc, kindOf, markdownBlocks, ReadRefusal, textBlocks, textOf } fro
 import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
 import { openPackage, readExcel, readPowerPoint, readWord } from "../ooxml/index.js";
+import { readPdf } from "../pdf/index.js";
 import { decodeText, delimitedBlocks } from "../plain/index.js";
 
 /** The most text kept from one document for the index; the reader still shows every block. */
@@ -46,6 +47,11 @@ export async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "pdf") {
+      const read = await readPdf(b);
+      doc.blocks = read.blocks;
+      doc.meta = read.meta;
+      doc.problems.push(...read.problems);
     } else {
       const { text, encoding } = decodeText(b);
       doc.encoding = encoding;

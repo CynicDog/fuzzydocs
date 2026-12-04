@@ -2,7 +2,11 @@
 // The reader: a slide deck, a workbook and a Markdown file in one reading layout; the search's words marked; the
 // related documents with their reasons, each opening; an Office file's XML parts; a file that could not be read.
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import { pdf } from "../../../tools/fixtures/pdf.mjs";
 import { openPage, openSample } from "../launcher.mjs";
 
 const tab = (page, name) => page.click(`#rtabs button[data-tab="${name}"]`);
@@ -126,6 +130,28 @@ export const tests = [
     await page.click('#rhead button[data-file="copy"]');
     await page.waitForFunction(() => document.querySelector("#rhead .racted").textContent !== "", null, { timeout: 5000 });
     assert.match(await page.textContent("#rhead .racted"), /sample\/채용\/interview-notes\.txt|copied/);
+    await context.close();
+  }],
+  ["a PDF is read in the page: its pages as sections, Korean through its font's map, its title", async ({ browser }) => {
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-pdf-")), "pdfs");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(dir);
+    writeFileSync(path.join(dir, "예산 보고서.pdf"), pdf([["2026년 예산 계획", "부서별 예산을 정리한다."], ["Revenue grew 12%."]], { title: "예산 보고서" }));
+    writeFileSync(path.join(dir, "note.txt"), "예산 메모");
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 2, null, { timeout: 20000 });
+    const i = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name.endsWith(".pdf")));
+    assert.equal(await page.evaluate((j) => FUZZYDOCS.app.corpus.docs[j].family, i), "pdf");
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), i);
+    await page.click('#rtabs button[data-tab="content"]');
+    const body = await page.textContent("#rbody");
+    assert.match(body, /Page 1/);
+    assert.match(body, /부서별 예산을 정리한다/);
+    assert.match(body, /Revenue grew 12%/);
+    assert.match(await page.textContent("#glegend"), /PDF/);
+    assert.deepEqual(errors, []);
     await context.close();
   }],
 ];

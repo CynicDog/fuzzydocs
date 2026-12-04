@@ -50,7 +50,7 @@ export function blockRenderer(app) {
       else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
       else if (b.type === Block.TABLE) html += table(b, terms);
       else if (b.type === Block.SECTION) {
-        const label = b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
+        const label = b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
         html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
           (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
       }

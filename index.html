@@ -13,7 +13,7 @@
   --line:#e2e2dd; --line2:#efefea; --accent:#2a66d0; --accent-soft:#e8f0fd; --on-accent:#fff;
   --ok:#1a7a4a; --ok-soft:#e9f6ef; --err-soft:#fceded; --warn:#b3541e; --err:#b32020;
   /* each family's colour is 3:1 or better against the page and the panel, as a graphic must be */
-  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
+  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
   --edge:#8d9093; --mark:#fff3b0; --grid:#d6d6d0;
   color-scheme:light;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
@@ -23,7 +23,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
   }
@@ -32,7 +32,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
 }
@@ -198,7 +198,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 .dot.hollow{background:transparent !important;border:2px solid var(--doc-none)}
 .f-word{background:var(--doc-word)} .f-excel{background:var(--doc-excel)} .f-powerpoint{background:var(--doc-ppt)}
-.f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
+.f-pdf{background:var(--doc-pdf)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
 .dirrow{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .unread{padding:3px 12px;font:11px/1.5 var(--mono);color:var(--dim)}
@@ -671,10 +671,11 @@ const Family = Object.freeze({
   POWERPOINT: "powerpoint",
   TEXT: "text",
   DATA: "data",
+  PDF: "pdf",
   NONE: "none",
 });
 /** Every family, in the order the page lists them. */
-const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.TEXT, Family.DATA]);
+const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA]);
 
 /**
  * Why a file could not be read. Each has a message, in each language, that says what the person can do.
@@ -688,6 +689,7 @@ const Unreadable = Object.freeze({
   TOO_LARGE: "too-large",
   UNSUPPORTED: "unsupported",
   NOT_TEXT: "not-text",
+  SCANNED: "scanned",
 });
 
 /**
@@ -718,6 +720,8 @@ const OOXML = {
 };
 /** Plain text, read by infrastructure/plain. */
 const PLAIN = { ".txt": Family.TEXT, ".md": Family.TEXT, ".markdown": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
+/** PDF, read for its text by infrastructure/pdf. */
+const PDF = { ".pdf": Family.PDF };
 /** The old binary Office formats (an OLE compound file): listed, not read yet. */
 const LEGACY = { ".doc": Family.WORD, ".dot": Family.WORD, ".xls": Family.EXCEL, ".xlt": Family.EXCEL, ".ppt": Family.POWERPOINT, ".pps": Family.POWERPOINT, ".pot": Family.POWERPOINT };
 
@@ -736,7 +740,7 @@ function extensionOf(name) {
  * it is not one the page lists. Office's owner files (`~$name.docx`, left while a document is open) and hidden files
  * are not listed.
  * @param {string} name
- * @returns {{ family: string, how: "ooxml" | "plain" | "legacy", ext: string } | null}
+ * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "legacy", ext: string } | null}
  */
 function kindOf(name) {
   const base = String(name).split(/[\\/]/).pop() || "";
@@ -744,12 +748,13 @@ function kindOf(name) {
   const ext = extensionOf(base);
   if (OOXML[ext]) return { family: OOXML[ext], how: "ooxml", ext };
   if (PLAIN[ext]) return { family: PLAIN[ext], how: "plain", ext };
+  if (PDF[ext]) return { family: PDF[ext], how: "pdf", ext };
   if (LEGACY[ext]) return { family: LEGACY[ext], how: "legacy", ext };
   return null;
 }
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
-const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
 
 // A document's lines, in reading order, numbered from 1: what "mentioned at name:line" points to. A heading is a
 // line; a paragraph a line per line break; a list item a line; a code block a line per line; a table its title, a line
@@ -2437,6 +2442,687 @@ async function readWord(zip, main) {
 
 // Office Open XML packages: Word, Excel and PowerPoint files as blocks. Other modules import from here only.
 
+// A stream's filters (ISO 32000-1, section 7.4), undone in order: FlateDecode (by the browser's own decompressor,
+// with the PNG and TIFF predictors), ASCIIHexDecode and ASCII85Decode. A filter not here (an image's, LZW) leaves the
+// stream unread.
+
+/** Bytes inflated by a DecompressionStream of `format`, written and read directly (a Blob's stream cannot be loaded
+ * in a page opened from a file, in WebKit); what came out before an error, when `partial`. */
+async function run(format, data, partial) {
+  const ds = new DecompressionStream(format), w = ds.writable.getWriter(), r = ds.readable.getReader(), parts = [];
+  w.write(data).catch(() => {});
+  w.close().catch(() => {});
+  try {
+    for (;;) { const { value, done } = await r.read(); if (done) break; parts.push(value); }
+  } catch (e) { if (!partial) throw e; }
+  const n = parts.reduce((t, p) => t + p.length, 0), out = new Uint8Array(n);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+/** Bytes inflated from zlib's format; without its head, raw; cut short, what can be read. */
+async function inflate(data) {
+  try { return await run("deflate", data, false); } catch (_e) {
+    try { return await run("deflate-raw", data.subarray(2), false); } catch (_e2) { return run("deflate", data, true); }
+  }
+}
+
+/** Undoes the PNG predictors (10 to 15) and TIFF's (2) on rows of `columns` samples. */
+function unpredict(data, parms) {
+  const pred = (parms && parms.Predictor) || 1;
+  if (pred < 2) return data;
+  const colors = (parms && parms.Colors) || 1, bpc = (parms && parms.BitsPerComponent) || 8, columns = (parms && parms.Columns) || 1;
+  const bpp = Math.max(1, Math.ceil((colors * bpc) / 8)), row = Math.ceil((colors * bpc * columns) / 8);
+  if (pred === 2) {
+    const out = Uint8Array.from(data);
+    for (let r = 0; r < out.length; r += row) for (let i = bpp; i < row && r + i < out.length; i++) out[r + i] = (out[r + i] + out[r + i - bpp]) & 255;
+    return out;
+  }
+  const rows = Math.floor(data.length / (row + 1)), out = new Uint8Array(rows * row);
+  let prev = new Uint8Array(row);
+  for (let r = 0; r < rows; r++) {
+    const type = data[r * (row + 1)], src = data.subarray(r * (row + 1) + 1, (r + 1) * (row + 1)), cur = out.subarray(r * row, (r + 1) * row);
+    for (let i = 0; i < row; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      let v = src[i];
+      if (type === 1) v += a;
+      else if (type === 2) v += b;
+      else if (type === 3) v += (a + b) >> 1;
+      else if (type === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      cur[i] = v & 255;
+    }
+    prev = cur;
+  }
+  return out;
+}
+
+function asciiHex(data) {
+  const out = [];
+  let hi = -1;
+  for (const c of data) {
+    if (c === 62) break;
+    const v = c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1;
+    if (v < 0) continue;
+    if (hi < 0) hi = v;
+    else { out.push(hi * 16 + v); hi = -1; }
+  }
+  if (hi >= 0) out.push(hi * 16);
+  return Uint8Array.from(out);
+}
+
+function ascii85(data) {
+  const out = [];
+  let group = [];
+  const flush = (n) => {
+    while (group.length < 5) group.push(84);
+    let v = 0;
+    for (const g of group) v = v * 85 + g;
+    const bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    out.push(...bytes.slice(0, n));
+    group = [];
+  };
+  for (let i = 0; i < data.length; i++) {
+    const c = data[i];
+    if (c === 126) break;
+    if (c === 122 && !group.length) { out.push(0, 0, 0, 0); continue; }
+    if (c < 33 || c > 117) continue;
+    group.push(c - 33);
+    if (group.length === 5) flush(4);
+  }
+  if (group.length) flush(group.length - 1);
+  return Uint8Array.from(out);
+}
+
+/**
+ * A stream's bytes with its filters undone; null when one of them is not read here.
+ * @param {{ dict: object, data: Uint8Array }} stream
+ * @param {(v: unknown) => unknown} resolve
+ */
+async function decodeStream(stream, resolve) {
+  const f = resolve(stream.dict.Filter), p = resolve(stream.dict.DecodeParms);
+  const filters = Array.isArray(f) ? f.map(resolve) : f ? [f] : [];
+  const parms = Array.isArray(p) ? p.map(resolve) : [p];
+  let data = stream.data;
+  for (const [k, name] of filters.entries()) {
+    if (name === "/FlateDecode" || name === "/Fl") data = unpredict(await inflate(data), parms[k] || null);
+    else if (name === "/ASCIIHexDecode" || name === "/AHx") data = asciiHex(data);
+    else if (name === "/ASCII85Decode" || name === "/A85") data = ascii85(data);
+    else return null;
+  }
+  return data;
+}
+
+// The syntax of a PDF file (ISO 32000-1, section 7.3): numbers, names, strings (literal and hexadecimal), arrays,
+// dictionaries, references, and streams; comments and white space skipped. A name is a JS string beginning with "/",
+// a string its bytes (Uint8Array), a reference { ref: number }, a stream { dict, data }.
+
+const isSpace = (c) => c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
+const isDelim = (c) => c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 || c === 123 || c === 125 || c === 47 || c === 37;
+const hexVal = (c) => (c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1);
+
+/** Reads tokens and objects from `b`, from `pos`. */
+class PdfLexer {
+  /**
+   * @param {Uint8Array} b
+   * @param {number} [pos]
+   */
+  constructor(b, pos = 0) {
+    this.b = b;
+    this.pos = pos;
+  }
+
+  skip() {
+    const b = this.b;
+    for (;;) {
+      while (this.pos < b.length && isSpace(b[this.pos])) this.pos++;
+      if (b[this.pos] !== 37) return;
+      while (this.pos < b.length && b[this.pos] !== 10 && b[this.pos] !== 13) this.pos++;
+    }
+  }
+
+  /** The next token: a number, a name ("/x"), a string (Uint8Array), "<<", ">>", "[", "]", "{", "}", or a keyword
+   * as { kw }; null at the end. */
+  token() {
+    this.skip();
+    const b = this.b;
+    if (this.pos >= b.length) return null;
+    const c = b[this.pos];
+    if (c === 60 && b[this.pos + 1] === 60) { this.pos += 2; return "<<"; }
+    if (c === 62 && b[this.pos + 1] === 62) { this.pos += 2; return ">>"; }
+    if (c === 91 || c === 93 || c === 123 || c === 125) { this.pos++; return String.fromCharCode(c); }
+    if (c === 47) {
+      let s = "/";
+      this.pos++;
+      while (this.pos < b.length && !isSpace(b[this.pos]) && !isDelim(b[this.pos])) {
+        if (b[this.pos] === 35 && hexVal(b[this.pos + 1]) >= 0 && hexVal(b[this.pos + 2]) >= 0) {
+          s += String.fromCharCode(hexVal(b[this.pos + 1]) * 16 + hexVal(b[this.pos + 2]));
+          this.pos += 3;
+        } else s += String.fromCharCode(b[this.pos++]);
+      }
+      return s;
+    }
+    if (c === 40) return this.literal();
+    if (c === 60) return this.hex();
+    if ((c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46) {
+      const start = this.pos;
+      this.pos++;
+      while (this.pos < b.length && ((b[this.pos] >= 48 && b[this.pos] <= 57) || b[this.pos] === 46)) this.pos++;
+      const n = Number(String.fromCharCode(...b.subarray(start, this.pos)));
+      return Number.isFinite(n) ? n : 0;
+    }
+    const start = this.pos;
+    while (this.pos < b.length && !isSpace(b[this.pos]) && !isDelim(b[this.pos])) this.pos++;
+    if (this.pos === start) { this.pos++; return { kw: String.fromCharCode(c) }; }
+    return { kw: String.fromCharCode(...b.subarray(start, this.pos)) };
+  }
+
+  /** A literal string: balanced parentheses, backslash escapes, line endings as written. */
+  literal() {
+    const b = this.b, out = [];
+    let depth = 1;
+    this.pos++;
+    while (this.pos < b.length) {
+      let c = b[this.pos++];
+      if (c === 92) {
+        c = b[this.pos++];
+        if (c === 110) out.push(10);
+        else if (c === 114) out.push(13);
+        else if (c === 116) out.push(9);
+        else if (c === 98) out.push(8);
+        else if (c === 102) out.push(12);
+        else if (c === 13) { if (b[this.pos] === 10) this.pos++; }
+        else if (c === 10) { /* a line continued */ }
+        else if (c >= 48 && c <= 55) {
+          let v = c - 48;
+          for (let k = 0; k < 2 && b[this.pos] >= 48 && b[this.pos] <= 55; k++) v = v * 8 + (b[this.pos++] - 48);
+          out.push(v & 255);
+        } else out.push(c);
+        continue;
+      }
+      if (c === 40) depth++;
+      else if (c === 41 && --depth === 0) break;
+      out.push(c);
+    }
+    return Uint8Array.from(out);
+  }
+
+  /** A hexadecimal string; an odd last digit is followed by 0. */
+  hex() {
+    const b = this.b, out = [];
+    let hi = -1;
+    this.pos++;
+    while (this.pos < b.length && b[this.pos] !== 62) {
+      const v = hexVal(b[this.pos++]);
+      if (v < 0) continue;
+      if (hi < 0) hi = v;
+      else { out.push(hi * 16 + v); hi = -1; }
+    }
+    this.pos++;
+    if (hi >= 0) out.push(hi * 16);
+    return Uint8Array.from(out);
+  }
+
+  /** The next object, a reference read as one; a dictionary followed by `stream` read with its stream. */
+  object() {
+    const t = this.token();
+    if (t === "<<") {
+      const dict = {};
+      for (;;) {
+        const k = this.token();
+        if (k === ">>" || k === null) break;
+        if (typeof k !== "string" || k[0] !== "/") continue;
+        dict[k.slice(1)] = this.object();
+      }
+      const save = this.pos;
+      const next = this.token();
+      if (next && next.kw === "stream") return { dict, data: this.stream(dict) };
+      this.pos = save;
+      return dict;
+    }
+    if (t === "[") {
+      const arr = [];
+      for (;;) {
+        const save = this.pos;
+        const k = this.token();
+        if (k === "]" || k === null) break;
+        this.pos = save;
+        arr.push(this.object());
+      }
+      return arr;
+    }
+    if (typeof t === "number") {
+      const save = this.pos;
+      const g = this.token();
+      if (typeof g === "number" && Number.isInteger(t) && Number.isInteger(g)) {
+        const r = this.token();
+        if (r && r.kw === "R") return { ref: t };
+      }
+      this.pos = save;
+      return t;
+    }
+    if (t && t.kw) return t.kw === "true" ? true : t.kw === "false" ? false : t.kw === "null" ? null : t;
+    return t;
+  }
+
+  /** A stream's bytes: its /Length when it is a number and ends there, else up to `endstream`. */
+  stream(dict) {
+    const b = this.b;
+    if (b[this.pos] === 13) this.pos++;
+    if (b[this.pos] === 10) this.pos++;
+    const start = this.pos, len = dict.Length;
+    if (typeof len === "number" && len >= 0 && start + len <= b.length && endsAt(b, start + len)) {
+      this.pos = start + len;
+    } else {
+      let at = indexOf(b, ENDSTREAM, start);
+      if (at < 0) at = b.length;
+      let end = at;
+      if (b[end - 1] === 10) end--;
+      if (b[end - 1] === 13) end--;
+      this.pos = at;
+      return b.subarray(start, end);
+    }
+    const data = b.subarray(start, this.pos);
+    const at = indexOf(b, ENDSTREAM, this.pos);
+    if (at >= 0 && at - this.pos < 16) this.pos = at + ENDSTREAM.length;
+    return data;
+  }
+}
+
+const ENDSTREAM = [101, 110, 100, 115, 116, 114, 101, 97, 109];
+function endsAt(b, at) {
+  let p = at;
+  while (p < b.length && isSpace(b[p])) p++;
+  return ENDSTREAM.every((c, k) => b[p + k] === c);
+}
+/** Where `needle` (bytes) first occurs in `b` from `from`, or -1. */
+function indexOf(b, needle, from = 0) {
+  const first = needle[0];
+  outer: for (let i = b.indexOf(first, from); i >= 0 && i <= b.length - needle.length; i = b.indexOf(first, i + 1)) {
+    for (let k = 1; k < needle.length; k++) if (b[i + k] !== needle[k]) continue outer;
+    return i;
+  }
+  return -1;
+}
+
+/** A PDF text string as text: UTF-16BE with its mark, UTF-8 with its mark, else one byte a letter. */
+function textString(v) {
+  if (!(v instanceof Uint8Array)) return typeof v === "string" ? v.replace(/^\//, "") : v == null ? "" : String(v);
+  if (v[0] === 0xfe && v[1] === 0xff) {
+    let s = "";
+    for (let i = 2; i + 1 < v.length; i += 2) s += String.fromCharCode((v[i] << 8) | v[i + 1]);
+    return s;
+  }
+  if (v[0] === 0xef && v[1] === 0xbb && v[2] === 0xbf) return new TextDecoder("utf-8").decode(v.subarray(3));
+  return String.fromCharCode(...v);
+}
+
+/** A PDF date (D:YYYYMMDDHHmmSS...) as ISO text, or "". */
+function pdfDate(v) {
+  const m = /D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?/.exec(textString(v));
+  if (!m) return "";
+  return `${m[1]}-${m[2] || "01"}-${m[3] || "01"}T${m[4] || "00"}:${m[5] || "00"}:${m[6] || "00"}Z`;
+}
+
+// How a font's codes become text (ISO 32000-1, section 9.10): by its ToUnicode map when it has one (bfchar and bfrange,
+// codes of one to four bytes as its codespace says); else, for a simple font, by its encoding (WinAnsi, or a base with
+// Differences naming glyphs, read by the Adobe Glyph List's common names and uniXXXX). A composite font with no
+// ToUnicode map cannot be read as text, and says so.
+
+
+/* WinAnsiEncoding (Windows-1252) where it differs from Latin-1 */
+const WIN_ANSI = { 128: 0x20ac, 130: 0x201a, 131: 0x0192, 132: 0x201e, 133: 0x2026, 134: 0x2020, 135: 0x2021, 136: 0x02c6, 137: 0x2030, 138: 0x0160, 139: 0x2039, 140: 0x0152, 142: 0x017d, 145: 0x2018, 146: 0x2019, 147: 0x201c, 148: 0x201d, 149: 0x2022, 150: 0x2013, 151: 0x2014, 152: 0x02dc, 153: 0x2122, 154: 0x0161, 155: 0x203a, 156: 0x0153, 158: 0x017e, 159: 0x0178 };
+/* the glyph names fonts name most, beyond single letters */
+const GLYPHS = {
+  space: " ", exclam: "!", quotedbl: '"', numbersign: "#", dollar: "$", percent: "%", ampersand: "&", quotesingle: "'", quoteright: "’", quoteleft: "‘",
+  parenleft: "(", parenright: ")", asterisk: "*", plus: "+", comma: ",", hyphen: "-", minus: "−", period: ".", slash: "/", colon: ":", semicolon: ";",
+  less: "<", equal: "=", greater: ">", question: "?", at: "@", bracketleft: "[", backslash: "\\", bracketright: "]", asciicircum: "^", underscore: "_",
+  grave: "`", braceleft: "{", bar: "|", braceright: "}", asciitilde: "~", bullet: "•", endash: "–", emdash: "—", quotedblleft: "“", quotedblright: "”",
+  ellipsis: "…", trademark: "™", copyright: "©", registered: "®", degree: "°", fi: "fi", fl: "fl", ff: "ff", ffi: "ffi", ffl: "ffl", Euro: "€", section: "§",
+  paragraph: "¶", periodcentered: "·", multiply: "×", divide: "÷", nbspace: " ",
+  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+};
+
+/** The text a glyph name stands for: a single letter, a known name, uniXXXX or uXXXX[XX]; "" when unknown. */
+function glyphText(name) {
+  const n = String(name).replace(/^\//, "").replace(/\..*$/, "");
+  if (/^[A-Za-z]$/.test(n)) return n;
+  if (GLYPHS[n] !== undefined) return GLYPHS[n];
+  let m = /^uni([0-9A-Fa-f]{4,})$/.exec(n);
+  if (m) return m[1].match(/.{4}/g).map((h) => String.fromCharCode(parseInt(h, 16))).join("");
+  m = /^u([0-9A-Fa-f]{4,6})$/.exec(n);
+  if (m) return String.fromCodePoint(parseInt(m[1], 16));
+  return "";
+}
+
+const utf16 = (bytes) => {
+  let s = "";
+  for (let i = 0; i + 1 < bytes.length; i += 2) s += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+  return s;
+};
+const codeOf = (bytes) => bytes.reduce((v, b) => v * 256 + b, 0);
+
+/**
+ * A ToUnicode CMap read: its codes by length, each to its text.
+ * @param {Uint8Array} data
+ * @returns {{ lengths: number[], map: Map<string, string> }} keys are `${length}:${code}`
+ */
+function parseCMap(data) {
+  const lx = new PdfLexer(data), map = new Map(), lengths = new Set();
+  const put = (len, code, text) => map.set(len + ":" + code, text);
+  for (let t = lx.token(); t !== null; t = lx.token()) {
+    if (!t.kw) continue;
+    if (t.kw === "begincodespacerange") {
+      for (let a = lx.token(); a && !(a.kw === "endcodespacerange"); a = lx.token()) if (a instanceof Uint8Array) lengths.add(a.length);
+    } else if (t.kw === "beginbfchar") {
+      for (;;) {
+        const src = lx.token();
+        if (!src || src.kw === "endbfchar") break;
+        const dst = lx.token();
+        if (src instanceof Uint8Array && dst instanceof Uint8Array) { lengths.add(src.length); put(src.length, codeOf(src), utf16(dst)); }
+      }
+    } else if (t.kw === "beginbfrange") {
+      for (;;) {
+        const lo = lx.token();
+        if (!lo || lo.kw === "endbfrange") break;
+        const hi = lx.token();
+        const save = lx.pos, dst = lx.token();
+        if (!(lo instanceof Uint8Array) || !(hi instanceof Uint8Array)) continue;
+        lengths.add(lo.length);
+        const a = codeOf(lo), z = Math.min(codeOf(hi), a + 65535);
+        if (dst === "[") {
+          lx.pos = save;
+          const list = lx.object();
+          for (let c = a; c <= z; c++) { const d = list[c - a]; if (d instanceof Uint8Array) put(lo.length, c, utf16(d)); }
+        } else if (dst instanceof Uint8Array) {
+          /* the last unit counts up through the range */
+          const base = Uint8Array.from(dst);
+          for (let c = a; c <= z; c++) {
+            const d = Uint8Array.from(base);
+            let add = c - a;
+            for (let k = d.length - 1; k >= 0 && add; k--) { const v = d[k] + add; d[k] = v & 255; add = v >> 8; }
+            put(lo.length, c, utf16(d));
+          }
+        }
+      }
+    }
+  }
+  return { lengths: [...lengths].sort((x, y) => y - x), map };
+}
+
+/**
+ * A font's decoder: string bytes to text.
+ * @param {object} font the font dictionary
+ * @param {(v: unknown) => unknown} resolve
+ * @param {(s: unknown) => Promise<Uint8Array | null>} bytesOf a stream's decoded bytes
+ * @returns {Promise<{ decode: (b: Uint8Array) => string, width: (b: Uint8Array) => number, readable: boolean }>}
+ *   width: how far a string moves the pen, in thousandths of the font's size
+ */
+async function fontDecoder(font, resolve, bytesOf) {
+  const sub = resolve(font && font.Subtype), composite = sub === "/Type0";
+  /* glyph widths: a simple font's /Widths from /FirstChar; a composite's /W ranges in its descendant, /DW the rest */
+  const widths = new Map();
+  let fallback = 500;
+  if (composite) {
+    const desc = resolve((resolve(font.DescendantFonts) || [])[0]) || {};
+    fallback = resolve(desc.DW) ?? 1000;
+    const w = resolve(desc.W) || [];
+    for (let i = 0; i < w.length;) {
+      const a = resolve(w[i]), b = resolve(w[i + 1]);
+      if (Array.isArray(b)) { for (const [k, v] of b.entries()) widths.set(a + k, resolve(v)); i += 2; }
+      else { const v = resolve(w[i + 2]); for (let c = a; c <= b && c - a < 65536; c++) widths.set(c, v); i += 3; }
+    }
+  } else {
+    const first = resolve(font && font.FirstChar) || 0, list = resolve(font && font.Widths) || [];
+    for (const [k, v] of list.entries()) widths.set(first + k, resolve(v));
+    const fd = resolve(font && font.FontDescriptor);
+    fallback = (fd && resolve(fd.MissingWidth)) || (list.length ? 500 : 550);
+  }
+  const step = composite ? 2 : 1;
+  const width = (b) => { let w = 0; for (let i = 0; i + step <= b.length; i += step) w += widths.get(step === 2 ? (b[i] << 8) | b[i + 1] : b[i]) ?? fallback; return w; };
+  let cmap = null;
+  const tu = resolve(font && font.ToUnicode);
+  if (tu && tu.data) { const d = await bytesOf(tu); if (d) cmap = parseCMap(d); }
+  if (cmap && cmap.map.size) {
+    const lengths = cmap.lengths.length ? cmap.lengths : composite ? [2] : [1];
+    return {
+      readable: true,
+      width,
+      decode: (b) => {
+        let s = "";
+        for (let i = 0; i < b.length;) {
+          let hit = false;
+          for (const len of lengths) {
+            if (i + len > b.length) continue;
+            const v = cmap.map.get(len + ":" + codeOf(b.subarray(i, i + len)));
+            if (v !== undefined) { s += v; i += len; hit = true; break; }
+          }
+          if (!hit) i += composite ? 2 : 1;
+        }
+        return s;
+      },
+    };
+  }
+  if (composite) return { readable: false, width, decode: () => "" };
+  /* a simple font: its encoding, its differences */
+  const table = new Array(256);
+  for (let c = 0; c < 256; c++) table[c] = c < 32 ? "" : String.fromCharCode(WIN_ANSI[c] || c);
+  const enc = resolve(font && font.Encoding);
+  const diffs = enc && typeof enc === "object" && !Array.isArray(enc) ? resolve(enc.Differences) : null;
+  if (Array.isArray(diffs)) {
+    let code = 0;
+    for (const d of diffs) {
+      if (typeof d === "number") code = d;
+      else if (typeof d === "string") { const g = glyphText(d); if (g && code < 256) table[code] = g; code++; }
+    }
+  }
+  return { readable: true, width, decode: (b) => { let s = ""; for (const c of b) s += table[c]; return s; } };
+}
+
+// A PDF file read for its text, in this page's own code (ISO 32000-1):
+// - its objects: every `n g obj` in the file, in order, a later one of a number standing (an incremental update),
+//   with those packed in object streams; its trailer (or cross-reference stream) for the catalog and the info;
+// - its pages, in the order of the page tree, each with its resources (inherited when not its own);
+// - each page's content: the text operators (Tj, TJ, ' and ") through each font's decoder, lines broken where the
+//   text moves down, a space where it moves right or a TJ gap is wide, form XObjects followed; then lines made into
+//   paragraphs where the gap between them is wider than the page's usual (its lower quartile of gaps).
+// Each page becomes a section of the document. An encrypted file is refused; a page whose fonts cannot be read as
+// text (no ToUnicode map) says so, as does a page with no text (a scan, which needs OCR).
+
+
+const PAGES_MAX = 2000, LINES_MAX = 200000;
+
+/** Whether the bytes begin as a PDF does (within its first kilobyte). */
+function isPdf(b) {
+  const head = String.fromCharCode(...b.subarray(0, Math.min(1024, b.length)));
+  return head.includes("%PDF-");
+}
+
+/** Every object of the file by number, and the trailers found. */
+async function objectsOf(b) {
+  const objects = new Map(), trailers = [];
+  const text = new TextDecoder("latin1").decode(b);
+  const re = /(\d+)\s+(\d+)\s+obj\b/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const lx = new PdfLexer(b, m.index + m[0].length);
+    let v;
+    try { v = lx.object(); } catch (_e) { continue; }
+    objects.set(Number(m[1]), v);
+    if (v && v.dict && v.dict.Type === "/XRef") trailers.push(v.dict);
+    re.lastIndex = Math.max(re.lastIndex, lx.pos);
+  }
+  for (let at = text.indexOf("trailer"); at >= 0; at = text.indexOf("trailer", at + 7)) {
+    try { const d = new PdfLexer(b, at + 7).object(); if (d && typeof d === "object") trailers.push(d); } catch (_e) { /* a broken trailer */ }
+  }
+  const resolve = (v, depth = 0) => (v && typeof v === "object" && "ref" in v && depth < 32 ? resolve(objects.get(v.ref), depth + 1) : v);
+  /* the objects packed in object streams, where no plain object of the number stands */
+  for (const v of [...objects.values()]) {
+    if (!v || !v.dict || v.dict.Type !== "/ObjStm") continue;
+    const data = await decodeStream(v, resolve);
+    if (!data) continue;
+    const n = resolve(v.dict.N) || 0, first = resolve(v.dict.First) || 0, head = new PdfLexer(data);
+    const pairs = [];
+    for (let k = 0; k < n; k++) { const num = head.token(), off = head.token(); if (typeof num === "number" && typeof off === "number") pairs.push([num, off]); }
+    for (const [num, off] of pairs) {
+      if (objects.has(num)) continue;
+      try { objects.set(num, new PdfLexer(data, first + off).object()); } catch (_e) { /* a broken entry */ }
+    }
+  }
+  return { objects, trailers, resolve };
+}
+
+/** The pages in order, each with its resources. */
+function pagesOf(root, resolve) {
+  const out = [], seen = new Set();
+  const walk = (node, inherited, depth) => {
+    const n = resolve(node);
+    if (!n || typeof n !== "object" || seen.has(n) || depth > 64 || out.length >= PAGES_MAX) return;
+    seen.add(n);
+    const resources = resolve(n.Resources) || inherited;
+    if (n.Type === "/Pages" || Array.isArray(resolve(n.Kids))) { for (const k of resolve(n.Kids) || []) walk(k, resources, depth + 1); return; }
+    out.push({ page: n, resources });
+  };
+  walk(resolve(root && root.Pages), null, 0);
+  return out;
+}
+
+/** The text of one content stream: lines, each with the height it sits at. */
+async function textOfContent(data, resources, ctx, depth = 0) {
+  const { resolve } = ctx;
+  const fonts = resolve(resources && resources.Font) || {}, xobjects = resolve(resources && resources.XObject) || {};
+  const lines = [];
+  /* the size text is drawn at: the font's size by the text matrix's scale; where the pen is across, where the line
+     began, and where the last text ended, so a gap between runs is a space and glyphs side by side are a word */
+  let line = "", y = null, tfSize = 12, scale = 1, size = 12, lead = 0, decoder = null, lastY = null;
+  let x = 0, lineX = 0, endX = null;
+  const breakLine = () => { if (line.trim()) lines.push({ text: line.replace(/\s+/g, " ").trim(), y: lastY ?? y ?? 0 }); line = ""; endX = null; };
+  const moveTo = (ny) => { if (y !== null && Math.abs(ny - y) > size * 0.45) breakLine(); y = ny; };
+  const show = (bytes) => {
+    if (!decoder) return;
+    const text = decoder.decode(bytes);
+    if (line && endX !== null && !line.endsWith(" ") && !text.startsWith(" ") && (x - endX > size * 0.18 || x < endX - size * 1.5)) line += " ";
+    line += text;
+    x += (decoder.width(bytes) / 1000) * size;
+    endX = x;
+    lastY = y;
+  };
+  const lx = new PdfLexer(data), ops = [];
+  for (let t = lx.token(); t !== null && lines.length < LINES_MAX; t = lx.token()) {
+    if (t === "[") { lx.pos--; ops.push(lx.object()); continue; }
+    if (t === "<<") { lx.pos -= 2; ops.push(lx.object()); continue; }
+    if (!t.kw) { ops.push(t); continue; }
+    const op = t.kw;
+    if (op === "BI") {
+      /* an inline image: skipped to its EI */
+      const at = new TextDecoder("latin1").decode(data.subarray(lx.pos)).search(/\sEI(\s|$)/);
+      lx.pos = at < 0 ? data.length : lx.pos + at + 3;
+    } else if (op === "Tf") {
+      tfSize = Math.abs(ops[ops.length - 1]) || tfSize;
+      size = tfSize * scale;
+      const name = ops[ops.length - 2];
+      decoder = await ctx.decoderOf(typeof name === "string" ? resolve(fonts[name.slice(1)]) : null);
+    } else if (op === "Td" || op === "TD") {
+      const tx = ops[ops.length - 2] || 0, ty = ops[ops.length - 1] || 0;
+      if (op === "TD") lead = -ty * scale;
+      if (ty) moveTo((y ?? 0) + ty * scale);
+      lineX += tx * scale;
+      x = lineX;
+    } else if (op === "Tm") {
+      const e = ops[ops.length - 2], f = ops[ops.length - 1], a = ops[ops.length - 6], d = ops[ops.length - 3];
+      if (typeof a === "number" && typeof d === "number") { scale = Math.abs(d) || Math.abs(a) || 1; size = tfSize * scale; }
+      if (typeof f === "number") moveTo(f);
+      if (typeof e === "number") { lineX = e; x = e; }
+    } else if (op === "TL") lead = (ops[ops.length - 1] || 0) * scale || lead;
+    else if (op === "T*") { moveTo((y ?? 0) - (lead || size)); x = lineX; }
+    else if (op === "Tj") show(ops[ops.length - 1] instanceof Uint8Array ? ops[ops.length - 1] : new Uint8Array(0));
+    else if (op === "'" || op === '"') { moveTo((y ?? 0) - (lead || size)); x = lineX; const s = ops[ops.length - 1]; if (s instanceof Uint8Array) show(s); }
+    else if (op === "TJ") {
+      const arr = ops[ops.length - 1];
+      if (Array.isArray(arr)) for (const v of arr) {
+        if (v instanceof Uint8Array) show(v);
+        else if (typeof v === "number") x -= (v / 1000) * size;
+      }
+    } else if (op === "ET") lastY = y;
+    else if (op === "Do" && depth < 3) {
+      const x = resolve(xobjects[String(ops[ops.length - 1]).slice(1)]);
+      if (x && x.dict && x.dict.Subtype === "/Form") {
+        const inner = await ctx.bytesOf(x);
+        if (inner) { breakLine(); lines.push(...(await textOfContent(inner, resolve(x.dict.Resources) || resources, ctx, depth + 1))); }
+      }
+    }
+    ops.length = 0;
+  }
+  breakLine();
+  return lines;
+}
+
+/** Lines into paragraphs: a new one where the gap down is wider than the page's usual gap. */
+function paragraphsOf(lines) {
+  const gaps = [];
+  for (let i = 1; i < lines.length; i++) { const g = lines[i - 1].y - lines[i].y; if (g > 0) gaps.push(g); }
+  gaps.sort((a, b) => a - b);
+  /* the usual gap: the lower quartile, so a page of few lines is not misled by its paragraph gaps */
+  const usual = gaps.length ? gaps[Math.floor(gaps.length / 4)] : 0;
+  const out = [];
+  let cur = "";
+  lines.forEach((l, i) => {
+    const gap = i ? lines[i - 1].y - l.y : 0;
+    if (cur && (gap <= 0 || gap > usual * 1.5 || !usual)) { out.push(cur); cur = ""; }
+    cur = cur ? (cur.endsWith("-") ? cur.slice(0, -1) + l.text : cur + " " + l.text) : l.text;
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+
+/**
+ * Reads a PDF's text: one section a page, its paragraphs; the info as meta; problems for pages without text.
+ * @param {Uint8Array} b
+ */
+async function readPdf(b) {
+  if (!isPdf(b)) throw new ReadRefusal(Unreadable.DAMAGED, "not a PDF");
+  const { trailers, resolve } = await objectsOf(b);
+  const trailer = [...trailers].reverse().find((t) => t.Root) || {};
+  if (trailer.Encrypt || trailers.some((t) => t.Encrypt)) throw new ReadRefusal(Unreadable.PROTECTED, "an encrypted PDF");
+  const root = resolve(trailer.Root);
+  if (!root) throw new ReadRefusal(Unreadable.DAMAGED, "no catalog");
+  const info = resolve(trailer.Info) || {};
+  const meta = { title: textString(resolve(info.Title)), creator: textString(resolve(info.Author)), subject: textString(resolve(info.Subject)), created: pdfDate(resolve(info.CreationDate)), modified: pdfDate(resolve(info.ModDate)) };
+  const decoders = new Map(), problems = [];
+  let unreadableFonts = 0;
+  const bytesOf = async (s) => (s && s.data ? decodeStream(s, resolve) : null);
+  const ctx = {
+    resolve, bytesOf,
+    decoderOf: async (font) => {
+      if (!font) return null;
+      if (!decoders.has(font)) {
+        const d = await fontDecoder(font, resolve, bytesOf);
+        if (!d.readable) unreadableFonts++;
+        decoders.set(font, d);
+      }
+      return decoders.get(font);
+    },
+  };
+  const blocks = [];
+  let empty = 0;
+  const pages = pagesOf(root, resolve);
+  for (const [k, { page, resources }] of pages.entries()) {
+    const c = resolve(page.Contents), streams = Array.isArray(c) ? c.map(resolve) : [c];
+    const parts = [];
+    for (const s of streams) { const d = await bytesOf(s); if (d) parts.push(d); }
+    const all = new Uint8Array(parts.reduce((n, p) => n + p.length + 1, 0));
+    let at = 0;
+    for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
+    const lines = await textOfContent(all, resources, ctx);
+    const paras = paragraphsOf(lines);
+    if (!paras.length) empty++;
+    blocks.push({ type: "section", role: "page", title: "", index: k + 1, blocks: paras.map((p) => ({ type: "paragraph", text: p })) });
+  }
+  if (unreadableFonts) problems.push({ why: Unreadable.UNSUPPORTED, detail: "pdf fonts without ToUnicode" });
+  if (pages.length && empty === pages.length) problems.push({ why: Unreadable.SCANNED, detail: String(empty) });
+  return { blocks, meta, problems, pages: pages.length };
+}
+
+// PDF read for its text, in the page's own code. Other modules import from here only.
+
 // Bytes of a text file as text. The encoding is its byte order mark's when it has one (UTF-8, UTF-16 LE or BE); else
 // UTF-8 when the bytes are valid UTF-8; else EUC-KR, which the WHATWG Encoding standard reads as Windows code page
 // 949, the encoding Korean Windows saves text and CSV files in. A file with NUL bytes in its first 8 KB and no UTF-16
@@ -2553,6 +3239,11 @@ async function extractFile(file) {
       if (read.sheets) doc.sheets = read.sheets;
       if (read.styles) doc.styles = read.styles;
       doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
+    } else if (kind.how === "pdf") {
+      const read = await readPdf(b);
+      doc.blocks = read.blocks;
+      doc.meta = read.meta;
+      doc.problems.push(...read.problems);
     } else {
       const { text, encoding } = decodeText(b);
       doc.encoding = encoding;
@@ -3462,7 +4153,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -3514,7 +4205,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -4555,8 +5246,8 @@ function drawRoundHull(ctx, points, margin, o) {
 // fits.
 
 
-const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
-const GLYPH = { word: "W", excel: "X", powerpoint: "P", text: "T", data: "▦", none: "" };
+const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
+const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", text: "T", data: "▦", none: "" };
 const FRAME_BUDGET = 6;
 const R_MIN = 5, R_MAX = 12.5;
 const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;
@@ -6165,7 +6856,7 @@ function blockRenderer(app) {
       else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
       else if (b.type === Block.TABLE) html += table(b, terms);
       else if (b.type === Block.SECTION) {
-        const label = b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
+        const label = b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
         html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
           (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
       }
