@@ -25,7 +25,7 @@ export const EN = Object.freeze({
   "why.legacy": "An old Office format ({ext}) this page does not read yet. Save it as {modern} in Office to include it.",
   "why.too-large": "Too large to read here.", "why.too-large.cells": "Only the first {n} cells are read.", "why.too-large.text": "Only the first part of its text is searched.",
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
-  "list.title": "Documents", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
+  "list.title": "Documents", "list.sort": "Sort by", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
   "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.groups.off": "Off", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.tree": "Tree", "graph.shape.radial": "Radial", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
