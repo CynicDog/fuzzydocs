@@ -5,6 +5,26 @@ Semantic Versioning.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-04
+
+### Added
+
+- Tables found in a sheet: several a sheet, put anywhere, each with its title, header (two rows under merged cells
+  too), column types, total row and notes; Excel's own tables taken as Excel defines them. Word, PowerPoint, Markdown,
+  CSV and TSV tables in the same list.
+- Tables: everything read, as tables to query with PostgreSQL's SQL, run in the page by paris-parquet's engine
+  (vendored, v0.4.0): documents, folders, parts, blocks, cells, found tables (each also its own table), styles,
+  keywords, edges, links and the XML elements; examples to start from, the result to copy or save as CSV.
+- The folder tree in the side panel, every level, with counts and the families' colours, by mouse or keyboard.
+- In the reader, a table found shows its range and title and opens in Tables.
+
+### Changed
+
+- The graph, redrawn: curved edges coloured by their ends, nodes sized by how related they are with their type's
+  letter, labels by importance on pills, focus that eases the rest back, topics (or folders) as soft outlines, a dot
+  grid, a floating toolbar and a minimap.
+- The page carries the SQL engine and its PostgreSQL front-end: 4.8 MB (1.2 MB gzipped), from 0.2 MB.
+
 ## 0.1.0 - 2026-12-04
 
 ### Added
