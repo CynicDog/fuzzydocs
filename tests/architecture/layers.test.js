@@ -69,8 +69,8 @@ test("the domain touches no browser or Node global", () => {
   const bad = [];
   for (const f of files.filter((x) => rel(x).startsWith("domain/"))) {
     const code = readFileSync(f, "utf8").replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "");
-    for (const g of ["document.", "window.", "localStorage", "navigator.", "fetch(", "postMessage", "process.", "console."]) {
-      if (code.includes(g)) bad.push(rel(f) + " uses " + g);
+    for (const g of [/\bdocument\.\w/, /\bwindow\.\w/, /\blocalStorage\b/, /\bnavigator\.\w/, /\bfetch\(/, /\bpostMessage\b/, /\bprocess\.\w/, /\bconsole\.\w/]) {
+      if (g.test(code)) bad.push(rel(f) + " uses " + g.source);
     }
   }
   assert.deepEqual(bad, []);

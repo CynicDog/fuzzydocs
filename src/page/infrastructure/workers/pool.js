@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // The workers that read files, one fewer than the machine's cores (at least one, at most eight). Each worker is
-// started from the text of the page's first script, so it carries the readers and nothing of the page's views. A file
-// goes to the worker with the fewest files waiting; each answer settles that file's promise. Where a worker cannot be
-// started the files are read on the page itself, one at a time, in the same code.
+// started from the text of the page's first script, so it carries the readers and nothing of the page's views. The
+// page reads a file's bytes and hands them over (transferred, not copied): WebKit cannot read, in a worker, a file
+// given to a page opened from file://. A file goes to the worker with the fewest files waiting; each answer settles
+// that file's promise. Where a worker cannot be started the files are read on the page itself, in the same code.
 
 import { traceFor } from "../../application/ports/index.js";
-import { readOne } from "./read-one.js";
+import { readOne, tooLarge } from "./read-one.js";
 
 const poolTrace = traceFor("pool");
 
@@ -54,13 +55,16 @@ export function startPool(script, size) {
   let next = 0;
   return {
     size: workers.length || 1,
-    read(f) {
+    async read(f) {
       if (!workers.length) return readOne(f);
+      const large = tooLarge(f);
+      if (large) return large;
+      const bytes = await f.file.arrayBuffer();
       const slot = workers.reduce((a, b) => (b.waiting.size < a.waiting.size ? b : a));
       const id = ++next;
       return new Promise((resolve, reject) => {
         slot.waiting.set(id, { resolve, reject });
-        slot.w.postMessage({ id, file: f });
+        slot.w.postMessage({ id, file: { path: f.path, name: f.name, size: f.size, modified: f.modified, bytes } }, [bytes]);
       });
     },
     close() {

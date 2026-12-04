@@ -190,7 +190,7 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .lhead h2{font:600 15px/1.3 var(--mono);margin:0}
 .lcount{font:11px var(--mono);color:var(--dim)}
 .lfilter{font:12px var(--mono);padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);width:16em;max-width:100%}
-table.docs{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;font:12px var(--mono)}
+table.docs{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;font:12px var(--mono)}
 table.docs th{position:sticky;top:-12px;background:var(--panel);text-align:left;font:10px var(--mono);color:var(--faint);letter-spacing:.08em;text-transform:uppercase;padding:0;border-bottom:1px solid var(--line)}
 table.docs th button{border:0;background:none;width:100%;text-align:left;padding:6px 10px;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
 table.docs th[aria-sort] button{color:var(--accent)}
@@ -198,7 +198,10 @@ table.docs td{padding:6px 10px;border-top:1px solid var(--line2);vertical-align:
 table.docs tr.row{cursor:pointer}
 table.docs tr.row:hover,table.docs tr.row[aria-selected="true"]{background:var(--accent-soft)}
 table.docs td.num{text-align:right;color:var(--dim)}
-table.docs td.kw{color:var(--dim);white-space:normal}
+table.docs td.kw{color:var(--dim);white-space:normal;overflow-wrap:anywhere}
+table.docs col.c-name{width:30%} table.docs col.c-type{width:13%} table.docs col.c-folder{width:11%}
+table.docs col.c-modified{width:12%} table.docs col.c-size{width:8%} table.docs col.c-keywords{width:26%}
+@media (max-width:900px){table.docs col.c-folder,table.docs col.c-size{width:0} table.docs td:nth-child(3),table.docs td:nth-child(5),table.docs th:nth-child(3),table.docs th:nth-child(5){display:none}}
 table.docs td .why{color:var(--warn)}
 
 /* the reader */
@@ -1746,35 +1749,42 @@ async function extractFile(file) {
 
 // Any listed file read into a document. Other modules import from here only.
 
-// What a worker does with one file: reads its bytes, reads them into a document, and cuts its text into terms. A file
-// larger than FILE_MAX is not read; it is listed with the reason.
+// What a worker does with one file: reads its bytes into a document and cuts its text into terms. A file larger than
+// FILE_MAX is not read; it is listed with the reason.
 
 
 /** The largest file read. */
 const FILE_MAX = 300 * 1024 * 1024;
 
+/** A file too large to read, as a document that says so; null when it is not. */
+function tooLarge(f) {
+  const kind = kindOf(f.name);
+  if (!kind || f.size <= FILE_MAX) return null;
+  const doc = emptyDoc(f, kind);
+  doc.unreadable = { why: Unreadable.TOO_LARGE, detail: "file:" + f.size };
+  return { doc, terms: [] };
+}
+
 /**
- * @param {{ path: string, name: string, size: number, modified: number, file: Blob }} f
+ * @param {{ path: string, name: string, size: number, modified: number, file?: Blob, bytes?: ArrayBuffer | Uint8Array }} f
+ *   the file's bytes, or the file to read them from
  * @returns {Promise<{ doc: import("../../domain/document/model.js").Doc, terms: string[] } | null>}
  */
 async function readOne(f) {
-  const kind = kindOf(f.name);
-  if (!kind) return null;
-  if (f.size > FILE_MAX) {
-    const doc = emptyDoc(f, kind);
-    doc.unreadable = { why: Unreadable.TOO_LARGE, detail: "file:" + f.size };
-    return { doc, terms: [] };
-  }
-  const bytes = new Uint8Array(await f.file.arrayBuffer());
+  if (!kindOf(f.name)) return null;
+  const large = tooLarge(f);
+  if (large) return large;
+  const bytes = f.bytes ? new Uint8Array(f.bytes) : new Uint8Array(await f.file.arrayBuffer());
   const doc = await extractFile({ path: f.path, name: f.name, size: f.size, modified: f.modified, bytes });
   if (!doc) return null;
   return { doc, terms: termsOf(doc.text) };
 }
 
 // The workers that read files, one fewer than the machine's cores (at least one, at most eight). Each worker is
-// started from the text of the page's first script, so it carries the readers and nothing of the page's views. A file
-// goes to the worker with the fewest files waiting; each answer settles that file's promise. Where a worker cannot be
-// started the files are read on the page itself, one at a time, in the same code.
+// started from the text of the page's first script, so it carries the readers and nothing of the page's views. The
+// page reads a file's bytes and hands them over (transferred, not copied): WebKit cannot read, in a worker, a file
+// given to a page opened from file://. A file goes to the worker with the fewest files waiting; each answer settles
+// that file's promise. Where a worker cannot be started the files are read on the page itself, in the same code.
 
 
 const poolTrace = traceFor("pool");
@@ -1824,13 +1834,16 @@ function startPool(script, size) {
   let next = 0;
   return {
     size: workers.length || 1,
-    read(f) {
+    async read(f) {
       if (!workers.length) return readOne(f);
+      const large = tooLarge(f);
+      if (large) return large;
+      const bytes = await f.file.arrayBuffer();
       const slot = workers.reduce((a, b) => (b.waiting.size < a.waiting.size ? b : a));
       const id = ++next;
       return new Promise((resolve, reject) => {
         slot.waiting.set(id, { resolve, reject });
-        slot.w.postMessage({ id, file: f });
+        slot.w.postMessage({ id, file: { path: f.path, name: f.name, size: f.size, modified: f.modified, bytes } }, [bytes]);
       });
     },
     close() {
@@ -1869,12 +1882,1796 @@ if (IN_WORKER) {
 <script>
 "use strict";
 
-// The page's entry: installs the trace and starts the views.
+// The index over a set of documents: for each term, the documents it occurs in and how often (its postings), and for
+// each document a weight for each of its terms, TF-IDF (term frequency times inverse document frequency):
+//
+//   w(t, d) = (1 + ln tf(t, d)) * (ln((N + 1) / (df(t) + 1)) + 1),   then each document's weights scaled to length 1
+//
+// A term frequent in a document and rare in the others weighs most. The logarithm of tf keeps a word written fifty
+// times from outweighing everything else (sublinear tf); the +1 terms keep every weight positive. With every vector
+// of length 1, the cosine of two documents is the sum of their shared terms' products (./similar.js).
+
+/**
+ * @typedef {{ n: number, df: Map<string, number>, postings: Map<string, Int32Array>, tf: Map<string, Int32Array>,
+ *   lengths: Int32Array, avgLength: number, vectors: Map<string, number>[] }} Index
+ */
+
+/**
+ * Builds the index. `terms[d]` is document d's terms in order (domain/text's `termsOf`).
+ * @param {string[][]} terms
+ * @returns {Index}
+ */
+function buildIndex(terms) {
+  const n = terms.length;
+  const counts = terms.map((list) => {
+    const m = new Map();
+    for (const t of list) m.set(t, (m.get(t) || 0) + 1);
+    return m;
+  });
+  const df = new Map();
+  for (const m of counts) for (const t of m.keys()) df.set(t, (df.get(t) || 0) + 1);
+  /* postings as typed arrays: a document list and a count list a term */
+  const fill = new Map(), postings = new Map(), tf = new Map();
+  for (const [t, k] of df) { postings.set(t, new Int32Array(k)); tf.set(t, new Int32Array(k)); fill.set(t, 0); }
+  counts.forEach((m, d) => {
+    for (const [t, c] of m) {
+      const i = fill.get(t);
+      postings.get(t)[i] = d;
+      tf.get(t)[i] = c;
+      fill.set(t, i + 1);
+    }
+  });
+  const lengths = Int32Array.from(terms, (list) => list.length);
+  const avgLength = n ? lengths.reduce((a, b) => a + b, 0) / n : 0;
+  const vectors = counts.map((m) => {
+    const v = new Map();
+    let sum = 0;
+    for (const [t, c] of m) {
+      const w = (1 + Math.log(c)) * (Math.log((n + 1) / (df.get(t) + 1)) + 1);
+      v.set(t, w);
+      sum += w * w;
+    }
+    const norm = Math.sqrt(sum) || 1;
+    for (const [t, w] of v) v.set(t, w / norm);
+    return v;
+  });
+  return { n, df, postings, tf, lengths, avgLength, vectors };
+}
+
+/**
+ * A document's keywords: its terms by weight, heaviest first.
+ * @param {Index} index
+ * @param {number} d
+ * @param {number} [k]
+ * @returns {[string, number][]}
+ */
+function keywordsOf(index, d, k = 12) {
+  return [...(index.vectors[d] || new Map())].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k);
+}
+
+// Which documents are related: the cosine similarity of their TF-IDF vectors, computed only where it is not zero. For
+// each document, every term it holds is looked up in the postings, and each other document holding that term gets the
+// product of the two weights added to its sum. A term in more than half of the documents is skipped: it relates
+// everything to everything, and it is where the cost is (its postings are the longest).
+//
+// Each document keeps its `k` most similar neighbours at `min` or above; an edge kept by either end is kept, so the
+// edges have no direction. At NEAR_SAME or above, two documents are nearly the same: a version, a copy, a draft and
+// its final. Each edge carries the shared terms that weigh most in it, as its reason.
+
+/** The similarity from which two documents are called nearly the same. */
+const NEAR_SAME = 0.9;
+
+/**
+ * @typedef {{ a: number, b: number, weight: number, kind: "similar" | "same" | "link", why: string[] }} Edge
+ */
+
+/**
+ * @param {import("./index-build.js").Index} index
+ * @param {{ k?: number, min?: number, commonShare?: number, why?: number, from?: number, to?: number }} [o]
+ *   `from` and `to` bound the documents whose neighbours are found, so the work can be done in slices
+ * @returns {Map<string, Edge>} by "a-b", a < b
+ */
+function similarEdges(index, o = {}) {
+  const k = o.k ?? 5, min = o.min ?? 0.15, why = o.why ?? 3;
+  const n = index.n, common = Math.max(2, Math.floor(n * (o.commonShare ?? 0.5)));
+  const from = o.from ?? 0, to = Math.min(n, o.to ?? n);
+  const acc = new Float64Array(n), touched = [];
+  const edges = new Map();
+  for (let d = from; d < to; d++) {
+    const v = index.vectors[d];
+    for (const [t, w] of v) {
+      if (index.df.get(t) > common) continue;
+      const docs = index.postings.get(t);
+      for (let i = 0; i < docs.length; i++) {
+        const e = docs[i];
+        if (e === d) continue;
+        if (acc[e] === 0) touched.push(e);
+        acc[e] += w * index.vectors[e].get(t);
+      }
+    }
+    const best = touched.filter((e) => acc[e] >= min).sort((x, y) => acc[y] - acc[x] || x - y).slice(0, k);
+    for (const e of best) {
+      const a = Math.min(d, e), b = Math.max(d, e), key = a + "-" + b;
+      if (edges.has(key)) continue;
+      const weight = Math.min(1, acc[e]);
+      edges.set(key, { a, b, weight, kind: weight >= NEAR_SAME ? "same" : "similar", why: sharedTerms(index, a, b, why) });
+    }
+    for (const e of touched) acc[e] = 0;
+    touched.length = 0;
+  }
+  return edges;
+}
+
+/**
+ * The terms two documents share, by how much each adds to their similarity, most first.
+ * @param {import("./index-build.js").Index} index
+ * @param {number} a
+ * @param {number} b
+ * @param {number} [count]
+ */
+function sharedTerms(index, a, b, count = 3) {
+  const va = index.vectors[a], vb = index.vectors[b];
+  const [small, large] = va.size <= vb.size ? [va, vb] : [vb, va];
+  const out = [];
+  for (const [t, w] of small) if (large.has(t)) out.push([t, w * large.get(t)]);
+  return out.sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, count).map(([t]) => t);
+}
+
+/**
+ * The edges a document's own links make: a link whose target names another document of the set, by its file name.
+ * @param {{ name: string, links: { target: string }[] }[]} docs
+ * @returns {Edge[]}
+ */
+function linkEdges(docs) {
+  const byName = new Map();
+  docs.forEach((d, i) => {
+    const key = d.name.normalize("NFC").toLowerCase();
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(i);
+  });
+  const out = [], seen = new Set();
+  docs.forEach((d, i) => {
+    for (const l of d.links || []) {
+      let name = String(l.target).split(/[?#]/)[0];
+      try { name = decodeURIComponent(name); } catch (_e) { /* kept as written */ }
+      name = name.split(/[\\/]/).pop().normalize("NFC").toLowerCase();
+      for (const j of byName.get(name) || []) {
+        if (j === i) continue;
+        const a = Math.min(i, j), b = Math.max(i, j), key = a + "-" + b;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ a, b, weight: 1, kind: "link", why: [], from: i });
+      }
+    }
+  });
+  return out;
+}
+
+// How much a term says about a document (TF-IDF), and which documents are related (cosine similarity, and their own
+// links). Other modules import from here only.
+
+// Okapi BM25 (Robertson and Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond", 2009): how well one
+// term matches one document. A term's weight grows with how often it occurs in the document, less with each occurrence
+// (k1), and is scaled down in a document longer than the average (b); a term rare across the documents counts more
+// (the idf, here the form that is never negative).
+
+const BM25_K1 = 1.2;
+const BM25_B = 0.75;
+
+/**
+ * @param {number} tf the term's count in the document
+ * @param {number} df how many documents hold the term
+ * @param {number} n how many documents there are
+ * @param {number} length the document's length in terms
+ * @param {number} avgLength the average length
+ * @param {number} [k1]
+ * @param {number} [b]
+ */
+function bm25(tf, df, n, length, avgLength, k1 = BM25_K1, b = BM25_B) {
+  const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
+  const norm = 1 - b + b * (avgLength ? length / avgLength : 1);
+  return idf * ((tf * (k1 + 1)) / (tf + k1 * norm));
+}
+
+// Fuzzy matching for the page's search, of the fzf family: a query matches a text when its characters appear in
+// it in order (a subsequence), and the match is scored by where they fall. Each character matched scores, a gap costs
+// (its start more than its length), and a character at a word's start, a camelCase or snake_case start, or right after
+// the one before scores a bonus; a text the query begins is worth more, and one it equals more still. A word of five
+// letters or more that does not match may still match with one edit (a letter left out, one too many, one wrong, or two
+// swapped), for less. What the person opened before is worth a little more (frecency).
+//
+// It runs on the main thread on every keystroke, over every entry the page has listed: an entry's lower-cased fields
+// and words are made once, when it is indexed (`fuzzyEntry`), and an entry is checked as a subsequence (a few indexOf
+// calls) before it is scored. The budget is 30 ms for 10,000 entries. Copied from paris-parquet (PROVENANCE.md).
+
+const FZ_MATCH = 16, FZ_GAP_START = -3, FZ_GAP_EXT = -1;
+const FZ_BOUNDARY = 8, FZ_CAMEL = 7, FZ_CONSECUTIVE = 4, FZ_FIRST_MULT = 2;
+const FZ_PREFIX = 24, FZ_EXACT = 48;
+/** What a match with one edit keeps of its score. */
+const FZ_TYPO_KEEP = 0.55;
+/** A word must be this long for a typo in it to be forgiven. */
+const FZ_TYPO_MIN = 5;
+
+/* character classes: 0 delimiter or space, 1 lower, 2 upper, 3 digit, 4 anything else */
+function fzClass(code) {
+  if (code >= 97 && code <= 122) return 1;
+  if (code >= 65 && code <= 90) return 2;
+  if (code >= 48 && code <= 57) return 3;
+  if (code === 32 || code === 95 || code === 45 || code === 46 || code === 47 || code === 58 || code === 44 || code === 59 || code === 124 || code === 9) return 0;
+  return code > 127 ? 1 : 4;
+}
+/** The bonus a character of class `cur` gets after one of class `prev`. */
+function fzBonus(prev, cur) {
+  if (cur === 0) return 0;
+  if (prev === 0 || prev === 4) return FZ_BOUNDARY;
+  if ((prev === 1 && cur === 2) || (prev !== 3 && cur === 3)) return FZ_CAMEL;
+  return 0;
+}
+
+/**
+ * Scores `q` (lower-cased) against `text`, whose lower-cased form is `lc`: null when `q` is not a subsequence of it,
+ * else its score and the positions matched.
+ * @param {string} q
+ * @param {string} text
+ * @param {string} [lc]
+ * @returns {{ score: number, positions: number[] } | null}
+ */
+function fuzzyScore(q, text, lc = text.toLowerCase()) {
+  const m = q.length, n = lc.length;
+  if (!m) return { score: 0, positions: [] };
+  if (m > n) return null;
+  /* forward: where the first subsequence ends */
+  let pi = 0, end = -1;
+  for (let i = 0; i < n; i++) {
+    if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === m) { end = i + 1; break; }
+  }
+  if (end < 0) return null;
+  /* backward from there: the latest start, so the match is as tight as it can be */
+  let start = end - 1;
+  pi = m - 1;
+  for (let i = end - 1; i >= 0; i--) {
+    if (lc.charCodeAt(i) === q.charCodeAt(pi)) {
+      if (--pi < 0) { start = i; break; }
+    }
+  }
+  /* a match at a word's start is often a better one than the tightest: the first occurrence of the query's first
+     character at a boundary, if a subsequence starts there, is scored too, and the better of the two kept */
+  const a = fzScoreSpan(q, text, lc, start, end);
+  let best = a;
+  const c0 = q.charCodeAt(0);
+  for (let i = 0; i <= n - m; i++) {
+    if (i === start || lc.charCodeAt(i) !== c0) continue;
+    if (i > 0 && fzBonus(fzClass(text.charCodeAt(i - 1)), fzClass(text.charCodeAt(i))) < FZ_BOUNDARY) continue;
+    const b = fzScoreFrom(q, text, lc, i);
+    if (b && b.score > best.score) best = b;
+    break;
+  }
+  if (lc.startsWith(q)) best.score += m === n ? FZ_EXACT : FZ_PREFIX;
+  return best;
+}
+
+/** The score of the greedy match of `q` from `from`, or null when it does not match from there. */
+function fzScoreFrom(q, text, lc, from) {
+  let pi = 0;
+  for (let i = from; i < lc.length; i++) if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === q.length) return fzScoreSpan(q, text, lc, from, i + 1);
+  return null;
+}
+
+/** fzf's calculateScore over [start, end): every character either matches the next of `q` or is a gap. */
+function fzScoreSpan(q, text, lc, start, end) {
+  let pi = 0, score = 0, inGap = false, consecutive = 0, firstBonus = 0;
+  let prev = start > 0 ? fzClass(text.charCodeAt(start - 1)) : 0;
+  const positions = [];
+  for (let i = start; i < end; i++) {
+    const cls = fzClass(text.charCodeAt(i));
+    if (pi < q.length && lc.charCodeAt(i) === q.charCodeAt(pi)) {
+      positions.push(i);
+      score += FZ_MATCH;
+      let bonus = fzBonus(prev, cls);
+      if (consecutive === 0) firstBonus = bonus;
+      else {
+        if (bonus >= FZ_BOUNDARY && bonus > firstBonus) firstBonus = bonus;
+        bonus = Math.max(bonus, firstBonus, FZ_CONSECUTIVE);
+      }
+      score += pi === 0 ? bonus * FZ_FIRST_MULT : bonus;
+      inGap = false;
+      consecutive++;
+      pi++;
+    } else {
+      score += inGap ? FZ_GAP_EXT : FZ_GAP_START;
+      inGap = true;
+      consecutive = 0;
+      firstBonus = 0;
+    }
+    prev = cls;
+  }
+  return { score, positions };
+}
+
+/** Whether `a` and `b` are one edit apart at most (a letter in, out, changed, or two swapped). */
+function fuzzyOneEdit(a, b) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+  if (i === la && i === lb) return true;
+  if (la === lb) {
+    /* one changed, or the two at i swapped */
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;
+    return i + 1 < la && a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i) && a.slice(i + 2) === b.slice(i + 2);
+  }
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/**
+ * The words of a text, lower-cased, cut at spaces, punctuation and camelCase starts: what a typo is forgiven against.
+ * @param {string} text
+ */
+function fuzzyWords(text) {
+  const out = [];
+  for (const part of String(text).split(/[^A-Za-z0-9\u0080-￿]+/)) {
+    if (!part) continue;
+    out.push(part.toLowerCase());
+    const camel = part.split(/(?<=[a-z0-9])(?=[A-Z])/);
+    if (camel.length > 1) for (const c of camel) out.push(c.toLowerCase());
+  }
+  return out;
+}
+
+/**
+ * An entry made ready to be matched: its fields lower-cased and its words cut once. `fields` are what it is found by,
+ * the first (its label) worth the most.
+ * @template T
+ * @param {T} item
+ * @param {string[]} fields
+ * @returns {{ item: T, fields: string[], lc: string[], words: string[] }}
+ */
+function fuzzyEntry(item, fields) {
+  const fs = fields.filter((f) => f !== null && f !== undefined && f !== "").map(String);
+  return { item, fields: fs, lc: fs.map((f) => f.toLowerCase()), words: [...new Set(fs.flatMap(fuzzyWords))] };
+}
+
+/** How far apart a word's characters may fall in a text and still match: a few times its length. */
+const FZ_SPREAD_MAX = (n) => n * 4 + 8;
+
+/** How much of a field's score counts, by its place: the label whole, the rest (path, synonyms) less. */
+const FZ_FIELD_WEIGHT = [1, 0.8, 0.7, 0.6];
+
+/** One query word's best score over an entry's fields, with the field and positions; null when none matches. */
+function fzToken(t, e) {
+  let best = null;
+  for (let f = 0; f < e.lc.length; f++) {
+    const lc = e.lc[f];
+    /* the cheap test first: is it a subsequence at all */
+    let at = -1, ok = true;
+    for (let i = 0; i < t.length; i++) { at = lc.indexOf(t[i], at + 1); if (at < 0) { ok = false; break; } }
+    if (!ok) continue;
+    const s = fuzzyScore(t, e.fields[f], lc);
+    /* scattered over a long text, a subsequence says nothing: a sentence holds most short words that way */
+    if (!s || s.positions[s.positions.length - 1] - s.positions[0] + 1 > FZ_SPREAD_MAX(t.length)) continue;
+    const score = s.score * (FZ_FIELD_WEIGHT[f] ?? 0.5);
+    if (!best || score > best.score) best = { score, field: f, positions: s.positions };
+  }
+  return best;
+}
+/** A query word of five letters or more against the entry's words, one edit allowed: a score, or null. */
+function fzTypo(t, e) {
+  if (t.length < FZ_TYPO_MIN) return null;
+  for (const w of e.words) {
+    if (w.length < FZ_TYPO_MIN - 1) continue;
+    /* the word itself, or the start of it as long as the query: "ordrs" for "orders", "custmer" for "customers" */
+    if (fuzzyOneEdit(t, w) || (w.length > t.length && fuzzyOneEdit(t, w.slice(0, t.length))) || (w.length > t.length + 1 && fuzzyOneEdit(t, w.slice(0, t.length + 1)))) {
+      return { score: t.length * FZ_MATCH * FZ_TYPO_KEEP, field: -1, positions: [], typo: true };
+    }
+  }
+  return null;
+}
+
+/**
+ * How much more what the person opened is worth: by how often and how lately (the half-life a week), as a multiple
+ * of the score. `seen` is `{ n, at }` for the entry, or nothing; `now` the time to age it from.
+ * @param {{ n: number, at: number } | undefined} seen
+ * @param {number} now
+ */
+function fuzzyFrecency(seen, now) {
+  if (!seen || !seen.n) return 1;
+  const weeks = Math.max(0, (now - seen.at) / (7 * 86400000));
+  return 1 + Math.min(1, Math.log2(1 + seen.n) * 0.25) * Math.pow(0.5, weeks);
+}
+
+/**
+ * The entries a query matches, best first: every word of the query must match (as a subsequence of a field, or with
+ * one typo for a long word). `frecency(item)` gives what the person opened before, by entry, aged from `now`; `limit`
+ * how many to keep.
+ * @template T
+ * @param {string} query
+ * @param {{ item: T, fields: string[], lc: string[], words: string[] }[]} entries
+ * @param {{ limit?: number, frecency?: (item: T) => ({ n: number, at: number } | undefined), now?: number }} [o]
+ * @returns {{ item: T, score: number, field: number, positions: number[], typo: boolean }[]}
+ */
+function fuzzySearch(query, entries, o = {}) {
+  const tokens = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  const now = o.now ?? 0, out = [];
+  for (const e of entries) {
+    let score = 0, field = -1, positions = [], typo = false, ok = true;
+    for (let k = 0; k < tokens.length; k++) {
+      const hit = fzToken(tokens[k], e) || fzTypo(tokens[k], e);
+      if (!hit) { ok = false; break; }
+      score += hit.score;
+      if (hit.typo) typo = true;
+      if (k === 0) { field = hit.field; positions = hit.positions; }
+    }
+    if (!ok) continue;
+    if (o.frecency) score *= fuzzyFrecency(o.frecency(e.item), now);
+    out.push({ item: e.item, score, field, positions, typo });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return o.limit ? out.slice(0, o.limit) : out;
+}
+
+// The search over documents' names and contents.
+//
+// 1. Each word of the query is matched against the vocabulary of the documents, not against their text: the word
+//    itself, the terms it begins (budg finds budget), the terms it is a tight subsequence of (fzf's scoring, ./fuzzy.js)
+//    and, for a word of five letters or more, the terms one typo away (budjet finds budget). Each match keeps a weight,
+//    1 for the word itself and less for the rest.
+// 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
+//    each term's score times its weight. A Korean word is also looked up by its two-syllable pieces, at half weight,
+//    so 고객정보 finds 고객 정보.
+// 3. The file's name, its folder and its title are matched by fzf's scoring too, and a match there counts for more than
+//    one in the content: a person who remembers a file's name is looking for that file.
+//
+// Every word of the query must match, in the name or the content. Each result carries a line of the document with the
+// matched words marked.
+
+
+const EXPAND_MAX = 12;
+const BIGRAM_WEIGHT = 0.5;
+const NAME_WEIGHT = 6;
+
+/**
+ * What the search needs, made once after the index: the vocabulary sorted and by first character, the Korean pieces'
+ * postings and the names' entries.
+ * @param {{ name: string, path: string, title?: string }[]} docs
+ * @param {import("../relevance/index-build.js").Index} index
+ * @param {string[][]} terms each document's terms
+ * @param {(t: string) => string[]} bigramsOf a term's two-syllable pieces
+ */
+function searchSetup(docs, index, terms, bigramsOf) {
+  const vocab = [...index.df.keys()].sort();
+  const byFirst = new Map();
+  for (const t of vocab) {
+    const c = t[0];
+    if (!byFirst.has(c)) byFirst.set(c, []);
+    byFirst.get(c).push(t);
+  }
+  const bigram = new Map(), bigramLengths = new Int32Array(docs.length);
+  terms.forEach((list, d) => {
+    for (const t of list) {
+      for (const g of bigramsOf(t)) {
+        if (!bigram.has(g)) bigram.set(g, new Map());
+        const m = bigram.get(g);
+        m.set(d, (m.get(d) || 0) + 1);
+        bigramLengths[d]++;
+      }
+    }
+  });
+  const avgBigrams = docs.length ? bigramLengths.reduce((a, b) => a + b, 0) / docs.length : 0;
+  const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
+  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf };
+}
+
+/** The first index in sorted `list` whose item is not less than `key`. */
+function lowerBound(list, key) {
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] < key) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/**
+ * The vocabulary's terms a query word stands for, each with a weight from 0 to 1, best first.
+ * @param {ReturnType<typeof searchSetup>} s
+ * @param {string} q a normalised query word
+ * @returns {[string, number][]}
+ */
+function expandWord(s, q) {
+  const found = new Map();
+  const put = (t, w) => { if ((found.get(t) || 0) < w) found.set(t, w); };
+  if (s.index.df.has(q)) put(q, 1);
+  for (let i = lowerBound(s.vocab, q); i < s.vocab.length && s.vocab[i].startsWith(q) && found.size < 60; i++) put(s.vocab[i], 0.85 * Math.sqrt(q.length / s.vocab[i].length));
+  if (q.length >= 3) {
+    const exact = fuzzyScore(q, q).score;
+    for (const t of s.byFirst.get(q[0]) || []) {
+      if (t.length > q.length * 3 || found.has(t)) continue;
+      const m = fuzzyScore(q, t);
+      if (!m) continue;
+      const spread = m.positions[m.positions.length - 1] - m.positions[0] + 1;
+      if (spread > q.length * 2 + 2) continue;
+      put(t, Math.min(0.75, 0.75 * (m.score / exact)));
+    }
+  }
+  if (q.length >= FZ_TYPO_MIN) {
+    for (const t of s.vocab) {
+      if (t.length < q.length - 1 || found.has(t)) continue;
+      if (fuzzyOneEdit(q, t) || (t.length > q.length && fuzzyOneEdit(q, t.slice(0, q.length)))) put(t, 0.55);
+    }
+  }
+  return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
+}
+
+/**
+ * Searches.
+ * @param {ReturnType<typeof searchSetup>} s
+ * @param {string} query
+ * @param {{ texts: string[], limit?: number, words: (q: string) => string[] }} o
+ *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed)
+ * @returns {{ doc: number, score: number, positions: number[], field: number, terms: string[], snippet: { text: string, marks: [number, number][] } | null }[]}
+ */
+function searchDocs(s, query, o) {
+  const words = o.words(query);
+  if (!words.length) return [];
+  const { index } = s;
+  const n = index.n;
+  const content = new Float64Array(n);
+  const matchedWords = new Map(), matchedTerms = new Map();
+  const mark = (d, wi, term) => {
+    if (!matchedWords.has(d)) matchedWords.set(d, new Set());
+    matchedWords.get(d).add(wi);
+    if (term) {
+      if (!matchedTerms.has(d)) matchedTerms.set(d, new Set());
+      matchedTerms.get(d).add(term);
+    }
+  };
+  words.forEach((q, wi) => {
+    for (const [t, w] of expandWord(s, q)) {
+      const docs = index.postings.get(t), tfs = index.tf.get(t), df = docs.length;
+      for (let i = 0; i < docs.length; i++) {
+        const d = docs[i];
+        content[d] += w * bm25(tfs[i], df, n, index.lengths[d], index.avgLength, BM25_K1, BM25_B);
+        mark(d, wi, t);
+      }
+    }
+    for (const g of q.length >= 2 ? s.bigramsOf(q) : []) {
+      const m = s.bigram.get(g);
+      if (!m) continue;
+      for (const [d, tf] of m) {
+        content[d] += BIGRAM_WEIGHT * bm25(tf, m.size, n, s.bigramLengths[d], s.avgBigrams, BM25_K1, BM25_B);
+        mark(d, wi, g);
+      }
+    }
+  });
+  const byName = new Map();
+  words.forEach((q, wi) => {
+    for (const r of fuzzySearch(q, s.names)) {
+      const prev = byName.get(r.item) || { score: 0, positions: [], field: -1 };
+      byName.set(r.item, { score: prev.score + r.score / (16 * q.length + 48), positions: wi === 0 ? r.positions : prev.positions, field: wi === 0 ? r.field : prev.field });
+      mark(r.item, wi, "");
+    }
+  });
+  const out = [];
+  for (const [d, set] of matchedWords) {
+    if (set.size < words.length) continue;
+    const name = byName.get(d);
+    const terms = [...(matchedTerms.get(d) || [])];
+    out.push({ doc: d, score: content[d] + (name ? NAME_WEIGHT * name.score : 0), positions: name ? name.positions : [], field: name ? name.field : -1, terms, snippet: null });
+  }
+  out.sort((a, b) => b.score - a.score || a.doc - b.doc);
+  const limited = o.limit ? out.slice(0, o.limit) : out;
+  for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
+  return limited;
+}
+
+/**
+ * The line of a text that holds the most of the terms, cut to about 160 characters around the first, with each
+ * occurrence marked as [start, end) in the cut text.
+ * @param {string} text
+ * @param {string[]} terms
+ */
+function snippetOf(text, terms) {
+  if (!text || !terms.length) return null;
+  const lc = text.toLowerCase();
+  let best = null;
+  let start = 0;
+  while (start <= text.length) {
+    let end = lc.indexOf("\n", start);
+    if (end < 0) end = text.length;
+    const line = lc.slice(start, end);
+    let have = 0;
+    for (const t of terms) if (line.includes(t)) have++;
+    if (have && (!best || have > best.have)) best = { start, end, have };
+    start = end + 1;
+  }
+  if (!best) return null;
+  const line = lc.slice(best.start, best.end);
+  let first = line.length;
+  for (const t of terms) { const at = line.indexOf(t); if (at >= 0 && at < first) first = at; }
+  const from = Math.max(0, first - 50), to = Math.min(line.length, from + 160);
+  const cut = text.slice(best.start + from, best.start + to);
+  const lcCut = line.slice(from, to);
+  const marks = [];
+  for (const t of terms) {
+    for (let at = lcCut.indexOf(t); at >= 0; at = lcCut.indexOf(t, at + t.length)) marks.push([at, at + t.length]);
+  }
+  marks.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged = [];
+  for (const m of marks) {
+    const last = merged[merged.length - 1];
+    if (last && m[0] <= last[1]) last[1] = Math.max(last[1], m[1]);
+    else merged.push([m[0], m[1]]);
+  }
+  return { text: (from > 0 ? "…" : "") + cut + (to < line.length ? "…" : ""), marks: merged.map(([a, b]) => (from > 0 ? [a + 1, b + 1] : [a, b])) };
+}
+
+// The search: fzf-style fuzzy matching, BM25, and the search over documents' names and contents. Other modules import
+// from here only.
+
+// The documents of one opened folder and what the page knows of them: the index, each document's keywords, the edges
+// between related documents, and the search. Documents are added as the workers read them; `build` makes the rest once
+// they are all in, a slice at a time, handing the page back between slices so it stays responsive.
+
+
+/** How many documents' neighbours are found between two pauses. */
+const SLICE = 150;
+
+/**
+ * The query's words, cut, normalised and stemmed as the documents' terms are (3분기 is cut as the text's 분기 is).
+ * When none is left (a single letter, a stop word) the query's own words are kept, for the names.
+ * @param {string} query
+ */
+function queryWords(query) {
+  const stems = termsOf(query);
+  if (stems.length) return [...new Set(stems)];
+  return [...new Set(normalise(query).split(/[\s,;]+/).map((w) => w.replace(/^["'(]+|[)"'.?!:]+$/g, "")).filter(Boolean))];
+}
+
+const bigramsOfTerm = (t) => (isHangul(t[0]) || isHangul(t[t.length - 1]) ? hangulBigrams(t) : []);
+
+class Corpus {
+  constructor() {
+    /** @type {import("../../domain/document/model.js").Doc[]} */
+    this.docs = [];
+    /** @type {string[][]} */
+    this.terms = [];
+    this.index = null;
+    this.searcher = null;
+    /** @type {import("../../domain/relevance/similar.js").Edge[]} */
+    this.edges = [];
+    /** @type {Map<number, { doc: number, edge: import("../../domain/relevance/similar.js").Edge }[]>} */
+    this.adjacent = new Map();
+  }
+
+  /**
+   * Adds one document, with its terms, as a worker read it.
+   * @param {import("../../domain/document/model.js").Doc} doc
+   * @param {string[]} terms
+   */
+  add(doc, terms) {
+    this.docs.push(doc);
+    this.terms.push(terms);
+  }
+
+  /**
+   * Builds the index, the search and the edges.
+   * @param {{ k?: number, min?: number, pause?: () => Promise<void>, progress?: (done: number, total: number) => void }} [o]
+   */
+  async build(o = {}) {
+    /* a stable order, whatever order the workers finished in: by path */
+    const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
+    this.docs = order.map((i) => this.docs[i]);
+    this.terms = order.map((i) => this.terms[i]);
+    this.index = buildIndex(this.terms);
+    this.searcher = searchSetup(this.docs.map((d) => ({ name: d.name, path: d.path, title: d.meta.title || "" })), this.index, this.terms, bigramsOfTerm);
+    if (o.pause) await o.pause();
+    await this.relate(o);
+  }
+
+  /**
+   * Finds the edges again, with other settings: `k` neighbours a document at similarity `min` or above.
+   * @param {{ k?: number, min?: number, pause?: () => Promise<void>, progress?: (done: number, total: number) => void }} [o]
+   */
+  async relate(o = {}) {
+    const n = this.docs.length, all = new Map();
+    for (let from = 0; from < n; from += SLICE) {
+      for (const [key, e] of similarEdges(this.index, { k: o.k, min: o.min, from, to: from + SLICE })) if (!all.has(key)) all.set(key, e);
+      if (o.progress) o.progress(Math.min(n, from + SLICE), n);
+      if (o.pause) await o.pause();
+    }
+    for (const e of linkEdges(this.docs)) {
+      const key = e.a + "-" + e.b;
+      const was = all.get(key);
+      all.set(key, was ? { ...e, why: was.why, weight: Math.max(1, was.weight) } : e);
+    }
+    this.edges = [...all.values()];
+    this.adjacent = new Map();
+    for (const e of this.edges) {
+      for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) {
+        if (!this.adjacent.has(x)) this.adjacent.set(x, []);
+        this.adjacent.get(x).push({ doc: y, edge: e });
+      }
+    }
+    for (const list of this.adjacent.values()) list.sort((p, q) => q.edge.weight - p.edge.weight || p.doc - q.doc);
+  }
+
+  /** A document's keywords, heaviest first. */
+  keywords(d, k = 12) {
+    return this.index ? keywordsOf(this.index, d, k) : [];
+  }
+
+  /** A document's related documents, most related first. */
+  neighbours(d) {
+    return this.adjacent.get(d) || [];
+  }
+
+  /**
+   * Searches names and contents.
+   * @param {string} query
+   * @param {number} [limit]
+   */
+  search(query, limit = 50) {
+    if (!this.searcher) return [];
+    return searchDocs(this.searcher, query, { texts: this.docs.map((d) => d.text), limit, words: queryWords });
+  }
+}
+
+// The opened folder's documents, their index, edges and search. Other modules import from here only.
+
+// What the page says, in English. `{name}` is filled in where the message is shown.
+
+const EN = Object.freeze({
+  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents",
+  "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
+  "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
+  "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
+  "search.results": "{n} documents found", "search.inName": "in the name",
+  "open.button": "Open a folder", "open.big": "Open a folder", "open.drop": "or drop a folder anywhere on this page",
+  "open.private": "Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.",
+  "open.reads": "Reads", "open.notYet": "Listed, not read yet: {list}",
+  "home.sub": "Find anything in your documents, and see which ones belong together.",
+  "card.folder": "Folder", "card.documents": "documents", "card.read": "read", "card.unread": "could not read",
+  "card.related": "related pairs", "card.same": "near copies", "card.types": "By type", "card.graph": "See the graph", "card.list": "See the list",
+  "family.word": "Word", "family.excel": "Excel", "family.powerpoint": "PowerPoint", "family.text": "Text", "family.data": "CSV / TSV", "family.none": "Could not read",
+  "side.label": "Documents by type and folder", "side.types": "Types", "side.folders": "Folders", "side.all": "All folders",
+  "side.unread": "Could not read", "side.resize": "Resize the side panel",
+  "load.listing": "Listing files…", "load.reading": "Reading {done} of {total} documents",
+  "load.relating": "Finding related documents… {done} of {total}", "load.done": "{n} documents in {folder}",
+  "load.none": "No documents this page reads were found in {folder}.", "load.tooMany": "The folder holds {total} documents; the first {n} are read.",
+  "why.damaged": "The file is damaged, or is not what its name says.",
+  "why.encrypted": "Protected by a document security program (DRM). Open it in Office and save a copy without protection to include it.",
+  "why.protected": "Protected by a password. Remove the password in Office (File › Info › Protect Document) to include it.",
+  "why.legacy": "An old Office format ({ext}) this page does not read yet. Save it as {modern} in Office to include it.",
+  "why.too-large": "Too large to read here.", "why.too-large.cells": "Only the first {n} cells are read.", "why.too-large.text": "Only the first part of its text is searched.",
+  "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
+  "list.title": "Documents", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
+  "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
+  "graph.fit": "Fit", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
+  "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
+  "graph.label": "A graph of {nodes} documents and {edges} links between them. The Documents view lists the same documents.",
+  "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
+  "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
+  "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
+  "reader.content": "Content", "reader.keywords": "Keywords", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
+  "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
+  "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
+  "reader.noRelated": "No related documents at the current setting (Settings › Related documents).",
+  "reader.parts": "{n} parts in the file", "reader.noParts": "A text file has no XML parts. It was read as {encoding}.",
+  "reader.show": "Show", "reader.partCut": "Shown up to {n} lines; {more} more.", "reader.by": "by {who}", "reader.modified": "modified {date}",
+  "reader.encoding": "read as {enc}", "reader.close": "Close the reader", "reader.empty.doc": "The document has no text.",
+  "settings.button": "Settings", "settings.title": "Settings", "settings.hint": "Each choice takes effect at once and is remembered in this browser.",
+  "settings.close": "Close", "settings.view": "View", "settings.language": "Language", "lang.auto": "As the browser",
+  "settings.theme": "Theme", "theme.auto": "As the system", "theme.light": "Light", "theme.dark": "Dark",
+  "settings.palette": "Colour", "palette.default": "Blue", "palette.autumn": "Autumn", "palette.crimson": "Crimson", "palette.ocean": "Ocean", "palette.forest": "Forest",
+  "settings.related": "Related documents", "settings.min": "How alike", "settings.min.why": "Two documents are linked when their words are at least this alike, from 0 to 1. Higher shows fewer, closer links.",
+  "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones.",
+  "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
+  "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
+});
+
+// What the page says, in Korean. The keys are the English messages' keys.
+
+const KO = Object.freeze({
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록",
+  "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
+  "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
+  "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
+  "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
+  "open.button": "폴더 열기", "open.big": "폴더 열기", "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요",
+  "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",
+  "open.reads": "읽는 파일", "open.notYet": "목록에만 보이고 아직 읽지 못하는 파일: {list}",
+  "home.sub": "문서 속 내용을 찾고, 서로 관련된 문서를 한눈에 봅니다.",
+  "card.folder": "폴더", "card.documents": "문서", "card.read": "읽음", "card.unread": "읽지 못함",
+  "card.related": "관련된 쌍", "card.same": "거의 같은 문서", "card.types": "종류별", "card.graph": "그래프 보기", "card.list": "목록 보기",
+  "family.word": "워드", "family.excel": "엑셀", "family.powerpoint": "파워포인트", "family.text": "텍스트", "family.data": "CSV / TSV", "family.none": "읽지 못함",
+  "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.folders": "폴더", "side.all": "모든 폴더",
+  "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
+  "load.listing": "파일 목록을 만드는 중…", "load.reading": "문서 {total}개 중 {done}개 읽는 중",
+  "load.relating": "관련 문서를 찾는 중… {total}개 중 {done}개", "load.done": "{folder}의 문서 {n}개",
+  "load.none": "{folder}에서 이 페이지가 읽는 문서를 찾지 못했습니다.", "load.tooMany": "폴더에 문서가 {total}개 있어 처음 {n}개만 읽습니다.",
+  "why.damaged": "파일이 손상되었거나, 이름과 다른 형식입니다.",
+  "why.encrypted": "문서 보안 프로그램(DRM)으로 보호된 파일입니다. Office에서 열어 보호 없는 사본으로 저장하면 포함할 수 있습니다.",
+  "why.protected": "암호로 보호된 파일입니다. Office에서 암호를 해제하면(파일 › 정보 › 문서 보호) 포함할 수 있습니다.",
+  "why.legacy": "이 페이지가 아직 읽지 못하는 예전 Office 형식({ext})입니다. Office에서 {modern} 형식으로 저장하면 포함할 수 있습니다.",
+  "why.too-large": "여기서 읽기에는 너무 큽니다.", "why.too-large.cells": "처음 {n}개의 셀만 읽었습니다.", "why.too-large.text": "글의 앞부분만 검색합니다.",
+  "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
+  "list.title": "문서 목록", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
+  "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
+  "graph.fit": "전체 보기", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
+  "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
+  "graph.label": "문서 {nodes}개와 그 사이의 연결 {edges}개를 그린 그래프. 문서 목록 보기에 같은 문서들이 있습니다.",
+  "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
+  "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
+  "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
+  "reader.content": "내용", "reader.keywords": "키워드", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
+  "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
+  "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
+  "reader.noRelated": "지금 설정으로는 관련 문서가 없습니다 (설정 › 관련 문서).",
+  "reader.parts": "파일 안의 파트 {n}개", "reader.noParts": "텍스트 파일에는 XML 파트가 없습니다. {encoding}(으)로 읽었습니다.",
+  "reader.show": "보기", "reader.partCut": "{n}줄까지 표시했습니다. {more}줄이 더 있습니다.", "reader.by": "작성: {who}", "reader.modified": "수정: {date}",
+  "reader.encoding": "{enc}(으)로 읽음", "reader.close": "읽기 창 닫기", "reader.empty.doc": "문서에 글이 없습니다.",
+  "settings.button": "설정", "settings.title": "설정", "settings.hint": "선택은 바로 적용되며 이 브라우저에 기억됩니다.",
+  "settings.close": "닫기", "settings.view": "화면", "settings.language": "언어", "lang.auto": "브라우저 설정",
+  "settings.theme": "테마", "theme.auto": "시스템 설정", "theme.light": "밝게", "theme.dark": "어둡게",
+  "settings.palette": "강조 색", "palette.default": "파랑", "palette.autumn": "가을", "palette.crimson": "진홍", "palette.ocean": "바다", "palette.forest": "숲",
+  "settings.related": "관련 문서", "settings.min": "비슷한 정도", "settings.min.why": "두 문서의 단어가 이 값 이상 비슷하면 연결합니다(0부터 1). 높을수록 더 가까운 연결만 적게 보입니다.",
+  "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다.",
+  "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
+  "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
+});
+
+// The page's words in each language it speaks, and the message a key names, with its `{name}` places filled in. A key
+// missing from a language falls back to English; a key missing from English is shown as itself, so it is seen and
+// fixed, never silently blank.
+
+
+/** The languages the page speaks, by their BCP 47 code. */
+const LANGUAGES = Object.freeze({ en: EN, ko: KO });
+
+/**
+ * The language to speak: `chosen` when it is one the page speaks, else the first of the browser's that is, else
+ * English.
+ * @param {string} chosen "" for the browser's
+ * @param {readonly string[]} browser
+ */
+function pickLanguage(chosen, browser) {
+  if (LANGUAGES[chosen]) return chosen;
+  for (const tag of browser || []) {
+    const base = String(tag).toLowerCase().split("-")[0];
+    if (LANGUAGES[base]) return base;
+  }
+  return "en";
+}
+
+/**
+ * A message in a language.
+ * @param {string} lang
+ * @param {string} key
+ * @param {Record<string, string | number>} [params]
+ */
+function messageOf(lang, key, params) {
+  const text = (LANGUAGES[lang] && LANGUAGES[lang][key]) ?? EN[key] ?? key;
+  return params ? text.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m)) : text;
+}
+
+// What the page says, in English and Korean. Other modules import from here only.
+
+// The files of a folder the person gives the page, in each of the three ways a browser can give one: the folder picker
+// of the File System Access API (`showDirectoryPicker`, in Chromium), a file input with `webkitdirectory` (every
+// browser), and a folder dropped on the page (`webkitGetAsEntry`). Each walks every subfolder and keeps only the files
+// the page lists (domain/document's `kindOf`); folders whose names start with "." or "$" (system folders such as
+// $RECYCLE.BIN) are not walked. A file's path is relative to the folder given, with "/" between its parts.
+// The drop walk began as paris-parquet's `entriesFromDrop` (PROVENANCE.md).
+
+
+/** The most files listed from one folder; past it the walk stops and says so. */
+const FILES_MAX = 20000;
+
+/**
+ * @typedef {{ path: string, name: string, size: number, modified: number, file: File }} FileRecord
+ * @typedef {{ root: string, records: FileRecord[], skipped: number, cut: boolean }} Folder
+ */
+
+const skipDir = (name) => name.startsWith(".") || name.startsWith("$") || name === "node_modules";
+
+function record(file, path) {
+  return { path, name: file.name, size: file.size, modified: file.lastModified || 0, file };
+}
+
+/**
+ * The files of a file input (with `webkitdirectory`, each knows its path under the folder picked).
+ * @param {FileList | File[]} list
+ * @returns {Folder}
+ */
+function folderFromInput(list) {
+  const records = [];
+  let skipped = 0, root = "";
+  for (const f of Array.from(list)) {
+    const full = f.webkitRelativePath || f.name;
+    const parts = full.split("/");
+    if (!root && parts.length > 1) root = parts[0];
+    const rel = parts.length > 1 ? parts.slice(1).join("/") : full;
+    if (parts.slice(0, -1).some(skipDir) || !kindOf(f.name)) { skipped++; continue; }
+    if (records.length >= FILES_MAX) return { root, records, skipped, cut: true };
+    records.push(record(f, rel));
+  }
+  return { root, records, skipped, cut: false };
+}
+
+/**
+ * The files under a directory handle (`showDirectoryPicker`).
+ * @param {FileSystemDirectoryHandle} handle
+ * @returns {Promise<Folder>}
+ */
+async function folderFromHandle(handle) {
+  const records = [];
+  let skipped = 0, cut = false;
+  const walk = async (dir, prefix) => {
+    for await (const entry of dir.values()) {
+      if (cut) return;
+      if (entry.kind === "directory") {
+        if (!skipDir(entry.name)) await walk(entry, prefix + entry.name + "/");
+      } else if (!kindOf(entry.name)) skipped++;
+      else if (records.length >= FILES_MAX) cut = true;
+      else records.push(record(await entry.getFile(), prefix + entry.name));
+    }
+  };
+  await walk(handle, "");
+  return { root: handle.name, records, skipped, cut };
+}
+
+/** Every entry of a directory entry: `readEntries` gives them in batches, until a batch is empty. */
+function readAll(reader) {
+  return new Promise((resolve, reject) => {
+    const out = [];
+    const next = () => reader.readEntries((batch) => { if (!batch.length) resolve(out); else { out.push(...batch); next(); } }, reject);
+    next();
+  });
+}
+
+/**
+ * The files of a drop: a folder dropped is walked; files dropped are taken as they are.
+ * @param {DataTransfer} dt
+ * @returns {Promise<Folder>}
+ */
+async function folderFromDrop(dt) {
+  const entries = [];
+  for (const item of Array.from(dt.items || [])) {
+    const e = item.kind === "file" && item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+    if (e) entries.push(e);
+  }
+  if (!entries.length) return folderFromInput(dt.files || []);
+  const records = [];
+  let skipped = 0, cut = false;
+  const root = entries.length === 1 && entries[0].isDirectory ? entries[0].name : "";
+  /* the one folder dropped is the root: its files' paths start below it */
+  const walk = async (entry, prefix, isRoot) => {
+    if (cut) return;
+    if (entry.isDirectory) {
+      if (!isRoot && skipDir(entry.name)) return;
+      const inner = isRoot && root ? "" : prefix + entry.name + "/";
+      for (const child of await readAll(entry.createReader())) await walk(child, inner, false);
+    } else if (!kindOf(entry.name)) skipped++;
+    else if (records.length >= FILES_MAX) cut = true;
+    else records.push(record(await new Promise((res, rej) => entry.file(res, rej)), prefix + entry.name));
+  };
+  for (const e of entries) await walk(e, "", true);
+  return { root, records, skipped, cut };
+}
+
+/** Whether this browser has the folder picker of the File System Access API. */
+function canPickFolder() {
+  return typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
+}
+
+/**
+ * Asks the person for a folder with the File System Access API; null when they cancel.
+ * @returns {Promise<FileSystemDirectoryHandle | null>}
+ */
+async function pickFolder() {
+  try {
+    return await window.showDirectoryPicker({ mode: "read", id: "fuzzydocs" });
+  } catch (e) {
+    if (e && e.name === "AbortError") return null;
+    throw e;
+  }
+}
+
+// The files of a folder the person gives the page. Other modules import from here only.
+
+// The page's state and the events its views listen to. Views read the state and call the actions; the actions, which
+// need the file system and the workers, are filled in by bootstrap. Events: "corpus" (a folder was read), "edges"
+// (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
+// "query" (what the search matches), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
+
+
+/**
+ * @typedef {{ view: string, families: Set<string>, folder: string, selected: number, query: string,
+ *   matches: Set<number> | null, folderName: string, busy: boolean }} AppState
+ */
+
+function createApp() {
+  const listeners = new Map();
+  const app = {
+    /** @type {import("../../application/indexing/corpus.js").Corpus | null} */
+    corpus: null,
+    lang: "en",
+    /** @type {AppState} */
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, query: "", matches: null, folderName: "", busy: false },
+    /** @type {Record<string, (...a: any[]) => any>} */
+    actions: {},
+    /** A message in the page's language. */
+    t(key, params) { return messageOf(app.lang, key, params); },
+    on(event, fn) {
+      if (!listeners.has(event)) listeners.set(event, []);
+      listeners.get(event).push(fn);
+    },
+    emit(event, ...args) { for (const fn of listeners.get(event) || []) fn(...args); },
+    /** Whether a document is shown under the type and folder filters. */
+    visible(d) {
+      const doc = app.corpus && app.corpus.docs[d];
+      if (!doc) return false;
+      if (!app.state.families.has(doc.family)) return false;
+      return !app.state.folder || doc.path.startsWith(app.state.folder + "/");
+    },
+    select(d) {
+      app.state.selected = d;
+      app.emit("select", d);
+    },
+    setView(view) {
+      app.state.view = view;
+      app.emit("view", view);
+    },
+    setQuery(query, matches) {
+      app.state.query = query;
+      app.state.matches = matches;
+      app.emit("query", query, matches);
+    },
+  };
+  return app;
+}
+
+// Small helpers every view uses to write HTML: text escaped, text with ranges marked, sizes and dates in the page's
+// language.
+
+/** Text made safe for HTML. */
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+/**
+ * Text with the characters at `positions` (or the [start, end) `ranges`) wrapped in `tag`.
+ * @param {string} text
+ * @param {{ positions?: number[], ranges?: [number, number][], tag?: string }} o
+ */
+function marked(text, o) {
+  const s = String(text ?? ""), tag = o.tag || "b";
+  const on = new Uint8Array(s.length);
+  for (const p of o.positions || []) if (p >= 0 && p < s.length) on[p] = 1;
+  for (const [a, b] of o.ranges || []) for (let i = Math.max(0, a); i < Math.min(s.length, b); i++) on[i] = 1;
+  let out = "", open = false;
+  for (let i = 0; i < s.length; i++) {
+    if (on[i] && !open) { out += "<" + tag + ">"; open = true; }
+    if (!on[i] && open) { out += "</" + tag + ">"; open = false; }
+    out += esc(s[i]);
+  }
+  return out + (open ? "</" + tag + ">" : "");
+}
+
+/** A size in bytes as a person reads it. */
+function sizeText(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + " KB";
+  return (bytes / 1024 / 1024).toFixed(bytes < 10485760 ? 1 : 0) + " MB";
+}
+
+/** A time as a date in a language, or "" when unknown. */
+function dateText(ms, lang) {
+  if (!ms) return "";
+  try {
+    return new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric" }).format(new Date(ms));
+  } catch (_e) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+/** A document's folder: its path without its name. */
+function folderOf(path) {
+  const at = path.lastIndexOf("/");
+  return at < 0 ? "" : path.slice(0, at);
+}
+
+/** The colour class of a family, for its dot. */
+function familyClass(family) {
+  return "f-" + family;
+}
+
+/**
+ * Fills the elements under `root` that name a message: `data-t` sets the text, `data-t-label` the label (aria-label
+ * and title), `data-t-placeholder` the placeholder.
+ * @param {ParentNode} root
+ * @param {(key: string) => string} t
+ */
+function applyMessages(root, t) {
+  for (const el of root.querySelectorAll("[data-t]")) el.textContent = t(el.getAttribute("data-t"));
+  for (const el of root.querySelectorAll("[data-t-label]")) {
+    const text = t(el.getAttribute("data-t-label"));
+    el.setAttribute("aria-label", text);
+    if (!el.matches("dialog,aside,section,[role=group]")) el.title = text;
+  }
+  for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
+}
+
+// The page's state, its events and the helpers views share. Other modules import from here only.
+
+// The search box and its results, an ARIA combobox: on Home, large, and in the dialog Ctrl K (or /) opens. Each
+// keystroke searches the opened folder's names and contents; results are grouped by type, each with its file name,
+// its folder and the line of it that matched, the words marked. ↑ and ↓ move (wrapping), Enter opens the document,
+// Esc clears the box and then closes the dialog. What the search matches is told to the graph and the list, which mark
+// those documents.
+
+
+const PER_GROUP = 6;
+let searchIds = 0;
+
+/**
+ * Mounts a search box in `host`.
+ * @param {HTMLElement} host
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean }} o `onEscape` returns true when it handled Esc
+ */
+function mountSearch(host, app, o) {
+  const id = "srch" + ++searchIds;
+  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span></div>` +
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="sr" aria-live="polite"></div>`;
+  const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
+  let results = [], active = -1;
+
+  const label = () => {
+    const has = !!(app.corpus && app.corpus.docs.length);
+    input.placeholder = app.t(has ? "search.placeholder" : "search.placeholderEmpty");
+    input.setAttribute("aria-label", app.t("search.dialog"));
+  };
+  const setActive = (i) => {
+    active = i;
+    for (const el of list.querySelectorAll(".srcho")) el.setAttribute("aria-selected", String(Number(el.dataset.i) === i));
+    const el = list.querySelector(`.srcho[data-i="${i}"]`);
+    if (el) { input.setAttribute("aria-activedescendant", el.id); el.scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
+  };
+  const render = () => {
+    const q = input.value.trim();
+    if (!q) {
+      list.innerHTML = "";
+      input.setAttribute("aria-expanded", "false");
+      live.textContent = "";
+      return;
+    }
+    input.setAttribute("aria-expanded", "true");
+    if (!results.length) {
+      list.innerHTML = `<div class="srchnone">${esc(app.t("search.none", { q }))}</div>`;
+      live.textContent = app.t("search.none", { q });
+      return;
+    }
+    const docs = app.corpus.docs;
+    let html = "", i = 0;
+    const order = [];
+    /* the groups in the order of their best result, so the best match is the first option whatever its type */
+    const families = FAMILIES.filter((f) => results.some((r) => docs[r.doc].family === f));
+    families.sort((a, b) => results.findIndex((r) => docs[r.doc].family === a) - results.findIndex((r) => docs[r.doc].family === b));
+    for (const fam of families) {
+      const group = results.filter((r) => docs[r.doc].family === fam).slice(0, PER_GROUP);
+      if (!group.length) continue;
+      html += `<div class="srchg" role="presentation"><span class="dot ${familyClass(fam)}"></span>${esc(app.t("family." + fam))}</div>`;
+      for (const r of group) {
+        const d = docs[r.doc];
+        const name = r.field === 0 ? marked(d.name, { positions: r.positions }) : esc(d.name);
+        const snip = r.snippet ? marked(r.snippet.text, { ranges: r.snippet.marks, tag: "mark" }) : "";
+        html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
+          `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${snip}</span>` : ""}</span></div>`;
+        order.push(r);
+        i++;
+      }
+    }
+    results = order;
+    list.innerHTML = html;
+    live.textContent = app.t("search.results", { n: order.length });
+    setActive(order.length ? 0 : -1);
+  };
+  const run = () => {
+    const q = input.value.trim();
+    if (!q || !app.corpus) {
+      results = [];
+      ms.textContent = "";
+      app.setQuery("", null);
+      render();
+      return;
+    }
+    const t0 = performance.now();
+    results = app.corpus.search(q, 200);
+    ms.textContent = Math.round(performance.now() - t0) + " ms";
+    app.setQuery(q, new Set(results.map((r) => r.doc)));
+    render();
+  };
+  const pick = (i) => {
+    const r = results[i];
+    if (r) o.onPick(r.doc);
+  };
+
+  input.addEventListener("input", run);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!results.length) return;
+      e.preventDefault();
+      const n = results.length;
+      setActive(e.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      pick(active < 0 ? 0 : active);
+    } else if (e.key === "Escape") {
+      if (input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; run(); } else if (o.onEscape && o.onEscape()) e.preventDefault();
+    }
+  });
+  list.addEventListener("mousedown", (e) => e.preventDefault());
+  list.addEventListener("click", (e) => {
+    const el = e.target.closest(".srcho");
+    if (el) pick(Number(el.dataset.i));
+  });
+  list.addEventListener("mousemove", (e) => {
+    const el = e.target.closest(".srcho");
+    if (el && Number(el.dataset.i) !== active) setActive(Number(el.dataset.i));
+  });
+  app.on("lang", () => { label(); render(); });
+  app.on("corpus", () => { label(); run(); });
+  label();
+  return {
+    input,
+    focus() { input.focus(); input.select(); },
+    clear() { input.value = ""; run(); },
+    /** Puts text in the box and searches it. */
+    set(q) { input.value = q; run(); },
+  };
+}
+
+// The search box and its results. Other modules import from here only.
+
+// Home: the page's name and what it does, the search, the way to open a folder (with the kinds of file it reads and
+// those it lists but does not read yet), and, once a folder is read, what is in it.
+
+
+const KIND_FAMILY = { ".docx": Family.WORD, ".xlsx": Family.EXCEL, ".pptx": Family.POWERPOINT, ".txt": Family.TEXT, ".md": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountHome(app) {
+  const search = mountSearch(document.getElementById("homesearch"), app, {
+    onPick(d) {
+      app.setView("graph");
+      app.select(d);
+    },
+  });
+  const kinds = document.getElementById("homekinds"), cards = document.getElementById("homecards");
+  const renderKinds = () => {
+    const shown = Object.keys(KIND_FAMILY).map((ext) => `<span><span class="dot ${familyClass(KIND_FAMILY[ext])}"></span>${esc(ext)}</span>`).join("");
+    const more = LISTED_EXTENSIONS.read.filter((e) => !KIND_FAMILY[e]).join(" ");
+    kinds.innerHTML = `<span>${esc(app.t("open.reads"))}:</span>${shown}<span title="${esc(more)}">+${LISTED_EXTENSIONS.read.length - Object.keys(KIND_FAMILY).length}</span>` +
+      `<span style="flex-basis:100%;justify-content:center">${esc(app.t("open.notYet", { list: LISTED_EXTENSIONS.legacy.join(" ") }))}</span>`;
+  };
+  const renderCards = () => {
+    const c = app.corpus;
+    if (!c || !c.docs.length) { cards.innerHTML = ""; return; }
+    const n = (v) => Number(v).toLocaleString(app.lang);
+    const unread = c.docs.filter((d) => d.unreadable).length;
+    const same = c.edges.filter((e) => e.kind === "same").length;
+    const byFamily = FAMILIES.map((f) => [f, c.docs.filter((d) => d.family === f).length]).filter(([, k]) => k);
+    cards.innerHTML =
+      `<div class="card"><h3>${esc(app.t("card.folder"))}: ${esc(app.state.folderName)}</h3><div class="nums">` +
+      `<span class="n"><b>${n(c.docs.length)}</b>${esc(app.t("card.documents"))}</span><span class="n"><b>${n(c.docs.length - unread)}</b>${esc(app.t("card.read"))}</span>` +
+      `<span class="n"><b>${n(unread)}</b>${esc(app.t("card.unread"))}</span></div></div>` +
+      `<div class="card"><h3>${esc(app.t("card.types"))}</h3><div class="nums">` +
+      byFamily.map(([f, k]) => `<span class="n"><b><span class="dot ${familyClass(f)}"></span> ${n(k)}</b>${esc(app.t("family." + f))}</span>`).join("") + "</div></div>" +
+      `<div class="card"><h3>${esc(app.t("settings.related"))}</h3><div class="nums"><span class="n"><b>${n(c.edges.length)}</b>${esc(app.t("card.related"))}</span>` +
+      `<span class="n"><b>${n(same)}</b>${esc(app.t("card.same"))}</span></div>` +
+      `<div style="display:flex;gap:8px;margin-top:4px"><button type="button" data-go="graph">${esc(app.t("card.graph"))}</button><button type="button" data-go="list">${esc(app.t("card.list"))}</button></div></div>`;
+  };
+  cards.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-go]");
+    if (b) app.setView(b.dataset.go);
+  });
+  app.on("corpus", renderCards);
+  app.on("edges", renderCards);
+  app.on("lang", () => { renderKinds(); renderCards(); });
+  renderKinds();
+  return { search };
+}
+
+// Home. Other modules import from here only.
+
+// Documents: every document of the folder as a table, under the side panel's filters and the search; a column's
+// header sorts by it (again: the other way). A row opens the document in the reader, by click or by Enter. This is the
+// way to everything the graph shows for a person who uses the keyboard or a screen reader.
+
+
+const PAGE = 500;
+const COLUMNS = ["name", "type", "folder", "modified", "size", "keywords"];
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountList(app) {
+  const host = document.getElementById("listview");
+  let sort = { by: "name", dir: 1 }, shown = PAGE, filter = "";
+  host.innerHTML = `<div class="lhead"><h2></h2><input class="lfilter" type="search"><span class="lcount"></span></div><table class="docs"><colgroup>${COLUMNS.map((c) => `<col class="c-${c}">`).join("")}</colgroup><thead><tr></tr></thead><tbody></tbody></table><div class="lmore"></div>`;
+  const h2 = host.querySelector("h2"), input = host.querySelector(".lfilter"), count = host.querySelector(".lcount");
+  const head = host.querySelector("thead tr"), body = host.querySelector("tbody"), more = host.querySelector(".lmore");
+
+  const keyOf = (d, by) => {
+    const doc = app.corpus.docs[d];
+    if (by === "type") return FAMILIES.indexOf(doc.family) * 100 + (doc.unreadable ? 1 : 0);
+    if (by === "folder") return folderOf(doc.path).toLowerCase();
+    if (by === "modified") return doc.modified || 0;
+    if (by === "size") return doc.size;
+    if (by === "keywords") return (app.corpus.keywords(d, 1)[0] || [""])[0];
+    return doc.name.toLowerCase();
+  };
+  const rows = () => {
+    const c = app.corpus;
+    if (!c) return [];
+    const f = filter.toLowerCase();
+    const out = [];
+    for (let d = 0; d < c.docs.length; d++) {
+      if (!app.visible(d)) continue;
+      if (app.state.matches && !app.state.matches.has(d)) continue;
+      if (f && !c.docs[d].name.toLowerCase().includes(f)) continue;
+      out.push(d);
+    }
+    const keys = new Map(out.map((d) => [d, keyOf(d, sort.by)]));
+    return out.sort((a, b) => {
+      const x = keys.get(a), y = keys.get(b);
+      return (x < y ? -1 : x > y ? 1 : a - b) * sort.dir;
+    });
+  };
+  const render = () => {
+    const c = app.corpus;
+    h2.textContent = app.t("list.title");
+    input.placeholder = app.t("list.filter");
+    input.setAttribute("aria-label", app.t("list.filter"));
+    head.innerHTML = COLUMNS.map((k) => `<th${sort.by === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${esc(app.t("col." + k))}${sort.by === k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("");
+    if (!c) { body.innerHTML = ""; count.textContent = ""; more.innerHTML = ""; return; }
+    const list = rows();
+    count.textContent = app.t("list.count", { n: list.length.toLocaleString(app.lang), total: c.docs.length.toLocaleString(app.lang) });
+    body.innerHTML = list.length ? list.slice(0, shown).map((d) => {
+      const doc = c.docs[d];
+      const kw = doc.unreadable ? `<span class="why">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</span>` : esc(c.keywords(d, 5).map(([t]) => t).join(", "));
+      return `<tr class="row" tabindex="0" data-doc="${d}" aria-selected="${app.state.selected === d}"><td title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span> ${esc(doc.name)}</td>` +
+        `<td>${esc(app.t("family." + doc.family))} <span class="lcount">${esc(doc.ext)}</span></td><td>${esc(folderOf(doc.path))}</td>` +
+        `<td class="num">${esc(dateText(doc.modified, app.lang))}</td><td class="num">${esc(sizeText(doc.size))}</td><td class="kw">${kw}</td></tr>`;
+    }).join("") : `<tr><td colspan="6" class="lcount">${esc(app.t("list.empty"))}</td></tr>`;
+    more.innerHTML = list.length > shown ? `<button type="button" class="pgmore">+${(list.length - shown).toLocaleString(app.lang)}</button>` : "";
+  };
+  head.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sort]");
+    if (!b) return;
+    sort = sort.by === b.dataset.sort ? { by: sort.by, dir: -sort.dir } : { by: b.dataset.sort, dir: b.dataset.sort === "modified" || b.dataset.sort === "size" ? -1 : 1 };
+    render();
+  });
+  input.addEventListener("input", () => { filter = input.value.trim(); shown = PAGE; render(); });
+  more.addEventListener("click", () => { shown += PAGE; render(); });
+  const open = (tr) => app.select(Number(tr.dataset.doc));
+  body.addEventListener("click", (e) => { const tr = e.target.closest("tr.row"); if (tr) open(tr); });
+  body.addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr.row");
+    if (!tr) return;
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(tr); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? tr.nextElementSibling : tr.previousElementSibling;
+      if (next) next.focus();
+    }
+  });
+  for (const ev of ["corpus", "edges", "filter", "query", "lang"]) app.on(ev, () => { shown = PAGE; render(); });
+  app.on("select", (d) => { for (const tr of body.querySelectorAll("tr.row")) tr.setAttribute("aria-selected", String(Number(tr.dataset.doc) === d)); });
+  render();
+}
+
+// The Documents view. Other modules import from here only.
+
+// Settings: the language, the theme and colour, how alike two documents must be to be linked and how many links each
+// keeps, and the trace. Each choice takes effect at once; bootstrap applies and remembers it (`app.actions.set`).
+
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ lang: string, theme: string, palette: string, min: number, k: number, trace: boolean }} values
+ */
+function mountSettings(app, values) {
+  const dlg = document.getElementById("setdlg"), body = document.getElementById("setbody");
+  const seg = (name, options) => `<div class="seg" role="group" aria-label="${esc(app.t("settings." + name))}">` +
+    options.map(([v, key]) => `<button type="button" data-set="${name}" data-v="${v}" aria-pressed="${String(values[name]) === v}">${esc(app.t(key))}</button>`).join("") + "</div>";
+  const render = () => {
+    body.innerHTML =
+      `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
+      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.language"))}</span>${seg("lang", [["", "lang.auto"], ["ko", "한국어"], ["en", "English"]].map(([v, k]) => [v, k]))}</div>` +
+      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.theme"))}</span>${seg("theme", [["", "theme.auto"], ["light", "theme.light"], ["dark", "theme.dark"]])}</div>` +
+      `<div class="dlgrow"><label class="lbl" for="setpalette">${esc(app.t("settings.palette"))}</label><select id="setpalette" data-set="palette">` +
+      ["", "autumn", "crimson", "ocean", "forest"].map((p) => `<option value="${p}"${values.palette === p ? " selected" : ""}>${esc(app.t("palette." + (p || "default")))}</option>`).join("") + "</select></div></fieldset>" +
+      `<fieldset><legend>${esc(app.t("settings.related"))}</legend>` +
+      `<div class="dlgrow"><label class="lbl" for="setmin">${esc(app.t("settings.min"))}</label><input id="setmin" type="range" min="0.05" max="0.6" step="0.05" value="${values.min}" data-set="min"><output>${values.min.toFixed(2)}</output>` +
+      `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
+      `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="12" step="1" value="${values.k}" data-set="k"><output>${values.k}</output>` +
+      `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset><legend>${esc(app.t("settings.developer"))}</legend><div class="dlgrow"><label class="lbl" for="settrace">${esc(app.t("settings.trace"))}</label>` +
+      `<input id="settrace" type="checkbox" data-set="trace"${values.trace ? " checked" : ""}><span class="dlgwhy">${esc(app.t("settings.trace.why"))}</span></div></fieldset>`;
+    /* the languages' own names are not translated */
+    for (const b of body.querySelectorAll('button[data-set="lang"]')) if (b.dataset.v) b.textContent = b.dataset.v === "ko" ? "한국어" : "English";
+  };
+  const set = (name, value) => {
+    values[name] = value;
+    app.actions.set(name, value);
+  };
+  body.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-set]");
+    if (!b) return;
+    set(b.dataset.set, b.dataset.v);
+    for (const x of body.querySelectorAll(`button[data-set="${b.dataset.set}"]`)) x.setAttribute("aria-pressed", String(x === b));
+  });
+  body.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.type === "range") {
+      const v = Number(el.value);
+      el.nextElementSibling.textContent = el.dataset.set === "min" ? v.toFixed(2) : String(v);
+    }
+  });
+  body.addEventListener("change", (e) => {
+    const el = e.target;
+    if (!el.dataset.set) return;
+    set(el.dataset.set, el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value);
+  });
+  document.getElementById("setbtn").addEventListener("click", () => { render(); dlg.showModal(); });
+  document.getElementById("setclose").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  app.on("lang", () => { if (dlg.open) render(); });
+}
+
+// Settings. Other modules import from here only.
+
+// What is around the views: the bar (the views, Search, the folder line, the progress, Open a folder, Settings), the
+// side panel (the documents by type and by folder, and those that could not be read), the panels' resizing, the error
+// line, dropping a folder on the page, and the keys that open the search.
+
+
+const $ = (id) => document.getElementById(id);
+
+/** Reads a remembered value; storage may be refused (a file:// page, a private window). */
+function remembered(key, fallback) {
+  try {
+    const v = localStorage.getItem("fuzzydocs-" + key);
+    return v === null ? fallback : v;
+  } catch (_e) {
+    return fallback;
+  }
+}
+/** Remembers a value, when storage allows. */
+function remember(key, value) {
+  try { localStorage.setItem("fuzzydocs-" + key, String(value)); } catch (_e) { /* not kept */ }
+}
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountShell(app) {
+  /* the views */
+  const views = { home: $("home"), graph: $("graphview"), list: $("listview") };
+  const nav = $("navbar");
+  nav.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-view]");
+    if (b) app.setView(b.dataset.view);
+  });
+  app.on("view", (view) => {
+    for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
+    for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+    document.body.classList.toggle("onhome", view === "home");
+  });
+
+  /* the search dialog */
+  const dlg = $("srchdlg");
+  const dialogSearch = mountSearch($("dlgsearch"), app, {
+    onPick(d) {
+      dlg.close();
+      if (app.state.view === "home") app.setView("graph");
+      app.select(d);
+    },
+    onEscape() { dlg.close(); return true; },
+  });
+  const openSearch = () => {
+    if (!dlg.open) dlg.showModal();
+    dialogSearch.focus();
+  };
+  $("navsearch").addEventListener("click", openSearch);
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target.closest && e.target.closest("input,textarea,select,[contenteditable]");
+    if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openSearch(); } else if (e.key === "/" && !typing && !dlg.open) { e.preventDefault(); openSearch(); }
+  });
+
+  /* opening a folder */
+  for (const id of ["openbtn", "homeopenbtn"]) $(id).addEventListener("click", () => app.actions.openFolder());
+  let depth = 0;
+  const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+  document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
+  document.addEventListener("dragleave", (e) => { if (isFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove("dragging"); } });
+  document.addEventListener("dragover", (e) => { if (isFiles(e)) e.preventDefault(); });
+  document.addEventListener("drop", (e) => {
+    if (!isFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    document.body.classList.remove("dragging");
+    app.actions.openDrop(e.dataTransfer);
+  });
+
+  /* the folder line and the progress */
+  const fileline = $("fileline"), loadbar = $("loadbar"), prog = $("loadprog"), loadtext = $("loadtext");
+  const lineText = () => {
+    const c = app.corpus;
+    if (!c) { fileline.innerHTML = ""; return; }
+    /* the folder's name in bold where the message puts it, in either language's word order */
+    const text = app.t("load.done", { n: c.docs.length.toLocaleString(app.lang), folder: "\u0001" });
+    fileline.innerHTML = esc(text).replace("\u0001", `<b>${esc(app.state.folderName || "…")}</b>`);
+    fileline.title = text.replace("\u0001", app.state.folderName);
+  };
+  app.on("busy", (b) => {
+    loadbar.hidden = !b;
+    if (!b) return;
+    prog.max = Math.max(1, b.total || 1);
+    prog.value = b.done || 0;
+    loadtext.textContent = b.text || "";
+  });
+
+  /* errors, said once, until dismissed */
+  const err = $("err");
+  $("errclose").addEventListener("click", () => { err.hidden = true; });
+  app.actions.error = (text) => { $("errtext").textContent = text; err.hidden = false; };
+
+  /* the side panel */
+  const side = $("side");
+  const renderSide = () => {
+    const c = app.corpus;
+    if (!c) { side.innerHTML = ""; return; }
+    const count = new Map(), folders = new Map();
+    for (const d of c.docs) {
+      count.set(d.family, (count.get(d.family) || 0) + 1);
+      const top = d.path.includes("/") ? d.path.slice(0, d.path.indexOf("/")) : "";
+      if (top) folders.set(top, (folders.get(top) || 0) + 1);
+    }
+    let html = `<div class="sec"><div class="sechead">${esc(app.t("side.types"))}</div>`;
+    for (const f of FAMILIES) {
+      if (!count.get(f)) continue;
+      html += `<label class="famrow"><input type="checkbox" data-family="${f}"${app.state.families.has(f) ? " checked" : ""}><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></label>`;
+    }
+    html += "</div>";
+    if (folders.size) {
+      html += `<div class="sec"><div class="sechead">${esc(app.t("side.folders"))}</div>`;
+      html += `<div class="dirrow" role="button" tabindex="0" data-folder="" aria-pressed="${!app.state.folder}">${esc(app.t("side.all"))}<span class="n">${c.docs.length}</span></div>`;
+      for (const [name, n] of [...folders].sort((a, b) => a[0].localeCompare(b[0]))) {
+        html += `<div class="dirrow" role="button" tabindex="0" data-folder="${esc(name)}" aria-pressed="${app.state.folder === name}" title="${esc(name)}">${esc(name)}<span class="n">${n}</span></div>`;
+      }
+      html += "</div>";
+    }
+    const unread = c.docs.map((d, i) => [d, i]).filter(([d]) => d.unreadable);
+    if (unread.length) {
+      html += `<div class="sec"><div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>`;
+      for (const [d, i] of unread.slice(0, 50)) html += `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`;
+      html += "</div>";
+    }
+    side.innerHTML = html;
+  };
+  side.addEventListener("change", (e) => {
+    const f = e.target.dataset && e.target.dataset.family;
+    if (!f) return;
+    if (e.target.checked) app.state.families.add(f); else app.state.families.delete(f);
+    app.emit("filter");
+  });
+  const sideAct = (el) => {
+    if (el.dataset.doc !== undefined) { if (app.state.view === "home") app.setView("graph"); app.select(Number(el.dataset.doc)); return; }
+    app.state.folder = el.dataset.folder || "";
+    app.emit("filter");
+    renderSide();
+  };
+  side.addEventListener("click", (e) => { const el = e.target.closest(".dirrow"); if (el) sideAct(el); });
+  side.addEventListener("keydown", (e) => { const el = e.target.closest(".dirrow"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sideAct(el); } });
+
+  /* the panels' widths, by dragging their grips or with the arrow keys; remembered */
+  const grip = (el, cssVar, sign, min, max) => {
+    const root = document.documentElement;
+    const saved = Number(remembered(cssVar, 0));
+    if (saved) root.style.setProperty("--" + cssVar, saved + "px");
+    const width = () => parseFloat(getComputedStyle(root).getPropertyValue("--" + cssVar)) || (cssVar === "sidew" ? 240 : 420);
+    el.setAttribute("aria-valuemin", String(min));
+    el.setAttribute("aria-valuemax", String(max));
+    const set = (w, keep = true) => {
+      const v = Math.round(Math.max(min, Math.min(max, w)));
+      root.style.setProperty("--" + cssVar, v + "px");
+      el.setAttribute("aria-valuenow", String(v));
+      if (keep) remember(cssVar, v);
+      app.emit("resize");
+    };
+    set(width(), false);
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const x0 = e.clientX, w0 = width();
+      const move = (m) => set(w0 + sign * (m.clientX - x0));
+      const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+    });
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); set(width() + sign * (e.key === "ArrowRight" ? 24 : -24)); }
+    });
+  };
+  grip($("sidegrip"), "sidew", 1, 160, 520);
+  grip($("readgrip"), "readw", -1, 280, 900);
+
+  app.on("corpus", () => { renderSide(); lineText(); });
+  app.on("lang", () => { renderSide(); lineText(); });
+  return { openSearch, dialogSearch };
+}
+
+// What is around the views. Other modules import from here only.
+
+// The page's entry: the settings remembered, the language, the views, and the actions the views call, which reach
+// the file system and the workers. Opening a folder lists its files, reads them in the workers (a few at a time each,
+// so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
+// while one is being read drops the first: its late answers are ignored.
 
 
 traceInstall(consoleSink);
-const pageTrace = traceFor("page");
-pageTrace.on && pageTrace.info("started");
+const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
+window.addEventListener("error", (e) => pageTrace.error("uncaught", String(e.message)));
+window.addEventListener("unhandledrejection", (e) => pageTrace.error("unhandled rejection", String((e.reason && e.reason.message) || e.reason)));
+
+const settings = {
+  lang: remembered("lang", ""),
+  theme: remembered("theme", ""),
+  palette: remembered("palette", ""),
+  min: Number(remembered("min", "0.15")) || 0.15,
+  k: Number(remembered("k", "5")) || 5,
+  trace: remembered("trace", "0") === "1",
+};
+const root = document.documentElement;
+const applyLook = () => {
+  if (settings.theme) root.dataset.theme = settings.theme;
+  else delete root.dataset.theme;
+  if (settings.palette) root.dataset.palette = settings.palette;
+  else delete root.dataset.palette;
+};
+applyLook();
+traceSet(settings.trace ? "on" : "off");
+
+const app = createApp();
+app.lang = pickLanguage(settings.lang, navigator.languages || [navigator.language]);
+root.lang = app.lang;
+applyMessages(document, app.t);
+
+mountShell(app);
+mountHome(app);
+mountList(app);
+mountSettings(app, settings);
+
+let pool = null;
+const getPool = () => {
+  if (!pool) pool = startPool(document.getElementById("fdworker").textContent);
+  return pool;
+};
+/** The files of the folder read last, by path: the reader reads a part of one again when asked. */
+let filesByPath = new Map();
+let generation = 0;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Reads a folder, given by `list`, a function that lists it. It is called at once, so a drop's items are taken while
+ * the drop event lasts.
+ * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
+ */
+async function load(list) {
+  const gen = ++generation;
+  const listing = list();
+  app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
+  let folder;
+  try {
+    folder = await listing;
+  } catch (e) {
+    app.emit("busy", null);
+    app.actions.error(app.t("error.open", { why: String((e && e.message) || e) }));
+    return;
+  }
+  if (gen !== generation) return;
+  if (!folder) { app.emit("busy", null); return; }
+  const records = folder.records, total = records.length;
+  filesTrace.on && filesTrace.info("listed", total, "skipped", folder.skipped, "cut", folder.cut);
+  if (!total) {
+    app.emit("busy", null);
+    app.actions.error(app.t("load.none", { folder: folder.root || "" }));
+    return;
+  }
+  const corpus = new Corpus(), p = getPool(), t0 = performance.now();
+  let next = 0, done = 0;
+  const say = () => app.emit("busy", { text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: total.toLocaleString(app.lang) }), done, total });
+  say();
+  const lane = async () => {
+    while (next < total && gen === generation) {
+      const rec = records[next++];
+      let got = null;
+      try {
+        got = await p.read(rec);
+      } catch (e) {
+        const kind = kindOf(rec.name);
+        if (kind) {
+          const doc = emptyDoc(rec, kind);
+          doc.unreadable = { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
+          got = { doc, terms: [] };
+        }
+      }
+      if (gen !== generation) return;
+      if (got) corpus.add(got.doc, got.terms);
+      done++;
+      if (done % 8 === 0 || done === total) say();
+    }
+  };
+  await Promise.all(Array.from({ length: p.size * 2 }, lane));
+  if (gen !== generation) return;
+  indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents in", Math.round(performance.now() - t0), "ms");
+  await corpus.build({
+    k: settings.k,
+    min: settings.min,
+    pause,
+    progress: (d, n) => app.emit("busy", { text: app.t("load.relating", { done: d.toLocaleString(app.lang), total: n.toLocaleString(app.lang) }), done: d, total: n }),
+  });
+  if (gen !== generation) return;
+  indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
+  filesByPath = new Map(records.map((r) => [r.path, r.file]));
+  app.corpus = corpus;
+  Object.assign(app.state, { folderName: folder.root || "", selected: -1, folder: "", query: "", matches: null });
+  app.emit("busy", null);
+  app.emit("corpus", corpus);
+  if (folder.cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
+  if (app.state.view === "home") app.setView("graph");
+}
+
+const picker = document.getElementById("picker");
+picker.addEventListener("change", () => {
+  const files = Array.from(picker.files || []);
+  picker.value = "";
+  if (files.length) load(async () => folderFromInput(files));
+});
+app.actions.openFolder = () => {
+  if (!canPickFolder()) { picker.click(); return; }
+  load(async () => {
+    const handle = await pickFolder();
+    return handle ? folderFromHandle(handle) : null;
+  });
+};
+app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
+app.actions.fileOf = (path) => filesByPath.get(path) || null;
+app.actions.set = async (name, value) => {
+  settings[name] = value;
+  remember(name, name === "trace" ? (value ? "1" : "0") : value);
+  if (name === "lang") {
+    app.lang = pickLanguage(value, navigator.languages || [navigator.language]);
+    root.lang = app.lang;
+    applyMessages(document, app.t);
+    app.emit("lang", app.lang);
+  } else if (name === "theme" || name === "palette") {
+    applyLook();
+    app.emit("look");
+  } else if (name === "trace") traceSet(value ? "on" : "off");
+  else if ((name === "min" || name === "k") && app.corpus) {
+    await app.corpus.relate({ k: settings.k, min: settings.min, pause });
+    app.emit("edges");
+  }
+};
+/* what the browser tests drive the page through */
+globalThis.FUZZYDOCS = { app };
+pageTrace.on && pageTrace.info("started", app.lang);
 
 </script>
 </body>

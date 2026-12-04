@@ -9,3 +9,5 @@ by the same author, and are published here under Apache-2.0. Each is listed with
 | `tools/build/compose.mjs` | `tools/build/compose.mjs` | the order is read from the imports instead of a list; one page, no editions |
 | `src/page/index.template.html`, the tokens, themes and colour sets | `src/page/index.template.html`, lines 10–73 | the syntax and lineage colours left out; the document families' colours added |
 | `src/page/domain/search/fuzzy.js` | `src/page/domain/search/fuzzy.js` | the licence line added; unchanged otherwise |
+| `tests/browser/launcher.mjs` | `tests/browser/launcher.mjs` | rewritten smaller: the browser choice kept, one page a test opened from file:// |
+| `src/page/infrastructure/files/files.js`, the drop walk | `entriesFromDrop` in `src/page/bootstrap/main.js` | the dropped folder made the root; only listed kinds kept |
