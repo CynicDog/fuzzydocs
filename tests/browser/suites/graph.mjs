@@ -110,12 +110,11 @@ export const tests = [
     assert.ok(Math.hypot(d0[0] - d1[0], d0[1] - d1[1]) < 8, `its members moved together: ${d0} ${d1}`);
     await context.close();
   }],
-  ["Network and Radial: every document on screen in each, the same neighbours lit, no error", async ({ browser }) => {
+  ["Network, Tree and Radial: every document on screen in each, the same neighbours lit, no error", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await settled(page);
     const box = await page.locator("#graph").boundingBox();
-    assert.equal(await page.locator('#gshape button[data-shape="tree"]').count(), 0, "the tree is in the side panel");
-    for (const shape of ["radial", "network"]) {
+    for (const shape of ["tree", "radial", "network"]) {
       await page.click(`#gshape button[data-shape="${shape}"]`);
       await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
       assert.equal(await page.evaluate(() => FUZZYDOCS.graph.shape()), shape);
@@ -128,6 +127,24 @@ export const tests = [
       await page.evaluate(() => FUZZYDOCS.app.select(-1));
     }
     assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["in the Tree a folder row folds its files away and unfolds them", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="tree"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const i = await indexOf(page, "candidates.tsv");
+    const before = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
+    /* the 채용 folder's row is the row above its first file */
+    const hiring = await indexOf(page, "Hiring plan 2027.pptx");
+    const [hx, hy] = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), hiring);
+    const rowH = await page.evaluate(() => 26 * FUZZYDOCS.graph.view().k);
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.click(box.x + hx + 10, box.y + hy - rowH);
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const after = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
+    assert.ok(Math.abs(after[1] - (hy - rowH)) < 2 && Math.abs(before[1] - after[1]) > 5, `folded to its folder's row: ${before} -> ${after}`);
     await context.close();
   }],
   ["How alike and Links each, under the graph, change the links", async ({ browser }) => {

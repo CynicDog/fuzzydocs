@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// The graph, in two shapes the toolbar switches between, every node moving to its new place over half a second, as a
-// D3 transition does (the folder tree with its arcs is in the side panel):
+// The graph, in three shapes the toolbar switches between, every node moving to its new place over half a second, as a
+// D3 transition does:
 // - Network: a force layout; topics and folders, either or both, as rounded outlines behind their nodes. Groups are
 //   kept apart, and a group is dragged by its outline, whole.
+// - Tree (D3's indented tree with an arc diagram): every folder and file a row, indented by depth, each file with its
+//   heaviest words; relations as arcs along a rail on the left; a folder row folds and unfolds.
 // - Radial (D3's hierarchical edge bundling): files on a circle grouped by topic, by folder, or by topic and then
 //   folder, relations bundled through the groups they are in.
 // In every shape a node is its family's colour (Word sky, Excel green, PowerPoint carrot, text violet, CSV/TSV amber)
@@ -11,11 +13,11 @@
 // document brings it and its neighbours forward and puts the word each edge is most about on it; hovering an edge says
 // why the two are related. Labels are a budget, none over another. A dot grid, a floating toolbar, the legend and a
 // minimap; under it, how alike two documents must be and how many links each keeps. Dragging empty space pans, the
-// wheel zooms, dragging a node or a group moves it (in Network).
+// wheel zooms (scrolls, in the tree), dragging a node or a group moves it (in Network).
 // With the graph focused, the arrow keys go from the selected document to its neighbours, Esc clears, + and - zoom, 0
 // fits.
 
-import { basisPath, bundlePoints, communities, createLayout, groupCircles, layoutReheat, layoutRun, layoutStep, radialLayout, setGroups } from "../../domain/graph/index.js";
+import { basisPath, bundlePoints, communities, createLayout, groupCircles, layoutReheat, layoutRun, layoutStep, radialLayout, railArc, setGroups, TREE_INDENT, TREE_LEFT, TREE_RAIL, TREE_ROW, treeLayout } from "../../domain/graph/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { drawRoundHull } from "./hulls.js";
@@ -59,7 +61,7 @@ export function mountGraph(app, values) {
   const mctx = mini.getContext("2d");
   const tip = document.getElementById("gtip"), note = document.getElementById("gnote"), empty = document.getElementById("gempty");
   const legend = document.getElementById("glegend"), clearBtn = document.getElementById("gclear");
-  const groupsSeg = document.getElementById("ggroups"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), shapeSeg = document.getElementById("gshape");
+  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), shapeSeg = document.getElementById("gshape");
   const live = document.createElement("div");
   live.className = "sr";
   live.setAttribute("aria-live", "polite");
@@ -67,7 +69,7 @@ export function mountGraph(app, values) {
 
   let L = null, radius = new Float32Array(0), importance = new Float32Array(0), rank = [], rankAt = new Int32Array(0);
   let alpha = new Float32Array(0), alphaTo = new Float32Array(0);
-  /* where each node is drawn: the layout's place in Network, the circle's in Radial */
+  /* where each node is drawn: the layout's place in Network, the tree's or the circle's in the others */
   let px = new Float64Array(0), py = new Float64Array(0), hidden = new Uint8Array(0);
   let colours = {}, rgb = {}, dark = false;
   let view = { k: 1, tx: 0, ty: 0 }, size = { w: 0, h: 0, dpr: 1 };
@@ -75,7 +77,8 @@ export function mountGraph(app, values) {
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
   const groupBy = { topics: true, folders: false };
   let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true;
-  let shape = "network", radial = null, bundles = new Map(), tween = null, born = 0;
+  let shape = "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
+  const folded = new Set();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const readColours = () => {
@@ -106,6 +109,7 @@ export function mountGraph(app, values) {
 
   /* where every node is meant to be in the current shape */
   const targetOf = () => {
+    if (shape === "tree" && tree) return { x: tree.x, y: tree.y, hidden: tree.hidden };
     if (shape === "radial" && radial) return { x: radial.x, y: radial.y, hidden: radial.hidden };
     return { x: L.x, y: L.y, hidden: new Uint8Array(L.n) };
   };
@@ -128,7 +132,7 @@ export function mountGraph(app, values) {
     } else if (shape === "network") { px.set(L.x); py.set(L.y); }
   };
 
-  /** The world box of what is shown, with room for the circle's labels. */
+  /** The world box of what is shown, with room for the tree's labels and arcs and the circle's labels. */
   const boxOf = (ids) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, any = false;
     const t = targetOf();
@@ -138,7 +142,12 @@ export function mountGraph(app, values) {
       x0 = Math.min(x0, t.x[i] - radius[i]); x1 = Math.max(x1, t.x[i] + radius[i]);
       y0 = Math.min(y0, t.y[i] - radius[i]); y1 = Math.max(y1, t.y[i] + radius[i]);
     }
-    if (shape === "radial" && radial) {
+    if (shape === "tree" && tree && !ids) {
+      for (const r of tree.rows) { y0 = Math.min(y0, r.y - TREE_ROW / 2); y1 = Math.max(y1, r.y + TREE_ROW / 2); x1 = Math.max(x1, TREE_LEFT + r.depth * TREE_INDENT); }
+      any = any || tree.rows.length > 0;
+      x0 = Math.min(x0, TREE_RAIL - Math.min(260, (y1 - y0) * 0.55 + 10) * 0.75);
+      x1 += 420;
+    } else if (shape === "radial" && radial) {
       const pad = radial.radius * 0.45 + 60;
       x0 -= pad; x1 += pad; y0 -= pad * 0.5; y1 += pad * 0.5;
     }
@@ -150,8 +159,11 @@ export function mountGraph(app, values) {
     const b = boxOf(ids);
     if (!b) return null;
     const pad = 60;
-    const k = Math.min(maxK, Math.max(0.05, Math.min((size.w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
-    return { k, tx: size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty: size.h / 2 - ((b.y0 + b.y1) / 2) * k };
+    let k = Math.min(maxK, Math.max(0.05, Math.min((size.w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
+    /* a long tree is read from its top, at a size its rows can be read at */
+    if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
+    const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
+    return { k, tx: size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
   };
   function fit(animate = true) {
     const to = frameOf(null);
@@ -283,6 +295,11 @@ export function mountGraph(app, values) {
   /* each edge's path on screen, in its shape: a gentle curve, a rail arc, or a bundle */
   function edgeGeometry(e) {
     const [ax, ay] = toScreen(e.a), [bx, by] = toScreen(e.b);
+    if (shape === "tree" && tree) {
+      if (Math.abs(py[e.a] - py[e.b]) < 0.5) return null;
+      const arc = railArc(py[e.a], py[e.b]).map((v, i) => (i % 2 ? v * view.k + view.ty : v * view.k + view.tx));
+      return { kind: "cubic", p: arc, mid: [cubicAt(0.5, arc[0], arc[2], arc[4], arc[6]), cubicAt(0.5, arc[1], arc[3], arc[5], arc[7])] };
+    }
     if (shape === "radial" && radial && !tween) {
       const key = e.a + "-" + e.b;
       let pts = bundles.get(key);
@@ -318,7 +335,7 @@ export function mountGraph(app, values) {
     if (dark) ctx.globalCompositeOperation = "lighter";
     for (const e of app.corpus.edges) {
       if (!app.visible(e.a) || !app.visible(e.b)) continue;
-      if (hidden[e.a] || hidden[e.b]) continue;
+      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       const lit = !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e;
       if (lit !== top) continue;
       if (!lit && e.kind === "similar" && e.weight < minW * 2 && view.k < 0.9 && shape === "network") continue;
@@ -404,6 +421,61 @@ export function mountGraph(app, values) {
     ctx.globalAlpha = 1;
   }
 
+  /* Tree: the guides from each row to its folder, the rail with a dot a file, the folder rows */
+  function drawTreeRows() {
+    if (!tree || shape !== "tree" || tween) return;
+    const k = view.k, top = -view.ty / k - TREE_ROW, bottom = (size.h - view.ty) / k + TREE_ROW;
+    const [railX] = w2s(TREE_RAIL, 0);
+    ctx.strokeStyle = rgba(rgb.line, 0.9);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const parents = [];
+    for (const r of tree.rows) {
+      parents[r.depth] = r;
+      if (r.y < top || r.y > bottom || r.depth === 0 || !parents[r.depth - 1]) continue;
+      const p = parents[r.depth - 1];
+      const [gx, gy0] = w2s(TREE_LEFT + p.depth * TREE_INDENT, p.y + 7);
+      const [nx, gy1] = w2s(TREE_LEFT + r.depth * TREE_INDENT - 8, r.y);
+      ctx.moveTo(gx, gy0);
+      ctx.lineTo(gx, gy1);
+      ctx.lineTo(nx, gy1);
+    }
+    ctx.stroke();
+    if (tree.rows.length) {
+      const [, ry0] = w2s(0, tree.rows[0].y), [, ry1] = w2s(0, tree.rows[tree.rows.length - 1].y);
+      ctx.strokeStyle = rgba(rgb.line, 1);
+      ctx.beginPath();
+      ctx.moveTo(railX, ry0);
+      ctx.lineTo(railX, ry1);
+      ctx.stroke();
+    }
+    const fs = Math.max(9, Math.min(13, 12.5 * Math.sqrt(k)));
+    ctx.textBaseline = "middle";
+    for (const r of tree.rows) {
+      if (r.y < top || r.y > bottom) continue;
+      const [, sy] = w2s(0, r.y);
+      if (r.kind === "file") {
+        const d = app.corpus.docs[r.doc];
+        ctx.globalAlpha = alpha[r.doc];
+        ctx.fillStyle = d.unreadable ? colours.none : colours[d.family];
+        ctx.beginPath();
+        ctx.arc(railX, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const [fx] = w2s(TREE_LEFT + r.depth * TREE_INDENT, 0);
+      ctx.fillStyle = colours.dim;
+      ctx.font = `600 ${fs}px ${SANS}`;
+      const label = (r.folded ? "▸ " : "▾ ") + r.name;
+      ctx.fillText(label, fx - 6, sy);
+      const w = ctx.measureText(label).width;
+      ctx.font = `${fs - 1.5}px ${SANS}`;
+      ctx.fillStyle = colours.faint;
+      ctx.fillText(" " + r.count, fx - 6 + w, sy);
+    }
+  }
+
   /* Radial: the groups' arcs just inside the circle (a second level thinner, inside the first), the files' names
      outside it */
   function drawRadialRing() {
@@ -473,6 +545,29 @@ export function mountGraph(app, values) {
 
   function nodeLabels(order, labels) {
     const sel = app.state.selected;
+    if (shape === "tree" && tree && !tween) {
+      const fs = TREE_ROW * view.k;
+      for (const r of tree.rows) {
+        if (r.kind !== "file") continue;
+        const i = r.doc;
+        const [x, y] = toScreen(i);
+        if (y < -20 || y > size.h + 20) continue;
+        const focus = i === sel || i === hover || (active && active.has(i));
+        if (fs < 13 && !focus) continue;
+        const name = app.corpus.docs[i].name;
+        labels.push({ text: name, x: x + screenR(i) + 5, y, bold: i === sel, row: true, priority: 2, alpha: Math.max(alpha[i], 0.25) });
+        if (fs >= 18 && !app.corpus.docs[i].unreadable) {
+          ctx.font = `500 12.5px ${SANS}`;
+          let cx = x + screenR(i) + 5 + Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) + 20;
+          ctx.font = `10.5px ${SANS}`;
+          for (const [t] of app.corpus.keywords(i, 3)) {
+            labels.push({ text: t, x: cx, y, chip: true, row: true, priority: 1, alpha: Math.max(alpha[i], 0.25) });
+            cx += ctx.measureText(t).width + 18;
+          }
+        }
+      }
+      return;
+    }
     if (shape === "radial" && radial && !tween) {
       const many = L.n > 160 && view.k < 1.2;
       const [cx, cy] = w2s(0, 0);
@@ -517,6 +612,7 @@ export function mountGraph(app, values) {
     if (!L || !app.corpus) { drawMini(); return; }
     const labels = [], pills = [];
     drawGroups(labels);
+    drawTreeRows();
     drawRadialRing();
     drawEdges(false, null);
     const order = [];
@@ -633,10 +729,11 @@ export function mountGraph(app, values) {
     if (shape === "radial") reshape(true);
     request();
   };
-  /* the circle's places, made again when the filters or the groups change */
+  /* the tree's and the circle's places, made again when the filters, the folded folders or the groups change */
   const reshapes = () => {
     if (!app.corpus) return;
     const docs = app.corpus.docs;
+    tree = treeLayout(docs, folded, (i) => app.visible(i));
     const keyOf = (i) => {
       const out = [];
       if (groupBy.topics && topicOf[i] >= 0) out.push("\u0001" + topicOf[i]);
@@ -663,7 +760,7 @@ export function mountGraph(app, values) {
     rank.forEach((d, k) => { rankAt[d] = k; });
     alpha = new Float32Array(c.docs.length).fill(1);
     alphaTo = new Float32Array(c.docs.length).fill(1);
-    if (!old) { px = Float64Array.from(L.x); py = Float64Array.from(L.y); born = reduced() ? 0 : performance.now(); }
+    if (!old) { px = Float64Array.from(L.x); py = Float64Array.from(L.y); folded.clear(); born = reduced() ? 0 : performance.now(); }
     follow = !old;
     hover = -1;
     empty.hidden = c.docs.length > 0;
@@ -680,6 +777,7 @@ export function mountGraph(app, values) {
     const c = app.corpus;
     for (const b of groupsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(!!groupBy[b.dataset.groups]));
     for (const b of shapeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
+    groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
     if (!c) {
@@ -691,7 +789,7 @@ export function mountGraph(app, values) {
       return;
     }
     const n = c.docs.length.toLocaleString(app.lang), m = c.edges.length.toLocaleString(app.lang);
-    note.textContent = app.t("graph.note", { nodes: n, edges: m });
+    note.textContent = app.t(shape === "tree" ? "graph.note.tree" : "graph.note", { nodes: n, edges: m });
     canvas.setAttribute("aria-label", app.t("graph.label", { nodes: n, edges: m }));
     const fams = FAMILIES.filter((f) => c.docs.some((d) => d.family === f && !d.unreadable));
     legend.innerHTML = fams.map((f) => `<span><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}</span>`).join("") +
@@ -709,7 +807,20 @@ export function mountGraph(app, values) {
       const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
       if (d <= r * r && d < bestD) { best = i; bestD = d; }
     }
+    /* in the tree a click anywhere on a file's row is that file */
+    if (best < 0 && shape === "tree" && tree && !tween) {
+      const [wx, wy] = toWorld(sx, sy);
+      const row = tree.rows[Math.round(wy / TREE_ROW)];
+      if (row && row.kind === "file" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 12) best = row.doc;
+    }
     return best;
+  };
+  /** The tree's folder row under a point, or null. */
+  const folderRowAt = (sx, sy) => {
+    if (shape !== "tree" || !tree || tween) return null;
+    const [wx, wy] = toWorld(sx, sy);
+    const row = tree.rows[Math.round(wy / TREE_ROW)];
+    return row && row.kind === "folder" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 16 ? row : null;
   };
   /** The shown group (in Network) whose circle holds a point, the smallest if several; null when none. */
   const groupAt = (sx, sy) => {
@@ -727,7 +838,7 @@ export function mountGraph(app, values) {
     let best = null, bestD = 36;
     for (const e of app.corpus.edges) {
       if (!app.visible(e.a) || !app.visible(e.b) || (active && !(active.has(e.a) && active.has(e.b)))) continue;
-      if (hidden[e.a] || hidden[e.b]) continue;
+      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       const g = edgeGeometry(e);
       if (!g) continue;
       const pts = [];
@@ -814,7 +925,7 @@ export function mountGraph(app, values) {
     }
     const i = nodeAt(sx, sy);
     const edge = i < 0 ? edgeAt(sx, sy) : null;
-    canvas.classList.toggle("over", i >= 0 || !!edge);
+    canvas.classList.toggle("over", i >= 0 || !!edge || !!folderRowAt(sx, sy));
     canvas.classList.toggle("grab", i < 0 && !edge && !!groupAt(sx, sy));
     if (i !== hover) { hover = i; request(); }
     if (edge !== hoverEdge) { hoverEdge = edge; request(); }
@@ -822,7 +933,7 @@ export function mountGraph(app, values) {
     else if (edge) showEdgeTip(edge, sx, sy);
     else tip.hidden = true;
   });
-  const endDrag = () => {
+  const endDrag = (e) => {
     if (!drag) return;
     const d = drag;
     drag = null;
@@ -830,6 +941,15 @@ export function mountGraph(app, values) {
     if (d.i >= 0 && d.moved) { L.fixed[d.i] = 0; L.alphaTarget = 0; request(); }
     if (groupDrag) { for (const j of groupDrag.ids) L.fixed[j] = 0; groupDrag = null; L.alphaTarget = 0; request(); }
     if (d.moved) return;
+    const [sx, sy] = local(e);
+    const row = d.picked < 0 ? folderRowAt(sx, sy) : null;
+    if (row) {
+      if (folded.has(row.path)) folded.delete(row.path);
+      else folded.add(row.path);
+      tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+      reshape(true);
+      return;
+    }
     /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
     if (app.state.matches) app.setQuery("", null);
     app.select(d.picked);
@@ -847,6 +967,8 @@ export function mountGraph(app, values) {
     follow = false;
     flight = null;
     const [sx, sy] = local(e);
+    /* in the tree the wheel scrolls; with Ctrl, or a pinch, it zooms */
+    if (shape === "tree" && !e.ctrlKey) { view.ty -= e.deltaY * (e.deltaMode === 1 ? 20 : 1); view.tx -= e.deltaX; request(); return; }
     zoomAt(sx, sy, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), false);
   }, { passive: false });
   const zoomAt = (sx, sy, by, animate = true) => {
@@ -926,7 +1048,7 @@ export function mountGraph(app, values) {
     const ids = [i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])];
     const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
     if (inView) return;
-    const to = frameOf(ids, Math.max(view.k, 1.6));
+    const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
     if (to) { follow = false; fly(to, true); }
   };
   app.on("select", (i) => {
