@@ -163,7 +163,13 @@ export function mountGraph(app, values) {
     /* a long tree is read from its top, at a size its rows can be read at */
     if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
-    return { k, tx: size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+    return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+  };
+  /* the tree moves only up and down: across, it is centred when it fits, else held at its left edge */
+  const treeTx = (k) => {
+    const b = boxOf(null), pad = 60;
+    if (!b) return view.tx;
+    return Math.max(pad - b.x0 * k, size.w / 2 - ((b.x0 + b.x1) / 2) * k);
   };
   function fit(animate = true) {
     const to = frameOf(null);
@@ -182,6 +188,7 @@ export function mountGraph(app, values) {
   const activeSet = () => {
     const c = app.corpus;
     if (!c) return null;
+    if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
     if (at < 0) return null;
@@ -221,6 +228,7 @@ export function mountGraph(app, values) {
       view = { k: flight.from.k + (flight.to.k - flight.from.k) * e, tx: flight.from.tx + (flight.to.tx - flight.from.tx) * e, ty: flight.from.ty + (flight.to.ty - flight.from.ty) * e };
       if (u >= 1) flight = null;
     }
+    if (shape === "tree" && tree && !tween) view.tx = treeTx(view.k);
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
@@ -336,7 +344,8 @@ export function mountGraph(app, values) {
     for (const e of app.corpus.edges) {
       if (!app.visible(e.a) || !app.visible(e.b)) continue;
       if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
-      const lit = !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e;
+      const picked = app.state.link === e;
+      const lit = !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e || picked;
       if (lit !== top) continue;
       if (!lit && e.kind === "similar" && e.weight < minW * 2 && view.k < 0.9 && shape === "network") continue;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
@@ -354,7 +363,7 @@ export function mountGraph(app, values) {
         grad.addColorStop(1, rgba(cb, a));
         ctx.strokeStyle = grad;
       }
-      ctx.lineWidth = (shape === "radial" ? 0.5 + 1.8 * e.weight : 0.6 + 2.2 * e.weight) * (lit ? 1.3 : 1) * (hoverEdge === e ? 1.6 : 1);
+      ctx.lineWidth = (shape === "radial" ? 0.5 + 1.8 * e.weight : 0.6 + 2.2 * e.weight) * (lit ? 1.3 : 1) * (hoverEdge === e || picked ? 1.6 : 1);
       ctx.setLineDash(e.kind === "same" ? [5, 4] : []);
       tracePath(g);
       ctx.stroke();
@@ -916,7 +925,7 @@ export function mountGraph(app, values) {
         for (const j of groupDrag.ids) { L.x[j] += dx; L.y[j] += dy; }
         drag.last = [wx, wy];
       } else {
-        view.tx = drag.tx + sx - drag.sx;
+        if (shape !== "tree") view.tx = drag.tx + sx - drag.sx;
         view.ty = drag.ty + sy - drag.sy;
       }
       tip.hidden = true;
@@ -952,6 +961,11 @@ export function mountGraph(app, values) {
     }
     /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
     if (app.state.matches) app.setQuery("", null);
+    /* a click on a link shows its two documents */
+    if (d.picked < 0) {
+      const edge = edgeAt(sx, sy);
+      if (edge) { app.selectLink(edge); return; }
+    }
     app.select(d.picked);
   };
   canvas.addEventListener("pointerup", endDrag);
@@ -968,7 +982,7 @@ export function mountGraph(app, values) {
     flight = null;
     const [sx, sy] = local(e);
     /* in the tree the wheel scrolls; with Ctrl, or a pinch, it zooms */
-    if (shape === "tree" && !e.ctrlKey) { view.ty -= e.deltaY * (e.deltaMode === 1 ? 20 : 1); view.tx -= e.deltaX; request(); return; }
+    if (shape === "tree" && !e.ctrlKey) { view.ty -= e.deltaY * (e.deltaMode === 1 ? 20 : 1); request(); return; }
     zoomAt(sx, sy, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), false);
   }, { passive: false });
   const zoomAt = (sx, sy, by, animate = true) => {
@@ -978,7 +992,7 @@ export function mountGraph(app, values) {
   canvas.addEventListener("keydown", (e) => {
     if (!L) return;
     const sel = app.state.selected;
-    if (e.key === "Escape") { if (sel >= 0) { e.preventDefault(); app.select(-1); } return; }
+    if (e.key === "Escape") { if (sel >= 0 || app.state.link) { e.preventDefault(); app.select(-1); } return; }
     if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); return; }
     if (e.key === "-") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); return; }
     if (e.key === "0") { e.preventDefault(); follow = true; fit(); return; }
@@ -995,6 +1009,8 @@ export function mountGraph(app, values) {
     app.select(near[cycle].doc);
   });
   clearBtn.addEventListener("click", () => app.select(-1));
+  /* a link found again is a new object: the one picked is dropped when the links change */
+  app.on("edges", () => { if (app.state.link) app.select(-1); });
   document.getElementById("gfit").addEventListener("click", () => { follow = true; fit(); });
   document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); });
   document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); });
@@ -1045,7 +1061,10 @@ export function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
-    const ids = [i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])];
+    revealIds([i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])]);
+  };
+  const revealIds = (ids) => {
+    if (!L) return;
     const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
     if (inView) return;
     const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
@@ -1055,6 +1074,14 @@ export function mountGraph(app, values) {
     resize();
     cycle = -1;
     clearBtn.hidden = i < 0;
+    const link = app.state.link;
+    if (link && app.corpus) {
+      live.textContent = app.corpus.docs[link.a].name + " ↔ " + app.corpus.docs[link.b].name;
+      clearBtn.hidden = false;
+      retarget();
+      revealIds([link.a, link.b]);
+      return;
+    }
     if (i >= 0 && app.corpus) {
       const near = app.corpus.neighbours(i);
       live.textContent = app.corpus.docs[i].name + ". " + app.t("graph.related", { n: near.length }) + (near.length ? ": " + near.slice(0, 5).map((x) => app.corpus.docs[x.doc].name).join(", ") : "");
@@ -1081,6 +1108,7 @@ export function mountGraph(app, values) {
     view: () => view,
     shape: () => shape,
     screenOf: (i) => (L ? toScreen(i) : null),
+    edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
     radial: () => radial,

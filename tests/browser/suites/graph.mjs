@@ -160,4 +160,50 @@ export const tests = [
     assert.equal(await page.inputValue("#setmin"), "0.6", "Settings shows the same");
     await context.close();
   }],
+  ["a link is clicked, in Radial: its two documents shown as cards, with how alike and the words they share", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="radial"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    /* the middle of the strongest link's drawn path */
+    const at = await page.evaluate(() => {
+      const e = [...FUZZYDOCS.app.corpus.edges].sort((a, b) => b.weight - a.weight)[0];
+      return { a: e.a, b: e.b, mid: FUZZYDOCS.graph.edgeMid(e) };
+    });
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.click(box.x + at.mid[0], box.y + at.mid[1]);
+    const link = await page.evaluate(() => FUZZYDOCS.app.state.link && [FUZZYDOCS.app.state.link.a, FUZZYDOCS.app.state.link.b]);
+    assert.ok(link, "a link is picked");
+    const cards = await page.$$eval("#rbody .linkcards .doccard", (els) => els.map((e) => Number(e.dataset.doc)));
+    assert.deepEqual(cards, link);
+    assert.ok(await page.isVisible("#rbody .linkhow"));
+    assert.ok(await page.isHidden("#rtabs"));
+    await page.click("#rbody .linkcards .doccard >> nth=1");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), link[1]);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.link), null);
+    assert.ok(await page.isVisible("#rtabs"));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["the Tree moves only up and down: a drag or a sideways wheel does not move it across", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="tree"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const box = await page.locator("#graph").boundingBox();
+    const v0 = await page.evaluate(() => ({ ...FUZZYDOCS.graph.view() }));
+    await page.mouse.move(box.x + box.width - 60, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 260, box.y + box.height / 2 - 80, { steps: 6 });
+    await page.mouse.up();
+    await page.mouse.wheel(300, 0);
+    await page.waitForTimeout(200);
+    const v1 = await page.evaluate(() => ({ ...FUZZYDOCS.graph.view() }));
+    assert.ok(Math.abs(v1.tx - v0.tx) < 0.5, `not across: ${v0.tx} -> ${v1.tx}`);
+    assert.ok(Math.abs(v1.ty - v0.ty) > 40, `up and down: ${v0.ty} -> ${v1.ty}`);
+    await page.click("#gzoomin");
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    assert.ok((await page.evaluate(() => FUZZYDOCS.graph.view().k)) > v1.k * 1.2, "it zooms");
+    await context.close();
+  }],
 ];

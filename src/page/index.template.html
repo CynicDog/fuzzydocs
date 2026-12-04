@@ -122,6 +122,10 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 /* the tree: fills the panel below the types; the arcs in a gutter on its left */
 #sidetreesec{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #sidetree{position:relative;flex:1 1 auto;min-height:0}
+.treehead{display:flex;align-items:center;gap:6px}
+.ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
+.ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;min-width:24px;height:22px;padding:0 5px;font:13px/1 var(--mono);cursor:pointer}
+.ttools button:hover{color:var(--ink);background:var(--line2)}
 #sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
 .ftree,.ftree ul{list-style:none;margin:0;padding:0}
 .ftree li{outline:none}
@@ -318,6 +322,17 @@ table.docs td .why{color:var(--warn)}
 .doc pre{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;white-space:pre-wrap}
 .cut{font:11px var(--mono);color:var(--warn);margin:6px 0}
 .kwhint{font:11px var(--mono);color:var(--faint);margin:0 0 8px}
+/* a link in the reader: how alike, the shared words, the two documents as cards */
+.linkglyph{font:600 15px var(--mono);color:var(--accent)}
+.linkwhy{margin:0 0 16px}
+.linkhow{display:flex;align-items:center;gap:10px;font:12px var(--mono);color:var(--ink);margin-bottom:12px}
+.linkbar{flex:0 0 120px;height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
+.linkbar i{display:block;height:100%;background:var(--accent);opacity:.8}
+.kwchips{display:flex;flex-wrap:wrap;gap:6px}
+.kwchip{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:3px 10px;font:11.5px var(--mono);cursor:pointer}
+.kwchip:hover{border-color:var(--accent);color:var(--ink)}
+.kwchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.linkcards{grid-template-columns:1fr}
 .kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .kwrow:hover{background:var(--line2);color:var(--ink)}
 .kwrow[aria-pressed="true"]{background:var(--accent-soft)}

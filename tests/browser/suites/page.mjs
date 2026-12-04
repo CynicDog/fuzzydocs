@@ -103,6 +103,12 @@ export const tests = [
     const files = await page.$$eval('#sidetree li[data-path="채용"] li.tfile .tname', (els) => els.map((e) => e.textContent));
     assert.deepEqual(files, ["candidates.tsv", "Hiring plan 2027.pptx", "interview-notes.txt"]);
     assert.equal(await page.locator("#sidetree canvas").count(), 0, "no arcs in the side tree");
+    await page.click('#sidetreetools button[data-all="expand"]');
+    assert.equal(await page.locator('#sidetree li[aria-expanded="false"]').count(), 0, "every folder open");
+    assert.equal(await page.locator("#sidetree li.tfile").count(), 14, "every file shown");
+    await page.click('#sidetreetools button[data-all="collapse"]');
+    assert.equal(await page.locator('#sidetree li[aria-expanded="true"]').count(), 0, "every folder closed");
+    await page.click('#sidetree li[data-path="채용"] > .trow .tchev');
     await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     assert.equal(await page.getAttribute('#sidetree li.tfile:has-text("interview-notes.txt")', "aria-selected"), "true");

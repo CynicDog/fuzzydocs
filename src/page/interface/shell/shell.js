@@ -102,9 +102,9 @@ export function mountShell(app) {
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
-  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead" id="sidetreehead"></div><div id="sidetree"></div></div>';
+  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
   const types = $("sidetypes"), treeSec = $("sidetreesec");
-  mountTree($("sidetree"), app, { remembered, remember });
+  mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
     treeSec.hidden = !c;
@@ -160,7 +160,7 @@ export function mountShell(app) {
   grip($("readgrip"), "readw", -1, 280, 900);
 
   /* the reader takes its room only while a document is open in it */
-  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0); app.emit("resize"); });
+  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0 && !app.state.link); app.emit("resize"); });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });
   return { openSearch, dialogSearch };
