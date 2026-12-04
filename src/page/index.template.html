@@ -235,6 +235,13 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 /* how alike, links each: under the graph */
 .gtune{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 12px;border-radius:12px;font:500 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--dim);background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .gtune:empty{display:none}
+/* the sunburst's trail, under the toolbar */
+.gcrumbs{position:absolute;left:14px;top:60px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;max-width:calc(100% - 28px);padding:4px 8px;border-radius:10px;background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.gcrumbs[hidden]{display:none}
+.gcrumbs .crumb{border:0;background:none;padding:3px 7px;border-radius:7px;color:var(--dim);font:inherit;cursor:pointer}
+.gcrumbs button.crumb:hover{background:var(--line2);color:var(--ink)}
+.gcrumbs .crumb.leaf{color:var(--ink);font-weight:600;cursor:default}
+.gcrumbs .crumbsep{color:var(--faint)}
 .gtune label{display:inline-flex;align-items:center;gap:8px}
 .gtune input[type=range]{width:110px;accent-color:var(--accent)}
 .gtune output{min-width:4.5em;font:11px var(--mono);color:var(--ink)}
@@ -428,6 +435,7 @@ table.docs td .why{color:var(--warn)}
           <button type="button" data-shape="network" aria-pressed="true" data-t="graph.shape.network">Network</button>
           <button type="button" data-shape="tree" aria-pressed="false" data-t="graph.shape.tree">Tree</button>
           <button type="button" data-shape="radial" aria-pressed="false" data-t="graph.shape.radial">Radial</button>
+          <button type="button" data-shape="sunburst" aria-pressed="false" data-t="graph.shape.sunburst">Sunburst</button>
         </div>
         <span class="gsep" aria-hidden="true"></span>
         <span class="glbl" id="ggroupslbl" data-t="graph.groups">Groups</span>
@@ -440,6 +448,7 @@ table.docs td .why{color:var(--warn)}
       </div>
       <div class="gfoot"><div class="legend" id="glegend"></div><div class="gtune" id="gtune" role="group" data-t-label="settings.related"></div><div class="gnote" id="gnote"></div></div>
       <canvas id="gmini" data-t-label="graph.minimap"></canvas>
+      <nav class="gcrumbs" id="gcrumbs" data-t-label="graph.crumbs" hidden></nav>
       <div class="gtip" id="gtip" hidden></div>
       <div class="gempty" id="gempty" hidden></div>
     </section>

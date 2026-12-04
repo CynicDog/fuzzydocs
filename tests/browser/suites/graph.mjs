@@ -221,4 +221,32 @@ export const tests = [
     assert.ok((await page.evaluate(() => FUZZYDOCS.graph.view().k)) > v1.k * 1.2, "it zooms");
     await context.close();
   }],
+  ["Sunburst: folders as rings; hovering names the path; a folder fills the circle, the centre goes up, a file is read", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    await page.click('#gshape button[data-shape="sunburst"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const box = await page.locator("#graph").boundingBox();
+    const at = (r, a) => page.evaluate(([rr, aa]) => { const s = FUZZYDOCS.graph.sunburst(); return [s.centre[0] + rr * s.k * Math.cos(aa), s.centre[1] + rr * s.k * Math.sin(aa)]; }, [r, a]);
+    assert.deepEqual(await page.evaluate(() => { const s = FUZZYDOCS.graph.sunburst(); return { root: s.root, total: s.total }; }), { root: "", total: 14 });
+    /* the first ring, just after twelve o'clock: the first folder by name, 고객 */
+    let [x, y] = await at(300 * 0.3, -Math.PI / 2 + 0.05);
+    await page.mouse.move(box.x + x, box.y + y);
+    assert.match(await page.textContent("#gcrumbs"), /고객/);
+    await page.mouse.click(box.x + x, box.y + y);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.sunburst().root), "고객");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.sunburst().total), 3);
+    /* a file on the rim is read */
+    [x, y] = await at(300 * 0.95, 0);
+    await page.mouse.click(box.x + x, box.y + y);
+    const sel = await page.evaluate(() => FUZZYDOCS.app.state.selected);
+    assert.ok(sel >= 0 && (await page.evaluate((i) => FUZZYDOCS.app.corpus.docs[i].path, sel)).startsWith("고객/"));
+    await page.keyboard.press("Escape");
+    /* the centre goes back up */
+    [x, y] = await at(0, 0);
+    await page.mouse.click(box.x + x, box.y + y);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.sunburst().root), "");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
