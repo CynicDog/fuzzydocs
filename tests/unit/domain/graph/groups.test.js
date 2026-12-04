@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basisPath, bundlePoints, communities, convexHull, radialLayout, roundHull, SUN_HOLE, SUN_RADIUS, sunburstLayout, TREE_ROW, treeLayout } from "../../../../src/page/domain/graph/index.js";
+import { basisPath, bundlePoints, communities, convexHull, radialLayout, roundHull, TREE_ROW, treeLayout } from "../../../../src/page/domain/graph/index.js";
 
 test("two dense groups joined by one weak edge are two communities; a lone node its own; the same every time", () => {
   const e = (a, b, weight) => ({ a, b, weight });
@@ -75,34 +75,4 @@ test("a group's outline: the hull's sides moved out by the margin, an arc at eac
   }
   assert.deepEqual(roundHull([[4, 4]], 2), [[4, 4, 0, Math.PI * 2]]);
   assert.equal(roundHull([[0, 0], [8, 0]], 2).length, 2, "two points: a capsule");
-});
-
-test("the sunburst: folders as rings outward, every file a slice on the rim, angles by share; a folder can be the root", () => {
-  const docs = [
-    { path: "a/1.md", name: "1.md", family: "text" }, { path: "a/b/2.md", name: "2.md", family: "text" },
-    { path: "a/b/3.docx", name: "3.docx", family: "word" }, { path: "4.csv", name: "4.csv", family: "data" },
-  ];
-  const s = sunburstLayout(docs);
-  assert.equal(s.total, 4);
-  assert.equal(s.depth, 3, "a, b, and the files under b");
-  const slice = (p) => s.slices.find((x) => x.path === p.replaceAll("/", "\u0000"));
-  assert.ok(Math.abs(slice("a").a1 - slice("a").a0 - (3 / 4) * 2 * Math.PI) < 1e-9, "a holds three of four");
-  assert.equal(slice("a/b").family, "text", "a folder takes its most common family");
-  for (const f of s.slices.filter((x) => x.doc >= 0)) assert.equal(f.r1, SUN_RADIUS, `${f.path} reaches the rim`);
-  assert.equal(slice("a").r0, SUN_RADIUS * SUN_HOLE, "the first ring starts at the hole");
-  /* the slice under a point */
-  const b = slice("a/b"), mid = (b.a0 + b.a1) / 2;
-  assert.equal(s.at((b.r0 + b.r1) / 2, mid).path, "a\u0000b");
-  assert.equal(s.at(SUN_RADIUS * SUN_HOLE * 0.5, mid), null, "the hole");
-  /* a/b as the root: its two files fill the circle */
-  const sub = sunburstLayout(docs, () => true, ["a", "b"]);
-  assert.equal(sub.total, 2);
-  assert.deepEqual(sub.slices.map((x) => x.name), ["2.md", "3.docx"]);
-  assert.ok(Math.abs(sub.slices[1].a1 - sub.slices[0].a0 - 2 * Math.PI) < 1e-9);
-  assert.equal(sub.hidden[0], 1, "a file outside the root is not shown");
-  /* by topic: a ring of topics, then the files */
-  const topic = ["x", "y", "x", "y"];
-  const byTopic = sunburstLayout(docs, () => true, [], (i) => [topic[i]]);
-  assert.deepEqual(byTopic.slices.filter((x) => x.doc < 0).map((x) => [x.name, x.count]), [["x", 2], ["y", 2]]);
-  assert.equal(byTopic.depth, 2);
 });
