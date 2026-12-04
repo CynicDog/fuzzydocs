@@ -5786,7 +5786,12 @@ function mountGraph(app, values) {
   app.on("folders", (how) => {
     if (!app.corpus) return;
     folded.clear();
-    if (how === "collapse") for (const d of app.corpus.docs) { const parts = d.path.split("/").slice(0, -1); parts.forEach((_p, n) => folded.add(parts.slice(0, n + 1).join("/"))); }
+    if (how === "collapse") {
+      for (const d of app.corpus.docs) {
+        const parts = d.path.split("/").slice(0, -1);
+        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join("/"));
+      }
+    }
     tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
     if (shape !== "tree") return;
     reshape(false);
