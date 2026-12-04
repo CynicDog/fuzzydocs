@@ -6,7 +6,8 @@ One HTML file that reads the Office documents and text files in a folder on your
 files are read on your machine and never leave it.
 
 - **Search** names and contents; typos and Korean particles are forgiven.
-- **Graph** of related documents: Network, Tree or Radial.
+- **Graph** of related documents, as a network or a circle, grouped by topic, folder or both; beside it, the folder
+  tree with its files and the relations between them.
 - **Read** any document in one layout, with its keywords and related documents.
 - **Tables** found in sheets, several a sheet, each with its title, header, total row and notes.
 

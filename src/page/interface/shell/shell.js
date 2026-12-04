@@ -102,14 +102,13 @@ export function mountShell(app) {
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
-  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead" id="sidetreehead"></div><div id="sidetree"></div></div><div class="sec" id="sideunread"></div>';
-  const types = $("sidetypes"), unreadSec = $("sideunread"), treeSec = $("sidetreesec");
-  mountTree($("sidetree"), app, { remembered, remember });
+  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
+  const types = $("sidetypes"), treeSec = $("sidetreesec");
+  mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
     treeSec.hidden = !c;
-    if (!c) { types.innerHTML = ""; unreadSec.innerHTML = ""; return; }
-    $("sidetreehead").className = "sechead";
+    if (!c) { types.innerHTML = ""; return; }
     $("sidetreehead").textContent = app.t("side.folders");
     const count = new Map();
     for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
@@ -119,10 +118,6 @@ export function mountShell(app) {
       html += `<label class="famrow"><input type="checkbox" data-family="${f}"${app.state.families.has(f) ? " checked" : ""}><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></label>`;
     }
     types.innerHTML = html;
-    const unread = c.docs.map((d, i) => [d, i]).filter(([d]) => d.unreadable);
-    unreadSec.hidden = !unread.length;
-    unreadSec.innerHTML = unread.length ? `<div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>` +
-      unread.slice(0, 50).map(([d, i]) => `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`).join("") : "";
   };
   side.addEventListener("change", (e) => {
     const f = e.target.dataset && e.target.dataset.family;
@@ -131,20 +126,13 @@ export function mountShell(app) {
     else app.state.families.delete(f);
     app.emit("filter");
   });
-  const sideAct = (el) => {
-    if (el.dataset.doc === undefined) return;
-    if (app.state.view === "home") app.setView("graph");
-    app.select(Number(el.dataset.doc));
-  };
-  side.addEventListener("click", (e) => { const el = e.target.closest(".dirrow"); if (el) sideAct(el); });
-  side.addEventListener("keydown", (e) => { const el = e.target.closest(".dirrow"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sideAct(el); } });
 
   /* the panels' widths, by dragging their grips or with the arrow keys; remembered */
   const grip = (el, cssVar, sign, min, max) => {
     const root = document.documentElement;
     const saved = Number(remembered(cssVar, 0));
     if (saved) root.style.setProperty("--" + cssVar, saved + "px");
-    const width = () => parseFloat(getComputedStyle(root).getPropertyValue("--" + cssVar)) || (cssVar === "sidew" ? 240 : 420);
+    const width = () => parseFloat(getComputedStyle(root).getPropertyValue("--" + cssVar)) || (cssVar === "sidew" ? 300 : 420);
     el.setAttribute("aria-valuemin", String(min));
     el.setAttribute("aria-valuemax", String(max));
     const set = (w, keep = true) => {

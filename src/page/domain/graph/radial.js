@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // The Radial shape of the graph (after D3's hierarchical edge bundling, Holten 2006): the files on a circle, grouped
-// by folder with a gap between folders, the folders inside at a radius by their depth, each at the middle of its files'
-// angles. A relation is drawn as a curve through the folders between its two files (up to their deepest common folder
-// and down again), straightened by β, so relations between the same folders run together as bundles.
+// with a gap between groups, the groups inside at a radius by their depth, each at the middle of its files' angles. A
+// file's groups are a path: its folders by default, or its topic, or its topic and then its folders. A relation is drawn
+// as a curve through the groups between its two files (up to their deepest common group and down again), straightened
+// by β, so relations between the same groups run together as bundles.
 
 /** The bundling strength: 1 follows the folders, 0 is a straight line. */
 export const BUNDLE_BETA = 0.85;
@@ -10,18 +11,19 @@ export const BUNDLE_BETA = 0.85;
 /**
  * @param {{ path: string, name: string }[]} docs
  * @param {(d: number) => boolean} [shown]
+ * @param {(d: number) => string[]} [keyOf] a file's groups, outermost first; its folders by default
  * @returns {{ x: Float64Array, y: Float64Array, angle: Float64Array, radius: number, hidden: Uint8Array,
- *   folders: { path: string, name: string, depth: number, a0: number, a1: number, x: number, y: number }[],
+ *   groups: { path: string, name: string, depth: number, a0: number, a1: number, x: number, y: number }[],
  *   chain: (d: number) => [number, number][] }}
  */
-export function radialLayout(docs, shown = () => true) {
+export function radialLayout(docs, shown = () => true, keyOf = (i) => docs[i].path.split("/").slice(0, -1)) {
+  const keys = docs.map((_d, i) => (shown(i) ? keyOf(i) : []));
+  const folderOf = (i) => keys[i].join("\u0000");
   const order = docs.map((_d, i) => i).filter((i) => shown(i)).sort((a, b) => {
-    const pa = docs[a].path.split("/"), pb = docs[b].path.split("/");
-    const fa = pa.slice(0, -1).join("/"), fb = pb.slice(0, -1).join("/");
-    return fa < fb ? -1 : fa > fb ? 1 : docs[a].name < docs[b].name ? -1 : 1;
+    const fa = folderOf(a), fb = folderOf(b);
+    return fa < fb ? -1 : fa > fb ? 1 : docs[a].name < docs[b].name ? -1 : docs[a].name > docs[b].name ? 1 : a - b;
   });
   const n = order.length;
-  const folderOf = (i) => docs[i].path.split("/").slice(0, -1).join("/");
   const groups = new Set(order.map(folderOf)).size;
   const radius = Math.max(160, (n * 22 + groups * 30) / (2 * Math.PI));
   const gap = n > 1 ? Math.min(0.35, (2 * Math.PI * 0.18) / Math.max(1, groups)) : 0;
@@ -39,13 +41,13 @@ export function radialLayout(docs, shown = () => true) {
     a += step;
   }
   /* the folders: each at its depth's radius, at the middle of its files' angles */
-  const maxDepth = order.reduce((m, i) => Math.max(m, docs[i].path.split("/").length - 1), 0);
+  const maxDepth = order.reduce((m, i) => Math.max(m, keys[i].length), 0);
   const ring = (depth) => (radius * depth) / (maxDepth + 1);
   const span = new Map();
   for (const i of order) {
-    const parts = docs[i].path.split("/").slice(0, -1);
+    const parts = keys[i];
     for (let k = 0; k <= parts.length; k++) {
-      const p = parts.slice(0, k).join("/");
+      const p = parts.slice(0, k).join("\u0000");
       const s = span.get(p) || { a0: Infinity, a1: -Infinity, sum: 0, n: 0, depth: k };
       s.a0 = Math.min(s.a0, angle[i]);
       s.a1 = Math.max(s.a1, angle[i]);
@@ -59,16 +61,16 @@ export function radialLayout(docs, shown = () => true) {
   for (const [p, s] of span) {
     const mid = s.sum / s.n, r = ring(s.depth);
     at.set(p, [r * Math.cos(mid), r * Math.sin(mid)]);
-    folders.push({ path: p, name: p.split("/").pop() || "", depth: s.depth, a0: s.a0 - step / 2, a1: s.a1 + step / 2, x: r * Math.cos(mid), y: r * Math.sin(mid) });
+    folders.push({ path: p, name: p.split("\u0000").pop() || "", depth: s.depth, a0: s.a0 - step / 2, a1: s.a1 + step / 2, x: r * Math.cos(mid), y: r * Math.sin(mid) });
   }
   /** The points from a file up to the root through its folders. */
   const chain = (d) => {
-    const parts = docs[d].path.split("/").slice(0, -1);
+    const parts = keys[d];
     const out = [[x[d], y[d]]];
-    for (let k = parts.length; k >= 0; k--) out.push(at.get(parts.slice(0, k).join("/")) || [0, 0]);
+    for (let k = parts.length; k >= 0; k--) out.push(at.get(parts.slice(0, k).join("\u0000")) || [0, 0]);
     return out;
   };
-  return { x, y, angle, radius, hidden, folders: folders.filter((f) => f.depth > 0), chain };
+  return { x, y, angle, radius, hidden, groups: folders.filter((f) => f.depth > 0), chain };
 }
 
 /**

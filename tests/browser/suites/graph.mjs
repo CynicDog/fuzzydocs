@@ -64,14 +64,20 @@ export const tests = [
     assert.deepEqual(names, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
     await context.close();
   }],
-  ["topics are found and named, a group can be the folders instead, and the toolbar zooms", async ({ browser }) => {
+  ["topics are found and named; topics and folders group together or alone; groups keep apart; the toolbar zooms", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await settled(page);
-    const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { mode: g.mode, same: g.of[names("2026 예산 계획.docx")] === g.of[names("3분기 실적 보고.pptx")], apart: g.of[names("2026 예산 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
-    assert.deepEqual(groups, { mode: "topics", same: true, apart: true, name: "interview · candidate" });
+    const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { by: g.by, same: g.of[names("2026 예산 계획.docx")] === g.of[names("3분기 실적 보고.pptx")], apart: g.of[names("2026 예산 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
+    assert.deepEqual(groups, { by: { topics: true, folders: false }, same: true, apart: true, name: "interview · candidate" });
     await page.click('#ggroups button[data-groups="folders"]');
-    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.groups().mode), "folders");
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: true, folders: true });
+    assert.equal(await page.getAttribute('#ggroups button[data-groups="topics"]', "aria-pressed"), "true");
     assert.equal(await page.getAttribute('#ggroups button[data-groups="folders"]', "aria-pressed"), "true");
+    await page.click('#ggroups button[data-groups="topics"]');
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: false, folders: true });
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const overlaps = await page.evaluate(() => { const c = FUZZYDOCS.graph.groups().circles(); let o = 0; for (let a = 0; a < c.length; a++) for (let b = a + 1; b < c.length; b++) if (Math.hypot(c[a].x - c[b].x, c[a].y - c[b].y) < c[a].r + c[b].r - 1) o++; return o; });
+    assert.equal(overlaps, 0, "no two groups overlap");
     const k0 = await page.evaluate(() => FUZZYDOCS.graph.view().k);
     await page.click("#gzoomin");
     await page.waitForTimeout(500);
@@ -79,11 +85,37 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Network, Tree and Radial: every document on screen in each, the same neighbours lit, no error", async ({ browser }) => {
+  ["a group is dragged by its outline, whole", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    const c = await page.evaluate(() => {
+      const circles = FUZZYDOCS.graph.groups().circles().sort((a, b) => b.ids.length - a.ids.length);
+      const g = circles[0], v = FUZZYDOCS.graph.view(), L = FUZZYDOCS.graph.layout();
+      /* a point inside the group's circle, away from every node */
+      for (let t = 0; t < 64; t++) {
+        const a = (t / 64) * Math.PI * 2, r = g.r * 0.8, x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r;
+        if (g.ids.every((i) => Math.hypot(L.x[i] - x, L.y[i] - y) > 18) && circles.slice(1).every((o) => Math.hypot(o.x - x, o.y - y) > o.r)) return { sx: x * v.k + v.tx, sy: y * v.k + v.ty, ids: g.ids, x0: L.x[g.ids[0]], y0: L.y[g.ids[0]], x1: L.x[g.ids[1]], y1: L.y[g.ids[1]] };
+      }
+      return null;
+    });
+    assert.ok(c, "a free point inside the largest group");
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.move(box.x + c.sx, box.y + c.sy);
+    await page.mouse.down();
+    await page.mouse.move(box.x + c.sx + 60, box.y + c.sy + 40, { steps: 6 });
+    await page.mouse.up();
+    const moved = await page.evaluate((ids) => { const L = FUZZYDOCS.graph.layout(); return [L.x[ids[0]], L.y[ids[0]], L.x[ids[1]], L.y[ids[1]]]; }, c.ids);
+    const d0 = [moved[0] - c.x0, moved[1] - c.y0], d1 = [moved[2] - c.x1, moved[3] - c.y1];
+    assert.ok(Math.hypot(...d0) > 20, `the group moved: ${d0}`);
+    assert.ok(Math.hypot(d0[0] - d1[0], d0[1] - d1[1]) < 8, `its members moved together: ${d0} ${d1}`);
+    await context.close();
+  }],
+  ["Network and Radial: every document on screen in each, the same neighbours lit, no error", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await settled(page);
     const box = await page.locator("#graph").boundingBox();
-    for (const shape of ["tree", "radial", "network"]) {
+    assert.equal(await page.locator('#gshape button[data-shape="tree"]').count(), 0, "the tree is in the side panel");
+    for (const shape of ["radial", "network"]) {
       await page.click(`#gshape button[data-shape="${shape}"]`);
       await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
       assert.equal(await page.evaluate(() => FUZZYDOCS.graph.shape()), shape);
@@ -98,22 +130,17 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["in the Tree a folder row folds its files away and unfolds them", async ({ browser }) => {
+  ["How alike and Links each, under the graph, change the links", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
-    await page.click('#gshape button[data-shape="tree"]');
-    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
-    const i = await indexOf(page, "candidates.tsv");
-    const before = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
-    /* the 채용 folder's row is the row above its first file */
-    const hiring = await indexOf(page, "Hiring plan 2027.pptx");
-    const [hx, hy] = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), hiring);
-    const rowH = await page.evaluate(() => 26 * FUZZYDOCS.graph.view().k);
-    const box = await page.locator("#graph").boundingBox();
-    await page.mouse.click(box.x + hx + 10, box.y + hy - rowH);
-    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
-    const after = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
-    assert.ok(Math.abs(after[1] - (hy - rowH)) < 2 && Math.abs(before[1] - after[1]) > 5, `folded to its folder's row: ${before} -> ${after}`);
+    const before = await page.evaluate(() => FUZZYDOCS.app.corpus.edges.length);
+    await page.locator('#gtune input[data-set="k"]').fill("1");
+    await page.waitForFunction((n) => FUZZYDOCS.app.corpus.edges.length < n, before, { timeout: 20000 });
+    assert.equal(await page.textContent('#gtune input[data-set="k"] + output'), "1");
+    await page.locator('#gtune input[data-set="min"]').fill("0.6");
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus.edges.every((e) => e.kind !== "similar" || e.weight >= 0.6), null, { timeout: 20000 });
+    await page.click("#setbtn");
+    assert.equal(await page.inputValue("#setmin"), "0.6", "Settings shows the same");
     await context.close();
   }],
 ];

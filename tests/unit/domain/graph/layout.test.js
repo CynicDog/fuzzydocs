@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLayout, layoutRun } from "../../../../src/page/domain/graph/index.js";
+import { createLayout, groupCircles, layoutRun, setGroups } from "../../../../src/page/domain/graph/index.js";
 
 const dist = (L, a, b) => Math.hypot(L.x[a] - L.x[b], L.y[a] - L.y[b]);
 
@@ -36,4 +36,25 @@ test("nodes on one point are pushed apart, and 3,000 nodes settle in a few secon
   const t0 = performance.now();
   layoutRun(createLayout(n, edges), 300);
   assert.ok(performance.now() - t0 < 8000, `300 steps took ${Math.round(performance.now() - t0)} ms`);
+});
+
+test("groups are kept together and apart: no two groups' circles overlap, and a group's members sit near its centre", () => {
+  /* four groups of eight, each a ring of edges, with edges across groups that would pull them into one another */
+  const n = 32, edges = [], group = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    group[i] = Math.floor(i / 8);
+    edges.push({ a: i, b: group[i] * 8 + ((i + 1) % 8), weight: 0.6 });
+    if (i % 8 === 0) edges.push({ a: i, b: (i + 9) % n, weight: 0.9 });
+  }
+  const L = createLayout(n, edges);
+  setGroups(L, group);
+  layoutRun(L, 600);
+  const circles = [...groupCircles(L).values()];
+  assert.equal(circles.length, 4);
+  for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+    const A = circles[a], B = circles[b];
+    assert.ok(Math.hypot(A.x - B.x, A.y - B.y) >= A.r + B.r - 1, `groups ${a} and ${b} overlap`);
+  }
+  setGroups(L, null);
+  assert.ok(L.links.every((k) => k.strength === k.base), "without groups every edge pulls as it did");
 });

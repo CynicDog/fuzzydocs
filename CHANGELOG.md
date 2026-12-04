@@ -5,6 +5,16 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- The folder tree in the side panel holds the files too, and the relations between them as arcs in a gutter on its
+  left, the selected document's lit. It opens fitted; − and + resize its rows and Fit fits it again. A document
+  selected in the graph is shown in it, its folders opened.
+- Network keeps its groups apart, and a group is dragged by its outline, whole.
+- Topics and Folders group independently; with both, a topic's folders are outlined within it. Radial groups by them
+  too: by topic, by folder, or by topic and then folder.
+- How alike and Links each under the graph, as in Settings.
+
 ### Removed
 
 - Write, its view and its buttons.
@@ -14,7 +24,11 @@ Semantic Versioning.
 
 ### Changed
 
-- The word on a focused edge sits on a neutral pill, whatever the colour set.
+- The word on a focused edge sits on a neutral pill, whatever the colour set; the selection's 12 strongest edges get
+  one.
+- The Tree is no longer a shape of the graph: it is the side panel's folder tree. The side panel no longer lists the
+  unreadable files apart; they are in the tree, hollow.
+- Text saved under an Office name (a CSV renamed .xlsx) is reported as not what its name says, not as protected.
 
 ## 0.3.0 - 2026-12-04
 
