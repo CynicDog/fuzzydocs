@@ -2,7 +2,7 @@
 // What the page says, in Korean. The keys are the English messages' keys.
 
 export const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록",
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",

@@ -96,7 +96,7 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -230,6 +230,41 @@ table.docs col.c-modified{width:12%} table.docs col.c-size{width:8%} table.docs 
 @media (max-width:900px){table.docs col.c-folder,table.docs col.c-size{width:0} table.docs td:nth-child(3),table.docs td:nth-child(5),table.docs th:nth-child(3),table.docs th:nth-child(5){display:none}}
 table.docs td .why{color:var(--warn)}
 
+/* Tables: the tables on the left, the SQL and its result on the right */
+#tablesview{flex:1;min-height:0;display:flex}
+.tlist{flex:none;width:300px;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px 0 30px}
+.tlist .sechead{margin-top:8px}
+.titem summary{display:flex;align-items:center;gap:8px;padding:3px 12px;font:12px var(--mono);cursor:pointer;list-style:none;color:var(--ink)}
+.titem summary::-webkit-details-marker{display:none}
+.titem summary:hover{background:var(--line2)}
+.titem summary .tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titem summary .n{color:var(--faint);font-size:11px}
+.tcols{display:flex;flex-wrap:wrap;gap:2px 10px;padding:2px 12px 8px 22px;font:11px var(--mono);color:var(--dim)}
+.tcols i{color:var(--faint);font-style:normal}
+.tdoc{padding:6px 12px 2px;font:600 11px var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px 16px;gap:8px;overflow:hidden}
+.tbarq{display:flex;align-items:center;gap:10px}
+.tkeys{font:10px var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.tstatus{font:11px var(--mono);color:var(--dim)}
+#tsql{flex:0 0 160px;resize:vertical;font:13px/1.5 var(--mono);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);tab-size:2}
+#tsql:focus{outline:none;border-color:var(--accent)}
+.texamples{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.texamples .tlbl{font:11px var(--mono);color:var(--faint);margin-right:4px}
+.texamples .chip{border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:2px 10px;font-size:11.5px;color:var(--dim)}
+.texamples .chip:hover{border-color:var(--accent);color:var(--accent)}
+.tresult{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.ttools{display:flex;align-items:center;gap:8px;font:11px var(--mono);color:var(--dim)}
+.tgrid{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tgrid table{border-collapse:collapse;font:12px var(--mono);min-width:100%}
+.tgrid th{position:sticky;top:0;background:var(--line2);text-align:left;padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+.tgrid th i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--faint)}
+.tgrid td{padding:3px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;max-width:36em;overflow:hidden;text-overflow:ellipsis}
+.tgrid td.num{text-align:right}
+.tgrid td.null{color:var(--faint);font-style:italic}
+.tgrid .rn{color:var(--faint);text-align:right;background:var(--bg)}
+@media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
+.doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
+
 /* the reader */
 .rhead{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line2)}
 .rtitle{display:flex;align-items:flex-start;gap:8px}
@@ -318,6 +353,7 @@ table.docs td .why{color:var(--warn)}
     <button type="button" data-view="home" aria-pressed="true" data-t="nav.home">Home</button>
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
     <button type="button" data-view="list" aria-pressed="false" data-t="nav.list">Documents</button>
+    <button type="button" data-view="tables" aria-pressed="false" data-t="nav.tables">Tables</button>
   </div>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
   <div id="fileline" aria-live="polite"></div>
@@ -367,6 +403,7 @@ table.docs td .why{color:var(--warn)}
       <div class="gempty" id="gempty" hidden></div>
     </section>
     <section id="listview" hidden></section>
+    <section id="tablesview" hidden></section>
   </main>
   <div class="grip" id="readgrip" role="separator" aria-orientation="vertical" tabindex="0" data-t-label="reader.resize"></div>
   <aside id="reader" data-t-label="reader.label">

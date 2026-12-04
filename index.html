@@ -97,7 +97,7 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -231,6 +231,41 @@ table.docs col.c-modified{width:12%} table.docs col.c-size{width:8%} table.docs 
 @media (max-width:900px){table.docs col.c-folder,table.docs col.c-size{width:0} table.docs td:nth-child(3),table.docs td:nth-child(5),table.docs th:nth-child(3),table.docs th:nth-child(5){display:none}}
 table.docs td .why{color:var(--warn)}
 
+/* Tables: the tables on the left, the SQL and its result on the right */
+#tablesview{flex:1;min-height:0;display:flex}
+.tlist{flex:none;width:300px;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px 0 30px}
+.tlist .sechead{margin-top:8px}
+.titem summary{display:flex;align-items:center;gap:8px;padding:3px 12px;font:12px var(--mono);cursor:pointer;list-style:none;color:var(--ink)}
+.titem summary::-webkit-details-marker{display:none}
+.titem summary:hover{background:var(--line2)}
+.titem summary .tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titem summary .n{color:var(--faint);font-size:11px}
+.tcols{display:flex;flex-wrap:wrap;gap:2px 10px;padding:2px 12px 8px 22px;font:11px var(--mono);color:var(--dim)}
+.tcols i{color:var(--faint);font-style:normal}
+.tdoc{padding:6px 12px 2px;font:600 11px var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px 16px;gap:8px;overflow:hidden}
+.tbarq{display:flex;align-items:center;gap:10px}
+.tkeys{font:10px var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.tstatus{font:11px var(--mono);color:var(--dim)}
+#tsql{flex:0 0 160px;resize:vertical;font:13px/1.5 var(--mono);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);tab-size:2}
+#tsql:focus{outline:none;border-color:var(--accent)}
+.texamples{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.texamples .tlbl{font:11px var(--mono);color:var(--faint);margin-right:4px}
+.texamples .chip{border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:2px 10px;font-size:11.5px;color:var(--dim)}
+.texamples .chip:hover{border-color:var(--accent);color:var(--accent)}
+.tresult{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.ttools{display:flex;align-items:center;gap:8px;font:11px var(--mono);color:var(--dim)}
+.tgrid{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tgrid table{border-collapse:collapse;font:12px var(--mono);min-width:100%}
+.tgrid th{position:sticky;top:0;background:var(--line2);text-align:left;padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+.tgrid th i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--faint)}
+.tgrid td{padding:3px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;max-width:36em;overflow:hidden;text-overflow:ellipsis}
+.tgrid td.num{text-align:right}
+.tgrid td.null{color:var(--faint);font-style:italic}
+.tgrid .rn{color:var(--faint);text-align:right;background:var(--bg)}
+@media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
+.doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
+
 /* the reader */
 .rhead{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line2)}
 .rtitle{display:flex;align-items:flex-start;gap:8px}
@@ -319,6 +354,7 @@ table.docs td .why{color:var(--warn)}
     <button type="button" data-view="home" aria-pressed="true" data-t="nav.home">Home</button>
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
     <button type="button" data-view="list" aria-pressed="false" data-t="nav.list">Documents</button>
+    <button type="button" data-view="tables" aria-pressed="false" data-t="nav.tables">Tables</button>
   </div>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
   <div id="fileline" aria-live="polite"></div>
@@ -368,6 +404,7 @@ table.docs td .why{color:var(--warn)}
       <div class="gempty" id="gempty" hidden></div>
     </section>
     <section id="listview" hidden></section>
+    <section id="tablesview" hidden></section>
   </main>
   <div class="grip" id="readgrip" role="separator" aria-orientation="vertical" tabindex="0" data-t-label="reader.resize"></div>
   <aside id="reader" data-t-label="reader.label">
@@ -1138,6 +1175,9 @@ const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OO
  *   unreadable: { why: string, detail: string } | null, encoding?: string, tables: object[],
  *   sheets?: { name: string, index: number, hidden: boolean, cells: object, merges: object[] }[], styles?: object }} Doc
  */
+
+/** A sheet cell's kind, by the number the compact cell lists store for it. */
+const CELL_KIND_NAMES = Object.freeze(["text", "number", "date", "bool", "error"]);
 
 /** A cell holds a number when it reads as one: digits with separators, a sign, a decimal point or a percent. */
 function isNumeric(s) {
@@ -2050,6 +2090,46 @@ async function zipText(zip, which) {
 
 // Zip archives, read from their central directory. Other modules import from here only.
 
+// Every element of every XML part of an Office file, a row each, for the xml_elements table: its part, its place in
+// document order, its depth and its parent's place, its qualified name, its attributes (as JSON), and the text directly
+// inside it. A file gives at most ELEMENTS_MAX rows; a worksheet of a million cells would give millions.
+
+
+/** The most elements read from one file. */
+const ELEMENTS_MAX = 300000;
+
+/**
+ * @param {Uint8Array} bytes the file
+ * @param {number} docId
+ * @returns {Promise<unknown[][]>} [doc_id, part, seq, depth, parent_seq, element, attributes, text]
+ */
+async function xmlElementRows(bytes, docId) {
+  const zip = zipOpen(bytes);
+  const rows = [];
+  for (const e of zip.entries) {
+    if (!/\.(xml|rels)$/i.test(e.name) || rows.length >= ELEMENTS_MAX) continue;
+    const stack = [];
+    let seq = 0;
+    saxParse(await zipText(zip, e), {
+      open(_local, attrs, qname) {
+        if (rows.length >= ELEMENTS_MAX) return false;
+        seq++;
+        const parent = stack.length ? rows[stack[stack.length - 1]][2] : null;
+        rows.push([docId, e.name, seq, stack.length, parent, qname, Object.keys(attrs).length ? JSON.stringify(attrs) : null, null]);
+        stack.push(rows.length - 1);
+      },
+      close() { stack.pop(); },
+      text(s) {
+        const t = s.trim();
+        if (!t || !stack.length) return;
+        const row = rows[stack[stack.length - 1]];
+        row[7] = row[7] === null ? t : row[7] + t;
+      },
+    });
+  }
+  return rows;
+}
+
 // An Office Open XML package (ECMA-376 Part 2): a zip whose parts are found through relationship parts. The package's
 // own relationships (`_rels/.rels`) name the main part; each part's relationships (`dir/_rels/name.rels`) name the parts
 // it uses. Relationship types are matched by their last path segment, so the Transitional and Strict namespaces both
@@ -2163,8 +2243,6 @@ const CELL_MAX = 200000;
 /** Excel's built-in number formats that are dates or times. */
 const DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 const PERCENT_FORMATS = new Set([9, 10]);
-/** A cell's kind, as stored in the compact cell lists. */
-const CELL_KINDS = Object.freeze(["text", "number", "date", "bool", "error"]);
 
 /** Whether a format code shows a date or a time: a d, m, y, h or s outside quotes and brackets. */
 function isDateCode(code) {
@@ -2293,7 +2371,7 @@ function compact(cells) {
     out.r[i] = x.r;
     out.c[i] = x.c;
     out.v[i] = x.v;
-    out.kind[i] = CELL_KINDS.indexOf(x.kind);
+    out.kind[i] = CELL_KIND_NAMES.indexOf(x.kind);
     out.num[i] = x.num ?? Number.NaN;
     out.bold[i] = x.bold ? 1 : 0;
     out.style[i] = x.s;
@@ -2493,27 +2571,39 @@ async function readPowerPoint(zip, main) {
 // paragraph with numbering. Text inside `mc:Fallback` is skipped: it repeats the `mc:Choice` beside it.
 
 
-/** Each paragraph style's heading level (1 to 9), from styles.xml; a style based on a heading is one too. */
-async function headingLevels(zip, rels) {
+/**
+ * The document's styles, from styles.xml: each with its id, type (paragraph, character, table, numbering), name, the
+ * style it is based on, its outline level, font, size in points, bold and italic, and its heading level (1 to 9), which
+ * a style based on a heading has too.
+ */
+async function wordStyles(zip, rels) {
   const rel = rels.find((r) => r.type === "styles" && !r.external);
-  const levels = new Map();
-  if (!rel || !zip.byName.has(rel.target)) return levels;
+  const levels = new Map(), list = [];
+  if (!rel || !zip.byName.has(rel.target)) return { levels, list };
   const styles = new Map();
-  let cur = null;
+  let cur = null, inRun = 0;
   saxParse(await zipText(zip, rel.target), {
     open(local, a) {
-      if (local === "style") cur = { id: a["w:styleId"] || "", name: "", outline: null, basedOn: "" };
+      if (local === "style") cur = { id: a["w:styleId"] || "", type: a["w:type"] || "", name: "", outline: null, basedOn: "", font: "", size: null, bold: false, italic: false };
       else if (!cur) return;
-      else if (local === "name") cur.name = String(a["w:val"] || "").toLowerCase();
+      else if (local === "name") cur.name = String(a["w:val"] || "");
       else if (local === "outlineLvl") cur.outline = Number(a["w:val"]);
       else if (local === "basedOn") cur.basedOn = a["w:val"] || "";
+      else if (local === "rPr") inRun++;
+      else if (inRun && local === "rFonts") cur.font = a["w:eastAsia"] || a["w:ascii"] || a["w:hAnsi"] || cur.font;
+      else if (inRun && local === "sz") cur.size = Number(a["w:val"]) / 2;
+      else if (inRun && local === "b") cur.bold = a["w:val"] !== "0" && a["w:val"] !== "false";
+      else if (inRun && local === "i") cur.italic = a["w:val"] !== "0" && a["w:val"] !== "false";
     },
-    close(local) { if (local === "style" && cur) { styles.set(cur.id, cur); cur = null; } },
+    close(local) {
+      if (local === "rPr") inRun = Math.max(0, inRun - 1);
+      if (local === "style" && cur) { styles.set(cur.id, cur); cur = null; }
+    },
   });
   const own = (s) => {
-    const m = s.name.match(/^heading\s*(\d)$/);
+    const m = s.name.toLowerCase().match(/^heading\s*(\d)$/);
     if (m) return Number(m[1]);
-    if (s.name === "title") return 1;
+    if (s.name.toLowerCase() === "title") return 1;
     if (s.outline !== null && s.outline >= 0 && s.outline < 9) return s.outline + 1;
     return 0;
   };
@@ -2521,8 +2611,9 @@ async function headingLevels(zip, rels) {
     let level = 0;
     for (let x = s, hops = 0; x && hops < 10 && !level; x = styles.get(x.basedOn), hops++) level = own(x);
     if (level) levels.set(s.id, level);
+    list.push({ ...s, heading: level });
   }
-  return levels;
+  return { levels, list };
 }
 
 /**
@@ -2625,7 +2716,7 @@ const OTHER_PARTS = [["header", "headers"], ["footer", "headers"], ["footnotes",
  */
 async function readWord(zip, main) {
   const rels = await relsOf(zip, main);
-  const levels = await headingLevels(zip, rels);
+  const { levels, list: styles } = await wordStyles(zip, rels);
   const blocks = wordBlocks(await zipText(zip, main), levels);
   const extra = new Map();
   for (const [type, role] of OTHER_PARTS) {
@@ -2636,7 +2727,7 @@ async function readWord(zip, main) {
   }
   for (const [role, list] of extra) blocks.push({ type: Block.SECTION, role, title: "", blocks: list });
   const links = rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" }));
-  return { blocks, links };
+  return { blocks, links, styles: { word: styles } };
 }
 
 // Office Open XML packages: Word, Excel and PowerPoint files as blocks. Other modules import from here only.
@@ -35502,10 +35593,236 @@ class Corpus {
 
 // The opened folder's documents, their index, edges and search. Other modules import from here only.
 
+// Everything the page read, as tables to query with SQL: the documents and folders, each document's parts and blocks,
+// the cells of its sheets, every table found in it (also each as a table of its own, `t_1`, `t_2`...), its styles,
+// keywords, links, the related pairs, and every element of every XML part. A table is a list of typed columns and its
+// rows; the engine (infrastructure/sql) holds them.
+//
+// The large ones (cells, table_cells, keywords, xml_elements) are made only when a statement names them: most queries
+// never need them, and a folder of workbooks can hold millions of cells.
+
+
+/**
+ * @typedef {{ name: string, type: "int" | "double" | "text" | "bool" | "date" | "timestamp" }} Column
+ * @typedef {{ name: string, columns: Column[], rows: unknown[][] }} TableData
+ * @typedef {{ name: string, columns: Column[], count: number | null, lazy: boolean, about: string, build?: () => TableData | Promise<TableData> }} TableEntry
+ */
+
+const col = (name, type) => ({ name, type });
+const timeOf = (s) => {
+  const ms = Date.parse(s || "");
+  return Number.isFinite(ms) ? ms : null;
+};
+const SQL_TYPE_OF = { number: "double", date: "date", bool: "bool", text: "text" };
+
+/** The tables the catalog names, with their columns, in the order the Tables view lists them. */
+const CATALOG_COLUMNS = Object.freeze({
+  documents: [col("doc_id", "int"), col("path", "text"), col("folder", "text"), col("name", "text"), col("ext", "text"), col("family", "text"), col("size", "double"), col("modified", "timestamp"), col("title", "text"), col("subject", "text"), col("creator", "text"), col("last_modified_by", "text"), col("created", "timestamp"), col("saved", "timestamp"), col("unreadable", "bool"), col("unreadable_why", "text"), col("encoding", "text"), col("chars", "int"), col("terms", "int"), col("tables", "int")],
+  folders: [col("path", "text"), col("parent", "text"), col("name", "text"), col("depth", "int"), col("documents", "int")],
+  parts: [col("doc_id", "int"), col("part", "text"), col("size", "double"), col("ext", "text")],
+  blocks: [col("doc_id", "int"), col("seq", "int"), col("section", "int"), col("section_role", "text"), col("section_title", "text"), col("type", "text"), col("level", "int"), col("text", "text")],
+  cells: [col("doc_id", "int"), col("sheet", "text"), col("sheet_no", "int"), col("row", "int"), col("col", "int"), col("ref", "text"), col("value", "text"), col("kind", "text"), col("num", "double"), col("bold", "bool"), col("style_id", "int")],
+  found_tables: [col("table_id", "int"), col("relation", "text"), col("doc_id", "int"), col("source", "text"), col("sheet", "text"), col("slide", "int"), col("range", "text"), col("title", "text"), col("columns", "int"), col("rows", "int"), col("header", "bool"), col("total", "bool"), col("notes", "text"), col("confidence", "double")],
+  table_columns: [col("table_id", "int"), col("col_no", "int"), col("name", "text"), col("type", "text"), col("non_empty", "int"), col("distinct_values", "int")],
+  table_cells: [col("table_id", "int"), col("row_no", "int"), col("col_no", "int"), col("column_name", "text"), col("value", "text"), col("num", "double")],
+  styles: [col("doc_id", "int"), col("kind", "text"), col("style_id", "text"), col("name", "text"), col("based_on", "text"), col("heading", "int"), col("font", "text"), col("size", "double"), col("bold", "bool"), col("italic", "bool"), col("number_format", "text")],
+  keywords: [col("doc_id", "int"), col("term", "text"), col("tf", "int"), col("weight", "double")],
+  edges: [col("a", "int"), col("b", "int"), col("kind", "text"), col("weight", "double"), col("why", "text")],
+  links: [col("doc_id", "int"), col("target", "text"), col("text", "text"), col("to_doc_id", "int")],
+  xml_elements: [col("doc_id", "int"), col("part", "text"), col("seq", "int"), col("depth", "int"), col("parent_seq", "int"), col("element", "text"), col("attributes", "text"), col("text", "text")],
+});
+
+/** Each document's first table's number: tables are numbered 1, 2, 3... across the folder, in document order. */
+function tableNumbers(docs) {
+  const base = new Int32Array(docs.length);
+  let n = 0;
+  for (let i = 0; i < docs.length; i++) {
+    base[i] = n;
+    n += (docs[i].tables || []).length;
+  }
+  return { base, count: n };
+}
+/** The relation a found table is queried by: t_1, t_2... */
+const tableRelation = (id) => "t_" + id;
+
+/** A number read from a table's cell text: 1,200 and (3.5%) read as numbers; null when it is not one. */
+function cellNumber(s) {
+  const t = String(s ?? "").trim().replace(/,/g, "");
+  if (!t) return null;
+  const neg = /^\(.*\)$/.test(t);
+  const m = t.replace(/^\(|\)$/g, "").match(/^([-+]?\d*\.?\d+(?:e[-+]?\d+)?)(%)?$/i);
+  if (!m) return null;
+  const v = Number(m[1]) / (m[2] ? 100 : 1);
+  return neg ? -v : v;
+}
+
+/**
+ * The catalog of an opened folder.
+ * @param {import("../indexing/corpus.js").Corpus} corpus
+ * @param {{ xmlElements?: (doc: object, docId: number) => Promise<unknown[][]> }} [hooks] what reads a file again
+ * @returns {TableEntry[]}
+ */
+function catalogOf(corpus, hooks = {}) {
+  const docs = corpus.docs;
+  const { base } = tableNumbers(docs);
+  const entries = [];
+  const eager = (name, rows, about) => entries.push({ name, columns: CATALOG_COLUMNS[name], count: rows.length, lazy: false, about, rows });
+  const lazy = (name, count, about, build) => entries.push({ name, columns: CATALOG_COLUMNS[name], count, lazy: true, about, build });
+  const folderOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+
+  eager("documents", docs.map((d, i) => [
+    i + 1, d.path, folderOf(d.path), d.name, d.ext, d.family, d.size, d.modified || null,
+    d.meta.title || null, d.meta.subject || null, d.meta.creator || null, d.meta.lastModifiedBy || null, timeOf(d.meta.created), timeOf(d.meta.modified),
+    !!d.unreadable, d.unreadable ? d.unreadable.why : null, d.encoding || null, d.text.length, (corpus.terms[i] || []).length, (d.tables || []).length,
+  ]), "documents");
+
+  const folders = new Map([["", { parent: null, depth: 0, n: 0 }]]);
+  for (const d of docs) {
+    const parts = d.path.split("/").slice(0, -1);
+    folders.get("").n++;
+    for (let k = 0; k < parts.length; k++) {
+      const path = parts.slice(0, k + 1).join("/");
+      if (!folders.has(path)) folders.set(path, { parent: parts.slice(0, k).join("/"), depth: k + 1, n: 0 });
+      folders.get(path).n++;
+    }
+  }
+  eager("folders", [...folders].map(([path, f]) => [path, f.parent, path ? path.split("/").pop() : "", f.depth, f.n]), "folders");
+
+  eager("parts", docs.flatMap((d, i) => d.parts.map((p) => [i + 1, p.name, p.size, p.name.includes(".") ? p.name.slice(p.name.lastIndexOf(".") + 1).toLowerCase() : ""])), "parts");
+
+  const blocks = [];
+  docs.forEach((d, i) => {
+    let seq = 0;
+    const walk = (list, section) => {
+      for (const b of list) {
+        if (b.type === "section") { walk(b.blocks, { no: b.index ?? null, role: b.role, title: b.title || null }); continue; }
+        const text = b.type === "list" ? b.items.join("\n") : b.type === "table" ? b.rows.map((r) => r.join("\t")).join("\n") : b.text;
+        blocks.push([i + 1, ++seq, section.no, section.role, section.title, b.type, b.level ?? null, text]);
+      }
+      if (section.notes) blocks.push([i + 1, ++seq, section.no, section.role, section.title, "notes", null, section.notes]);
+    };
+    for (const b of d.blocks) {
+      if (b.type === "section") walk(b.blocks, { no: b.index ?? null, role: b.role, title: b.title || null, notes: b.notes || "" });
+      else walk([b], { no: null, role: null, title: null });
+    }
+  });
+  eager("blocks", blocks, "blocks");
+
+  const cellCount = docs.reduce((n, d) => n + (d.sheets || []).reduce((m, s) => m + s.cells.r.length, 0), 0);
+  lazy("cells", cellCount, "cells", () => {
+    const rows = [];
+    docs.forEach((d, i) => {
+      for (const s of d.sheets || []) {
+        const c = s.cells;
+        for (let k = 0; k < c.r.length; k++) {
+          const ref = columnLetters(c.c[k]) + (c.r[k] + 1);
+          rows.push([i + 1, s.name, s.index, c.r[k] + 1, c.c[k] + 1, ref, c.v[k], CELL_KIND_NAMES[c.kind[k]] || "text", Number.isNaN(c.num[k]) ? null : c.num[k], !!c.bold[k], c.style[k]]);
+        }
+      }
+    });
+    return rows;
+  });
+
+  const found = [], columns = [];
+  for (const [i, d] of docs.entries()) for (const [k, t] of (d.tables || []).entries()) {
+    const id = base[i] + k + 1;
+    found.push([id, tableRelation(id), i + 1, t.source, t.sheet ?? null, t.slide ?? null, t.range || null, t.title || null, t.columns.length, t.rows.length, !!t.header, !!t.total, (t.notes || []).join("\n") || null, t.confidence ?? null]);
+    for (const [j, c] of t.columns.entries()) {
+      const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined);
+      columns.push([id, j + 1, c.name, c.type, values.length, new Set(values).size]);
+    }
+  }
+  eager("found_tables", found, "found_tables");
+  eager("table_columns", columns, "table_columns");
+  lazy("table_cells", docs.reduce((n, d) => n + (d.tables || []).reduce((m, t) => m + t.rows.length * t.columns.length, 0), 0), "table_cells", () => {
+    const rows = [];
+    for (const [i, d] of docs.entries()) for (const [k, t] of (d.tables || []).entries()) {
+      const id = base[i] + k + 1;
+      for (const [ri, r] of t.rows.entries()) for (const [j, c] of t.columns.entries()) {
+        const v = r[j];
+        if (v === "" || v === undefined || v === null) continue;
+        rows.push([id, ri + 1, j + 1, c.name, v, cellNumber(v)]);
+      }
+    }
+    return rows;
+  });
+
+  const styles = [];
+  docs.forEach((d, i) => {
+    const s = d.styles || {};
+    for (const w of s.word || []) styles.push([i + 1, "word-" + (w.type || "style"), w.id, w.name, w.basedOn || null, w.heading || null, w.font || null, w.size ?? null, !!w.bold, !!w.italic, null]);
+    (s.formats || []).forEach((f, k) => {
+      const font = (s.fonts || [])[f.fontId] || {};
+      styles.push([i + 1, "excel-format", String(k), null, null, null, font.name || null, font.size || null, !!font.bold, !!font.italic, f.numFmt || null]);
+    });
+    for (const [k, f] of (s.fonts || []).entries()) styles.push([i + 1, "excel-font", String(k), f.name || null, null, null, f.name || null, f.size || null, !!f.bold, !!f.italic, null]);
+  });
+  eager("styles", styles, "styles");
+
+  lazy("keywords", corpus.index ? corpus.index.vectors.reduce((n, v) => n + v.size, 0) : 0, "keywords", () => {
+    const rows = [];
+    if (!corpus.index) return rows;
+    const tf = corpus.terms.map((list) => { const m = new Map(); for (const t of list) m.set(t, (m.get(t) || 0) + 1); return m; });
+    for (const [i, v] of corpus.index.vectors.entries()) for (const [t, w] of v) rows.push([i + 1, t, tf[i].get(t) || 0, w]);
+    return rows;
+  });
+
+  eager("edges", corpus.edges.map((e) => [e.a + 1, e.b + 1, e.kind, e.weight, e.why.join(", ") || null]), "edges");
+
+  const byName = new Map(docs.map((d, i) => [d.name.normalize("NFC").toLowerCase(), i + 1]));
+  eager("links", docs.flatMap((d, i) => (d.links || []).map((l) => {
+    let name = String(l.target).split(/[?#]/)[0];
+    try { name = decodeURIComponent(name); } catch (_e) { /* kept as written */ }
+    return [i + 1, l.target, l.text || null, byName.get(name.split(/[\\/]/).pop().normalize("NFC").toLowerCase()) ?? null];
+  })), "links");
+
+  lazy("xml_elements", null, "xml_elements", async () => {
+    const rows = [];
+    if (!hooks.xmlElements) return rows;
+    for (let i = 0; i < docs.length; i++) {
+      if (docs[i].unreadable || !docs[i].parts.length) continue;
+      for (const r of await hooks.xmlElements(docs[i], i + 1)) rows.push(r);
+    }
+    return rows;
+  });
+
+  /* each found table as a table of its own, its columns typed as found */
+  for (const [i, d] of docs.entries()) for (const [k, t] of (d.tables || []).entries()) {
+    const id = base[i] + k + 1;
+    const cols = t.columns.map((c) => col(c.name, SQL_TYPE_OF[c.type] || "text"));
+    const rows = t.rows.map((r) => cols.map((c, j) => {
+      const v = r[j];
+      if (v === "" || v === undefined) return null;
+      return c.type === "double" ? cellNumber(v) : c.type === "bool" ? /^(true|1)$/i.test(String(v)) : v;
+    }));
+    entries.push({ name: tableRelation(id), columns: cols, count: rows.length, lazy: false, about: "found", doc: i, table: k, rows });
+  }
+  return entries;
+}
+
+/** A column's letters: 0 is A. */
+function columnLetters(c) {
+  let s = "";
+  for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  return s;
+}
+
+/**
+ * The names of the lazy tables a statement mentions, so they are made before it runs.
+ * @param {string} sql
+ * @param {TableEntry[]} entries
+ */
+function lazyNamed(sql, entries) {
+  const words = new Set(String(sql).toLowerCase().match(/[a-z_][a-z0-9_]*/g) || []);
+  return entries.filter((e) => e.lazy && words.has(e.name)).map((e) => e.name);
+}
+
+// Everything the page read, as tables to query. Other modules import from here only.
+
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents",
+  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -35557,7 +35874,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록",
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -37224,7 +37541,9 @@ function mountReader(app) {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
     /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
     const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
-    const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
+    const rel = b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : "";
+    const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
+    const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
     rows.forEach((row, r) => {
@@ -37344,6 +37663,8 @@ function mountReader(app) {
   }, true);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    const q = e.target.closest("button[data-query]");
+    if (q && app.actions.queryTable) { app.actions.queryTable(q.dataset.query); return; }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
@@ -37622,7 +37943,7 @@ function remember(key, value) {
  */
 function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview"), list: $("listview") };
+  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -37632,6 +37953,8 @@ function mountShell(app) {
     for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
     for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
     document.body.classList.toggle("onhome", view === "home");
+    /* SQL answers over every document: the filters and the reader have no part in it */
+    document.body.classList.toggle("ontables", view === "tables");
   });
 
   /* the search dialog */
@@ -37773,6 +38096,198 @@ function mountShell(app) {
 
 // What is around the views. Other modules import from here only.
 
+// Tables: everything the page read, queried with SQL (PostgreSQL's), for those who look after the documents.
+// - On the left, the tables: the catalog's (documents, folders, parts, blocks, cells, found_tables, styles, keywords,
+//   edges, links, xml_elements...) with their row counts and columns, then every table found in the documents (t_1,
+//   t_2...), by document. A click writes a query of it and runs it.
+// - On the right, the SQL, run with the Run button or Ctrl/Cmd+Enter (the selection when there is one, else all of
+//   it); examples to start from; the result, its first 1,000 rows, to copy as tab-separated text or save as CSV.
+// A statement the engine refuses, or one with a mistake, is named with its line and column; nothing half-runs.
+
+
+const SHOWN = 1000;
+
+/** The examples, each a message key and its SQL. */
+const EXAMPLES = [
+  ["tables.ex.largest", "SELECT name, family, folder, round(size / 1024) AS kb\nFROM documents\nORDER BY size DESC\nLIMIT 20;"],
+  ["tables.ex.totals", "SELECT d.name, t.sheet, t.range, t.title, t.rows\nFROM found_tables t JOIN documents d USING (doc_id)\nWHERE t.total\nORDER BY d.name, t.table_id;"],
+  ["tables.ex.authors", "SELECT coalesce(creator, '(none)') AS author, count(*) AS documents, max(saved) AS last_saved\nFROM documents\nGROUP BY 1\nORDER BY documents DESC;"],
+  ["tables.ex.copies", "SELECT a.name AS document, b.name AS near_copy, round(e.weight::numeric, 2) AS alike\nFROM edges e\nJOIN documents a ON a.doc_id = e.a\nJOIN documents b ON b.doc_id = e.b\nWHERE e.kind = 'same';"],
+  ["tables.ex.styles", "SELECT name, count(DISTINCT doc_id) AS documents, max(heading) AS heading\nFROM styles\nWHERE kind = 'word-paragraph'\nGROUP BY name\nORDER BY documents DESC, name;"],
+  ["tables.ex.bold", "SELECT d.name, c.sheet, c.ref, c.value\nFROM cells c JOIN documents d USING (doc_id)\nWHERE c.bold\nORDER BY d.name, c.sheet_no, c.row, c.col\nLIMIT 200;"],
+  ["tables.ex.keywords", "SELECT term, count(*) AS documents, round(avg(weight)::numeric, 3) AS weight\nFROM keywords\nGROUP BY term\nORDER BY documents DESC, weight DESC\nLIMIT 30;"],
+  ["tables.ex.xml", "SELECT element, count(*) AS uses, count(DISTINCT doc_id) AS documents\nFROM xml_elements\nGROUP BY element\nORDER BY uses DESC\nLIMIT 30;"],
+];
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountTables(app) {
+  const host = document.getElementById("tablesview");
+  host.innerHTML =
+    '<aside class="tlist" id="tlist"></aside>' +
+    '<div class="tmain"><div class="tbarq"><button type="button" class="primary" id="trun"></button><span class="tkeys">Ctrl ⏎</span><span class="grow"></span><span class="tstatus" id="tstatus" aria-live="polite"></span></div>' +
+    '<textarea id="tsql" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>' +
+    '<div class="texamples" id="texamples"></div>' +
+    '<div class="tresult" id="tresult"></div></div>';
+  const list = host.querySelector("#tlist"), sql = host.querySelector("#tsql"), runBtn = host.querySelector("#trun");
+  const status = host.querySelector("#tstatus"), result = host.querySelector("#tresult"), examples = host.querySelector("#texamples");
+  let last = null, busy = false;
+
+  const renderList = () => {
+    const entries = app.actions.catalog ? app.actions.catalog() : [];
+    if (!entries.length) { list.innerHTML = `<p class="rempty">${esc(app.t("tables.empty"))}</p>`; return; }
+    const count = (e) => (e.count === null ? app.t("tables.lazy") : e.count.toLocaleString(app.lang));
+    const item = (e, label) => `<details class="titem"><summary data-table="${esc(e.name)}"><span class="tname">${esc(label || e.name)}</span><span class="n">${esc(count(e))}</span></summary>` +
+      `<div class="tcols">${e.columns.map((c) => `<span>${esc(c.name)} <i>${esc(c.type)}</i></span>`).join("")}</div></details>`;
+    const system = entries.filter((e) => e.about !== "found");
+    const found = entries.filter((e) => e.about === "found");
+    let html = `<div class="sechead">${esc(app.t("tables.catalog"))}</div>` + system.map((e) => item(e)).join("");
+    if (found.length) {
+      html += `<div class="sechead">${esc(app.t("tables.found"))} · ${found.length}</div>`;
+      let doc = -1;
+      for (const e of found) {
+        if (e.doc !== doc) {
+          doc = e.doc;
+          html += `<div class="tdoc" title="${esc(app.corpus.docs[doc].path)}">${esc(app.corpus.docs[doc].name)}</div>`;
+        }
+        const t = app.corpus.docs[e.doc].tables[e.table];
+        const where = [t.sheet, t.slide ? app.t("reader.slide", { n: t.slide }) : "", t.range, t.title].filter(Boolean).join(" · ");
+        html += item(e, e.name + (where ? "  " + where : ""));
+      }
+    }
+    list.innerHTML = html;
+  };
+  const renderExamples = () => {
+    examples.innerHTML = `<span class="tlbl">${esc(app.t("tables.examples"))}</span>` + EXAMPLES.map(([key], i) => `<button type="button" class="chip" data-ex="${i}">${esc(app.t(key))}</button>`).join("");
+  };
+  const labels = () => {
+    runBtn.textContent = app.t("tables.run");
+    sql.setAttribute("aria-label", app.t("tables.sql"));
+    sql.placeholder = app.t("tables.placeholder");
+  };
+
+  /** Where a range starts, as "line L, column C" of the text. */
+  const lineCol = (text, at) => {
+    const before = text.slice(0, Math.max(0, at));
+    const line = before.split("\n").length;
+    return app.t("tables.at", { line, col: at - before.lastIndexOf("\n") });
+  };
+
+  const renderResult = (out, text, offset) => {
+    const sts = out.statements;
+    const problems = sts.filter((s) => s.status === "failed" || s.status === "refused");
+    let html = "";
+    for (const s of problems) {
+      const range = s.error && s.error.range ? s.error.range : s.refused[0] && s.refused[0].range ? s.refused[0].range : s.range;
+      const where = Array.isArray(range) ? " (" + lineCol(text, offset + range[0]) + ")" : "";
+      const why = s.status === "refused" ? s.refused.map((r) => r.construct + (r.why ? ": " + r.why : "")).join("; ") : s.error ? s.error.message : "";
+      html += `<div class="problem"><b>${esc(app.t(s.status === "refused" ? "tables.refused" : "tables.failed"))}${esc(where)}</b> ${esc(why)}</div>`;
+    }
+    const shown = [...sts].reverse().find((s) => s.result);
+    last = shown ? shown.result : null;
+    if (shown) {
+      const r = shown.result;
+      html += `<div class="ttools"><span>${esc(app.t("tables.rows", { n: shown.rows.toLocaleString(app.lang) }))}${r.truncated ? " · " + esc(app.t("tables.shown", { n: SHOWN.toLocaleString(app.lang) })) : ""}</span>` +
+        `<span class="grow"></span><button type="button" id="tcopy">${esc(app.t("tables.copy"))}</button><button type="button" id="tsave">${esc(app.t("tables.save"))}</button></div>`;
+      html += '<div class="tgrid"><table><thead><tr><th class="rn">#</th>' + r.columns.map((c) => `<th title="${esc(c.type)}">${esc(c.name)}<i>${esc(c.type)}</i></th>`).join("") + "</tr></thead><tbody>";
+      for (let i = 0; i < r.numRows; i++) {
+        html += `<tr><td class="rn">${i + 1}</td>` + r.columns.map((c) => {
+          const v = c.values[i];
+          const num = typeof v === "number" || typeof v === "bigint";
+          return v === null || v === undefined ? '<td class="null">NULL</td>' : `<td${num ? ' class="num"' : ""}>${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</td>`;
+        }).join("") + "</tr>";
+      }
+      html += "</tbody></table></div>";
+    } else if (!problems.length) html += `<p class="rempty">${esc(app.t("tables.done", { n: sts.length }))}</p>`;
+    result.innerHTML = html;
+  };
+
+  const run = async (whole) => {
+    if (busy || !app.actions.sql) return;
+    const text = sql.value;
+    const sel = !whole && sql.selectionEnd > sql.selectionStart ? [sql.selectionStart, sql.selectionEnd] : [0, text.length];
+    const piece = text.slice(sel[0], sel[1]);
+    if (!piece.trim()) return;
+    busy = true;
+    runBtn.disabled = true;
+    status.textContent = app.t("tables.running");
+    try {
+      const out = await app.actions.sql(piece, { limit: SHOWN });
+      status.textContent = app.t("tables.took", { ms: out.ms.toLocaleString(app.lang) }) + (out.built && out.built.length ? " · " + app.t("tables.built", { names: out.built.join(", ") }) : "");
+      renderResult(out, text, sel[0]);
+    } catch (e) {
+      status.textContent = "";
+      result.innerHTML = `<div class="problem">${esc(String((e && e.message) || e))}</div>`;
+    } finally {
+      busy = false;
+      runBtn.disabled = false;
+    }
+  };
+
+  const tsv = () => {
+    if (!last) return "";
+    const cell = (v) => (v === null || v === undefined ? "" : String(typeof v === "object" ? JSON.stringify(v) : v).replace(/[\t\n\r]/g, " "));
+    return [last.columns.map((c) => c.name).join("\t"), ...Array.from({ length: last.numRows }, (_v, i) => last.columns.map((c) => cell(c.values[i])).join("\t"))].join("\n");
+  };
+  const csv = () => {
+    const q = (v) => {
+      const s = v === null || v === undefined ? "" : String(typeof v === "object" ? JSON.stringify(v) : v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return "﻿" + [last.columns.map((c) => q(c.name)).join(","), ...Array.from({ length: last.numRows }, (_v, i) => last.columns.map((c) => q(c.values[i])).join(","))].join("\r\n");
+  };
+  result.addEventListener("click", async (e) => {
+    if (e.target.id === "tcopy") {
+      try { await navigator.clipboard.writeText(tsv()); status.textContent = app.t("tables.copied"); } catch (_e) { status.textContent = app.t("tables.noCopy"); }
+    } else if (e.target.id === "tsave" && last) {
+      const url = URL.createObjectURL(new Blob([csv()], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fuzzydocs-query.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  });
+  runBtn.addEventListener("click", () => run(false));
+  sql.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(false); }
+    else if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      sql.setRangeText("  ", sql.selectionStart, sql.selectionEnd, "end");
+    }
+  });
+  examples.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-ex]");
+    if (!b) return;
+    sql.value = EXAMPLES[Number(b.dataset.ex)][1];
+    run(true);
+  });
+  list.addEventListener("click", (e) => {
+    const s = e.target.closest("summary[data-table]");
+    if (!s || e.detail === 0) return;
+    queryTable(s.dataset.table);
+  });
+  /** Writes a query of a table and runs it. */
+  const queryTable = (name) => {
+    sql.value = `SELECT *\nFROM ${name}\nLIMIT 100;`;
+    run(true);
+  };
+  app.actions.queryTable = (name) => {
+    app.setView("tables");
+    queryTable(name);
+  };
+  app.on("corpus", () => { renderList(); result.innerHTML = ""; status.textContent = ""; if (!sql.value) sql.value = EXAMPLES[0][1]; });
+  app.on("edges", renderList);
+  app.on("lang", () => { labels(); renderList(); renderExamples(); });
+  labels();
+  renderList();
+  renderExamples();
+  return { run: (text) => { sql.value = text; return run(true); } };
+}
+
+// The Tables view. Other modules import from here only.
+
 // The page's entry: the settings remembered, the language, the views, and the actions the views call, which reach
 // the file system and the workers. Opening a folder lists its files, reads them in the workers (a few at a time each,
 // so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
@@ -37812,6 +38327,7 @@ mountHome(app);
 mountList(app);
 const graph = mountGraph(app);
 mountReader(app);
+const tables = mountTables(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -37950,20 +38466,42 @@ const sqlFrontend = () => {
   pageTrace.on && pageTrace.info("SQL front-end ready in", Math.round(performance.now() - t0), "ms");
   return frontend;
 };
-let sql = null;
-app.on("corpus", () => { sql = null; });
-/** Runs SQL over the opened folder's tables; the session is made when SQL first runs after a folder is read. */
-app.actions.sql = async (text, o) => {
-  if (!sql) {
-    const docs = app.corpus ? app.corpus.docs : [];
-    sql = sqlSession(sqlFrontend, {
-      documents: sqlRelation([{ name: "doc_id", type: "int" }, { name: "path", type: "text" }, { name: "name", type: "text" }, { name: "family", type: "text" }], docs.map((d, i) => [i + 1, d.path, d.name, d.family])),
+/* the catalog of the folder read last, as tables, and the SQL session over them, both made when first wanted */
+let catalog = null, sql = null;
+app.on("corpus", () => { catalog = null; sql = null; });
+app.on("edges", () => { catalog = null; sql = null; });
+app.actions.catalog = () => {
+  if (!catalog && app.corpus) {
+    catalog = catalogOf(app.corpus, {
+      xmlElements: async (doc, id) => {
+        const file = filesByPath.get(doc.path);
+        return file ? xmlElementRows(new Uint8Array(await file.arrayBuffer()), id) : [];
+      },
     });
   }
-  return sql.run(text, o);
+  return catalog || [];
+};
+/** Runs SQL over the folder's tables; a large table a statement names is made first, once. */
+app.actions.sql = async (text, o) => {
+  const entries = app.actions.catalog();
+  if (!sql) sql = sqlSession(sqlFrontend, Object.fromEntries(entries.filter((e) => !e.lazy).map((e) => [e.name, sqlRelation(e.columns, e.rows)])));
+  const built = [];
+  for (const name of lazyNamed(text, entries)) {
+    const e = entries.find((x) => x.name === name);
+    if (e.made) continue;
+    const t0 = performance.now();
+    const rows = await e.build();
+    sql.add(e.name, sqlRelation(e.columns, rows));
+    e.made = true;
+    e.count = rows.length;
+    built.push(e.name);
+    indexTrace.on && indexTrace.info("made", e.name, rows.length, "rows in", Math.round(performance.now() - t0), "ms");
+  }
+  const out = await sql.run(text, o);
+  return { ...out, built };
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph };
+globalThis.FUZZYDOCS = { app, graph, tables };
 pageTrace.on && pageTrace.info("started", app.lang);
 
 </script>

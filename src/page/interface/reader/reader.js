@@ -10,6 +10,7 @@
 // - XML: the parts of an Office file, each laid out on demand one element a line.
 // A file that could not be read says why and what the person can do instead.
 
+import { tableNumbers, tableRelation } from "../../application/tables/index.js";
 import { Block } from "../../domain/vocabulary/index.js";
 import { dateText, esc, familyClass, folderOf, marked, sizeText } from "../app/index.js";
 
@@ -43,7 +44,9 @@ export function mountReader(app) {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
     /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
     const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
-    const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
+    const rel = b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : "";
+    const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
+    const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
     rows.forEach((row, r) => {
@@ -163,6 +166,8 @@ export function mountReader(app) {
   }, true);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    const q = e.target.closest("button[data-query]");
+    if (q && app.actions.queryTable) { app.actions.queryTable(q.dataset.query); return; }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
