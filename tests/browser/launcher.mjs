@@ -39,7 +39,14 @@ export async function openPage(browser, o = {}) {
 /** Opens the sample folder through the folder input, and waits until it is read and related; then, unless `home`,
  * opens the graph, as a person clicking Graph would. */
 export async function openSample(page, o = {}) {
-  await page.setInputFiles("#picker", SAMPLE_DIR);
+  /* the CI runner's WebKit now and then stalls handing a folder to the input: the page is loaded again, once */
+  try {
+    await page.setInputFiles("#picker", SAMPLE_DIR, { timeout: 20000 });
+  } catch (e) {
+    if (!/Timeout/.test(String(e && e.message))) throw e;
+    await page.reload();
+    await page.setInputFiles("#picker", SAMPLE_DIR);
+  }
   await page.waitForFunction(() => globalThis.FUZZYDOCS.app.corpus && globalThis.FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });
   if (!o.home) await page.click('#navbar button[data-view="graph"]');
 }
