@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: Apache-2.0
+// The graph: every document drawn inside the canvas once it settles; clicking a document selects it and its
+// neighbours; the arrow keys go to its neighbours; Esc and empty space clear; a search marks what it matches.
+import assert from "node:assert/strict";
+import { openPage, openSample } from "../launcher.mjs";
+
+async function settled(page) {
+  await openSample(page);
+  await page.waitForFunction(() => { const L = FUZZYDOCS.graph.layout(); return L && L.alpha < 0.01; }, null, { timeout: 20000 });
+  await page.waitForTimeout(100);
+}
+const indexOf = (page, name) => page.evaluate((n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n), name);
+async function clickNode(page, i) {
+  const [x, y] = await page.evaluate((j) => FUZZYDOCS.graph.screenOf(j), i);
+  const box = await page.locator("#graph").boundingBox();
+  await page.mouse.click(box.x + x, box.y + y);
+}
+
+export const tests = [
+  ["every document is drawn inside the canvas, framed", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    const box = await page.locator("#graph").boundingBox();
+    const points = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((_d, i) => FUZZYDOCS.graph.screenOf(i)));
+    assert.equal(points.length, 13);
+    for (const [x, y] of points) assert.ok(x > 0 && y > 0 && x < box.width && y < box.height, `${x},${y} in ${box.width}x${box.height}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["clicking a document selects it; its neighbours are the related documents; empty space clears", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    const i = await indexOf(page, "2026 예산 계획.docx");
+    await clickNode(page, i);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), i);
+    const near = await page.evaluate((j) => FUZZYDOCS.app.corpus.neighbours(j).map((x) => FUZZYDOCS.app.corpus.docs[x.doc].name).sort(), i);
+    assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "예산_집계.xlsx"]);
+    assert.ok(await page.isVisible("#gclear"));
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.click(box.x + 4, box.y + box.height - 40);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1);
+    await context.close();
+  }],
+  ["with the graph focused, the arrow keys go to the neighbours and Esc clears", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    const i = await indexOf(page, "candidates.tsv");
+    await clickNode(page, i);
+    await page.focus("#graph");
+    await page.keyboard.press("ArrowRight");
+    const next = await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name);
+    assert.ok(["interview-notes.txt", "Hiring plan 2027.pptx"].includes(next), next);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1);
+    await context.close();
+  }],
+  ["a search marks the documents it matches", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("interview");
+    await page.waitForFunction(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0);
+    const names = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
+    assert.deepEqual(names, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
+    await context.close();
+  }],
+];

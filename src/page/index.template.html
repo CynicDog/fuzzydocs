@@ -96,7 +96,7 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -277,7 +277,7 @@ table.docs td .why{color:var(--warn)}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
-<body class="onhome">
+<body class="onhome noreader">
 <header>
   <h1>fuzzydocs <span>{{VERSION}}</span></h1>
   <div class="seg" id="navbar" role="group" data-t-label="nav.label">

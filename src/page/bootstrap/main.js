@@ -13,6 +13,7 @@ import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromI
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { applyMessages, createApp } from "../interface/app/index.js";
+import { mountGraph } from "../interface/graph/index.js";
 import { mountHome } from "../interface/home/index.js";
 import { mountList } from "../interface/list/index.js";
 import { mountSettings } from "../interface/settings/index.js";
@@ -49,6 +50,7 @@ applyMessages(document, app.t);
 mountShell(app);
 mountHome(app);
 mountList(app);
+const graph = mountGraph(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -164,5 +166,5 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app };
+globalThis.FUZZYDOCS = { app, graph };
 pageTrace.on && pageTrace.info("started", app.lang);
