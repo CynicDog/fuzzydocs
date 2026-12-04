@@ -68,6 +68,8 @@ export class Corpus {
    */
   async relate(o = {}) {
     const n = this.docs.length, all = new Map();
+    /** The similarity from which documents are joined, as last asked. */
+    this.edgeMin = o.min ?? 0.15;
     for (let from = 0; from < n; from += SLICE) {
       for (const [key, e] of similarEdges(this.index, { k: o.k, min: o.min, from, to: from + SLICE })) if (!all.has(key)) all.set(key, e);
       if (o.progress) o.progress(Math.min(n, from + SLICE), n);

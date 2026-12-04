@@ -37,7 +37,7 @@ export const tests = [
     assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "분기 매출 시트.xlsx", "예산_집계.xlsx"]);
     assert.ok(await page.isVisible("#gclear"));
     const box = await page.locator("#graph").boundingBox();
-    await page.mouse.click(box.x + 4, box.y + box.height - 40);
+    await page.mouse.click(box.x + box.width - 12, box.y + 12);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1);
     await context.close();
   }],
@@ -62,6 +62,21 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0);
     const names = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
     assert.deepEqual(names, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
+    await context.close();
+  }],
+  ["topics are found and named, a group can be the folders instead, and the toolbar zooms", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { mode: g.mode, same: g.of[names("2026 예산 계획.docx")] === g.of[names("3분기 실적 보고.pptx")], apart: g.of[names("2026 예산 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
+    assert.deepEqual(groups, { mode: "topics", same: true, apart: true, name: "interview · candidate" });
+    await page.click('#ggroups button[data-groups="folders"]');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.groups().mode), "folders");
+    assert.equal(await page.getAttribute('#ggroups button[data-groups="folders"]', "aria-pressed"), "true");
+    const k0 = await page.evaluate(() => FUZZYDOCS.graph.view().k);
+    await page.click("#gzoomin");
+    await page.waitForTimeout(500);
+    assert.ok((await page.evaluate(() => FUZZYDOCS.graph.view().k)) > k0 * 1.2);
+    assert.deepEqual(errors, []);
     await context.close();
   }],
 ];
