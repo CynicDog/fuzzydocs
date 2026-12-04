@@ -4696,11 +4696,18 @@ function mountGraph(app, values) {
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
     return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
   };
-  /* the tree moves only up and down: across, it is centred when it fits, else held at its left edge */
+  /* the tree moves only up and down: across, it sits a little left of the middle (the popup is at the top right), or
+     at its left edge when it is wider than the view; up and down, it stops at its first and last rows */
   const treeTx = (k) => {
     const b = boxOf(null), pad = 60;
     if (!b) return view.tx;
-    return Math.max(pad - b.x0 * k, size.w / 2 - ((b.x0 + b.x1) / 2) * k);
+    return Math.max(pad - b.x0 * k, size.w * 0.38 - ((b.x0 + b.x1) / 2) * k);
+  };
+  const treeTy = (ty, k) => {
+    const b = boxOf(null), pad = 60;
+    if (!b) return ty;
+    const top = pad - b.y0 * k, bottom = size.h - pad - b.y1 * k;
+    return bottom >= top ? top : Math.min(top, Math.max(bottom, ty));
   };
   function fit(animate = true) {
     const to = frameOf(null);
@@ -4759,7 +4766,7 @@ function mountGraph(app, values) {
       view = { k: flight.from.k + (flight.to.k - flight.from.k) * e, tx: flight.from.tx + (flight.to.tx - flight.from.tx) * e, ty: flight.from.ty + (flight.to.ty - flight.from.ty) * e };
       if (u >= 1) flight = null;
     }
-    if (shape === "tree" && tree && !tween) view.tx = treeTx(view.k);
+    if (shape === "tree" && tree && !tween) { view.tx = treeTx(view.k); view.ty = treeTy(view.ty, view.k); }
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
