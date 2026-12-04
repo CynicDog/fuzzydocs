@@ -16,15 +16,8 @@ Semantic Versioning.
 - A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
   share; a card opens its document, a word lights every document that holds it.
 - Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too.
-- Dates, a third way to group beside Topics and Folders: the month each file was last changed (its own record, else the
-  file's). In Network the groups are months; in Radial and Sunburst, years and then months. Any of the three combine,
-  each within the one before (topics, dates, folders).
 - The popup has a switch, Document and Keywords: Keywords lists the folder's keywords, each with how many documents
-  have it, found by a box; one clicked lights every document holding it. The toolbar's Keywords button opens it.
-- Sunburst, a fourth shape of the graph (after D3's sequences sunburst): the groups (topics, dates, folders, as the
-  toggles have them) as rings from the centre out, each file a slice of the rim in its family's colour, by share.
-  Hovering names the path in a trail and its share in the centre; a group clicked fills the circle, the centre or the
-  trail goes back up; a file clicked is read, its related documents lit.
+  have it, found by a box; one clicked lights every document holding it.
 - `tests/bench/frames.mjs`: how long a frame takes and a pointer move costs in each shape over a large folder.
 
 ### Removed

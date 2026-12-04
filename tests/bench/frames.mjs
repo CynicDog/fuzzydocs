@@ -20,7 +20,7 @@ try {
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 600000 });
     const facts = await page.evaluate(() => ({ docs: FUZZYDOCS.app.corpus.docs.length, edges: FUZZYDOCS.app.corpus.edges.length }));
     console.log(`${name}: ${facts.docs} documents, ${facts.edges} links`);
-    for (const shape of ["network", "tree", "radial", "sunburst"]) {
+    for (const shape of ["network", "tree", "radial"]) {
       await page.evaluate((s) => FUZZYDOCS.graph.setShape(s), shape);
       await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 600000 });
       const r = await page.evaluate(() => {
