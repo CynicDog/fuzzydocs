@@ -31,6 +31,7 @@ export function mountTerms(app, store) {
   const load = (text, keep) => {
     try {
       glossary = parseGlossary(text);
+      app.state.glossary = glossary;
       problem = "";
       picked = -1;
       open.clear();
@@ -169,7 +170,7 @@ export function mountTerms(app, store) {
     if (a) {
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
-      else if (a.dataset.act === "clear") { glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
       return;
     }
     const cat = e.target.closest("[data-cat]");
@@ -205,5 +206,6 @@ export function mountTerms(app, store) {
   app.on("lang", render);
   app.on("view", (v) => { if (v === "terms") render(); });
   render();
+  app.actions.openTerm = (id) => { picked = id; render(); };
   return { glossary: () => glossary, pick: (id) => { picked = id; render(); } };
 }

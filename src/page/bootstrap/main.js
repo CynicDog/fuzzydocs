@@ -15,6 +15,7 @@ import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
 import { zipOpen, zipText } from "../infrastructure/zip/index.js";
 import { applyMessages, createApp } from "../interface/app/index.js";
+import { mountAsk } from "../interface/ask/index.js";
 import { mountGraph } from "../interface/graph/index.js";
 import { mountHome } from "../interface/home/index.js";
 import { mountList } from "../interface/list/index.js";
@@ -59,6 +60,7 @@ const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember });
+const ask = mountAsk(app);
 
 let pool = null;
 const getPool = () => {
@@ -182,5 +184,5 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph, terms };
+globalThis.FUZZYDOCS = { app, graph, terms, ask };
 pageTrace.on && pageTrace.info("started", app.lang);

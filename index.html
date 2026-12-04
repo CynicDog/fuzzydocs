@@ -111,6 +111,33 @@ input[type=file]{display:none}
 body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
 /* 용어: the dictionary on the left, a term's definition and use on the right */
 #termsview{flex:1;min-height:0;display:flex}
+/* Ask: a circle at the bottom left; open, a short conversation above it */
+#ask{position:fixed;left:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
+#ask>*{pointer-events:auto}
+.askfab{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.askfab:hover{filter:brightness(1.08)}
+.askpanel{width:min(400px,calc(100vw - 32px));height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22);overflow:hidden;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+.askpanel[hidden]{display:none}
+.askhead{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.askhead .asknote{font:11px var(--mono);color:var(--faint);flex:1;min-width:0}
+.asklog{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.askmsg{max-width:92%;padding:8px 11px;border-radius:12px}
+.askmsg.me{align-self:flex-end;background:var(--accent);color:#fff}
+.askmsg.bot{align-self:flex-start;background:var(--line2)}
+.askmsg p{margin:0 0 6px}
+.asksmall{font-size:11.5px;color:var(--dim)}
+.askterm{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.askterm code{font:11.5px var(--mono)}
+.askdocs{display:flex;flex-direction:column;gap:4px;margin:4px 0 6px}
+.askdoc{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 9px;cursor:pointer;color:var(--ink);font:inherit}
+.askdoc:hover{border-color:var(--accent)}
+.askdoc .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.askdoc .f,.askdoc .s{grid-column:2;font-size:11.5px;color:var(--dim)}
+.askdoc .s mark{background:var(--mark);color:inherit;border-radius:2px}
+.asklink{border:0;background:none;color:var(--accent);padding:2px 0;font:600 12px inherit;cursor:pointer}
+.askform{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.askform input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.askform button{border:0;border-radius:9px;padding:0 14px;background:var(--accent);color:#fff;font:600 12.5px inherit;cursor:pointer}
 #termsview .tside{flex:none;width:320px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
 #termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
 #termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -210,7 +237,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
 .ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;height:22px;padding:0 8px;font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap}
 .ttools button:hover{color:var(--ink);background:var(--line2)}
-#sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
+#sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding-bottom:84px}
 .ftree,.ftree ul{list-style:none;margin:0;padding:0}
 .ftree li{outline:none}
 .ftree .trow{display:flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;padding:0 10px 0 8px;font:12px var(--mono);color:var(--dim);cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden}
@@ -556,6 +583,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       <div class="gempty" id="gempty" hidden></div>
     </section>
   </main>
+  <div id="ask"></div>
   <aside id="reader" data-t-label="reader.label">
     <div class="rswitch" id="rswitch" role="group" data-t-label="reader.label"><button type="button" data-pane="doc" aria-pressed="true" data-t="reader.pane.doc">Document</button><button type="button" data-pane="keywords" aria-pressed="false" data-t="reader.pane.keywords">Keywords</button><span class="grow"></span><button type="button" class="dismiss" id="rswitchclose" data-t-label="reader.close">×</button></div>
     <div class="rempty" id="rempty" data-t="reader.empty">Click a document in the graph or the list to read it here.</div>
@@ -4317,7 +4345,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -4369,7 +4397,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -4777,6 +4805,355 @@ function choiceOf(e) {
 }
 
 // The page's state, its events and the helpers views share. Other modules import from here only.
+
+// A dictionary of the company's terms: each term under a 대분류 (major), 중분류 (middle) and 소분류 (minor) category,
+// with its 유사어 (synonyms), 계산식 (formula), 한글명 (Korean name) and 데이터타입 (data type). It is read from JSON in
+// any of the shapes such a dictionary is kept in:
+// - nested objects keyed by name: { "영업": { "매출": { "실적": { "매출액": { "유사어": [...], ... } } } } };
+// - levels as arrays: [{ "대분류": "영업", "중분류": [{ "중분류": "매출", "소분류": [{ "소분류": "실적", "용어": [...] }] }] }];
+// - a flat list, as a sheet exports it: [{ "대분류": "영업", "중분류": "매출", "소분류": "실적", "용어": "매출액", ... }];
+// and with English keys alike (category, synonyms, formula, koreanName, dataType). Synonyms may be a list or a string
+// split by commas, semicolons or slashes.
+//
+// A name is matched as it is written in data: case, spaces, underscores, hyphens, dots and brackets aside, so
+// "매출 액", "매출_액" and "매출액" are one.
+
+const LEVELS = ["대분류", "중분류", "소분류"];
+const LEVEL_KEYS = [["대분류", "major", "category1", "level1"], ["중분류", "middle", "category2", "level2"], ["소분류", "minor", "category3", "level3"]];
+const FIELDS = {
+  name: ["용어", "용어명", "term", "name", "이름"],
+  synonyms: ["유사어", "동의어", "synonyms", "aliases"],
+  formula: ["계산식", "산식", "formula"],
+  korean: ["한글명", "koreanName", "korean", "nameKo"],
+  type: ["데이터타입", "데이터 타입", "타입", "dataType", "type"],
+  about: ["설명", "정의", "description", "definition"],
+};
+const TERM_SIGNS = [...FIELDS.synonyms, ...FIELDS.formula, ...FIELDS.korean, ...FIELDS.type, ...FIELDS.about];
+const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "items", "middle", "minor"];
+
+/**
+ * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
+ *   about: string }} Term
+ */
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const first = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
+const text = (v) => (v === undefined || v === null ? "" : String(v).trim());
+const listOf = (v) => (Array.isArray(v) ? v.map(text) : text(v).split(/[,;/、·]|\s{2,}/).map((s) => s.trim())).filter(Boolean);
+const looksTerm = (o) => isObject(o) && TERM_SIGNS.some((k) => o[k] !== undefined);
+
+/**
+ * Reads a dictionary from its JSON (text or parsed). Throws, by name, when it holds no term.
+ * @param {string | unknown} json
+ * @returns {{ terms: Term[], categories: number }}
+ */
+function parseGlossary(json) {
+  const root = typeof json === "string" ? JSON.parse(json) : json;
+  const terms = [];
+  const add = (o, name, path) => {
+    const n = text(name);
+    if (!n) return;
+    terms.push({
+      id: terms.length, path: path.filter(Boolean).slice(0, 3), name: n, synonyms: [...new Set(listOf(first(o, FIELDS.synonyms)))].filter((s) => s !== n),
+      formula: text(first(o, FIELDS.formula)), korean: text(first(o, FIELDS.korean)), type: text(first(o, FIELDS.type)), about: text(first(o, FIELDS.about)),
+    });
+  };
+  /* an item of a list: a term (with its categories, in a flat list), or a level naming itself and holding the next */
+  const item = (o, path) => {
+    if (!isObject(o)) return;
+    const own = LEVEL_KEYS.map((keys) => first(o, keys)).map((v) => (typeof v === "string" || typeof v === "number" ? text(v) : ""));
+    const name = first(o, FIELDS.name);
+    if (looksTerm(o) || (typeof name === "string" && own.some(Boolean))) {
+      const p = [0, 1, 2].map((k) => own[k] || path[k] || "");
+      add(o, typeof name === "string" || typeof name === "number" ? name : "", p);
+      return;
+    }
+    /* a level: its name under its level's key (or "name"), its children under the next */
+    const level = own.findIndex(Boolean);
+    const label = level >= 0 ? own[level] : text(o.name ?? o.이름);
+    const depth = level >= 0 ? level : path.length;
+    const next = [...path.slice(0, depth), label];
+    for (const k of CHILD_KEYS) if (o[k] !== undefined && typeof o[k] !== "string") walk(o[k], next);
+  };
+  /* a value: a list of items, or an object keyed by names (a category, or a term when what it holds says so) */
+  const walk = (v, path) => {
+    if (Array.isArray(v)) { for (const o of v) item(o, path); return; }
+    if (!isObject(v)) return;
+    if (CHILD_KEYS.some((k) => v[k] !== undefined && typeof v[k] !== "string") || LEVEL_KEYS.some((keys) => keys.some((k) => typeof v[k] === "string"))) { item(v, path); return; }
+    for (const [k, child] of Object.entries(v)) {
+      if (looksTerm(child)) add(child, first(child, FIELDS.name) ?? k, path);
+      else walk(child, [...path, k]);
+    }
+  };
+  walk(root, []);
+  if (!terms.length) throw new Error("no-terms");
+  return { terms, categories: new Set(terms.map((t) => t.path.join("\u0000"))).size };
+}
+
+/** A name as data writes it, compared: lower case, without spaces, underscores, hyphens, dots and brackets. */
+function normalName(s) {
+  return String(s).normalize("NFC").toLowerCase().replace(/[\s_\-.()[\]{}·]+/g, "");
+}
+
+/** Every name a term is written as: its own, its Korean name, its synonyms; each once, as written. */
+function termNames(term) {
+  const out = [], seen = new Set();
+  for (const n of [term.name, term.korean, ...term.synonyms]) {
+    const k = normalName(n);
+    if (k && !seen.has(k)) { seen.add(k); out.push(n); }
+  }
+  return out;
+}
+
+/**
+ * The kind of value a declared data type holds, in the page's column types: "number", "date", "bool" or "text"; ""
+ * when it says none the page knows.
+ * @param {string} type as the dictionary writes it: NUMBER(18,2), DECIMAL, INT, 금액, DATE, 일자, VARCHAR(50), 문자, Y/N...
+ */
+function typeKind(type) {
+  const t = String(type || "").toLowerCase();
+  if (!t) return "";
+  if (/bool|y\/n|yn|여부|flag/.test(t)) return "bool";
+  if (/date|time|일자|일시|날짜|년월|timestamp/.test(t)) return "date";
+  if (/num|int|dec|float|double|real|money|금액|수치|숫자|정수|실수|비율|율|수량/.test(t)) return "number";
+  if (/char|text|string|clob|문자|코드|명/.test(t)) return "text";
+  return "";
+}
+
+/**
+ * How many edits (a letter put in, taken out or changed, or two side by side swapped) make one string the other; more
+ * than `max` is reported as max + 1, found early. Compared by code point.
+ * @param {string} a
+ * @param {string} b
+ * @param {number} [max]
+ */
+function editDistance(a, b, max = Infinity) {
+  const s = [...a], t = [...b];
+  if (Math.abs(s.length - t.length) > max) return max + 1;
+  let prev2 = null, prev = Array.from({ length: t.length + 1 }, (_v, j) => j);
+  for (let i = 1; i <= s.length; i++) {
+    const cur = [i];
+    let low = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur.push(v);
+      low = Math.min(low, v);
+    }
+    if (low > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return Math.min(prev[t.length], max + 1);
+}
+
+/** A name as edits are counted on it: as compared (normalName), Hangul split into its letters (jamo). */
+function spelled(s) {
+  return normalName(s).normalize("NFD");
+}
+
+/** How many edits a name of this spelled length may be from another and still be near: none for three letters or
+ * fewer, then one, two, three as it grows. */
+function editsAllowed(spelledLength) {
+  return spelledLength <= 3 ? 0 : spelledLength <= 6 ? 1 : spelledLength <= 11 ? 2 : 3;
+}
+
+// The company's dictionary of terms. Other modules import from here only.
+
+// A question asked in words, read for searching (no language model: the page's own rules). Its words are kept but the
+// asking ones (어디, 알려줘, where, show...) and Korean particles at a word's end; what it asks for is read from its
+// cues: how many (몇, how many), the latest (최근, latest), who (누가, 작성자, who), else the documents themselves. The
+// company's dictionary, when one is open, widens each word that names a term to the term's names and synonyms.
+
+
+const ASKING = new Set(("어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
+  "관련 관련된 대한 대해 문서 문서들 파일 파일들 자료 내용 좀 해줘 해 줄래 줄 수 있을까 최근 최신 몇 몇개 몇개야 개수 누가 누구 작성자 만든 쓴 " +
+  "what where which who whom how many much find show me list the a an about is are was were of in on for to with any all files file documents document docs doc latest recent newest count please").split(" "));
+const PARTICLES = ["에서는", "에서", "으로", "부터", "까지", "이랑", "에게", "한테", "은", "는", "이", "가", "을", "를", "에", "의", "로", "와", "과", "도", "만", "랑"];
+
+/** A word without the particle at its end, when what is left is a word still. */
+function stripParticle(w) {
+  if (!/[가-힣]$/.test(w)) return w;
+  for (const p of PARTICLES) if (w.endsWith(p) && w.length - p.length >= 2) return w.slice(0, -p.length);
+  return w;
+}
+
+/**
+ * @param {string} text
+ * @returns {{ words: string[], intent: "count" | "latest" | "who" | "find" }}
+ */
+function readQuestion(text) {
+  const t = String(text || "").toLowerCase();
+  const intent = /몇|개수|how many|count/.test(t) ? "count" : /최근|최신|latest|recent|newest/.test(t) ? "latest" : /누가|누구|작성자|who\b/.test(t) ? "who" : "find";
+  const words = [];
+  for (const raw of t.split(/[\s,.?!;:()"'“”‘’[\]{}]+/)) {
+    if (!raw) continue;
+    const w = stripParticle(raw.replace(/(해줘|알려줘|찾아줘|보여줘|있어|있나요|인가요|일까|이야|야)$/, "")) || raw;
+    if (!w || ASKING.has(w) || ASKING.has(raw)) continue;
+    if (!words.includes(w)) words.push(w);
+  }
+  return { words, intent };
+}
+
+/**
+ * Each word that names a term, widened to the term's names and synonyms.
+ * @param {string[]} words
+ * @param {import("../glossary/glossary.js").Term[]} terms
+ * @returns {{ words: string[], terms: import("../glossary/glossary.js").Term[] }}
+ */
+function widen(words, terms) {
+  const out = [...words], found = [];
+  for (const w of words) {
+    const k = normalName(w);
+    if (!k) continue;
+    for (const t of terms || []) {
+      const names = termNames(t);
+      if (!names.some((n) => normalName(n) === k)) continue;
+      if (!found.includes(t)) found.push(t);
+      for (const n of names) if (!out.some((o) => normalName(o) === normalName(n))) out.push(n);
+    }
+  }
+  return { words: out, terms: found };
+}
+
+// A question read for searching. Other modules import from here only.
+
+// Ask: a corner at the bottom left, closed to a circle, open to a short conversation that turns a question into a
+// search. It is not a language model: the question's words are read (domain/ask), widened by the company's dictionary
+// when one is open, and searched as the search box does (BM25 over the folder); the answer says what was found in
+// sentences made from what the search returns: how many, the best documents with the line each matched, the term the
+// question names, and, as asked, the latest or who wrote them. A found document opens in the graph's reader; all of
+// them can be lit on the graph at once.
+
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountAsk(app) {
+  const host = document.getElementById("ask");
+  host.innerHTML = '<div class="askpanel" role="dialog" hidden><div class="askhead"><b></b><span class="asknote"></span><button type="button" class="dismiss" data-ask="close">×</button></div><div class="asklog" aria-live="polite"></div><form class="askform"><input type="text" autocomplete="off"><button type="submit" class="primary"></button></form></div><button type="button" class="askfab" data-ask="open"></button>';
+  const panel = host.querySelector(".askpanel"), log = host.querySelector(".asklog"), form = host.querySelector("form"), input = form.querySelector("input"), fab = host.querySelector(".askfab");
+  let asked = 0;
+  const label = () => {
+    fab.textContent = app.t("ask.fab");
+    fab.setAttribute("aria-label", app.t("ask.title"));
+    panel.setAttribute("aria-label", app.t("ask.title"));
+    panel.querySelector(".askhead b").textContent = app.t("ask.title");
+    panel.querySelector(".asknote").textContent = app.t("ask.note");
+    panel.querySelector('[data-ask="close"]').setAttribute("aria-label", app.t("reader.close"));
+    input.placeholder = app.t("ask.placeholder");
+    input.setAttribute("aria-label", app.t("ask.placeholder"));
+    form.querySelector("button").textContent = app.t("ask.send");
+    if (!asked) log.innerHTML = `<div class="askmsg bot">${esc(app.t("ask.hello"))}</div>`;
+  };
+  const open = (yes) => {
+    panel.hidden = !yes;
+    fab.setAttribute("aria-expanded", String(yes));
+    host.classList.toggle("open", yes);
+    if (yes) input.focus();
+  };
+  const say = (html, who) => {
+    log.insertAdjacentHTML("beforeend", `<div class="askmsg ${who}">${html}</div>`);
+    log.scrollTop = log.scrollHeight;
+  };
+  const docRow = (r) => {
+    const d = app.corpus.docs[r.doc];
+    const snip = r.snippet ? markSnippet(r.snippet) : "";
+    return `<button type="button" class="askdoc" data-doc="${r.doc}"><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${snip}</span>` : ""}</button>`;
+  };
+  const markSnippet = (s) => {
+    let out = "", at = 0;
+    for (const [a, b] of s.marks) { out += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
+    return out + esc(s.text.slice(at));
+  };
+
+  /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
+   * when no document holds them all, those holding the most of them (`relaxed`). */
+  const searchFor = (c, words, terms) => {
+    const best = new Map();
+    const take = (list, bonus = 0) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score + bonus > had.score) best.set(r.doc, { ...r, score: r.score + bonus }); } };
+    take(c.search(words.join(" "), 300));
+    for (const t of terms) {
+      const names = [t.name, t.korean, ...t.synonyms].filter(Boolean);
+      const at = words.findIndex((w) => names.some((n) => n.replace(/\s+/g, "").toLowerCase() === w.replace(/\s+/g, "").toLowerCase()));
+      if (at < 0) continue;
+      for (const n of names) take(c.search(words.map((w, k) => (k === at ? n : w)).join(" "), 300));
+    }
+    if (best.size || words.length < 2) return { results: [...best.values()].sort((a, b) => b.score - a.score), relaxed: false };
+    /* no document holds every word: each word alone, a document ranked by how many it holds, then by score */
+    const hits = new Map();
+    for (const w of words) for (const r of c.search(w, 300)) {
+      const h = hits.get(r.doc) || { ...r, n: 0, score: 0 };
+      h.n++;
+      h.score += r.score;
+      if (!h.snippet && r.snippet) h.snippet = r.snippet;
+      hits.set(r.doc, h);
+    }
+    const most = Math.max(0, ...[...hits.values()].map((h) => h.n));
+    const results = [...hits.values()].filter((h) => h.n >= Math.max(1, most - 0)).sort((a, b) => b.n - a.n || b.score - a.score);
+    return { results, relaxed: true };
+  };
+
+  /** The answer to a question: sentences and documents from the search. */
+  const answer = (text) => {
+    const c = app.corpus;
+    if (!c) return esc(app.t("ask.noFolder"));
+    const q = readQuestion(text);
+    const g = widen(q.words, app.state.glossary ? app.state.glossary.terms : []);
+    if (!g.words.length) return esc(app.t("ask.noWords"));
+    const { results, relaxed } = searchFor(c, q.words, g.terms);
+    let html = "";
+    for (const t of g.terms.slice(0, 2)) {
+      html += `<div class="askterm"><b>${esc(t.name)}</b>${t.korean && t.korean !== t.name ? ` · ${esc(t.korean)}` : ""}${t.type ? ` · <code>${esc(t.type)}</code>` : ""}${t.formula ? `<div>${esc(app.t("terms.f.formula"))}: <code>${esc(t.formula)}</code></div>` : ""}${t.about ? `<div>${esc(t.about)}</div>` : ""}<button type="button" class="asklink" data-term="${t.id}">${esc(app.t("ask.openTerm"))}</button></div>`;
+    }
+    if (g.words.length > q.words.length) html += `<p class="asksmall">${esc(app.t("ask.widened", { words: g.words.slice(q.words.length).join(", ") }))}</p>`;
+    if (!results.length) return html + esc(app.t("ask.none", { words: q.words.join(", ") }));
+    if (relaxed) html += `<p class="asksmall">${esc(app.t("ask.relaxed"))}</p>`;
+    const n = results.length;
+    if (q.intent === "count") {
+      const fams = new Map();
+      for (const r of results) { const f = c.docs[r.doc].family; fams.set(f, (fams.get(f) || 0) + 1); }
+      html += `<p>${esc(app.t("ask.count", { n }))} ${[...fams].sort((a, b) => b[1] - a[1]).map(([f, k]) => esc(app.t("family." + f)) + " " + k).join(", ")}.</p>`;
+    } else if (q.intent === "who") {
+      const who = new Map();
+      for (const r of results.slice(0, 50)) { const a = (c.docs[r.doc].meta && c.docs[r.doc].meta.creator) || ""; if (a) who.set(a, (who.get(a) || 0) + 1); }
+      html += `<p>${esc(who.size ? app.t("ask.who", { who: [...who].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, k]) => `${a} (${k})`).join(", ") }) : app.t("ask.whoUnknown"))}</p>`;
+    } else html += `<p>${esc(app.t("ask.found", { n, words: q.words.join(", ") }))}</p>`;
+    const shown = q.intent === "latest" ? [...results].sort((a, b) => (c.docs[b.doc].modified || 0) - (c.docs[a.doc].modified || 0)) : results;
+    if (q.intent === "latest") html += `<p>${esc(app.t("ask.latest", { date: dateText(c.docs[shown[0].doc].modified, app.lang) }))}</p>`;
+    html += `<div class="askdocs">${shown.slice(0, 5).map(docRow).join("")}</div>`;
+    html += `<button type="button" class="asklink" data-light="${esc(JSON.stringify({ q: q.words.join(" "), docs: results.map((r) => r.doc) }))}">${esc(app.t("ask.light", { n }))}</button>`;
+    return html;
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    asked++;
+    say(esc(text), "me");
+    input.value = "";
+    say(answer(text), "bot");
+  });
+  host.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term]");
+    if (!b) return;
+    if (b.dataset.ask) { open(b.dataset.ask === "open" ? panel.hidden : false); return; }
+    if (b.dataset.doc !== undefined) { app.setView("graph"); app.select(Number(b.dataset.doc)); return; }
+    if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
+    const l = JSON.parse(b.dataset.light);
+    app.setView("graph");
+    app.select(-1);
+    app.setQuery(l.q, new Set(l.docs));
+  });
+  panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); open(false); fab.focus(); } });
+  app.on("lang", label);
+  label();
+  return { open, answer };
+}
+
+// Ask: a question turned into a search, in a corner. Other modules import from here only.
 
 // Groups of documents that belong together: communities found by label propagation (Raghavan, Albert and Kumara,
 // 2007) over the weighted edges. Every node starts in its own group; in turn, each takes the group its neighbours weigh
@@ -7826,161 +8203,6 @@ function mountShell(app) {
 
 // What is around the views. Other modules import from here only.
 
-// A dictionary of the company's terms: each term under a 대분류 (major), 중분류 (middle) and 소분류 (minor) category,
-// with its 유사어 (synonyms), 계산식 (formula), 한글명 (Korean name) and 데이터타입 (data type). It is read from JSON in
-// any of the shapes such a dictionary is kept in:
-// - nested objects keyed by name: { "영업": { "매출": { "실적": { "매출액": { "유사어": [...], ... } } } } };
-// - levels as arrays: [{ "대분류": "영업", "중분류": [{ "중분류": "매출", "소분류": [{ "소분류": "실적", "용어": [...] }] }] }];
-// - a flat list, as a sheet exports it: [{ "대분류": "영업", "중분류": "매출", "소분류": "실적", "용어": "매출액", ... }];
-// and with English keys alike (category, synonyms, formula, koreanName, dataType). Synonyms may be a list or a string
-// split by commas, semicolons or slashes.
-//
-// A name is matched as it is written in data: case, spaces, underscores, hyphens, dots and brackets aside, so
-// "매출 액", "매출_액" and "매출액" are one.
-
-const LEVELS = ["대분류", "중분류", "소분류"];
-const LEVEL_KEYS = [["대분류", "major", "category1", "level1"], ["중분류", "middle", "category2", "level2"], ["소분류", "minor", "category3", "level3"]];
-const FIELDS = {
-  name: ["용어", "용어명", "term", "name", "이름"],
-  synonyms: ["유사어", "동의어", "synonyms", "aliases"],
-  formula: ["계산식", "산식", "formula"],
-  korean: ["한글명", "koreanName", "korean", "nameKo"],
-  type: ["데이터타입", "데이터 타입", "타입", "dataType", "type"],
-  about: ["설명", "정의", "description", "definition"],
-};
-const TERM_SIGNS = [...FIELDS.synonyms, ...FIELDS.formula, ...FIELDS.korean, ...FIELDS.type, ...FIELDS.about];
-const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "items", "middle", "minor"];
-
-/**
- * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
- *   about: string }} Term
- */
-
-const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const first = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
-const text = (v) => (v === undefined || v === null ? "" : String(v).trim());
-const listOf = (v) => (Array.isArray(v) ? v.map(text) : text(v).split(/[,;/、·]|\s{2,}/).map((s) => s.trim())).filter(Boolean);
-const looksTerm = (o) => isObject(o) && TERM_SIGNS.some((k) => o[k] !== undefined);
-
-/**
- * Reads a dictionary from its JSON (text or parsed). Throws, by name, when it holds no term.
- * @param {string | unknown} json
- * @returns {{ terms: Term[], categories: number }}
- */
-function parseGlossary(json) {
-  const root = typeof json === "string" ? JSON.parse(json) : json;
-  const terms = [];
-  const add = (o, name, path) => {
-    const n = text(name);
-    if (!n) return;
-    terms.push({
-      id: terms.length, path: path.filter(Boolean).slice(0, 3), name: n, synonyms: [...new Set(listOf(first(o, FIELDS.synonyms)))].filter((s) => s !== n),
-      formula: text(first(o, FIELDS.formula)), korean: text(first(o, FIELDS.korean)), type: text(first(o, FIELDS.type)), about: text(first(o, FIELDS.about)),
-    });
-  };
-  /* an item of a list: a term (with its categories, in a flat list), or a level naming itself and holding the next */
-  const item = (o, path) => {
-    if (!isObject(o)) return;
-    const own = LEVEL_KEYS.map((keys) => first(o, keys)).map((v) => (typeof v === "string" || typeof v === "number" ? text(v) : ""));
-    const name = first(o, FIELDS.name);
-    if (looksTerm(o) || (typeof name === "string" && own.some(Boolean))) {
-      const p = [0, 1, 2].map((k) => own[k] || path[k] || "");
-      add(o, typeof name === "string" || typeof name === "number" ? name : "", p);
-      return;
-    }
-    /* a level: its name under its level's key (or "name"), its children under the next */
-    const level = own.findIndex(Boolean);
-    const label = level >= 0 ? own[level] : text(o.name ?? o.이름);
-    const depth = level >= 0 ? level : path.length;
-    const next = [...path.slice(0, depth), label];
-    for (const k of CHILD_KEYS) if (o[k] !== undefined && typeof o[k] !== "string") walk(o[k], next);
-  };
-  /* a value: a list of items, or an object keyed by names (a category, or a term when what it holds says so) */
-  const walk = (v, path) => {
-    if (Array.isArray(v)) { for (const o of v) item(o, path); return; }
-    if (!isObject(v)) return;
-    if (CHILD_KEYS.some((k) => v[k] !== undefined && typeof v[k] !== "string") || LEVEL_KEYS.some((keys) => keys.some((k) => typeof v[k] === "string"))) { item(v, path); return; }
-    for (const [k, child] of Object.entries(v)) {
-      if (looksTerm(child)) add(child, first(child, FIELDS.name) ?? k, path);
-      else walk(child, [...path, k]);
-    }
-  };
-  walk(root, []);
-  if (!terms.length) throw new Error("no-terms");
-  return { terms, categories: new Set(terms.map((t) => t.path.join("\u0000"))).size };
-}
-
-/** A name as data writes it, compared: lower case, without spaces, underscores, hyphens, dots and brackets. */
-function normalName(s) {
-  return String(s).normalize("NFC").toLowerCase().replace(/[\s_\-.()[\]{}·]+/g, "");
-}
-
-/** Every name a term is written as: its own, its Korean name, its synonyms; each once, as written. */
-function termNames(term) {
-  const out = [], seen = new Set();
-  for (const n of [term.name, term.korean, ...term.synonyms]) {
-    const k = normalName(n);
-    if (k && !seen.has(k)) { seen.add(k); out.push(n); }
-  }
-  return out;
-}
-
-/**
- * The kind of value a declared data type holds, in the page's column types: "number", "date", "bool" or "text"; ""
- * when it says none the page knows.
- * @param {string} type as the dictionary writes it: NUMBER(18,2), DECIMAL, INT, 금액, DATE, 일자, VARCHAR(50), 문자, Y/N...
- */
-function typeKind(type) {
-  const t = String(type || "").toLowerCase();
-  if (!t) return "";
-  if (/bool|y\/n|yn|여부|flag/.test(t)) return "bool";
-  if (/date|time|일자|일시|날짜|년월|timestamp/.test(t)) return "date";
-  if (/num|int|dec|float|double|real|money|금액|수치|숫자|정수|실수|비율|율|수량/.test(t)) return "number";
-  if (/char|text|string|clob|문자|코드|명/.test(t)) return "text";
-  return "";
-}
-
-/**
- * How many edits (a letter put in, taken out or changed, or two side by side swapped) make one string the other; more
- * than `max` is reported as max + 1, found early. Compared by code point.
- * @param {string} a
- * @param {string} b
- * @param {number} [max]
- */
-function editDistance(a, b, max = Infinity) {
-  const s = [...a], t = [...b];
-  if (Math.abs(s.length - t.length) > max) return max + 1;
-  let prev2 = null, prev = Array.from({ length: t.length + 1 }, (_v, j) => j);
-  for (let i = 1; i <= s.length; i++) {
-    const cur = [i];
-    let low = i;
-    for (let j = 1; j <= t.length; j++) {
-      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
-      if (prev2 && i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
-      cur.push(v);
-      low = Math.min(low, v);
-    }
-    if (low > max) return max + 1;
-    prev2 = prev;
-    prev = cur;
-  }
-  return Math.min(prev[t.length], max + 1);
-}
-
-/** A name as edits are counted on it: as compared (normalName), Hangul split into its letters (jamo). */
-function spelled(s) {
-  return normalName(s).normalize("NFD");
-}
-
-/** How many edits a name of this spelled length may be from another and still be near: none for three letters or
- * fewer, then one, two, three as it grows. */
-function editsAllowed(spelledLength) {
-  return spelledLength <= 3 ? 0 : spelledLength <= 6 ? 1 : spelledLength <= 11 ? 2 : 3;
-}
-
-// The company's dictionary of terms. Other modules import from here only.
-
 // How the dictionary's terms are used in the folder read:
 // - as column names: every column of every table found (sheets, CSV and TSV, tables in documents), indexed once by its
 //   name as data writes it; a term's columns are those named by any of its names, each with the kind of values it
@@ -8349,6 +8571,7 @@ function mountTerms(app, store) {
   const load = (text, keep) => {
     try {
       glossary = parseGlossary(text);
+      app.state.glossary = glossary;
       problem = "";
       picked = -1;
       open.clear();
@@ -8487,7 +8710,7 @@ function mountTerms(app, store) {
     if (a) {
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
-      else if (a.dataset.act === "clear") { glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
       return;
     }
     const cat = e.target.closest("[data-cat]");
@@ -8523,6 +8746,7 @@ function mountTerms(app, store) {
   app.on("lang", render);
   app.on("view", (v) => { if (v === "terms") render(); });
   render();
+  app.actions.openTerm = (id) => { picked = id; render(); };
   return { glossary: () => glossary, pick: (id) => { picked = id; render(); } };
 }
 
@@ -8570,6 +8794,7 @@ const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember });
+const ask = mountAsk(app);
 
 let pool = null;
 const getPool = () => {
@@ -8693,7 +8918,7 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph, terms };
+globalThis.FUZZYDOCS = { app, graph, terms, ask };
 pageTrace.on && pageTrace.info("started", app.lang);
 
 </script>
