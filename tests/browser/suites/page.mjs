@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { openPage, openSample } from "../launcher.mjs";
 
+/** How many documents the filters leave shown. */
+const shownCount = (page) => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((_d, i) => FUZZYDOCS.app.visible(i)).length);
+
 export const tests = [
   ["Home opens with no error and says what the page does", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
@@ -13,25 +16,28 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["the sample folder is read: 14 documents, 3 unreadable, the graph shown", async ({ browser }) => {
+  ["the sample folder is read: 14 documents, 3 unreadable, Home listing them", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
-    await openSample(page);
+    await openSample(page, { home: true });
     const facts = await page.evaluate(() => {
       const c = FUZZYDOCS.app.corpus;
       return { docs: c.docs.length, unreadable: c.docs.filter((d) => d.unreadable).length, edges: c.edges.length, view: FUZZYDOCS.app.state.view };
     });
-    assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "graph" });
+    assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "home" });
+    assert.equal(await page.locator("#home #listview tr.row").count(), 14);
+    assert.equal(await page.locator("#navbar button").count(), 2, "Home and Graph only");
     assert.match(await page.textContent("#fileline"), /14 documents in sample/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["the list shows every document; a type unticked hides its documents", async ({ browser }) => {
+  ["Home lists every document and a row opens it in the graph; a type unticked hides its documents", async ({ browser }) => {
     const { page, context } = await openPage(browser);
-    await openSample(page);
-    await page.click('#navbar button[data-view="list"]');
-    assert.equal(await page.locator("#listview tr.row").count(), 14);
+    await openSample(page, { home: true });
+    await page.click('#listview tr.row:has-text("interview-notes.txt")');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     await page.uncheck('#side input[data-family="word"]');
-    assert.equal(await page.locator("#listview tr.row").count(), 10);
+    assert.equal(await shownCount(page), 10);
     await context.close();
   }],
   ["search forgives a typo and reads Korean with its particle; Enter opens the document", async ({ browser }) => {
@@ -67,15 +73,13 @@ export const tests = [
     const { page, context } = await openPage(browser);
     const serious = async () => (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id + ": " + v.nodes.length);
     assert.deepEqual(await serious(), []);
-    await openSample(page);
-    await page.click('#navbar button[data-view="list"]');
+    await openSample(page, { home: true });
     assert.deepEqual(await serious(), []);
     await context.close();
   }],
   ["the folder tree: every level, the keyboard opens and picks, a folder filters the list to its subtree", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await page.click('#navbar button[data-view="list"]');
     const items = () => page.$$eval("#sidetree li[role=treeitem]", (els) => els.map((e) => e.dataset.path + "=" + e.querySelector(":scope > .trow .n").textContent));
     assert.deepEqual(await items(), ["=14", "고객=3", "보관=3", "재무=5", "채용=3"]);
     await page.focus('#sidetree li[data-path=""]');
@@ -84,12 +88,12 @@ export const tests = [
     assert.ok((await items()).includes("재무/보고서=1"), (await items()).join(" "));
     assert.equal(await page.getAttribute('#sidetree li[data-path="재무"]', "aria-expanded"), "true");
     await page.keyboard.press("Enter");
-    assert.equal(await page.locator("#listview tr.row").count(), 5);
+    assert.equal(await shownCount(page), 5);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    assert.equal(await page.locator("#listview tr.row").count(), 1);
+    assert.equal(await shownCount(page), 1);
     await page.click('#sidetree li[data-path=""] > .trow');
-    assert.equal(await page.locator("#listview tr.row").count(), 14);
+    assert.equal(await shownCount(page), 14);
     await context.close();
   }],
   ["the search box's clear button sits at its end and clears it", async ({ browser }) => {

@@ -3,8 +3,9 @@
 // is one file with both scripts in it.
 
 import assert from "node:assert/strict";
+import path from "node:path";
 import { test } from "node:test";
-import { composePage, composeScripts } from "../../tools/build/compose.mjs";
+import { composeEngine, composePage, composeScripts, importsOf, SRC } from "../../tools/build/compose.mjs";
 
 test("the page is composed from the modules, the worker's script first", () => {
   const { worker, page, modules } = composeScripts();
@@ -16,10 +17,15 @@ test("the page is composed from the modules, the worker's script first", () => {
   assert.ok(!/\{\{[A-Z_]+\}\}/.test(html), "every placeholder is filled");
 });
 
-test("the vendored engine is composed in a closure of its own, and the workers' script does not carry it", () => {
-  const { worker, page } = composeScripts();
-  assert.ok(page.includes("const PARIS_ENGINE = (() => {"));
-  assert.ok(!worker.includes("PARIS_ENGINE"));
-  assert.match(page, /const \{ newSession, runScript, scAdoptTemp \} = PARIS_ENGINE;/);
-  assert.ok(composePage().includes('<script type="text/plain" id="metchurial-src">'));
+test("the vendored engine is composed in a closure of its own; the page carries it only when a module reaches it", () => {
+  const sql = path.join(SRC, "infrastructure", "sql", "engine.js");
+  const wanted = new Map();
+  for (const dep of importsOf(sql)) wanted.set(dep.path, new Set(dep.names));
+  const engine = composeEngine(wanted);
+  assert.ok(engine.startsWith("const PARIS_ENGINE = (() => {"));
+  assert.match(engine, /return Object\.freeze\(\{ [^}]*runScript[^}]*\}\);/);
+  const { page, engine: inPage } = composeScripts();
+  assert.equal(inPage, 0);
+  assert.ok(!page.includes("PARIS_ENGINE"));
+  assert.ok(!composePage().includes('id="metchurial-src"'));
 });

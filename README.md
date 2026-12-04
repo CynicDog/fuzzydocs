@@ -8,8 +8,7 @@ files are read on your machine and never leave it.
 - **Search** names and contents; typos and Korean particles are forgiven.
 - **Graph** of related documents: Network, Tree or Radial.
 - **Read** any document in one layout, with its keywords and related documents.
-- **Tables** found in sheets and documents, shown as a grid; add columns by joining tables or by where values are
-  mentioned in documents; query everything with SQL.
+- **Tables** found in sheets, several a sheet, each with its title, header, total row and notes.
 
 Download `index.html` from the latest release and double-click it, or build it:
 
@@ -40,7 +39,7 @@ npm run test:browser   # the page in Chromium and WebKit
 npm run lint
 ```
 
-How relevance and tables work: `docs/concepts/`. SQL runs on paris-parquet's engine, vendored in `vendor/`.
+How relevance and tables work: `docs/concepts/`.
 
 ## License
 
