@@ -10,11 +10,11 @@ import { catalogOf, lazyNamed } from "../application/tables/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
-import { askToWrite, canPickFolder, canWriteIn, downloadText, FILES_MAX, fileExists, folderFromDrop, folderFromHandle, folderFromInput, pickFolder, writeFileAt } from "../infrastructure/files/index.js";
+import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { xmlElementRows } from "../infrastructure/ooxml/index.js";
 import { sqlRelation, sqlSession } from "../infrastructure/sql/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
-import { readOne, startPool } from "../infrastructure/workers/index.js";
+import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
 import { zipOpen, zipText } from "../infrastructure/zip/index.js";
 import { applyMessages, createApp } from "../interface/app/index.js";
@@ -25,7 +25,6 @@ import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
 import { mountTables } from "../interface/tables/index.js";
-import { mountWrite } from "../interface/write/index.js";
 
 traceInstall(consoleSink);
 const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
@@ -62,7 +61,6 @@ mountList(app);
 const graph = mountGraph(app);
 mountReader(app);
 const tables = mountTables(app);
-const write = mountWrite(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -72,8 +70,6 @@ const getPool = () => {
 };
 /** The files of the folder read last, by path: the reader reads a part of one again when asked. */
 let filesByPath = new Map();
-/** The folder opened with the folder picker, which the page may write into once the browser allows it; else null. */
-let rootHandle = null;
 let generation = 0;
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -82,7 +78,7 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
  * the drop event lasts.
  * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
  */
-async function load(list, handle = null) {
+async function load(list) {
   const gen = ++generation;
   const listing = list();
   app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
@@ -139,7 +135,6 @@ async function load(list, handle = null) {
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
   filesByPath = new Map(records.map((r) => [r.path, r.file]));
-  rootHandle = await handle;
   app.corpus = corpus;
   Object.assign(app.state, { folderName: folder.root || "", selected: -1, folder: "", query: "", matches: null });
   app.emit("busy", null);
@@ -156,48 +151,13 @@ picker.addEventListener("change", () => {
 });
 app.actions.openFolder = () => {
   if (!canPickFolder()) { picker.click(); return; }
-  let picked = null;
-  const handle = new Promise((resolve) => { picked = resolve; });
   load(async () => {
-    const h = await pickFolder();
-    picked(h);
-    return h ? folderFromHandle(h) : null;
-  }, handle);
+    const handle = await pickFolder();
+    return handle ? folderFromHandle(handle) : null;
+  });
 };
 app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
-/**
- * Saves a note: in place where the page may write into the folder (asking before replacing a file, unless `replace`),
- * else as a download; then reads it into the folder's documents and opens it.
- * @returns {Promise<{ done: "written" | "downloaded" | "exists" | "denied" }>}
- */
-app.actions.saveNote = async (path, text, o = {}) => {
-  const name = path.split("/").pop();
-  let file, done;
-  if (canWriteIn(rootHandle)) {
-    if (!(await askToWrite(rootHandle))) return { done: "denied" };
-    if (!o.replace && (await fileExists(rootHandle, path))) return { done: "exists" };
-    file = await writeFileAt(rootHandle, path, text);
-    done = "written";
-  } else {
-    downloadText(name, text);
-    file = new File([text], name, { type: "text/markdown", lastModified: Date.now() });
-    done = "downloaded";
-  }
-  const got = await readOne({ path, name, size: file.size, modified: file.lastModified || Date.now(), file });
-  if (!app.corpus) app.corpus = new Corpus();
-  filesByPath.set(path, file);
-  app.corpus.replace(got.doc, got.terms);
-  await app.corpus.build({ k: settings.k, min: settings.min, pause });
-  app.emit("corpus", app.corpus);
-  app.select(app.corpus.docs.findIndex((d) => d.path === path));
-  return { done };
-};
-/** Opens a Markdown document of the folder in Write. */
-app.actions.editNote = async (d) => {
-  const doc = app.corpus.docs[d], file = filesByPath.get(doc.path);
-  app.actions.openWrite({ path: doc.path, text: file ? await file.text() : doc.text });
-};
 /* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
 let lastZip = { path: "", zip: null };
 app.actions.readPart = async (path, part) => {
@@ -274,12 +234,5 @@ app.actions.sql = async (text, o) => {
   return { ...out, built };
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = {
-  app,
-  graph,
-  tables,
-  write,
-  /** A test hands the page a folder handle as the folder picker would. */
-  setRoot(handle) { rootHandle = handle; },
-};
+globalThis.FUZZYDOCS = { app, graph, tables };
 pageTrace.on && pageTrace.info("started", app.lang);

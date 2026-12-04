@@ -48,20 +48,6 @@ export class Corpus {
   }
 
   /**
-   * Puts a document in, in place of the one at its path when there is one (a note written again), before `build`.
-   * @param {import("../../domain/document/model.js").Doc} doc
-   * @param {string[]} terms
-   */
-  replace(doc, terms) {
-    const at = this.docs.findIndex((d) => d.path === doc.path);
-    if (at < 0) this.add(doc, terms);
-    else {
-      this.docs[at] = doc;
-      this.terms[at] = terms;
-    }
-  }
-
-  /**
    * Builds the index, the search and the edges.
    * @param {{ k?: number, min?: number, pause?: () => Promise<void>, progress?: (done: number, total: number) => void }} [o]
    */

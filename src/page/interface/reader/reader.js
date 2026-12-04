@@ -52,14 +52,11 @@ export function mountReader(app) {
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
-      (/^\.(md|markdown)$/.test(doc.ext) ? `<button type="button" class="wedit" id="redit">${esc(app.t("write.edit"))}</button>` : "") +
       `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
       `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
     head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
-    const edit = head.querySelector("#redit");
-    if (edit) edit.addEventListener("click", () => app.actions.editNote(d));
   };
 
   const renderBody = (d) => {
