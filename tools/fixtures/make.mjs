@@ -9,13 +9,12 @@
 // for Office to open (no theme, no slide master). The same run writes the same bytes.
 //
 //   node tools/fixtures/make.mjs [dir]       default fixtures/sample
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { zipFiles } from "./zip.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "fixtures", "sample"));
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -40,7 +39,7 @@ const rootRels = (main) => rels([["rId1", "officeDocument", main], ["rId2", "../
   .replace(`${R}/../package/2006/relationships/metadata/core-properties`, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties");
 
 /* Word: blocks are ["h1", text] | ["h2", text] | ["p", text] | ["li", text] | ["table", rows] | ["link", text, target] */
-function docx(blocks, meta) {
+export function docx(blocks, meta) {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + R + '"';
   const run = (t) => `<w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
   const links = [];
@@ -70,7 +69,7 @@ function docx(blocks, meta) {
 }
 
 /* Excel: sheets are [name, rows], a cell a string (shared), a number, or { date: "2026-03-31" } */
-function xlsx(sheets, meta) {
+export function xlsx(sheets, meta) {
   const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"';
   const shared = [], index = new Map();
   const si = (s) => { if (!index.has(s)) { index.set(s, shared.length); shared.push(s); } return index.get(s); };
@@ -99,7 +98,7 @@ function xlsx(sheets, meta) {
 }
 
 /* PowerPoint: slides are { title, bullets: [], table?: rows, notes? } */
-function pptx(slides, meta) {
+export function pptx(slides, meta) {
   const P = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="' + R + '"';
   const para = (t) => `<a:p><a:r><a:t>${esc(t)}</a:t></a:r></a:p>`;
   const shape = (ph, paras) => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="x"/><p:cNvSpPr/><p:nvPr>${ph ? `<p:ph type="${ph}"/>` : ""}</p:nvPr></p:nvSpPr><p:txBody><a:bodyPr/>${paras.map(para).join("")}</p:txBody></p:sp>`;
@@ -189,10 +188,22 @@ const DOCS = [
   ["보관/~$2026 예산 계획.docx", () => Buffer.from("owner file Office leaves while a document is open")],
 ];
 
-rmSync(out, { recursive: true, force: true });
-for (const [rel, make] of DOCS) {
-  const file = path.join(out, rel);
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, make());
+/**
+ * Writes files under a folder, emptied first.
+ * @param {string} out
+ * @param {[string, () => Uint8Array][]} docs
+ */
+export function writeFolder(out, docs) {
+  rmSync(out, { recursive: true, force: true });
+  for (const [rel, make] of docs) {
+    const file = path.join(out, rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, make());
+  }
 }
-console.log(`wrote ${DOCS.length} files under ${path.relative(process.cwd(), out) || out}`);
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "fixtures", "sample"));
+  writeFolder(out, DOCS);
+  console.log(`wrote ${DOCS.length} files under ${path.relative(process.cwd(), out) || out}`);
+}
