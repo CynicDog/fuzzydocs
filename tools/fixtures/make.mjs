@@ -97,6 +97,58 @@ export function xlsx(sheets, meta) {
   ]);
 }
 
+/*
+ * Excel with cells placed anywhere: sheets are { name, cells: [[ref, value, { bold }]], merges: [ref], tables: [{ ref,
+ * name, columns }] }; a value is a string, a number, { date: "2026-03-31" } or { sum: "B4:B6", value }.
+ */
+export function xlsxPlaced(sheets, meta) {
+  const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"';
+  const shared = [], index = new Map();
+  const si = (s) => { if (!index.has(s)) { index.set(s, shared.length); shared.push(s); } return index.get(s); };
+  const serial = (iso) => Math.round((Date.parse(iso + "T00:00:00Z") - Date.UTC(1899, 11, 30)) / 86400000);
+  const rowOf = (ref) => Number(ref.replace(/^[A-Z]+/, ""));
+  const colOf = (ref) => [...ref.replace(/\d+$/, "")].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+  const files = [];
+  let tableNo = 0;
+  sheets.forEach((sh, i) => {
+    const rows = new Map();
+    for (const [ref, v, o] of sh.cells) {
+      const r = rowOf(ref);
+      if (!rows.has(r)) rows.set(r, []);
+      rows.get(r).push([ref, v, o || {}]);
+    }
+    const cell = ([ref, v, o]) => {
+      const s = o.bold ? ' s="2"' : "";
+      if (typeof v === "number") return `<c r="${ref}"${s}><v>${v}</v></c>`;
+      if (v.date) return `<c r="${ref}" s="1"><v>${serial(v.date)}</v></c>`;
+      if (v.sum) return `<c r="${ref}"${s}><f>SUM(${v.sum})</f><v>${v.value}</v></c>`;
+      return `<c r="${ref}" t="s"${s}><v>${si(v)}</v></c>`;
+    };
+    const data = [...rows.keys()].sort((a, b) => a - b).map((r) => `<row r="${r}">` + rows.get(r).sort((a, b) => colOf(a[0]) - colOf(b[0])).map(cell).join("") + "</row>").join("");
+    const merges = (sh.merges || []).length ? `<mergeCells count="${sh.merges.length}">` + sh.merges.map((m) => `<mergeCell ref="${m}"/>`).join("") + "</mergeCells>" : "";
+    const tRels = [];
+    const parts = (sh.tables || []).map((t, k) => {
+      tableNo++;
+      tRels.push([`rIdT${k + 1}`, "table", `../tables/table${tableNo}.xml`]);
+      files.push([`xl/tables/table${tableNo}.xml`, XML + `<table ${S} id="${tableNo}" name="${esc(t.name)}" displayName="${esc(t.name)}" ref="${t.ref}"><autoFilter ref="${t.ref}"/><tableColumns count="${t.columns.length}">` + t.columns.map((c, j) => `<tableColumn id="${j + 1}" name="${esc(c)}"/>`).join("") + "</tableColumns></table>"]);
+      return `<tablePart r:id="rIdT${k + 1}"/>`;
+    });
+    files.push([`xl/worksheets/sheet${i + 1}.xml`, XML + `<worksheet ${S}><sheetData>${data}</sheetData>${merges}${parts.length ? `<tableParts count="${parts.length}">${parts.join("")}</tableParts>` : ""}</worksheet>`]);
+    if (tRels.length) files.push([`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, rels(tRels)]);
+  });
+  return zipFiles([
+    ["[Content_Types].xml", types([["/xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"], ...sheets.map((_s, i) => [`/xl/worksheets/sheet${i + 1}.xml`, "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"]), ["/xl/sharedStrings.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"], ["/xl/styles.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"]])],
+    ["_rels/.rels", rootRels("xl/workbook.xml")],
+    ["docProps/core.xml", core(meta)],
+    ["xl/workbook.xml", XML + `<workbook ${S}><sheets>` + sheets.map((sh, i) => `<sheet name="${esc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") + "</sheets></workbook>"],
+    ["xl/_rels/workbook.xml.rels", rels([...sheets.map((_s, i) => [`rId${i + 1}`, "worksheet", `worksheets/sheet${i + 1}.xml`]), ["rIdS", "sharedStrings", "sharedStrings.xml"], ["rIdY", "styles", "styles.xml"]])],
+    ...files,
+    ["xl/sharedStrings.xml", XML + `<sst ${S} count="${shared.length}" uniqueCount="${shared.length}">` + shared.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join("") + "</sst>"],
+    ["xl/styles.xml", XML + `<styleSheet ${S}><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts>` +
+      '<cellXfs count="3"><xf numFmtId="0" fontId="0"/><xf numFmtId="14" fontId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>'],
+  ]);
+}
+
 /* PowerPoint: slides are { title, bullets: [], table?: rows, notes? } */
 export function pptx(slides, meta) {
   const P = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="' + R + '"';
@@ -181,6 +233,42 @@ const DOCS = [
   ], { title: "Hiring plan 2027", creator: "People team" })],
   ["채용/interview-notes.txt", () => Buffer.from("Interview notes, backend engineer candidates\n\nCandidate A: strong technical interview, good questions about the hiring manager's team.\nCandidate B: phone screen passed; technical interview next week.\n\nThe hiring plan allows two backend engineers this year.\n")],
   ["채용/candidates.tsv", () => Buffer.from("name\trole\tstage\nCandidate A\tbackend engineer\tfinal interview\nCandidate B\tbackend engineer\ttechnical interview\nCandidate C\tdata analyst\tphone screen\n")],
+  ["재무/분기 매출 시트.xlsx", () => xlsxPlaced([
+    {
+      name: "요약",
+      cells: [
+        ["A1", "2026 분기 매출 요약", { bold: true }],
+        ["A3", "부서", { bold: true }], ["B3", "1분기", { bold: true }], ["C3", "2분기", { bold: true }],
+        ["A4", "영업부"], ["B4", 300], ["C4", 320],
+        ["A5", "개발부"], ["B5", 560], ["C5", 600],
+        ["A6", "합계"], ["B6", { sum: "B4:B5", value: 860 }], ["C6", { sum: "C4:C5", value: 920 }],
+        ["E3", "지역", { bold: true }], ["F3", "매출", { bold: true }],
+        ["E4", "서울"], ["F4", 1200], ["E5", "부산"], ["F5", 800], ["E6", "대구"], ["F6", 400],
+        ["A8", "※ 단위: 백만원"],
+        ["A11", "품목"], ["B11", "수량"], ["C11", "단가"],
+        ["A12", "볼펜"], ["B12", 10], ["C12", 500],
+        ["A13", "노트"], ["B13", 5], ["C13", 1500],
+        ["A14", "월", { bold: true }], ["B14", "방문", { bold: true }], ["C14", "구매", { bold: true }],
+        ["A15", "1월"], ["B15", 120], ["C15", 30],
+        ["A16", "2월"], ["B16", 140], ["C16", 35],
+      ],
+    },
+    {
+      name: "일정",
+      cells: [
+        ["A1", "ID"], ["B1", "업무"], ["C1", "마감일"],
+        ["A2", 1], ["B2", "예산 점검"], ["C2", { date: "2026-03-31" }],
+        ["A3", 2], ["B3", "매출 보고"], ["C3", { date: "2026-06-30" }],
+        ["E1", "상반기", { bold: true }], ["G1", "하반기", { bold: true }],
+        ["E2", "1월", { bold: true }], ["F2", "2월", { bold: true }], ["G2", "7월", { bold: true }], ["H2", "8월", { bold: true }],
+        ["D2", "지점"], ["D3", "강남"], ["D4", "판교"],
+        ["E3", 10], ["F3", 12], ["G3", 15], ["H3", 11],
+        ["E4", 8], ["F4", 9], ["G4", 10], ["H4", 12],
+      ],
+      merges: ["E1:F1", "G1:H1"],
+      tables: [{ ref: "A1:C3", name: "업무목록", columns: ["ID", "업무", "마감일"] }],
+    },
+  ], { title: "분기 매출 시트", creator: "재무팀" })],
   /* what the page must refuse */
   ["보관/old-report.xls", () => Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504)])],
   ["보관/locked.xlsx", () => Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504)])],

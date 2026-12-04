@@ -70,3 +70,36 @@ test("the files the page cannot read are refused by name: old binary, password, 
   assert.equal((await read("보관/secured.docx")).unreadable.why, "encrypted");
   assert.equal(await read("보관/~$2026 예산 계획.docx"), null, "Office's owner file is not listed");
 });
+
+test("a sheet with tables here and there: each found, with its title, header, types, total and notes", async () => {
+  const d = await read("재무/분기 매출 시트.xlsx");
+  assert.deepEqual(d.tables.map((t) => [t.source, t.sheet, t.range, t.title, t.columns.map((c) => c.name).join("|"), t.rows.length, t.total]), [
+    ["sheet", "요약", "A3:C6", "2026 분기 매출 요약", "부서|1분기|2분기", 3, true],
+    ["sheet", "요약", "E3:F6", "", "지역|매출", 3, false],
+    ["sheet", "요약", "A11:C13", "", "품목|수량|단가", 2, false],
+    ["sheet", "요약", "A14:C16", "", "월|방문|구매", 2, false],
+    ["excel", "일정", "A1:C3", "업무목록", "ID|업무|마감일", 2, false],
+    ["sheet", "일정", "D1:H4", "", "지점|상반기 / 1월|상반기 / 2월|하반기 / 7월|하반기 / 8월", 2, false],
+  ]);
+  assert.deepEqual(d.tables[0].notes, ["※ 단위: 백만원"]);
+  assert.deepEqual(d.tables[4].columns.map((c) => c.type), ["number", "text", "date"]);
+  assert.deepEqual(d.tables[4].rows[0], ["1", "예산 점검", "2026-03-31"]);
+  /* the cells keep their real places: 합계's SUM in C6 is row 5, column 2 */
+  const cells = d.sheets[0].cells;
+  const at = [...cells.r].findIndex((r, i) => r === 5 && cells.c[i] === 2);
+  assert.equal(cells.v[at], "920");
+  assert.equal(cells.num[at], 920);
+  assert.ok(d.styles.formats[2].bold, "the bold format");
+  assert.equal(d.styles.fonts[0].name, "맑은 고딕");
+});
+
+test("every format's tables are in one list: a Word table, a slide table, a Markdown table, a CSV file", async () => {
+  const word = await read("재무/2026 예산 계획.docx");
+  assert.deepEqual(word.tables.map((t) => [t.source, t.columns.map((c) => c.name + ":" + c.type).join(",")]), [["word", "부서:text,예산(백만원):number,3분기 매출 목표:text"]]);
+  const deck = await read("재무/3분기 실적 보고.pptx");
+  assert.deepEqual(deck.tables.map((t) => [t.source, t.slide, t.rows.length]), [["powerpoint", 3, 2]]);
+  const md = await read("고객/고객 정보 관리 지침.md");
+  assert.equal(md.tables[0].source, "markdown");
+  const csv = await read("고객/customers.csv");
+  assert.deepEqual(csv.tables[0].columns.map((c) => c.name + ":" + c.type), ["고객번호:number", "이름:text", "지역:text", "등급:text"]);
+});

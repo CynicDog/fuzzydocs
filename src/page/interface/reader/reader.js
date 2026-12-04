@@ -41,15 +41,20 @@ export function mountReader(app) {
 
   const table = (b, terms) => {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
+    /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
+    const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
+    const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
-    let html = '<div class="tblwrap"><table>';
+    let html = caption + '<div class="tblwrap"><table>';
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
-      html += "<tr>" + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
+      const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;
     if (more > 0) html += `<div class="cut">${esc(app.t("reader.rowsMore", { n: more.toLocaleString(app.lang) }))}</div>`;
+    for (const n of b.notes || []) html += `<div class="tnote">${mark(n, terms)}</div>`;
     return html;
   };
   const blocksHtml = (blocks, terms, depth) => {

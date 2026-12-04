@@ -22,7 +22,7 @@ export const tests = [
     await settled(page);
     const box = await page.locator("#graph").boundingBox();
     const points = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((_d, i) => FUZZYDOCS.graph.screenOf(i)));
-    assert.equal(points.length, 13);
+    assert.equal(points.length, 14);
     for (const [x, y] of points) assert.ok(x > 0 && y > 0 && x < box.width && y < box.height, `${x},${y} in ${box.width}x${box.height}`);
     assert.deepEqual(errors, []);
     await context.close();
@@ -34,7 +34,7 @@ export const tests = [
     await clickNode(page, i);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), i);
     const near = await page.evaluate((j) => FUZZYDOCS.app.corpus.neighbours(j).map((x) => FUZZYDOCS.app.corpus.docs[x.doc].name).sort(), i);
-    assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "예산_집계.xlsx"]);
+    assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "분기 매출 시트.xlsx", "예산_집계.xlsx"]);
     assert.ok(await page.isVisible("#gclear"));
     const box = await page.locator("#graph").boundingBox();
     await page.mouse.click(box.x + 4, box.y + box.height - 40);

@@ -40,7 +40,7 @@ export const EN = Object.freeze({
   "reader.noRelated": "No related documents at the current setting (Settings › Related documents).",
   "reader.parts": "{n} parts in the file", "reader.noParts": "A text file has no XML parts. It was read as {encoding}.",
   "reader.show": "Show", "reader.partCut": "Shown up to {n} lines; {more} more.", "reader.by": "by {who}", "reader.modified": "modified {date}",
-  "reader.encoding": "read as {enc}", "reader.close": "Close the reader", "reader.empty.doc": "The document has no text.",
+  "reader.encoding": "read as {enc}", "reader.close": "Close the reader", "reader.excelTable": "Excel table", "reader.totalRow": "ends in a total", "reader.empty.doc": "The document has no text.",
   "settings.button": "Settings", "settings.title": "Settings", "settings.hint": "Each choice takes effect at once and is remembered in this browser.",
   "settings.close": "Close", "settings.view": "View", "settings.language": "Language", "lang.auto": "As the browser",
   "settings.theme": "Theme", "theme.auto": "As the system", "theme.light": "Light", "theme.dark": "Dark",

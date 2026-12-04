@@ -231,6 +231,10 @@ table.docs td .why{color:var(--warn)}
 .doc th{background:var(--line2);font-weight:600;text-align:left}
 .doc td.num{text-align:right}
 .doc .rownum{color:var(--faint);background:var(--line2);text-align:right}
+.doc .tcap{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:12px 0 2px;font:11px var(--mono);color:var(--faint)}
+.doc .tcap b{font:600 13px/1.4 inherit;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+.doc tr.total td{font-weight:700;border-top:2px solid var(--line)}
+.doc .tnote{font-size:12px;color:var(--dim);margin:2px 0 8px}
 .doc mark{background:var(--mark);color:inherit;border-radius:2px}
 .doc pre{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;white-space:pre-wrap}
 .cut{font:11px var(--mono);color:var(--warn);margin:6px 0}
@@ -533,7 +537,7 @@ const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OO
  *   | { type: "paragraph", text: string }
  *   | { type: "list", items: string[] }
  *   | { type: "code", text: string }
- *   | { type: "table", rows: string[][], header?: boolean, numeric?: boolean[], cut?: number }
+ *   | { type: "table", rows: string[][], header?: boolean, table?: number, title?: string, range?: string, total?: boolean, notes?: string[] }
  *   | { type: "section", role: string, title: string, index?: number, hidden?: boolean, blocks: DocBlock[], notes?: string }} DocBlock
  */
 
@@ -541,7 +545,8 @@ const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OO
  * @typedef {{ path: string, name: string, ext: string, family: string, size: number, modified: number,
  *   meta: Record<string, string>, blocks: DocBlock[], text: string, parts: { name: string, size: number }[],
  *   links: { target: string, text: string }[], problems: { why: string, detail: string }[],
- *   unreadable: { why: string, detail: string } | null, encoding?: string }} Doc
+ *   unreadable: { why: string, detail: string } | null, encoding?: string, tables: object[],
+ *   sheets?: { name: string, index: number, hidden: boolean, cells: object, merges: object[] }[], styles?: object }} Doc
  */
 
 /** A cell holds a number when it reads as one: digits with separators, a sign, a decimal point or a percent. */
@@ -562,7 +567,11 @@ function textOf(blocks, meta = {}) {
     for (const b of list) {
       if (b.type === Block.HEADING || b.type === Block.PARAGRAPH || b.type === Block.CODE) out.push(b.text);
       else if (b.type === Block.LIST) out.push(...b.items);
-      else if (b.type === Block.TABLE) for (const row of b.rows) out.push(row.filter((c) => c && !isNumeric(c)).join(" "));
+      else if (b.type === Block.TABLE) {
+        if (b.title) out.push(b.title);
+        for (const row of b.rows) out.push(row.filter((c) => c && !isNumeric(c)).join(" "));
+        for (const n of b.notes || []) out.push(n);
+      }
       else if (b.type === Block.SECTION) {
         if (b.title) out.push(b.title);
         walk(b.blocks);
@@ -581,7 +590,7 @@ function textOf(blocks, meta = {}) {
  * @returns {Doc}
  */
 function emptyDoc(file, kind) {
-  return { path: file.path, name: file.name, ext: kind.ext, family: kind.family, size: file.size, modified: file.modified, meta: {}, blocks: [], text: "", parts: [], links: [], problems: [], unreadable: null };
+  return { path: file.path, name: file.name, ext: kind.ext, family: kind.family, size: file.size, modified: file.modified, meta: {}, blocks: [], text: "", parts: [], links: [], problems: [], unreadable: null, tables: [] };
 }
 
 // A file that cannot be read is refused by name: why (one of `Unreadable`), and a detail for the trace.
@@ -707,6 +716,428 @@ function termsOf(text) {
 
 // Text cut into terms: normalising, word breaking, Korean stems and two-syllable pieces. Other modules import from
 // here only.
+
+// The tables in a sheet: a sheet often holds several, put "here and there", with a title above one, a note under
+// another, a total row at the bottom. They are found by rules, no model, after these sources (docs/concepts/tables.md):
+// Excel's CurrentRegion (a block bounded by blank rows and columns); Chen and Cafarella's frame finder (each row a
+// title, header, data or footnote); TableSense (AAAI 2019) for blank rows inside a table and total rows;
+// SpreadsheetLLM's structural anchors and candidate filters; and TIRS for notes attached to the nearest table.
+//
+// 1. Excel's own tables (ListObjects, "Format as Table") are taken as Excel defines them.
+// 2. Every other cell with a value, and every cell of a merged range, is occupied.
+// 3. Islands: each row's runs of occupied cells are joined with the runs overlapping them in the next row (run-length
+//    union-find), so a blank row or a blank column separates two islands.
+// 4. Two islands one blank row apart are one table when their columns overlap by 80% or more, their types agree, and
+//    the lower one does not begin with a header.
+// 5. An island is split where a header-like row follows numeric rows (a second table stacked with no gap).
+// 6. Its first rows are a title (one cell of text) and a header (distinct text over columns of consistent type, or
+//    bold over plain); its last rows footnotes (one text cell, or "※", "Note"...); a last row reading 합계 or Total,
+//    or of SUM formulas, is its total.
+// 7. What is smaller than 2 by 2, or filled under 30%, is a note, attached to the nearest table.
+
+/**
+ * A cell of a sheet, at its real row and column (0-based).
+ * @typedef {{ r: number, c: number, v: string, kind: "number" | "date" | "text" | "bool" | "error", bold?: boolean, sum?: boolean }} SheetCell
+ * @typedef {{ r0: number, c0: number, r1: number, c1: number }} Box
+ * @typedef {{ name: string, cells: SheetCell[], merges?: Box[], excelTables?: (Box & { name: string, headerRows: number, totalsRows: number, columns: string[] })[] }} Sheet
+ * @typedef {{ source: string, sheet?: string, range?: string, box?: Box, title: string, columns: { name: string, type: string }[],
+ *   rows: string[][], header: boolean, total: boolean, notes: string[], confidence: number, name?: string }} FoundTable
+ */
+
+const TOTAL_RE = /^\s*(합계|소계|총계|총합|계|누계|total|totals|sum|grand total|subtotal)\b/i;
+const NOTE_RE = /^\s*(※|\*|주\s*[:)\d.]|주\)|note|notes|source|출처|비고|참고|단위\s*[:：])/i;
+
+/** A column's letters: 0 is A, 26 is AA. */
+function columnName(c) {
+  let s = "";
+  for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  return s;
+}
+/** A box in A1 notation: "B3:F20". */
+function rangeOf(b) {
+  return columnName(b.c0) + (b.r0 + 1) + (b.r1 > b.r0 || b.c1 > b.c0 ? ":" + columnName(b.c1) + (b.r1 + 1) : "");
+}
+/** A box from A1 notation; null when it is not one. */
+function boxOf(ref) {
+  const m = String(ref).toUpperCase().match(/^\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
+  if (!m) return null;
+  const col = (letters) => [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const b = { r0: Number(m[2]) - 1, c0: col(m[1]), r1: Number(m[4] || m[2]) - 1, c1: col(m[3] || m[1]) };
+  return { r0: Math.min(b.r0, b.r1), c0: Math.min(b.c0, b.c1), r1: Math.max(b.r0, b.r1), c1: Math.max(b.c0, b.c1) };
+}
+
+const isNumberish = (k) => k === "number" || k === "date";
+
+/** The sheet's cells by position, merged ranges filled with an empty, occupied cell. */
+function gridOf(sheet) {
+  const at = new Map();
+  for (const cell of sheet.cells) if (String(cell.v).trim() !== "") at.set(cell.r + "," + cell.c, cell);
+  for (const m of sheet.merges || []) {
+    const anchor = at.get(m.r0 + "," + m.c0);
+    for (let r = m.r0; r <= m.r1; r++) {
+      for (let c = m.c0; c <= m.c1; c++) {
+        const k = r + "," + c;
+        if (!at.has(k)) at.set(k, { r, c, v: "", kind: "text", merged: true, bold: anchor ? anchor.bold : false });
+      }
+    }
+  }
+  return at;
+}
+
+/** The islands of occupied cells, by run-length union-find; each as its box. */
+function islandsOf(at) {
+  const rows = new Map();
+  for (const cell of at.values()) {
+    if (!rows.has(cell.r)) rows.set(cell.r, []);
+    rows.get(cell.r).push(cell.c);
+  }
+  const runs = [], parent = [];
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+  const byRow = new Map();
+  for (const r of [...rows.keys()].sort((a, b) => a - b)) {
+    const cols = rows.get(r).sort((a, b) => a - b), here = [];
+    for (let i = 0; i < cols.length;) {
+      let j = i;
+      while (j + 1 < cols.length && cols[j + 1] === cols[j] + 1) j++;
+      const id = runs.length;
+      runs.push({ r, c0: cols[i], c1: cols[j] });
+      parent.push(id);
+      here.push(id);
+      for (const p of byRow.get(r - 1) || []) if (runs[p].c0 <= cols[j] && runs[p].c1 >= cols[i]) union(p, id);
+      i = j + 1;
+    }
+    byRow.set(r, here);
+  }
+  const boxes = new Map();
+  runs.forEach((run, i) => {
+    const k = find(i);
+    const b = boxes.get(k);
+    if (!b) boxes.set(k, { r0: run.r, r1: run.r, c0: run.c0, c1: run.c1 });
+    else { b.r0 = Math.min(b.r0, run.r); b.r1 = Math.max(b.r1, run.r); b.c0 = Math.min(b.c0, run.c0); b.c1 = Math.max(b.c1, run.c1); }
+  });
+  return [...boxes.values()].sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0);
+}
+
+/** The cells of one row of a box, as a list (missing ones as null). */
+function rowCells(at, b, r) {
+  const out = [];
+  for (let c = b.c0; c <= b.c1; c++) out.push(at.get(r + "," + c) || null);
+  return out;
+}
+const filled = (cells) => cells.filter((x) => x && (x.v !== "" || x.merged));
+const valued = (cells) => cells.filter((x) => x && x.v !== "");
+
+/** Whether a row reads as a header: dense, all text, distinct. */
+function headerLike(cells) {
+  const v = valued(cells);
+  if (v.length < 2 && cells.length > 1) return false;
+  if (filled(cells).length < Math.ceil(cells.length * 0.5)) return false;
+  if (v.some((x) => x.kind !== "text")) return false;
+  const names = v.map((x) => x.v.trim().toLowerCase());
+  return new Set(names).size === names.length && !TOTAL_RE.test(v[0].v);
+}
+/** For each column of the rows, its majority kind among the values, or "" with none. */
+function columnKinds(rowsOfCells, width) {
+  const out = [];
+  for (let c = 0; c < width; c++) {
+    const count = new Map();
+    let n = 0;
+    for (const row of rowsOfCells) {
+      const x = row[c];
+      if (!x || x.v === "") continue;
+      n++;
+      count.set(x.kind, (count.get(x.kind) || 0) + 1);
+    }
+    let best = "", bestN = 0;
+    for (const [k, m] of count) if (m > bestN) { best = k; bestN = m; }
+    out.push(n && bestN / n >= 0.6 ? best : n ? "text" : "");
+  }
+  return out;
+}
+/** Whether a header row stands over its data: a numeric column under text, or bold over plain. */
+function headerOver(head, data) {
+  if (!headerLike(head) || !data.length) return false;
+  const kinds = columnKinds(data, head.length);
+  if (kinds.some((k) => isNumberish(k))) return true;
+  const headBold = valued(head).every((x) => x.bold);
+  const dataBold = data.some((row) => valued(row).some((x) => x.bold));
+  if (headBold && !dataBold) return true;
+  /* a table of text only: its first row is its header when it has no empty cell, there are two rows or more under it,
+     and none of its names comes back in its column below (a header names a column once) */
+  if (data.length < 2 || valued(head).length !== head.length) return false;
+  return head.every((h, c) => !data.some((row) => row[c] && row[c].v.trim().toLowerCase() === h.v.trim().toLowerCase()));
+}
+const isTitleRow = (cells, width) => {
+  const v = valued(cells);
+  return width > 1 && v.length === 1 && v[0].kind === "text";
+};
+const isNoteRow = (cells, width) => {
+  const v = valued(cells);
+  return v.length >= 1 && v[0].kind === "text" && (NOTE_RE.test(v[0].v) || (v.length === 1 && width > 2 && v[0].v.length > 12));
+};
+
+/** Two stacked islands one blank row apart that are one table (TableSense's blank row inside a table). */
+function mergeAcrossBlank(at, boxes) {
+  const out = [];
+  for (const b of boxes) {
+    const prev = out.find((p) => b.r0 === p.r1 + 2);
+    if (prev) {
+      const overlap = Math.min(prev.c1, b.c1) - Math.max(prev.c0, b.c0) + 1;
+      const wide = Math.max(prev.c1 - prev.c0, b.c1 - b.c0) + 1;
+      const top = rowCells(at, prev, prev.r1), first = rowCells(at, { ...b, c0: prev.c0, c1: prev.c1 }, b.r0);
+      const agree = columnKinds([top], top.length).every((k, i) => !k || !columnKinds([first], first.length)[i] || k === columnKinds([first], first.length)[i]);
+      if (overlap / wide >= 0.8 && agree && !headerLike(rowCells(at, b, b.r0)) && prev.r1 - prev.r0 >= 1) {
+        prev.r1 = b.r1;
+        prev.c0 = Math.min(prev.c0, b.c0);
+        prev.c1 = Math.max(prev.c1, b.c1);
+        continue;
+      }
+    }
+    out.push({ ...b });
+  }
+  return out;
+}
+
+/** Unique, non-empty column names. */
+function namesOf(cells, width) {
+  const used = new Map();
+  const out = [];
+  for (let c = 0; c < width; c++) {
+    let name = cells && cells[c] && cells[c].v ? cells[c].v.replace(/\s+/g, " ").trim() : "";
+    if (!name) name = "column_" + (c + 1);
+    const n = used.get(name) || 0;
+    used.set(name, n + 1);
+    out.push(n ? name + "_" + (n + 1) : name);
+  }
+  return out;
+}
+
+/**
+ * Reads one island into a table, or into notes when it is not one.
+ * @returns {{ tables: FoundTable[], notes: { box: Box, text: string }[] }}
+ */
+function readIsland(at, sheetName, b, merges) {
+  const width = b.c1 - b.c0 + 1;
+  let r0 = b.r0, r1 = b.r1;
+  const notes = [];
+  let title = "";
+  /* a title: one cell of text over a wider block */
+  if (r1 > r0 && isTitleRow(rowCells(at, b, r0), width)) {
+    title = valued(rowCells(at, b, r0))[0].v.trim();
+    r0++;
+  }
+  /* footnotes, from the bottom up */
+  while (r1 > r0 + 1 && isNoteRow(rowCells(at, b, r1), width) && valued(rowCells(at, b, r1)).length === 1) {
+    notes.unshift(valued(rowCells(at, b, r1))[0].v.trim());
+    r1--;
+  }
+  const rows = [];
+  for (let r = r0; r <= r1; r++) rows.push({ r, cells: rowCells(at, b, r) });
+  const empty = { tables: [], notes: [] };
+  /* split at a header-like row that follows numeric rows and stands over data */
+  const parts = [];
+  let start = 0;
+  for (let i = 2; i < rows.length - 1; i++) {
+    const before = rows[i - 1].cells;
+    if (valued(before).some((x) => isNumberish(x.kind)) && headerOver(rows[i].cells, rows.slice(i + 1, i + 4).map((x) => x.cells))) {
+      parts.push(rows.slice(start, i));
+      start = i;
+    }
+  }
+  parts.push(rows.slice(start));
+  for (const [pi, part] of parts.entries()) {
+    if (!part.length) continue;
+    const box = { r0: part[0].r, r1: part[part.length - 1].r, c0: b.c0, c1: b.c1 };
+    const cellsOfRows = part.map((x) => x.cells);
+    const fill = cellsOfRows.reduce((s, row) => s + filled(row).length, 0) / (cellsOfRows.length * width);
+    let headRows = 0;
+    let names = null;
+    /* a two-row header: merged cells across columns over a row of names */
+    const spans = (merges || []).filter((m) => m.r0 === box.r0 && m.r1 === box.r0 && m.c1 > m.c0 && m.c0 >= b.c0 && m.c1 <= b.c1);
+    if (spans.length && cellsOfRows.length > 2 && headerOver(cellsOfRows[1], cellsOfRows.slice(2))) {
+      const top = cellsOfRows[0], second = cellsOfRows[1];
+      const group = [];
+      for (let c = 0; c < width; c++) {
+        const m = spans.find((s) => s.c0 <= b.c0 + c && s.c1 >= b.c0 + c);
+        group.push(m ? (at.get(m.r0 + "," + m.c0) || { v: "" }).v : top[c] ? top[c].v : "");
+      }
+      names = namesOf(second.map((x, c) => ({ v: [group[c], x ? x.v : ""].filter(Boolean).join(" / ") })), width);
+      headRows = 2;
+    } else if (cellsOfRows.length > 1 && headerOver(cellsOfRows[0], cellsOfRows.slice(1))) {
+      names = namesOf(cellsOfRows[0], width);
+      headRows = 1;
+    }
+    const data = cellsOfRows.slice(headRows);
+    const kinds = columnKinds(data, width);
+    const consistent = kinds.some((k) => isNumberish(k) || k === "bool");
+    const big = cellsOfRows.length >= 2 && width >= 2;
+    if (!big || fill < 0.3 || (!headRows && !consistent)) {
+      for (const row of cellsOfRows) {
+        const text = valued(row).map((x) => x.v.trim()).join("  ");
+        if (text) empty.notes.push({ box, text });
+      }
+      if (title) empty.notes.unshift({ box, text: title });
+      for (const n of notes) empty.notes.push({ box, text: n });
+      title = "";
+      notes.length = 0;
+      continue;
+    }
+    const last = data[data.length - 1];
+    const lastV = last ? valued(last) : [];
+    const total = !!(data.length > 1 && lastV.length && (TOTAL_RE.test(lastV[0].v) || (lastV.some((x) => x.sum) && lastV.filter((x) => isNumberish(x.kind)).every((x) => x.sum))));
+    const types = kinds.map((k) => k || "text");
+    const headerScore = headRows ? 0.25 : 0;
+    const typeScore = consistent ? 0.15 : 0;
+    empty.tables.push({
+      source: "sheet",
+      sheet: sheetName,
+      box,
+      range: rangeOf(box),
+      title: pi === 0 ? title : "",
+      columns: (names || namesOf(null, width)).map((name, i) => ({ name, type: types[i] })),
+      rows: data.map((row) => row.map((x) => (x ? x.v : ""))),
+      header: headRows > 0,
+      total,
+      notes: pi === parts.length - 1 ? [...notes] : [],
+      confidence: Math.round((0.45 + headerScore + typeScore + Math.min(0.15, fill * 0.15)) * 100) / 100,
+    });
+  }
+  return empty;
+}
+
+/**
+ * The tables of a sheet, in reading order (top to bottom, then left to right), and the notes that are no table's.
+ * @param {Sheet} sheet
+ * @returns {{ tables: FoundTable[], notes: string[] }}
+ */
+function detectTables(sheet) {
+  const tables = [];
+  const excelCells = new Set();
+  const all = gridOf(sheet);
+  for (const t of sheet.excelTables || []) {
+    const width = t.c1 - t.c0 + 1, headerRows = t.headerRows ?? 1, totalsRows = t.totalsRows || 0;
+    const rows = [];
+    for (let r = t.r0; r <= t.r1; r++) {
+      const row = [];
+      for (let c = t.c0; c <= t.c1; c++) {
+        excelCells.add(r + "," + c);
+        const x = all.get(r + "," + c);
+        row.push(x ? x.v : "");
+      }
+      rows.push(row);
+    }
+    const head = headerRows ? rows[0] : null;
+    const names = t.columns && t.columns.length === width ? namesOf(t.columns.map((v) => ({ v })), width) : namesOf(head && head.map((v) => ({ v })), width);
+    const data = rows.slice(headerRows);
+    const kinds = columnKinds(data.map((row, i) => row.map((_v, c) => all.get(t.r0 + headerRows + i + "," + (t.c0 + c)) || null)), width);
+    tables.push({ source: "excel", sheet: sheet.name, name: t.name, box: { r0: t.r0, c0: t.c0, r1: t.r1, c1: t.c1 }, range: rangeOf(t), title: t.name || "", columns: names.map((name, i) => ({ name, type: kinds[i] || "text" })), rows: data, header: headerRows > 0, total: totalsRows > 0, notes: [], confidence: 1 });
+  }
+  const rest = new Map([...all].filter(([k]) => !excelCells.has(k)));
+  const islands = mergeAcrossBlank(rest, islandsOf(rest));
+  const loose = [];
+  /* a title a blank row above an island, alone on its row, is that island's title */
+  const used = new Set();
+  for (const b of islands) {
+    const got = readIsland(rest, sheet.name, b, sheet.merges);
+    tables.push(...got.tables);
+    loose.push(...got.notes);
+  }
+  for (const n of loose) {
+    const below = tables.filter((t) => t.source === "sheet" && !t.title && t.box.r0 - n.box.r1 >= 1 && t.box.r0 - n.box.r1 <= 2 && n.box.c0 >= t.box.c0 - 1 && n.box.c0 <= t.box.c1)
+      .sort((a, b) => a.box.r0 - b.box.r0)[0];
+    if (below && n.box.r0 === n.box.r1 && !used.has(below)) {
+      below.title = n.text;
+      used.add(below);
+      n.taken = true;
+    }
+  }
+  const notes = [];
+  for (const n of loose.filter((x) => !x.taken)) {
+    /* a note right under a table (one or two rows down, over its columns) is that table's */
+    const above = tables.filter((t) => t.box && n.box.r0 - t.box.r1 >= 1 && n.box.r0 - t.box.r1 <= 2 && n.box.c0 >= t.box.c0 - 1 && n.box.c0 <= t.box.c1)
+      .sort((a, b) => b.box.r1 - a.box.r1)[0];
+    if (above) above.notes.push(n.text);
+    else notes.push(n.text);
+  }
+  tables.sort((a, b) => a.box.r0 - b.box.r0 || a.box.c0 - b.box.c0);
+  return { tables, notes };
+}
+
+/**
+ * A table's columns' types from its rows of text (for a Word, PowerPoint, Markdown or CSV table, whose cells are
+ * text): number when 60% of a column's values read as numbers, date when as dates.
+ * @param {string[][]} rows
+ */
+function typesOfRows(rows) {
+  const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
+  const kindOf = (s) => {
+    const t = String(s).trim();
+    if (/^[-+(]?[\d,]*\.?\d+%?\)?$/.test(t.replace(/\s/g, ""))) return "number";
+    if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(t)) return "date";
+    if (/^(true|false)$/i.test(t)) return "bool";
+    return "text";
+  };
+  return columnKinds(rows.map((r) => r.map((v) => ({ v: String(v ?? ""), kind: kindOf(v ?? "") }))), width).map((k) => k || "text");
+}
+
+// Every table of a document in one list, whatever its format. A sheet's tables come found (./detect.js); a Word,
+// PowerPoint or Markdown table, and a CSV or TSV file, is a table as written, its first row its header, its columns'
+// types read from its text. Each table block names its table by its place in the list (`block.table`).
+
+
+/** The names of a header row: unique, none empty. */
+function headerNames(row, width) {
+  const used = new Map();
+  return Array.from({ length: width }, (_v, c) => {
+    let name = String((row && row[c]) || "").replace(/\s+/g, " ").trim() || "column_" + (c + 1);
+    const n = used.get(name) || 0;
+    used.set(name, n + 1);
+    if (n) name += "_" + (n + 1);
+    return name;
+  });
+}
+
+/**
+ * The document's tables, `sheetTables` (found by the Excel reader) first in their places, the rest made from the
+ * blocks. Sets `block.table` on each table block.
+ * @param {import("../document/model.js").DocBlock[]} blocks
+ * @param {string} source "word", "powerpoint", "markdown", "csv", "tsv" or "excel"
+ * @param {import("./detect.js").FoundTable[]} [sheetTables]
+ * @returns {import("./detect.js").FoundTable[]}
+ */
+function collectTables(blocks, source, sheetTables = []) {
+  const out = [];
+  const walk = (list, place) => {
+    for (const b of list) {
+      if (b.type === Block.SECTION) walk(b.blocks, b.role === "slide" ? { slide: b.index } : b.role === "sheet" ? { sheet: b.title } : place);
+      else if (b.type === Block.TABLE) {
+        if (b.table !== undefined && sheetTables[b.table]) {
+          const found = sheetTables[b.table];
+          b.table = out.length;
+          out.push(found);
+          continue;
+        }
+        const width = b.rows.reduce((w, r) => Math.max(w, r.length), 0);
+        if (!width || !b.rows.length) continue;
+        const header = b.header !== false && b.rows.length > 1;
+        const data = header ? b.rows.slice(1) : b.rows;
+        const types = typesOfRows(data);
+        b.table = out.length;
+        out.push({
+          source, ...place, title: "", range: "", header,
+          columns: headerNames(header ? b.rows[0] : null, width).map((name, i) => ({ name, type: types[i] || "text" })),
+          rows: data.map((r) => Array.from({ length: width }, (_v, i) => r[i] ?? "")),
+          total: false, notes: [], confidence: header ? 0.9 : 0.6,
+        });
+      }
+    }
+  };
+  walk(blocks, {});
+  return out;
+}
+
+// Tables found in sheets, and the shape every table takes. Other modules import from here only.
 
 // An XML reader that calls back on each element's start and end and on each run of text, without building a tree: a
 // worksheet's XML can be tens of megabytes. It runs in workers, where DOMParser does not exist.
@@ -1127,9 +1558,11 @@ async function openPackage(bytes) {
   return { zip, main: main.target, what, meta, parts };
 }
 
-// An Excel workbook (SpreadsheetML) as one section a sheet, each holding the sheet's cells as a table, in the order the
-// workbook lists its sheets. A cell shows the value Excel last calculated, not its formula. A date is a number with a
-// date format, found through styles.xml, and is shown as a date; a percentage is shown with its sign.
+// An Excel workbook (SpreadsheetML): each sheet's cells at their real rows and columns, with their kind (number, date,
+// text, true/false, error), bold, merged ranges, SUM formulas and Excel's own tables; then the tables found in each
+// sheet (domain/tables), shown as a section a sheet in the order the workbook lists them. A cell shows the value Excel
+// last calculated, not its formula. A date is a number with a date format, found through styles.xml, and is shown as
+// a date; a percentage is shown with its sign.
 //
 // A workbook can hold millions of cells. Reading stops at CELL_MAX cells a file, and the document says so.
 
@@ -1140,6 +1573,8 @@ const CELL_MAX = 200000;
 /** Excel's built-in number formats that are dates or times. */
 const DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 const PERCENT_FORMATS = new Set([9, 10]);
+/** A cell's kind, as stored in the compact cell lists. */
+const CELL_KINDS = Object.freeze(["text", "number", "date", "bool", "error"]);
 
 /** Whether a format code shows a date or a time: a d, m, y, h or s outside quotes and brackets. */
 function isDateCode(code) {
@@ -1147,26 +1582,46 @@ function isDateCode(code) {
   return /[dmyhs]/i.test(bare) && !/^general$/i.test(bare.trim());
 }
 
-/** Each cell style's kind of number: "date", "percent" or "". */
-async function numberKinds(zip, rels) {
+/**
+ * The workbook's cell formats (styles.xml's cellXfs) and fonts: for each format its kind of number ("date", "percent"
+ * or ""), its number format, its font and whether that is bold.
+ */
+async function cellFormats(zip, rels) {
   const rel = rels.find((r) => r.type === "styles" && !r.external);
-  const kinds = [];
-  if (!rel || !zip.byName.has(rel.target)) return kinds;
+  const out = { formats: [], fonts: [] };
+  if (!rel || !zip.byName.has(rel.target)) return out;
   const custom = new Map();
-  let inXfs = false;
+  let inXfs = false, inFonts = false, font = null;
   saxParse(await zipText(zip, rel.target), {
     open(local, a) {
       if (local === "numFmt") custom.set(Number(a.numFmtId), String(a.formatCode || ""));
+      else if (local === "fonts") inFonts = true;
+      else if (local === "font" && inFonts) font = { name: "", size: 0, bold: false, italic: false, color: "" };
+      else if (font && local === "b") font.bold = a.val !== "0" && a.val !== "false";
+      else if (font && local === "i") font.italic = a.val !== "0" && a.val !== "false";
+      else if (font && local === "sz") font.size = Number(a.val) || 0;
+      else if (font && local === "name") font.name = a.val || "";
+      else if (font && local === "color") font.color = a.rgb || (a.theme !== undefined ? "theme " + a.theme : "");
       else if (local === "cellXfs") inXfs = true;
       else if (local === "xf" && inXfs) {
         const id = Number(a.numFmtId || 0);
         const code = custom.get(id);
-        kinds.push(code !== undefined ? (isDateCode(code) ? "date" : code.includes("%") ? "percent" : "") : DATE_FORMATS.has(id) ? "date" : PERCENT_FORMATS.has(id) ? "percent" : "");
+        out.formats.push({
+          numFmtId: id,
+          numFmt: code ?? (id ? "builtin " + id : "General"),
+          fontId: Number(a.fontId || 0),
+          kind: code !== undefined ? (isDateCode(code) ? "date" : code.includes("%") ? "percent" : "") : DATE_FORMATS.has(id) ? "date" : PERCENT_FORMATS.has(id) ? "percent" : "",
+        });
       }
     },
-    close(local) { if (local === "cellXfs") inXfs = false; },
+    close(local) {
+      if (local === "cellXfs") inXfs = false;
+      else if (local === "fonts") inFonts = false;
+      else if (local === "font" && font) { out.fonts.push(font); font = null; }
+    },
   });
-  return kinds;
+  for (const f of out.formats) f.bold = !!(out.fonts[f.fontId] && out.fonts[f.fontId].bold);
+  return out;
 }
 
 /** The shared strings, each the text of its runs; phonetic guides (`rPh`) left out. */
@@ -1215,88 +1670,132 @@ function shortNumber(v) {
   return Number.isInteger(n) ? String(n) : String(Number(n.toPrecision(12)));
 }
 
+/** Excel's own tables (ListObjects) of a sheet, from its relationships: each with its range, name and columns. */
+async function excelTablesOf(zip, sheetPart, ids) {
+  if (!ids.length) return [];
+  const rels = await relsOf(zip, sheetPart);
+  const out = [];
+  for (const id of ids) {
+    const rel = rels.find((r) => r.id === id && r.type === "table" && !r.external);
+    if (!rel || !zip.byName.has(rel.target)) continue;
+    const t = { name: "", ref: "", headerRows: 1, totalsRows: 0, columns: [] };
+    saxParse(await zipText(zip, rel.target), {
+      open(local, a) {
+        if (local === "table") {
+          t.name = a.displayName || a.name || "";
+          t.ref = a.ref || "";
+          t.headerRows = a.headerRowCount === undefined ? 1 : Number(a.headerRowCount);
+          t.totalsRows = Number(a.totalsRowCount || 0) || (a.totalsRowShown === "1" ? 0 : 0);
+        } else if (local === "tableColumn") t.columns.push(a.name || "");
+      },
+    });
+    const box = boxOf(t.ref);
+    if (box) out.push({ ...box, name: t.name, headerRows: t.headerRows, totalsRows: t.totalsRows, columns: t.columns });
+  }
+  return out;
+}
+
+/** A sheet's cells as compact lists, the way they travel from a worker: typed arrays and one list of values. */
+function compact(cells) {
+  const n = cells.length;
+  const out = { r: new Int32Array(n), c: new Int32Array(n), v: new Array(n), kind: new Uint8Array(n), num: new Float64Array(n), bold: new Uint8Array(n), style: new Int32Array(n) };
+  cells.forEach((x, i) => {
+    out.r[i] = x.r;
+    out.c[i] = x.c;
+    out.v[i] = x.v;
+    out.kind[i] = CELL_KINDS.indexOf(x.kind);
+    out.num[i] = x.num ?? Number.NaN;
+    out.bold[i] = x.bold ? 1 : 0;
+    out.style[i] = x.s;
+  });
+  return out;
+}
+
 /**
- * Reads a workbook's sheets.
+ * Reads a workbook: its sheets' cells, the tables found in them, and its cell formats and fonts.
  * @param {{ byName: Map<string, unknown> }} zip
  * @param {string} main
  */
 async function readExcel(zip, main) {
   const rels = await relsOf(zip, main);
   const byId = new Map(rels.map((r) => [r.id, r]));
-  const sheets = [];
+  const list = [];
   let date1904 = false;
   saxParse(await zipText(zip, main), {
     open(local, a) {
-      if (local === "sheet") sheets.push({ name: a.name || "", rel: a["r:id"] || Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1] || "", hidden: (a.state || "visible") !== "visible" });
+      if (local === "sheet") list.push({ name: a.name || "", rel: a["r:id"] || Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1] || "", hidden: (a.state || "visible") !== "visible" });
       else if (local === "workbookPr") date1904 = a.date1904 === "1" || a.date1904 === "true";
     },
   });
-  const kinds = await numberKinds(zip, rels);
+  const styles = await cellFormats(zip, rels);
   const shared = await sharedStrings(zip, rels);
-  const blocks = [], problems = [];
-  let cells = 0, cut = false;
-  for (const [i, s] of sheets.entries()) {
+  const blocks = [], problems = [], sheets = [], tables = [];
+  let count = 0, cut = false;
+  for (const [i, s] of list.entries()) {
     const rel = byId.get(s.rel);
     if (!rel || rel.type !== "worksheet" || !zip.byName.has(rel.target)) continue;
-    const rows = [];
+    const cells = [], merges = [], tableIds = [];
     if (!cut) {
-      let row = null, col = -1, cell = null, inV = 0, inIs = 0, inT = 0;
+      let row = -1, col = -1, cell = null, inV = 0, inIs = 0, inT = 0, inF = 0;
+      const sharedSum = new Map();
       saxParse(await zipText(zip, rel.target), {
         open(local, a) {
-          if (local === "row") { row = []; col = -1; rows[Number(a.r || rows.length + 1) - 1] = row; } else if (local === "c" && row) {
-            if (cells >= CELL_MAX) { cut = true; return false; }
+          if (local === "row") { row = a.r ? Number(a.r) - 1 : row + 1; col = -1; } else if (local === "c") {
+            if (count >= CELL_MAX) { cut = true; return false; }
             col = a.r ? columnOf(a.r) : col + 1;
-            cell = { t: a.t || "n", s: Number(a.s || 0), v: "", is: "" };
+            if (a.r) row = Number(a.r.replace(/^[A-Z]+/i, "")) - 1;
+            cell = { t: a.t || "n", s: Number(a.s || 0), v: "", is: "", f: "", si: null };
           } else if (local === "v") inV++;
           else if (local === "is") inIs++;
           else if (local === "t" && inIs) inT++;
+          else if (local === "f" && cell) { inF++; if (a.t === "shared" && a.si !== undefined) cell.si = a.si; } else if (local === "mergeCell" && a.ref) { const b = boxOf(a.ref); if (b) merges.push(b); } else if (local === "tablePart") tableIds.push(a["r:id"] || Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1] || "");
         },
         close(local) {
-          if (local === "c" && cell && row) {
-            let v = "";
+          if (local === "c" && cell) {
+            const fmt = styles.formats[cell.s] || { kind: "", bold: false };
+            let v = "", kind = "text", num = null;
             if (cell.t === "s") v = shared[Number(cell.v)] ?? "";
             else if (cell.t === "inlineStr") v = cell.is;
-            else if (cell.t === "b") v = cell.v === "1" ? "TRUE" : "FALSE";
-            else if (cell.t === "str" || cell.t === "e" || cell.t === "d") v = cell.v;
+            else if (cell.t === "b") { v = cell.v === "1" ? "TRUE" : "FALSE"; kind = "bool"; } else if (cell.t === "e") { v = cell.v; kind = "error"; } else if (cell.t === "str" || cell.t === "d") v = cell.v;
             else if (cell.v !== "") {
-              const kind = kinds[cell.s] || "";
-              v = kind === "date" ? serialDate(Number(cell.v), date1904) : kind === "percent" ? shortNumber(Number(cell.v) * 100) + "%" : shortNumber(cell.v);
+              num = Number(cell.v);
+              kind = fmt.kind === "date" ? "date" : "number";
+              v = fmt.kind === "date" ? serialDate(num, date1904) : fmt.kind === "percent" ? shortNumber(num * 100) + "%" : shortNumber(cell.v);
             }
-            if (v !== "") { row[col] = v; cells++; }
+            /* a SUM formula, written here or in the shared formula this cell follows */
+            let sum = /^\s*SUM\s*\(/i.test(cell.f);
+            if (cell.si !== null) {
+              if (cell.f) sharedSum.set(cell.si, sum);
+              else sum = !!sharedSum.get(cell.si);
+            }
+            if (v !== "") { cells.push({ r: row, c: col, v, kind, num, bold: fmt.bold, s: cell.s, sum }); count++; }
             cell = null;
           } else if (local === "v") inV--;
           else if (local === "is") inIs--;
           else if (local === "t" && inT) inT--;
-          else if (local === "row") row = null;
+          else if (local === "f") inF--;
         },
         text(t) {
           if (!cell) return;
           if (inV) cell.v += t;
           else if (inIs && inT) cell.is += t;
+          else if (inF) cell.f += t;
         },
       });
     }
-    /* sparse cells filled with "", a run of empty rows shown as one (a stray cell at row 1,000,000 makes no million
-       rows), trailing empty rows and columns dropped */
-    let width = 0, prev = -1;
-    const dense = [];
-    for (const key of Object.keys(rows)) {
-      const r = Number(key), src = rows[r];
-      if (r > prev + 1 && dense.length) dense.push([]);
-      prev = r;
-      const d = [];
-      for (let c = 0; c < src.length; c++) d.push(src[c] ?? "");
-      while (d.length && d[d.length - 1] === "") d.pop();
-      if (!d.length && dense.length && !dense[dense.length - 1].length) continue;
-      width = Math.max(width, d.length);
-      dense.push(d);
+    const excelTables = await excelTablesOf(zip, rel.target, tableIds.filter(Boolean));
+    const found = detectTables({ name: s.name, cells, merges, excelTables });
+    const inner = [];
+    for (const t of found.tables) {
+      inner.push({ type: Block.TABLE, rows: t.header ? [t.columns.map((c) => c.name), ...t.rows] : t.rows, header: t.header, table: tables.length, title: t.title, range: t.range, total: t.total, notes: t.notes, source: t.source });
+      tables.push(t);
     }
-    while (dense.length && !dense[dense.length - 1].length) dense.pop();
-    for (const d of dense) while (d.length < width) d.push("");
-    blocks.push({ type: Block.SECTION, role: "sheet", title: s.name, index: i + 1, hidden: s.hidden, blocks: dense.length ? [{ type: Block.TABLE, rows: dense, header: true }] : [] });
+    for (const n of found.notes) inner.push({ type: Block.PARAGRAPH, text: n });
+    sheets.push({ name: s.name, index: i + 1, hidden: s.hidden, cells: compact(cells), merges });
+    blocks.push({ type: Block.SECTION, role: "sheet", title: s.name, index: i + 1, hidden: s.hidden, blocks: inner });
   }
   if (cut) problems.push({ why: Unreadable.TOO_LARGE, detail: "cells:" + CELL_MAX });
-  return { blocks, problems, links: rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" })) };
+  return { blocks, problems, sheets, tables, styles, links: rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" })) };
 }
 
 // A presentation (PresentationML) as one section a slide, in the order the presentation lists them (not the order of
@@ -1735,6 +2234,9 @@ async function extractFile(file) {
       doc.blocks = read.blocks;
       doc.links = read.links || [];
       doc.problems.push(...(read.problems || []));
+      if (read.sheets) doc.sheets = read.sheets;
+      if (read.styles) doc.styles = read.styles;
+      doc.tables = collectTables(doc.blocks, pkg.what, read.tables || []);
     } else {
       const { text, encoding } = decodeText(b);
       doc.encoding = encoding;
@@ -1748,6 +2250,7 @@ async function extractFile(file) {
         doc.links = m.links;
       } else doc.blocks = textBlocks(text);
     }
+    if (kind.how === "plain") doc.tables = collectTables(doc.blocks, kind.ext.slice(1) === "md" || kind.ext === ".markdown" ? "markdown" : kind.ext.slice(1));
     doc.text = textOf(doc.blocks, doc.meta);
     if (doc.text.length > TEXT_MAX) {
       doc.text = doc.text.slice(0, TEXT_MAX);
@@ -1755,6 +2258,7 @@ async function extractFile(file) {
     }
   } catch (e) {
     doc.blocks = [];
+    doc.tables = [];
     doc.text = "";
     doc.unreadable = e instanceof ReadRefusal ? { why: e.why, detail: e.detail } : { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
   }
@@ -2671,7 +3175,7 @@ const EN = Object.freeze({
   "reader.noRelated": "No related documents at the current setting (Settings › Related documents).",
   "reader.parts": "{n} parts in the file", "reader.noParts": "A text file has no XML parts. It was read as {encoding}.",
   "reader.show": "Show", "reader.partCut": "Shown up to {n} lines; {more} more.", "reader.by": "by {who}", "reader.modified": "modified {date}",
-  "reader.encoding": "read as {enc}", "reader.close": "Close the reader", "reader.empty.doc": "The document has no text.",
+  "reader.encoding": "read as {enc}", "reader.close": "Close the reader", "reader.excelTable": "Excel table", "reader.totalRow": "ends in a total", "reader.empty.doc": "The document has no text.",
   "settings.button": "Settings", "settings.title": "Settings", "settings.hint": "Each choice takes effect at once and is remembered in this browser.",
   "settings.close": "Close", "settings.view": "View", "settings.language": "Language", "lang.auto": "As the browser",
   "settings.theme": "Theme", "theme.auto": "As the system", "theme.light": "Light", "theme.dark": "Dark",
@@ -2723,7 +3227,7 @@ const KO = Object.freeze({
   "reader.noRelated": "지금 설정으로는 관련 문서가 없습니다 (설정 › 관련 문서).",
   "reader.parts": "파일 안의 파트 {n}개", "reader.noParts": "텍스트 파일에는 XML 파트가 없습니다. {encoding}(으)로 읽었습니다.",
   "reader.show": "보기", "reader.partCut": "{n}줄까지 표시했습니다. {more}줄이 더 있습니다.", "reader.by": "작성: {who}", "reader.modified": "수정: {date}",
-  "reader.encoding": "{enc}(으)로 읽음", "reader.close": "읽기 창 닫기", "reader.empty.doc": "문서에 글이 없습니다.",
+  "reader.encoding": "{enc}(으)로 읽음", "reader.close": "읽기 창 닫기", "reader.excelTable": "엑셀 표", "reader.totalRow": "합계 행 있음", "reader.empty.doc": "문서에 글이 없습니다.",
   "settings.button": "설정", "settings.title": "설정", "settings.hint": "선택은 바로 적용되며 이 브라우저에 기억됩니다.",
   "settings.close": "닫기", "settings.view": "화면", "settings.language": "언어", "lang.auto": "브라우저 설정",
   "settings.theme": "테마", "theme.auto": "시스템 설정", "theme.light": "밝게", "theme.dark": "어둡게",
@@ -3861,15 +4365,20 @@ function mountReader(app) {
 
   const table = (b, terms) => {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
+    /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
+    const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
+    const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
-    let html = '<div class="tblwrap"><table>';
+    let html = caption + '<div class="tblwrap"><table>';
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
-      html += "<tr>" + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
+      const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;
     if (more > 0) html += `<div class="cut">${esc(app.t("reader.rowsMore", { n: more.toLocaleString(app.lang) }))}</div>`;
+    for (const n of b.notes || []) html += `<div class="tnote">${mark(n, terms)}</div>`;
     return html;
   };
   const blocksHtml = (blocks, terms, depth) => {

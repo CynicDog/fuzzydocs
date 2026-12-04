@@ -13,15 +13,15 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["the sample folder is read: 13 documents, 3 unreadable, the graph shown", async ({ browser }) => {
+  ["the sample folder is read: 14 documents, 3 unreadable, the graph shown", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
     const facts = await page.evaluate(() => {
       const c = FUZZYDOCS.app.corpus;
       return { docs: c.docs.length, unreadable: c.docs.filter((d) => d.unreadable).length, edges: c.edges.length, view: FUZZYDOCS.app.state.view };
     });
-    assert.deepEqual(facts, { docs: 13, unreadable: 3, edges: 10, view: "graph" });
-    assert.match(await page.textContent("#fileline"), /13 documents in sample/);
+    assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "graph" });
+    assert.match(await page.textContent("#fileline"), /14 documents in sample/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -29,9 +29,9 @@ export const tests = [
     const { page, context } = await openPage(browser);
     await openSample(page);
     await page.click('#navbar button[data-view="list"]');
-    assert.equal(await page.locator("#listview tr.row").count(), 13);
+    assert.equal(await page.locator("#listview tr.row").count(), 14);
     await page.uncheck('#side input[data-family="word"]');
-    assert.equal(await page.locator("#listview tr.row").count(), 9);
+    assert.equal(await page.locator("#listview tr.row").count(), 10);
     await context.close();
   }],
   ["search forgives a typo and reads Korean with its particle; Enter opens the document", async ({ browser }) => {

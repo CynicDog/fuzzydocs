@@ -10,7 +10,7 @@ import { Block } from "../vocabulary/index.js";
  *   | { type: "paragraph", text: string }
  *   | { type: "list", items: string[] }
  *   | { type: "code", text: string }
- *   | { type: "table", rows: string[][], header?: boolean, numeric?: boolean[], cut?: number }
+ *   | { type: "table", rows: string[][], header?: boolean, table?: number, title?: string, range?: string, total?: boolean, notes?: string[] }
  *   | { type: "section", role: string, title: string, index?: number, hidden?: boolean, blocks: DocBlock[], notes?: string }} DocBlock
  */
 
@@ -18,7 +18,8 @@ import { Block } from "../vocabulary/index.js";
  * @typedef {{ path: string, name: string, ext: string, family: string, size: number, modified: number,
  *   meta: Record<string, string>, blocks: DocBlock[], text: string, parts: { name: string, size: number }[],
  *   links: { target: string, text: string }[], problems: { why: string, detail: string }[],
- *   unreadable: { why: string, detail: string } | null, encoding?: string }} Doc
+ *   unreadable: { why: string, detail: string } | null, encoding?: string, tables: object[],
+ *   sheets?: { name: string, index: number, hidden: boolean, cells: object, merges: object[] }[], styles?: object }} Doc
  */
 
 /** A cell holds a number when it reads as one: digits with separators, a sign, a decimal point or a percent. */
@@ -39,7 +40,11 @@ export function textOf(blocks, meta = {}) {
     for (const b of list) {
       if (b.type === Block.HEADING || b.type === Block.PARAGRAPH || b.type === Block.CODE) out.push(b.text);
       else if (b.type === Block.LIST) out.push(...b.items);
-      else if (b.type === Block.TABLE) for (const row of b.rows) out.push(row.filter((c) => c && !isNumeric(c)).join(" "));
+      else if (b.type === Block.TABLE) {
+        if (b.title) out.push(b.title);
+        for (const row of b.rows) out.push(row.filter((c) => c && !isNumeric(c)).join(" "));
+        for (const n of b.notes || []) out.push(n);
+      }
       else if (b.type === Block.SECTION) {
         if (b.title) out.push(b.title);
         walk(b.blocks);
@@ -58,5 +63,5 @@ export function textOf(blocks, meta = {}) {
  * @returns {Doc}
  */
 export function emptyDoc(file, kind) {
-  return { path: file.path, name: file.name, ext: kind.ext, family: kind.family, size: file.size, modified: file.modified, meta: {}, blocks: [], text: "", parts: [], links: [], problems: [], unreadable: null };
+  return { path: file.path, name: file.name, ext: kind.ext, family: kind.family, size: file.size, modified: file.modified, meta: {}, blocks: [], text: "", parts: [], links: [], problems: [], unreadable: null, tables: [] };
 }

@@ -40,7 +40,7 @@ export const KO = Object.freeze({
   "reader.noRelated": "지금 설정으로는 관련 문서가 없습니다 (설정 › 관련 문서).",
   "reader.parts": "파일 안의 파트 {n}개", "reader.noParts": "텍스트 파일에는 XML 파트가 없습니다. {encoding}(으)로 읽었습니다.",
   "reader.show": "보기", "reader.partCut": "{n}줄까지 표시했습니다. {more}줄이 더 있습니다.", "reader.by": "작성: {who}", "reader.modified": "수정: {date}",
-  "reader.encoding": "{enc}(으)로 읽음", "reader.close": "읽기 창 닫기", "reader.empty.doc": "문서에 글이 없습니다.",
+  "reader.encoding": "{enc}(으)로 읽음", "reader.close": "읽기 창 닫기", "reader.excelTable": "엑셀 표", "reader.totalRow": "합계 행 있음", "reader.empty.doc": "문서에 글이 없습니다.",
   "settings.button": "설정", "settings.title": "설정", "settings.hint": "선택은 바로 적용되며 이 브라우저에 기억됩니다.",
   "settings.close": "닫기", "settings.view": "화면", "settings.language": "언어", "lang.auto": "브라우저 설정",
   "settings.theme": "테마", "theme.auto": "시스템 설정", "theme.light": "밝게", "theme.dark": "어둡게",
