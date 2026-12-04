@@ -252,6 +252,15 @@ export const tests = [
     assert.equal(await hiddenCount(), 14, "every file folded away into its folder");
     await page.click('#sidetreetools button[data-all="expand"]');
     assert.equal(await hiddenCount(), 0);
+    /* folded again, a document found by the search opens its folders in the Tree */
+    await page.click('#sidetreetools button[data-all="collapse"]');
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("interview-notes");
+    await page.waitForSelector("#dlgsearch .srcho");
+    await page.keyboard.press("Enter");
+    const i = await indexOf(page, "interview-notes.txt");
+    assert.equal(await page.evaluate((j) => FUZZYDOCS.graph.isHidden(j), i), false, "its row shown");
+    assert.equal(await hiddenCount(), 11, "its folder opened, the other folders folded");
     await context.close();
   }],
   ["the popup's Keywords, by its switch: the folder's keywords, found by a box; one clicked lights its documents", async ({ browser }) => {

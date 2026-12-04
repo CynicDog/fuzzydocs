@@ -20,7 +20,8 @@ Semantic Versioning.
 - How alike and Links each under the graph, as in Settings.
 - A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
   share; a card opens its document, a word lights every document that holds it.
-- Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too.
+- Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too. A document selected anywhere (the search, the
+  side tree, a card) opens its folders in the Tree.
 - A group clicked in Network (inside its outline, off a node and a link): its documents lit, and the popup tells about
   it: how many documents, links within it and out of it, size, dates, kinds, its heaviest words (each lighting its
   documents), the folders it spans, and its documents, each opening on a click. Its words are bars with how many of
