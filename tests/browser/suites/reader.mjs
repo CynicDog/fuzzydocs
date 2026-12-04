@@ -111,4 +111,21 @@ export const tests = [
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.matches), null);
     await context.close();
   }],
+  ["the popup opens the file itself and copies its path", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "customer-onboarding.docx", null);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click('#rhead button[data-file="open"]')]);
+    assert.equal(download.suggestedFilename(), "customer-onboarding.docx");
+    await pick(page, "interview-notes.txt", null);
+    const [tab] = await Promise.all([context.waitForEvent("page"), page.click('#rhead button[data-file="open"]')]);
+    await tab.waitForLoadState();
+    assert.match(await tab.textContent("body"), /interview/i);
+    await tab.close();
+    try { await context.grantPermissions(["clipboard-read", "clipboard-write"]); } catch (_e) { /* not every browser names these */ }
+    await page.click('#rhead button[data-file="copy"]');
+    await page.waitForFunction(() => document.querySelector("#rhead .racted").textContent !== "", null, { timeout: 5000 });
+    assert.match(await page.textContent("#rhead .racted"), /sample\/채용\/interview-notes\.txt|copied/);
+    await context.close();
+  }],
 ];

@@ -21,6 +21,12 @@ Semantic Versioning.
 - A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
   share; a card opens its document, a word lights every document that holds it.
 - Collapse all and Expand all on the side panel's folder tree; they open or fold every folder of the Tree too.
+- A group clicked in Network (inside its outline, off a node and a link): its documents lit, and the popup tells about
+  it: how many documents, links within it and out of it, size, dates, kinds, its heaviest words (each lighting its
+  documents), the folders it spans, and its documents, each opening on a click.
+- Open file and Copy path in a document's popup: the file itself, from the folder read (in a tab when the browser shows
+  it, else handed to the computer to open), or its path to paste in Explorer or Finder. A web page cannot open those
+  itself.
 - The popup has a switch, Document and Keywords: Keywords lists the folder's keywords, each with how many documents
   have it, found by a box; one clicked lights every document holding it.
 - `tests/bench/frames.mjs`: how long a frame takes and a pointer move costs in each shape over a large folder.

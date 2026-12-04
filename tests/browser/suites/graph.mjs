@@ -309,4 +309,29 @@ export const tests = [
     assert.ok(bottom < box.height && bottom > box.height - 200, `the last row stays in view at the bottom: ${bottom}`);
     await context.close();
   }],
+  ["a group clicked in Network: its documents lit, the popup with its numbers, kinds, words and documents", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    const at = await page.evaluate(() => {
+      const circles = FUZZYDOCS.graph.groups().circles().sort((a, b) => b.ids.length - a.ids.length);
+      const g = circles[0], v = FUZZYDOCS.graph.view(), L = FUZZYDOCS.graph.layout();
+      for (let t = 0; t < 96; t++) {
+        const a = (t / 96) * Math.PI * 2, r = g.r * (0.55 + (t % 3) * 0.12), x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r;
+        const sx = x * v.k + v.tx, sy = y * v.k + v.ty;
+        if (g.ids.every((i) => Math.hypot(L.x[i] - x, L.y[i] - y) * v.k > 22) && circles.slice(1).every((o) => Math.hypot(o.x - x, o.y - y) > o.r) && FUZZYDOCS.graph.edgeAtScreen(sx, sy) === null) return { sx, sy, n: g.ids.length };
+      }
+      return null;
+    });
+    assert.ok(at, "a free point inside the largest group");
+    const box = await page.locator("#graph").boundingBox();
+    await page.mouse.click(box.x + at.sx, box.y + at.sy);
+    const g = await page.evaluate(() => FUZZYDOCS.app.state.group && { kind: FUZZYDOCS.app.state.group.kind, n: FUZZYDOCS.app.state.group.members.length });
+    assert.deepEqual(g, { kind: "topic", n: at.n });
+    assert.ok(await page.isVisible("#rbody .gstats"));
+    assert.equal(await page.locator("#rbody .gmembers .relrow").count(), at.n);
+    await page.click("#rbody .gmembers .relrow >> nth=0");
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0 && !FUZZYDOCS.app.state.group));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
