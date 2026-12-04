@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: Apache-2.0
+// Where each document sits in the graph: a force layout in the manner of d3-force. Every two nodes push apart (their
+// charge, summed with the Barnes-Hut approximation, so a step costs n log n, not n²); an edge pulls its two ends
+// toward a rest length, shorter and stronger the more alike they are; a gentle pull toward the centre keeps the parts
+// that share no edge in view. Each step moves the nodes by their velocity, which decays, while a temperature (alpha)
+// cools to zero; the layout is done when it has.
+//
+// The nodes start on a sunflower spiral in their given order (by path), so the same folder always lands the same way.
+
+const ALPHA_MIN = 0.001;
+const ALPHA_DECAY = 1 - Math.pow(ALPHA_MIN, 1 / 300);
+const VELOCITY_DECAY = 0.6;
+const CHARGE = -60;
+const THETA2 = 0.81;
+const GRAVITY = 0.04;
+const DISTANCE_MIN2 = 1;
+
+/**
+ * @typedef {{ n: number, x: Float64Array, y: Float64Array, vx: Float64Array, vy: Float64Array, fixed: Uint8Array,
+ *   links: { a: number, b: number, rest: number, strength: number, bias: number }[], alpha: number, alphaTarget: number }} Layout
+ */
+
+/**
+ * A layout of `n` nodes and the edges between them, each with a weight from 0 to 1.
+ * @param {number} n
+ * @param {{ a: number, b: number, weight: number }[]} edges
+ * @returns {Layout}
+ */
+export function createLayout(n, edges) {
+  const x = new Float64Array(n), y = new Float64Array(n);
+  const angle = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const r = 10 * Math.sqrt(0.5 + i), a = i * angle;
+    x[i] = r * Math.cos(a);
+    y[i] = r * Math.sin(a);
+  }
+  const degree = new Int32Array(n);
+  for (const e of edges) { degree[e.a]++; degree[e.b]++; }
+  const links = edges.map((e) => ({
+    a: e.a, b: e.b,
+    rest: 30 + (1 - e.weight) * 90,
+    strength: (0.3 + e.weight) / Math.min(degree[e.a], degree[e.b]),
+    bias: degree[e.a] / (degree[e.a] + degree[e.b]),
+  }));
+  return { n, x, y, vx: new Float64Array(n), vy: new Float64Array(n), fixed: new Uint8Array(n), links, alpha: 1, alphaTarget: 0 };
+}
+
+/** A quadtree cell: its bounds, its total charge and the charge's centre, and its four children or its one body. */
+function quadOf(L) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < L.n; i++) {
+    if (L.x[i] < x0) x0 = L.x[i];
+    if (L.x[i] > x1) x1 = L.x[i];
+    if (L.y[i] < y0) y0 = L.y[i];
+    if (L.y[i] > y1) y1 = L.y[i];
+  }
+  const size = Math.max(x1 - x0, y1 - y0, 1);
+  const root = { x0, y0, size, kids: null, body: -1, mass: 0, cx: 0, cy: 0 };
+  const insert = (cell, i, depth) => {
+    for (;;) {
+      if (!cell.kids && cell.body < 0 && cell.mass === 0) { cell.body = i; return; }
+      if (!cell.kids) {
+        /* two bodies at the same point, or too deep to split: they share the cell */
+        if (depth > 40) { cell.extra = (cell.extra || []).concat(i); return; }
+        const half = cell.size / 2;
+        cell.kids = [0, 1, 2, 3].map((q) => ({ x0: cell.x0 + (q & 1) * half, y0: cell.y0 + (q >> 1) * half, size: half, kids: null, body: -1, mass: 0, cx: 0, cy: 0 }));
+        const old = cell.body;
+        cell.body = -1;
+        if (old >= 0) insert(cell.kids[quadrant(cell, L.x[old], L.y[old])], old, depth + 1);
+      }
+      cell.mass = 1;
+      cell = cell.kids[quadrant(cell, L.x[i], L.y[i])];
+      depth++;
+    }
+  };
+  for (let i = 0; i < L.n; i++) insert(root, i, 0);
+  const accumulate = (cell) => {
+    if (cell.kids) {
+      let m = 0, cx = 0, cy = 0;
+      for (const k of cell.kids) {
+        accumulate(k);
+        m += k.mass;
+        cx += k.cx * k.mass;
+        cy += k.cy * k.mass;
+      }
+      cell.mass = m;
+      cell.cx = m ? cx / m : 0;
+      cell.cy = m ? cy / m : 0;
+    } else if (cell.body >= 0) {
+      const all = [cell.body, ...(cell.extra || [])];
+      cell.mass = all.length;
+      cell.cx = all.reduce((s, i) => s + L.x[i], 0) / all.length;
+      cell.cy = all.reduce((s, i) => s + L.y[i], 0) / all.length;
+    } else cell.mass = 0;
+  };
+  accumulate(root);
+  return root;
+}
+function quadrant(cell, x, y) {
+  const half = cell.size / 2;
+  return (x >= cell.x0 + half ? 1 : 0) + (y >= cell.y0 + half ? 2 : 0);
+}
+
+/** Adds the charge every other node puts on node i: a far cell counts as one body at its centre (Barnes-Hut). */
+function charge(L, root, i, alpha) {
+  const xi = L.x[i], yi = L.y[i];
+  const stack = [root];
+  while (stack.length) {
+    const cell = stack.pop();
+    if (!cell.mass) continue;
+    const dx = cell.cx - xi, dy = cell.cy - yi;
+    let l2 = dx * dx + dy * dy;
+    const far = cell.size * cell.size < THETA2 * l2;
+    if (cell.kids && !far) { for (const k of cell.kids) stack.push(k); continue; }
+    if (!cell.kids && (cell.body === i && !cell.extra)) continue;
+    const mass = cell.kids ? cell.mass : cell.mass - (cell.body === i || (cell.extra && cell.extra.includes(i)) ? 1 : 0);
+    if (!mass) continue;
+    if (l2 < DISTANCE_MIN2) {
+      /* two nodes on one point are nudged apart by their index, so the same input lays out the same way */
+      const jx = ((i * 7919) % 13) / 13 - 0.5, jy = ((i * 104729) % 17) / 17 - 0.5;
+      L.vx[i] -= jx * alpha;
+      L.vy[i] -= jy * alpha;
+      l2 = DISTANCE_MIN2;
+    }
+    const w = (CHARGE * mass * alpha) / l2;
+    L.vx[i] += dx * w;
+    L.vy[i] += dy * w;
+  }
+}
+
+/**
+ * One step of the layout. Returns whether it is still moving.
+ * @param {Layout} L
+ */
+export function layoutStep(L) {
+  if (L.alpha < ALPHA_MIN && !L.alphaTarget) return false;
+  L.alpha += (L.alphaTarget - L.alpha) * ALPHA_DECAY;
+  const alpha = L.alpha;
+  for (const k of L.links) {
+    let dx = L.x[k.b] + L.vx[k.b] - L.x[k.a] - L.vx[k.a], dy = L.y[k.b] + L.vy[k.b] - L.y[k.a] - L.vy[k.a];
+    if (!dx && !dy) dx = 1e-3;
+    const l = Math.sqrt(dx * dx + dy * dy);
+    const f = ((l - k.rest) / l) * alpha * k.strength;
+    dx *= f;
+    dy *= f;
+    L.vx[k.b] -= dx * (1 - k.bias);
+    L.vy[k.b] -= dy * (1 - k.bias);
+    L.vx[k.a] += dx * k.bias;
+    L.vy[k.a] += dy * k.bias;
+  }
+  if (L.n > 1) {
+    const root = quadOf(L);
+    for (let i = 0; i < L.n; i++) charge(L, root, i, alpha);
+  }
+  for (let i = 0; i < L.n; i++) {
+    if (L.fixed[i]) { L.vx[i] = 0; L.vy[i] = 0; continue; }
+    L.vx[i] -= L.x[i] * GRAVITY * alpha;
+    L.vy[i] -= L.y[i] * GRAVITY * alpha;
+    L.vx[i] *= VELOCITY_DECAY;
+    L.vy[i] *= VELOCITY_DECAY;
+    L.x[i] += L.vx[i];
+    L.y[i] += L.vy[i];
+  }
+  return L.alpha >= ALPHA_MIN || L.alphaTarget > 0;
+}
+
+/**
+ * Runs the layout until it settles, or for `steps` steps at most.
+ * @param {Layout} L
+ * @param {number} [steps]
+ */
+export function layoutRun(L, steps = 400) {
+  for (let s = 0; s < steps && layoutStep(L); s++);
+  return L;
+}
+
+/** Warms the layout up again, as after a node is dragged or the edges change. */
+export function layoutReheat(L, alpha = 0.3) {
+  L.alpha = Math.max(L.alpha, alpha);
+}

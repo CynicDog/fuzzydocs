@@ -179,6 +179,8 @@ export function mountShell(app) {
   grip($("sidegrip"), "sidew", 1, 160, 520);
   grip($("readgrip"), "readw", -1, 280, 900);
 
+  /* the reader takes its room only while a document is open in it */
+  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0); app.emit("resize"); });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });
   return { openSearch, dialogSearch };
