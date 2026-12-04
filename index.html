@@ -4345,7 +4345,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -4397,7 +4397,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -8203,6 +8203,108 @@ function mountShell(app) {
 
 // What is around the views. Other modules import from here only.
 
+// The folder's tables and the company's dictionary as an Apache Ossie semantic model (formerly Open Semantic
+// Interchange, OSI; core-spec 0.1.1): a vendor-neutral YAML file a semantic layer, a BI tool or an AI agent can read.
+// - datasets: each table found whose columns the dictionary names (or every table, with no dictionary), its source the
+//   file and where in it; its fields every column, the expression its quoted name (ANSI SQL), its label the column's
+//   name as written, a date column a time dimension;
+// - a field named by a term carries the term: its names and synonyms as ai_context.synonyms, its place in the
+//   dictionary, declared type and definition as ai_context.instructions, and in a COMMON custom extension the declared
+//   type, the kind of values seen and whether they agree;
+// - metrics: each term with a formula, the formula as the dictionary writes it (marked as such: it is not checked SQL).
+// What is written is what the page read; nothing is invented.
+
+
+const ident = (s) => normalName(s).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
+const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+
+/**
+ * @param {{ path: string, name: string, tables?: object[] }[]} docs
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @param {string} name the model's name (the folder's)
+ */
+function ossieModel(docs, terms, name) {
+  const byName = new Map();
+  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
+  const datasets = [], used = new Set();
+  docs.forEach((d) => {
+    (d.tables || []).forEach((t, k) => {
+      const hits = t.columns.map((c) => byName.get(normalName(c.name)) || null);
+      if (terms && terms.length && !hits.some(Boolean)) return;
+      let dsName = ident(d.name.replace(/\.[^.]+$/, "") + (d.tables.length > 1 ? "_" + (k + 1) : ""));
+      while (used.has(dsName)) dsName += "_";
+      used.add(dsName);
+      const where = [t.sheet, t.range].filter(Boolean).join("!");
+      const fieldNames = new Set();
+      datasets.push({
+        name: dsName,
+        source: d.path + (where ? "#" + where : ""),
+        description: [t.title, where].filter(Boolean).join(" · ") || d.name,
+        fields: t.columns.map((c, j) => {
+          let f = ident(c.name);
+          while (fieldNames.has(f)) f += "_";
+          fieldNames.add(f);
+          const term = hits[j], field = { name: f, expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name };
+          if (c.type === "date") field.dimension = { is_time: true };
+          if (term) {
+            const declared = typeKind(term.type);
+            field.description = term.korean || term.name;
+            field.ai_context = {
+              instructions: [`Term ${term.name} (${term.path.join(" > ")})`, term.type ? `declared ${term.type}` : "", term.about].filter(Boolean).join("; "),
+              synonyms: termNames(term),
+            };
+            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type }) }];
+          }
+          return field;
+        }),
+      });
+    });
+  });
+  const metrics = (terms || []).filter((t) => t.formula).map((t) => ({
+    name: ident(t.name),
+    expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
+    description: (t.korean || t.name) + (t.about ? " — " + t.about : ""),
+    ai_context: { instructions: "The dictionary's formula as written; not checked as SQL.", synonyms: termNames(t) },
+  }));
+  return {
+    semantic_model: [{
+      name: ident(name || "folder"),
+      description: `Tables found in ${name || "the folder"}, named by the company's dictionary of terms.`,
+      ai_context: { instructions: "Built by fuzzydocs from the files read and the dictionary of terms; a field's synonyms are the term's names." },
+      datasets,
+      ...(metrics.length ? { metrics } : {}),
+    }],
+  };
+}
+
+/** A value as YAML: maps and lists in block style, strings quoted when they need to be. */
+function toYaml(v, indent = 0) {
+  const pad = " ".repeat(indent);
+  const scalar = (x) => {
+    if (x === null || x === undefined) return "null";
+    if (typeof x === "number" || typeof x === "boolean") return String(x);
+    const s = String(x);
+    return /^[\p{L}\p{N}_][\p{L}\p{N}_ .\-/]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.-]+$/.test(s) && !/\s$/.test(s) ? s : JSON.stringify(s);
+  };
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    return v.map((x) => {
+      if (x && typeof x === "object" && !Array.isArray(x)) {
+        const body = toYaml(x, indent + 2);
+        return pad + "- " + body.slice(indent + 2);
+      }
+      return pad + "- " + (Array.isArray(x) ? "\n" + toYaml(x, indent + 2) : scalar(x));
+    }).join("\n");
+  }
+  if (v && typeof v === "object") {
+    return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => {
+      if (x && typeof x === "object" && (!Array.isArray(x) || x.length)) return `${pad}${k}:\n${toYaml(x, indent + 2)}`;
+      return `${pad}${k}: ${Array.isArray(x) ? "[]" : scalar(x)}`;
+    }).join("\n");
+  }
+  return pad + scalar(v);
+}
+
 // How the dictionary's terms are used in the folder read:
 // - as column names: every column of every table found (sheets, CSV and TSV, tables in documents), indexed once by its
 //   name as data writes it; a term's columns are those named by any of its names, each with the kind of values it
@@ -8563,7 +8665,7 @@ const KEY = "glossary";
  */
 function mountTerms(app, store) {
   const host = document.getElementById("termsview");
-  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
+  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><button type="button" data-act="ossie"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
   const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]");
   let glossary = null, picked = -1, filter = "", index = null, problem = "";
   const open = new Set();
@@ -8685,7 +8787,10 @@ function mountTerms(app, store) {
   const render = () => {
     side.querySelector("h2").textContent = app.t("terms.title");
     side.querySelector(".tcount").textContent = glossary ? app.t("terms.count", { n: glossary.terms.length.toLocaleString(app.lang) }) : "";
-    const [o, sm, cl] = side.querySelectorAll(".tacts button");
+    const [o, sm, cl, os] = side.querySelectorAll(".tacts button");
+    os.textContent = app.t("terms.ossie");
+    os.title = app.t("terms.ossie.why");
+    os.hidden = !app.corpus;
     o.textContent = app.t(glossary ? "terms.replace" : "terms.open");
     sm.textContent = app.t("terms.sample");
     cl.textContent = app.t("terms.clear");
@@ -8710,7 +8815,17 @@ function mountTerms(app, store) {
     if (a) {
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
-      else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      else if (a.dataset.act === "ossie") {
+        /* the folder's tables and the dictionary as an Ossie semantic model, saved as YAML */
+        const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n";
+        const url = URL.createObjectURL(new Blob([yaml], { type: "application/yaml" })), link = document.createElement("a");
+        link.href = url;
+        link.download = (app.state.folderName || "folder") + ".ossie.yaml";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
       return;
     }
     const cat = e.target.closest("[data-cat]");
