@@ -95,7 +95,13 @@ input[type=file]{display:none}
 /* the reader: a popup over the graph, at the top right until it is dragged by its head */
 #reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
-#reader .rhead{cursor:grab;user-select:none}
+#reader .rhead,#reader .rswitch{cursor:grab;user-select:none}
+.rswitch{display:flex;align-items:center;gap:4px;padding:8px 10px 0 12px}
+.rswitch button[data-pane]{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:3px 12px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.rswitch button[data-pane][aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.kwfind{width:100%;box-sizing:border-box;margin:0 0 10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:12px var(--mono)}
+.kwrow .c{color:var(--faint);text-align:right;font-size:11px}
+.kwlist .kwrow{grid-template-columns:minmax(0,10em) 1fr 6em}
 #reader.moving{opacity:.94}
 #reader.moving .rhead{cursor:grabbing}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
@@ -255,6 +261,12 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gfoot .legend{pointer-events:auto;display:flex;gap:4px 12px;flex-wrap:wrap;padding:6px 12px;border-radius:999px;font:500 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--dim)}
 .gfoot .legend:empty{display:none}
 .gfoot .legend span{display:inline-flex;align-items:center;gap:6px}
+/* a type in the legend: a toggle that shows or hides its documents */
+.gfoot .legend .ltype{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:1px 4px;border-radius:6px;font:inherit;color:var(--dim);cursor:pointer}
+.gfoot .legend .ltype:hover{background:var(--line2);color:var(--ink)}
+.gfoot .legend .ltype[aria-pressed="false"]{color:var(--faint);text-decoration:line-through}
+.gfoot .legend .ltype[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.gfoot .legend .ltype .n{font:10.5px var(--mono);color:var(--faint)}
 .gnote{font:11px var(--mono);color:var(--faint);padding-left:4px}
 #gmini{position:absolute;right:14px;bottom:12px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
 .gtip{position:absolute;z-index:3;pointer-events:none;min-width:200px;max-width:340px;padding:8px 11px;border-radius:10px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
@@ -396,11 +408,11 @@ table.docs td .why{color:var(--warn)}
 </head>
 <body class="onhome noreader">
 <header>
-  <h1>fuzzydocs <span>{{VERSION}}</span></h1>
   <div class="seg" id="navbar" role="group" data-t-label="nav.label">
     <button type="button" data-view="home" aria-pressed="true" data-t="nav.home">Home</button>
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
   </div>
+  <h1>fuzzydocs <span>{{VERSION}}</span></h1>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
   <div id="fileline" aria-live="polite"></div>
   <div id="loadbar" hidden><progress id="loadprog" max="1" value="0"></progress><span id="loadtext"></span></div>
@@ -444,9 +456,11 @@ table.docs td .why{color:var(--warn)}
         <span class="glbl" id="ggroupslbl" data-t="graph.groups">Groups</span>
         <div class="gtoggles" id="ggroups" role="group" data-t-label="graph.groups">
           <button type="button" data-groups="topics" aria-pressed="true" data-t="graph.groups.topics">Topics</button>
+          <button type="button" data-groups="dates" aria-pressed="false" data-t="graph.groups.dates">Dates</button>
           <button type="button" data-groups="folders" aria-pressed="false" data-t="graph.groups.folders">Folders</button>
         </div>
         <button type="button" id="glabels" aria-pressed="true" data-t="graph.labels">Labels</button>
+        <button type="button" id="gkeywords" data-t="graph.keywords">Keywords</button>
         <button type="button" id="gclear" data-t="graph.clear" hidden>Clear selection</button>
       </div>
       <div class="gfoot"><div class="legend" id="glegend"></div><div class="gtune" id="gtune" role="group" data-t-label="settings.related"></div><div class="gnote" id="gnote"></div></div>
@@ -457,6 +471,7 @@ table.docs td .why{color:var(--warn)}
     </section>
   </main>
   <aside id="reader" data-t-label="reader.label">
+    <div class="rswitch" id="rswitch" role="group" data-t-label="reader.label"><button type="button" data-pane="doc" aria-pressed="true" data-t="reader.pane.doc">Document</button><button type="button" data-pane="keywords" aria-pressed="false" data-t="reader.pane.keywords">Keywords</button><span class="grow"></span><button type="button" class="dismiss" id="rswitchclose" data-t-label="reader.close">×</button></div>
     <div class="rempty" id="rempty" data-t="reader.empty">Click a document in the graph or the list to read it here.</div>
     <div id="rdoc" hidden>
       <div class="rhead" id="rhead"></div>

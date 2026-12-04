@@ -3,8 +3,7 @@
 // side panel (the documents by type and by folder, and those that could not be read), the panels' resizing, the error
 // line, dropping a folder on the page, and the keys that open the search.
 
-import { FAMILIES } from "../../domain/vocabulary/index.js";
-import { esc, familyClass } from "../app/index.js";
+import { esc } from "../app/index.js";
 import { mountSearch } from "../search/index.js";
 import { mountTree } from "./tree.js";
 
@@ -102,30 +101,15 @@ export function mountShell(app) {
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
-  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
-  const types = $("sidetypes"), treeSec = $("sidetreesec");
+  side.innerHTML = '<div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
+  const treeSec = $("sidetreesec");
   mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
     treeSec.hidden = !c;
-    if (!c) { types.innerHTML = ""; return; }
+    if (!c) return;
     $("sidetreehead").textContent = app.t("side.folders");
-    const count = new Map();
-    for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
-    let html = `<div class="sechead">${esc(app.t("side.types"))}</div>`;
-    for (const f of FAMILIES) {
-      if (!count.get(f)) continue;
-      html += `<label class="famrow"><input type="checkbox" data-family="${f}"${app.state.families.has(f) ? " checked" : ""}><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></label>`;
-    }
-    types.innerHTML = html;
   };
-  side.addEventListener("change", (e) => {
-    const f = e.target.dataset && e.target.dataset.family;
-    if (!f) return;
-    if (e.target.checked) app.state.families.add(f);
-    else app.state.families.delete(f);
-    app.emit("filter");
-  });
 
   /* the panels' widths, by dragging their grips or with the arrow keys; remembered */
   const grip = (el, cssVar, sign, min, max) => {
@@ -173,12 +157,12 @@ export function mountShell(app) {
   let put = null;
   try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
-    const open = d >= 0 || !!app.state.link;
+    const open = d >= 0 || !!app.state.link || app.state.pane === "keywords";
     document.body.classList.toggle("noreader", !open);
     if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
   reader.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !e.target.closest(".rhead") || e.target.closest("button, a, input")) return;
+    if (e.button !== 0 || !e.target.closest(".rhead, .rswitch") || e.target.closest("button, a, input")) return;
     e.preventDefault();
     const r = reader.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     reader.classList.add("moving");
@@ -195,7 +179,7 @@ export function mountShell(app) {
   window.addEventListener("resize", () => { if (put && !document.body.classList.contains("noreader")) place(put[0], put[1]); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
-    if (app.state.selected >= 0 || app.state.link) { e.preventDefault(); app.select(-1); }
+    if (app.state.selected >= 0 || app.state.link || app.state.pane === "keywords") { e.preventDefault(); app.setPane("close"); }
   });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });

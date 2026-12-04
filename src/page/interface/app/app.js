@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, pane: "doc", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -39,12 +39,20 @@ export function createApp() {
     select(d) {
       app.state.selected = d;
       app.state.link = null;
+      if (d >= 0) app.state.pane = "doc";
       app.emit("select", d);
+    },
+    /** Shows the popup's document or its keywords; "close" closes it (and the selection). */
+    setPane(pane) {
+      if (pane === "close") { app.state.pane = "doc"; app.select(-1); return; }
+      app.state.pane = pane;
+      app.emit("select", app.state.selected);
     },
     /** Picks a link (an edge of the graph): its two documents are shown together; no document is selected. */
     selectLink(e) {
       app.state.selected = -1;
       app.state.link = e;
+      app.state.pane = "doc";
       app.emit("select", -1);
     },
     setView(view) {

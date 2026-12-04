@@ -10,6 +10,9 @@
 // - XML: the parts of an Office file, each laid out on demand one element a line.
 // A file that could not be read says why and what the person can do instead.
 //
+// Above it, a switch between the document and the keywords of the whole folder: each a button with how many documents
+// hold it, found by a box; a click lights every document holding it.
+//
 // A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
 // share: a card opens its document, a word lights every document that holds it.
 
@@ -51,11 +54,10 @@ export function mountReader(app) {
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
-      `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
+      "</div>" +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
       `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
-    head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
   };
 
   const renderBody = (d) => {
@@ -162,16 +164,58 @@ export function mountReader(app) {
     const docs = app.corpus.docs, p = Math.round(e.weight * 100);
     const why = e.kind === "same" ? app.t("graph.same", { p }) : e.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
     head.innerHTML = `<div class="rtitle"><span class="linkglyph" aria-hidden="true">↔</span><h2>${esc(app.t("reader.link.title"))}</h2>` +
-      `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
+      "</div>" +
       `<div class="rmeta"><span>${esc(docs[e.a].name)} ↔ ${esc(docs[e.b].name)}</span></div>`;
-    head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
     body.setAttribute("aria-label", app.t("reader.link.title"));
     const words = e.why.map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
     body.innerHTML = `<div class="linkwhy"><div class="linkhow"><span class="linkbar"><i style="width:${Math.max(4, p)}%"></i></span><span>${esc(why)}</span></div>` +
       (words ? `<div class="kwhint">${esc(app.t("reader.link.shares"))}</div><div class="kwchips">${words}</div>` : "") +
       `</div><p class="kwhint">${esc(app.t("reader.link.hint"))}</p><ul class="dcards linkcards">${docCardHtml(app, e.a)}${docCardHtml(app, e.b)}</ul>`;
   };
+  /* the folder's keywords: each document's heaviest, summed over the folder; with how many documents have it among
+     theirs */
+  let global = null, find = "";
+  const globalKeywords = () => {
+    if (global) return global;
+    const c = app.corpus, sum = new Map(), docs = new Map();
+    for (let i = 0; i < c.docs.length; i++) {
+      for (const [t, w] of c.keywords(i, 8)) { sum.set(t, (sum.get(t) || 0) + w); docs.set(t, (docs.get(t) || 0) + 1); }
+    }
+    global = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 300).map(([t, w]) => [t, w, docs.get(t)]);
+    return global;
+  };
+  const showKeywords = () => {
+    head.innerHTML = `<div class="rtitle"><h2>${esc(app.t("reader.kw.title"))}</h2></div>`;
+    body.setAttribute("aria-label", app.t("reader.kw.title"));
+    const all = globalKeywords(), f = find.toLowerCase(), list = f ? all.filter(([t]) => t.toLowerCase().includes(f)) : all, max = all.length ? all[0][1] : 1;
+    const rows = list.slice(0, 200).map(([t, w, n]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="c">${esc(app.t("reader.kw.count", { n: n.toLocaleString(app.lang) }))}</span></button>`).join("");
+    const box = body.querySelector(".kwfind");
+    if (box) { body.querySelector(".kwlist").innerHTML = rows; return; }
+    body.innerHTML = `<input class="kwfind" type="search" placeholder="${esc(app.t("reader.kw.find"))}" aria-label="${esc(app.t("reader.kw.find"))}" value="${esc(find)}"><p class="kwhint">${esc(app.t("reader.kw.hint"))}</p><div class="kwlist">${rows}</div>`;
+  };
+  body.addEventListener("input", (e) => {
+    if (!e.target.classList.contains("kwfind")) return;
+    find = e.target.value.trim();
+    showKeywords();
+  });
+  const sw = document.getElementById("rswitch");
+  sw.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-pane]");
+    if (b) { app.setPane(b.dataset.pane); return; }
+    if (e.target.closest("#rswitchclose")) app.setPane("close");
+  });
   const show = () => {
+    const pane = app.state.pane;
+    for (const b of sw.querySelectorAll("button[data-pane]")) b.setAttribute("aria-pressed", String(b.dataset.pane === pane));
+    if (pane === "keywords" && app.corpus) {
+      empty.hidden = true;
+      box.hidden = false;
+      tabs.hidden = true;
+      const was = body.querySelector(".kwfind");
+      if (!was) body.innerHTML = "";
+      showKeywords();
+      return;
+    }
     const link = app.state.link;
     if (link && app.corpus) {
       empty.hidden = true;
@@ -185,6 +229,7 @@ export function mountReader(app) {
     const d = app.state.selected;
     const on = d >= 0 && app.corpus && app.corpus.docs[d];
     empty.hidden = !!on;
+    empty.textContent = app.t("reader.pickDoc");
     box.hidden = !on;
     if (!on) return;
     blocksShown = BLOCKS_SHOWN;
@@ -196,5 +241,6 @@ export function mountReader(app) {
   app.on("lang", show);
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
-  app.on("corpus", () => { tab = "keywords"; show(); });
+  app.on("corpus", () => { tab = "keywords"; global = null; show(); });
+  app.on("query", () => { if (app.state.pane === "keywords") for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term)); });
 }

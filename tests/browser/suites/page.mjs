@@ -36,7 +36,7 @@ export const tests = [
     await page.click('#listview .doccard:has-text("interview-notes.txt")');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
-    await page.uncheck('#side input[data-family="word"]');
+    await page.click('#glegend button[data-family="word"]');
     assert.equal(await shownCount(page), 10);
     await context.close();
   }],
