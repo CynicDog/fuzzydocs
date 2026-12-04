@@ -425,14 +425,1445 @@ function consoleSink(level, name, args) {
 
 // Where trace lines go. Other modules import from here only.
 
-// A worker's entry. The page runs this script too, as its first script, and then it does nothing: only inside a
-// worker does it listen for work.
+// The words the page compares and sends between its parts, registered once.
+
+/**
+ * A document's family: what it is for a person, and the colour it is drawn in.
+ * @enum {string}
+ */
+const Family = Object.freeze({
+  WORD: "word",
+  EXCEL: "excel",
+  POWERPOINT: "powerpoint",
+  TEXT: "text",
+  DATA: "data",
+  NONE: "none",
+});
+/** Every family, in the order the page lists them. */
+const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.TEXT, Family.DATA]);
+
+/**
+ * Why a file could not be read. Each has a message, in each language, that says what the person can do.
+ * @enum {string}
+ */
+const Unreadable = Object.freeze({
+  DAMAGED: "damaged",
+  ENCRYPTED: "encrypted",
+  PROTECTED: "protected",
+  LEGACY: "legacy",
+  TOO_LARGE: "too-large",
+  UNSUPPORTED: "unsupported",
+  NOT_TEXT: "not-text",
+});
+
+/**
+ * What a block of a document is.
+ * @enum {string}
+ */
+const Block = Object.freeze({
+  HEADING: "heading",
+  PARAGRAPH: "paragraph",
+  LIST: "list",
+  TABLE: "table",
+  SECTION: "section",
+  CODE: "code",
+});
+
+// The page's registered words. Other modules import from here only.
+
+// Which files the page lists, by extension, and the family each belongs to. A file whose extension is not here is not
+// listed at all; one listed but not readable (the old binary Office formats) is shown with the reason.
+
+
+/** Office Open XML: a zip of XML parts, read by infrastructure/ooxml. */
+const OOXML = {
+  ".docx": Family.WORD, ".docm": Family.WORD, ".dotx": Family.WORD, ".dotm": Family.WORD,
+  ".xlsx": Family.EXCEL, ".xlsm": Family.EXCEL, ".xltx": Family.EXCEL, ".xltm": Family.EXCEL,
+  ".pptx": Family.POWERPOINT, ".pptm": Family.POWERPOINT, ".ppsx": Family.POWERPOINT, ".ppsm": Family.POWERPOINT,
+  ".potx": Family.POWERPOINT, ".potm": Family.POWERPOINT,
+};
+/** Plain text, read by infrastructure/plain. */
+const PLAIN = { ".txt": Family.TEXT, ".md": Family.TEXT, ".markdown": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
+/** The old binary Office formats (an OLE compound file): listed, not read yet. */
+const LEGACY = { ".doc": Family.WORD, ".dot": Family.WORD, ".xls": Family.EXCEL, ".xlt": Family.EXCEL, ".ppt": Family.POWERPOINT, ".pps": Family.POWERPOINT, ".pot": Family.POWERPOINT };
+
+/**
+ * A file name's extension, lower-cased, with its dot; "" when it has none.
+ * @param {string} name
+ */
+function extensionOf(name) {
+  const base = String(name).split(/[\\/]/).pop() || "";
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(dot).toLowerCase() : "";
+}
+
+/**
+ * How the page treats a file, by its name: its family and how it is read ("ooxml", "plain" or "legacy"), or null when
+ * it is not one the page lists. Office's owner files (`~$name.docx`, left while a document is open) and hidden files
+ * are not listed.
+ * @param {string} name
+ * @returns {{ family: string, how: "ooxml" | "plain" | "legacy", ext: string } | null}
+ */
+function kindOf(name) {
+  const base = String(name).split(/[\\/]/).pop() || "";
+  if (base.startsWith("~$") || base.startsWith(".")) return null;
+  const ext = extensionOf(base);
+  if (OOXML[ext]) return { family: OOXML[ext], how: "ooxml", ext };
+  if (PLAIN[ext]) return { family: PLAIN[ext], how: "plain", ext };
+  if (LEGACY[ext]) return { family: LEGACY[ext], how: "legacy", ext };
+  return null;
+}
+
+/** Every extension the page lists, for the file picker and for Home's list of what it reads. */
+const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+
+// The one shape every file becomes, whatever its format: a list of blocks (headings, paragraphs, lists, tables, and
+// sections for a slide or a sheet), the document's properties, and its plain text for the index. The reader draws
+// the blocks; the index reads the text.
+
+
+/**
+ * @typedef {{ type: "heading", level: number, text: string }
+ *   | { type: "paragraph", text: string }
+ *   | { type: "list", items: string[] }
+ *   | { type: "code", text: string }
+ *   | { type: "table", rows: string[][], header?: boolean, numeric?: boolean[], cut?: number }
+ *   | { type: "section", role: string, title: string, index?: number, hidden?: boolean, blocks: DocBlock[], notes?: string }} DocBlock
+ */
+
+/**
+ * @typedef {{ path: string, name: string, ext: string, family: string, size: number, modified: number,
+ *   meta: Record<string, string>, blocks: DocBlock[], text: string, parts: { name: string, size: number }[],
+ *   links: { target: string, text: string }[], problems: { why: string, detail: string }[],
+ *   unreadable: { why: string, detail: string } | null, encoding?: string }} Doc
+ */
+
+/** A cell holds a number when it reads as one: digits with separators, a sign, a decimal point or a percent. */
+function isNumeric(s) {
+  return /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
+}
+
+/**
+ * A document's plain text, for the index: its properties' title, subject and keywords, then every block's words in
+ * order. Number-only table cells are left out; a number is not a word anyone searches a document by.
+ * @param {DocBlock[]} blocks
+ * @param {Record<string, string>} [meta]
+ */
+function textOf(blocks, meta = {}) {
+  const out = [];
+  for (const k of ["title", "subject", "keywords", "description"]) if (meta[k]) out.push(meta[k]);
+  const walk = (list) => {
+    for (const b of list) {
+      if (b.type === Block.HEADING || b.type === Block.PARAGRAPH || b.type === Block.CODE) out.push(b.text);
+      else if (b.type === Block.LIST) out.push(...b.items);
+      else if (b.type === Block.TABLE) for (const row of b.rows) out.push(row.filter((c) => c && !isNumeric(c)).join(" "));
+      else if (b.type === Block.SECTION) {
+        if (b.title) out.push(b.title);
+        walk(b.blocks);
+        if (b.notes) out.push(b.notes);
+      }
+    }
+  };
+  walk(blocks);
+  return out.filter(Boolean).join("\n");
+}
+
+/**
+ * A document, empty, for a file: what every reader fills in.
+ * @param {{ path: string, name: string, size: number, modified: number }} file
+ * @param {{ family: string, ext: string }} kind
+ * @returns {Doc}
+ */
+function emptyDoc(file, kind) {
+  return { path: file.path, name: file.name, ext: kind.ext, family: kind.family, size: file.size, modified: file.modified, meta: {}, blocks: [], text: "", parts: [], links: [], problems: [], unreadable: null };
+}
+
+// A file that cannot be read is refused by name: why (one of `Unreadable`), and a detail for the trace.
+
+
+/** A file, or a part of one, that cannot be read, and why. */
+class ReadRefusal extends Error {
+  /**
+   * @param {string} why one of `Unreadable`
+   * @param {string} [detail]
+   */
+  constructor(why, detail = "") {
+    super(why + (detail ? ": " + detail : ""));
+    this.name = "ReadRefusal";
+    this.why = Object.values(Unreadable).includes(why) ? why : Unreadable.DAMAGED;
+    this.detail = detail;
+  }
+}
+
+// A document as the page holds it, whatever file it came from. Other modules import from here only.
+
+// Korean writes a noun and its particle as one word: 예산을, 예산은, 예산의 are all 예산. A word is cut back to its stem
+// by taking off the longest particle or ending in the list below. This is a list, not a morphological analyser: it
+// cuts a one-syllable particle only when two syllables or more remain (국가 stays 국가; 국가가 becomes 국가), and
+// it leaves verbs' endings it does not know.
+
+/** Particles and endings, longest first so 에서는 is cut before 는. */
+const ENDINGS = [
+  "에서부터", "으로부터", "이라고는",
+  "에게서", "으로서", "으로써", "이라고", "이라는", "입니다", "습니다", "에서는", "에서도", "에게는", "으로는", "부터는", "까지는", "하였다", "하겠다", "되었다",
+  "에서", "에게", "께서", "으로", "로서", "로써", "부터", "까지", "보다", "처럼", "마다", "이나", "이며", "이고", "이다", "라고", "라는", "에는", "에도", "와는", "과는",
+  "한다", "하는", "하여", "하며", "하면", "하고", "했다", "된다", "되는", "되어", "들은", "들이", "들을", "들의",
+  "은", "는", "이", "가", "을", "를", "의", "에", "로", "와", "과", "도", "만", "께", "들",
+];
+
+/** Whether a character is a Hangul syllable (가 to 힣). */
+function isHangul(ch) {
+  const c = ch.charCodeAt(0);
+  return c >= 0xac00 && c <= 0xd7a3;
+}
+
+/**
+ * A Korean word's stem: the word with its particle or ending taken off, when what remains is long enough.
+ * @param {string} word
+ */
+function koreanStem(word) {
+  for (const e of ENDINGS) {
+    if (word.length > e.length && word.endsWith(e)) {
+      const stem = word.slice(0, -e.length);
+      if (stem.length >= 2 || (e.length >= 2 && stem.length >= 1 && stem.length + e.length >= 3)) return stem;
+    }
+  }
+  return word;
+}
+
+/**
+ * A Korean word's two-syllable pieces: 고객정보 gives 고객, 객정, 정보. The search reads these too, so a word
+ * written as one (고객정보) finds the same words written apart (고객 정보).
+ * @param {string} word
+ */
+function hangulBigrams(word) {
+  const out = [];
+  for (let i = 0; i + 1 < word.length; i++) if (isHangul(word[i]) && isHangul(word[i + 1])) out.push(word.slice(i, i + 2));
+  return out;
+}
+
+// Text cut into the terms the index counts. Text is normalised (NFKC, so full-width letters and compatibility forms
+// read as their plain forms, then lower case) and cut into words by the language-aware word breaker of
+// `Intl.Segmenter`. A Korean word is cut back to its stem (./korean.js). A word is left out when it is a stop word,
+// shorter than two characters, or only digits and punctuation: no one finds a document by "the", "및" or "2,000".
+
+
+/** English and Korean words too common to say anything about a document. */
+const STOP = new Set(("a an and are as at be been but by can could did do does for from had has have he her his how i if in into is it its may more most must no not of on or our shall she should so such than that the their them then there these they this those to was we were what when where which while who will with would you your also any each other only over some very just one two all about after before between both during per via through goes went get got new next " +
+  "및 등 것 수 이 그 저 때 중 더 각 본 해당 위 의 를 을 는 은 가 에 도 로 와 과 하는 있는 있다 없다 한다 된다 대한 대해 통해 위해 따라 또한 그리고 그러나 하지만 또는 경우 관련 이번 다음 이상 이하 내용 사항").split(" "));
+
+const segmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "word" }) : null;
+
+/**
+ * Text normalised for matching: NFKC, lower case.
+ * @param {string} s
+ */
+function normalise(s) {
+  return String(s).normalize("NFKC").toLowerCase();
+}
+
+/** The words of normalised text, by the word breaker, or at non-letters where there is none. */
+function wordsOf(text) {
+  if (segmenter) {
+    const out = [];
+    for (const seg of segmenter.segment(text)) if (seg.isWordLike) out.push(seg.segment);
+    return out;
+  }
+  return text.split(/[^\p{L}\p{N}_'-]+/u).filter(Boolean);
+}
+
+/**
+ * A word as a term, or "" when it is not one: stemmed when Korean, checked against the stop words and the length.
+ * @param {string} w a normalised word
+ */
+function termOf(w) {
+  let t = w.replace(/[\u2018\u2019]/g, "'").replace(/'s$/, "").replace(/^['_-]+|['_-]+$/g, "");
+  if (!t) return "";
+  if (isHangul(t[t.length - 1])) t = koreanStem(t);
+  if (t.length < 2 || STOP.has(t)) return "";
+  if (/^[\d.,:/%+-]+$/.test(t)) return "";
+  return t;
+}
+
+/**
+ * The terms of a text, in order, repeated as often as they occur.
+ * @param {string} text
+ * @returns {string[]}
+ */
+function termsOf(text) {
+  const out = [];
+  for (const w of wordsOf(normalise(text))) {
+    const t = termOf(w);
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+// Text cut into terms: normalising, word breaking, Korean stems and two-syllable pieces. Other modules import from
+// here only.
+
+// An XML reader that calls back on each element's start and end and on each run of text, without building a tree: a
+// worksheet's XML can be tens of megabytes. It runs in workers, where DOMParser does not exist.
+//
+// It reads what Office writes: elements, attributes, text, CDATA, comments and processing instructions, the five named
+// entities and numeric references. A DOCTYPE is refused, so no entity can be declared and none can expand.
+
+
+const NAMED = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+/* written in two pieces: the page inlines this module in a script element, where the four characters together would
+   start a comment state */
+const COMMENT_OPEN = "<!" + "--";
+
+/**
+ * Text with its entity and character references replaced.
+ * @param {string} s
+ */
+function xmlDecode(s) {
+  if (s.indexOf("&") < 0) return s;
+  return s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (m, ref) => {
+    if (ref[0] === "#") {
+      const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    }
+    return NAMED[ref] ?? m;
+  });
+}
+
+/**
+ * Text made safe to put in XML or HTML.
+ * @param {string} s
+ */
+function xmlEscape(s) {
+  return String(s).replace(/[&<>"']/g, (c) => "&" + { "&": "amp", "<": "lt", ">": "gt", '"': "quot", "'": "#39" }[c] + ";");
+}
+
+const ATTR_RE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+/** An element's attributes, by qualified name, their values decoded. */
+function attrsOf(body) {
+  const attrs = {};
+  if (body.indexOf("=") < 0) return attrs;
+  ATTR_RE.lastIndex = 0;
+  for (let m = ATTR_RE.exec(body); m; m = ATTR_RE.exec(body)) attrs[m[1]] = xmlDecode(m[2] ?? m[3] ?? "");
+  return attrs;
+}
+
+/** A qualified name's local part: `w:t` is `t`. */
+function localName(qname) {
+  const c = qname.indexOf(":");
+  return c < 0 ? qname : qname.slice(c + 1);
+}
+
+/**
+ * Reads `text`, calling `open(local, attrs, qname)` at each element's start, `close(local, qname)` at its end (an empty
+ * element gets both) and `text(s)` for each run of text, decoded. A callback that returns `false` from `open` stops
+ * the read early.
+ * @param {string} text
+ * @param {{ open?: (local: string, attrs: Record<string, string>, qname: string) => (void | boolean), close?: (local: string, qname: string) => void, text?: (s: string) => void }} on
+ */
+function saxParse(text, on) {
+  const open = on.open || (() => {}), close = on.close || (() => {}), onText = on.text || null;
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const lt = text.indexOf("<", i);
+    if (lt < 0) {
+      if (onText && i < n) onText(xmlDecode(text.slice(i)));
+      break;
+    }
+    if (lt > i && onText) onText(xmlDecode(text.slice(i, lt)));
+    const c = text.charCodeAt(lt + 1);
+    if (c === 47) { /* </name> */
+      const gt = text.indexOf(">", lt);
+      if (gt < 0) throw new ReadRefusal(Unreadable.DAMAGED, "an end tag that does not close");
+      const q = text.slice(lt + 2, gt).trim();
+      close(localName(q), q);
+      i = gt + 1;
+    } else if (c === 63) { /* <? ... ?> */
+      const e = text.indexOf("?>", lt);
+      if (e < 0) throw new ReadRefusal(Unreadable.DAMAGED, "a processing instruction that does not close");
+      i = e + 2;
+    } else if (c === 33) { /* a comment, a CDATA section or a DOCTYPE */
+      if (text.startsWith(COMMENT_OPEN, lt)) {
+        const e = text.indexOf("-->", lt + 4);
+        if (e < 0) throw new ReadRefusal(Unreadable.DAMAGED, "a comment that does not close");
+        i = e + 3;
+      } else if (text.startsWith("<![CDATA[", lt)) {
+        const e = text.indexOf("]]>", lt + 9);
+        if (e < 0) throw new ReadRefusal(Unreadable.DAMAGED, "a CDATA section that does not close");
+        if (onText) onText(text.slice(lt + 9, e));
+        i = e + 3;
+      } else {
+        throw new ReadRefusal(Unreadable.UNSUPPORTED, "a DOCTYPE, which this reader refuses");
+      }
+    } else {
+      /* a start tag: its end is the first > outside a quoted attribute value */
+      let j = lt + 1, quote = 0;
+      for (; j < n; j++) {
+        const ch = text.charCodeAt(j);
+        if (quote) { if (ch === quote) quote = 0; } else if (ch === 34 || ch === 39) quote = ch; else if (ch === 62) break;
+      }
+      if (j >= n) throw new ReadRefusal(Unreadable.DAMAGED, "a start tag that does not close");
+      const empty = text.charCodeAt(j - 1) === 47;
+      const body = text.slice(lt + 1, empty ? j - 1 : j);
+      let k = 0;
+      while (k < body.length && !/\s/.test(body[k])) k++;
+      const q = body.slice(0, k), local = localName(q);
+      if (open(local, attrsOf(body.slice(k)), q) === false) return;
+      if (empty) close(local, q);
+      i = j + 1;
+    }
+  }
+}
+
+/**
+ * The XML laid out one element a line, indented two spaces a level, for a person to read. Text longer than `cut`
+ * characters is shortened, and the whole stops after `max` lines, saying how many more there were.
+ * @param {string} text
+ * @param {{ cut?: number, max?: number }} [o]
+ * @returns {{ lines: { depth: number, kind: "open" | "close" | "empty" | "text", name?: string, attrs?: Record<string, string>, text?: string }[], more: number }}
+ */
+function xmlOutline(text, o = {}) {
+  const cut = o.cut ?? 400, max = o.max ?? 4000, lines = [];
+  let depth = 0, more = 0, pending = null;
+  const push = (line) => { if (lines.length < max) lines.push(line); else more++; };
+  const flush = () => { if (pending) { push(pending); pending = null; } };
+  saxParse(text, {
+    open(_local, attrs, qname) {
+      if (pending) { pending.kind = "open"; flush(); }
+      pending = { depth, kind: "empty", name: qname, attrs };
+      depth++;
+    },
+    close(_local, qname) {
+      depth--;
+      if (pending && pending.name === qname && pending.depth === depth) { push(pending); pending = null; return; }
+      flush();
+      push({ depth, kind: "close", name: qname });
+    },
+    text(s) {
+      const t = s.trim();
+      if (!t) return;
+      if (pending) { pending.kind = "open"; flush(); }
+      push({ depth, kind: "text", text: t.length > cut ? t.slice(0, cut) + "…" : t });
+    },
+  });
+  flush();
+  return { lines, more };
+}
+
+// XML read as a stream of callbacks, and laid out for reading. Other modules import from here only.
+
+// A zip archive read from its central directory (APPNOTE 6.3.10), as Office Open XML packages are. The central
+// directory at the end lists every entry with its size and where its local header is; an entry's bytes are read only
+// when asked for, and only the stored (0) and deflated (8) methods are read, which are the two Office writes. Zip64 is
+// read, for an archive of more than 65,535 entries or 4 GB.
+//
+// An entry is inflated with the browser's own DecompressionStream("deflate-raw"), and its output is cut off past the
+// size the directory gives, so a small file cannot unpack into gigabytes.
+
+
+const EOCD = 0x06054b50, ZIP64_LOCATOR = 0x07064b50, ZIP64_EOCD = 0x06064b50, CENTRAL = 0x02014b50, LOCAL = 0x04034b50;
+/** An entry larger than this, unpacked, is refused: no part of a document the page reads is this large. */
+const ZIP_ENTRY_MAX = 512 * 1024 * 1024;
+
+/**
+ * One entry of the archive.
+ * @typedef {{ name: string, method: number, flags: number, size: number, compressedSize: number, localOffset: number }} ZipEntry
+ */
+
+/** A little-endian 64-bit number, refused past what a double holds exactly. */
+function u64(view, at) {
+  const lo = view.getUint32(at, true), hi = view.getUint32(at + 4, true);
+  if (hi >= 0x200000) throw new ReadRefusal(Unreadable.TOO_LARGE, "a zip64 field past 2^53");
+  return hi * 0x100000000 + lo;
+}
+
+/** Where the end-of-central-directory record starts: the last signature with room for its comment. */
+function findEnd(bytes, view) {
+  const last = bytes.length - 22;
+  for (let at = last; at >= 0 && at >= last - 0xffff; at--) {
+    if (view.getUint32(at, true) === EOCD && at + 22 + view.getUint16(at + 20, true) <= bytes.length) return at;
+  }
+  throw new ReadRefusal(Unreadable.DAMAGED, "no end of central directory");
+}
+
+const utf8 = new TextDecoder("utf-8");
+
+/**
+ * Reads the archive's directory. The entries' bytes are read later, by `zipRead`.
+ * @param {Uint8Array} bytes
+ * @returns {{ bytes: Uint8Array, entries: ZipEntry[], byName: Map<string, ZipEntry> }}
+ */
+function zipOpen(bytes) {
+  if (bytes.length < 22) throw new ReadRefusal(Unreadable.DAMAGED, "shorter than a zip's end record");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = findEnd(bytes, view);
+  let count = view.getUint16(end + 10, true);
+  let cdSize = view.getUint32(end + 12, true);
+  let cdOffset = view.getUint32(end + 16, true);
+  if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+    const loc = end - 20;
+    if (loc < 0 || view.getUint32(loc, true) !== ZIP64_LOCATOR) throw new ReadRefusal(Unreadable.DAMAGED, "zip64 fields with no zip64 locator");
+    const at = u64(view, loc + 8);
+    if (at + 56 > bytes.length || view.getUint32(at, true) !== ZIP64_EOCD) throw new ReadRefusal(Unreadable.DAMAGED, "no zip64 end record");
+    count = u64(view, at + 32);
+    cdSize = u64(view, at + 40);
+    cdOffset = u64(view, at + 48);
+  }
+  if (cdOffset + cdSize > bytes.length) throw new ReadRefusal(Unreadable.DAMAGED, "the central directory runs past the end");
+  const entries = [], byName = new Map();
+  let at = cdOffset;
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > bytes.length || view.getUint32(at, true) !== CENTRAL) throw new ReadRefusal(Unreadable.DAMAGED, "entry " + i + " of the central directory");
+    const flags = view.getUint16(at + 8, true), method = view.getUint16(at + 10, true);
+    let compressedSize = view.getUint32(at + 20, true), size = view.getUint32(at + 24, true);
+    const nameLen = view.getUint16(at + 28, true), extraLen = view.getUint16(at + 30, true), commentLen = view.getUint16(at + 32, true);
+    let localOffset = view.getUint32(at + 42, true);
+    const name = utf8.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    /* the zip64 extra field holds, in this order, only the sizes and offset whose 32-bit field is all ones */
+    for (let x = at + 46 + nameLen, xEnd = x + extraLen; x + 4 <= xEnd;) {
+      const id = view.getUint16(x, true), len = view.getUint16(x + 2, true);
+      if (id === 0x0001) {
+        let f = x + 4;
+        if (size === 0xffffffff) { size = u64(view, f); f += 8; }
+        if (compressedSize === 0xffffffff) { compressedSize = u64(view, f); f += 8; }
+        if (localOffset === 0xffffffff) localOffset = u64(view, f);
+      }
+      x += 4 + len;
+    }
+    const entry = { name, method, flags, size, compressedSize, localOffset };
+    entries.push(entry);
+    if (!byName.has(name)) byName.set(name, entry);
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return { bytes, entries, byName };
+}
+
+/** Collects a stream's chunks into one array, refusing past `limit` bytes. */
+async function collect(readable, limit) {
+  const reader = readable.getReader(), chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel().catch(() => {});
+      throw new ReadRefusal(Unreadable.TOO_LARGE, "unpacks past " + limit + " bytes");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+/**
+ * Raw deflate data unpacked, at most `limit` bytes of it.
+ * @param {Uint8Array} data
+ * @param {number} limit
+ */
+async function inflateRaw(data, limit) {
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  writer.write(data).catch(() => {});
+  writer.close().catch(() => {});
+  try {
+    return await collect(ds.readable, limit);
+  } catch (e) {
+    if (e instanceof ReadRefusal) throw e;
+    throw new ReadRefusal(Unreadable.DAMAGED, "deflate data: " + (e && e.message));
+  }
+}
+
+/**
+ * One entry's bytes, unpacked.
+ * @param {{ bytes: Uint8Array, byName: Map<string, ZipEntry> }} zip
+ * @param {string | ZipEntry} which a name or an entry
+ * @returns {Promise<Uint8Array>}
+ */
+async function zipRead(zip, which) {
+  const e = typeof which === "string" ? zip.byName.get(which) : which;
+  if (!e) throw new ReadRefusal(Unreadable.DAMAGED, "no part " + which);
+  if (e.flags & 1) throw new ReadRefusal(Unreadable.ENCRYPTED, e.name);
+  if (e.size > ZIP_ENTRY_MAX) throw new ReadRefusal(Unreadable.TOO_LARGE, e.name + " is " + e.size + " bytes");
+  const { bytes } = zip;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const at = e.localOffset;
+  if (at + 30 > bytes.length || view.getUint32(at, true) !== LOCAL) throw new ReadRefusal(Unreadable.DAMAGED, "the local header of " + e.name);
+  const start = at + 30 + view.getUint16(at + 26, true) + view.getUint16(at + 28, true);
+  if (start + e.compressedSize > bytes.length) throw new ReadRefusal(Unreadable.DAMAGED, e.name + " runs past the end");
+  const data = bytes.subarray(start, start + e.compressedSize);
+  if (e.method === 0) return data;
+  if (e.method === 8) return inflateRaw(data, e.size);
+  throw new ReadRefusal(Unreadable.UNSUPPORTED, e.name + " uses compression method " + e.method);
+}
+
+/**
+ * One entry as text, UTF-8, its byte order mark dropped.
+ * @param {{ bytes: Uint8Array, byName: Map<string, ZipEntry> }} zip
+ * @param {string | ZipEntry} which
+ */
+async function zipText(zip, which) {
+  const b = await zipRead(zip, which);
+  return utf8.decode(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf ? b.subarray(3) : b);
+}
+
+// Zip archives, read from their central directory. Other modules import from here only.
+
+// An Office Open XML package (ECMA-376 Part 2): a zip whose parts are found through relationship parts. The package's
+// own relationships (`_rels/.rels`) name the main part; each part's relationships (`dir/_rels/name.rels`) name the parts
+// it uses. Relationship types are matched by their last path segment, so the Transitional and Strict namespaces both
+// read.
+
+
+/**
+ * A part's relationship.
+ * @typedef {{ id: string, type: string, target: string, external: boolean }} Rel
+ */
+
+/** A target resolved against the folder of the part that names it: `../media/a.png` from `ppt/slides`. */
+function resolvePart(fromPart, target) {
+  if (target.startsWith("/")) return target.slice(1);
+  const dir = fromPart.includes("/") ? fromPart.slice(0, fromPart.lastIndexOf("/")).split("/") : [];
+  for (const seg of target.split("/")) {
+    if (seg === "..") dir.pop();
+    else if (seg && seg !== ".") dir.push(seg);
+  }
+  return dir.join("/");
+}
+
+/** The relationships part of a part: `word/_rels/document.xml.rels` for `word/document.xml`; `_rels/.rels` for "". */
+function relsPathOf(part) {
+  if (!part) return "_rels/.rels";
+  const at = part.lastIndexOf("/");
+  return (at < 0 ? "" : part.slice(0, at + 1)) + "_rels/" + part.slice(at + 1) + ".rels";
+}
+
+/**
+ * A part's relationships; none when it has no relationships part.
+ * @param {{ byName: Map<string, unknown> }} zip
+ * @param {string} part "" for the package's own
+ * @returns {Promise<Rel[]>}
+ */
+async function relsOf(zip, part) {
+  const path = relsPathOf(part);
+  if (!zip.byName.has(path)) return [];
+  const out = [];
+  saxParse(await zipText(zip, path), {
+    open(local, a) {
+      if (local !== "Relationship") return;
+      const external = (a.TargetMode || "").toLowerCase() === "external";
+      const type = String(a.Type || "").split("/").pop();
+      out.push({ id: a.Id || "", type, target: external ? a.Target || "" : resolvePart(part, a.Target || ""), external });
+    },
+  });
+  return out;
+}
+
+/** The package's core properties (title, subject, creator, keywords, dates), each as text. */
+async function corePropsOf(zip, rels) {
+  const rel = rels.find((r) => r.type === "core-properties");
+  const path = rel ? rel.target : "docProps/core.xml";
+  if (!zip.byName.has(path)) return {};
+  const meta = {}, keep = { title: "title", subject: "subject", creator: "creator", keywords: "keywords", description: "description", lastModifiedBy: "lastModifiedBy", created: "created", modified: "modified" };
+  let at = null;
+  saxParse(await zipText(zip, path), {
+    open(local) { at = keep[local] || null; },
+    close() { at = null; },
+    text(s) { if (at && s.trim()) meta[at] = (meta[at] ? meta[at] : "") + s.trim(); },
+  });
+  return meta;
+}
+
+/** The content type of a part, from `[Content_Types].xml`: its override, else its extension's default. */
+async function contentTypeOf(zip, part) {
+  if (!zip.byName.has("[Content_Types].xml")) return "";
+  let found = "", byExt = "";
+  const ext = part.slice(part.lastIndexOf(".") + 1).toLowerCase();
+  saxParse(await zipText(zip, "[Content_Types].xml"), {
+    open(local, a) {
+      if (local === "Override" && String(a.PartName || "").replace(/^\//, "") === part) found = a.ContentType || "";
+      else if (local === "Default" && String(a.Extension || "").toLowerCase() === ext) byExt = a.ContentType || "";
+    },
+  });
+  return found || byExt;
+}
+
+/**
+ * Opens a package: its zip, its main part, what the main part is (by its content type: "word", "excel" or
+ * "powerpoint"), its core properties and its parts' names and sizes.
+ * @param {Uint8Array} bytes
+ */
+async function openPackage(bytes) {
+  const zip = zipOpen(bytes);
+  const rels = await relsOf(zip, "");
+  const main = rels.find((r) => r.type === "officeDocument" && !r.external);
+  if (!main || !zip.byName.has(main.target)) throw new ReadRefusal(Unreadable.DAMAGED, "no main part: not an Office document");
+  const type = await contentTypeOf(zip, main.target);
+  const what = /wordprocessingml/.test(type) ? "word" : /spreadsheetml/.test(type) ? "excel" : /presentationml/.test(type) ? "powerpoint"
+    : main.target.startsWith("word/") ? "word" : main.target.startsWith("xl/") ? "excel" : main.target.startsWith("ppt/") ? "powerpoint" : "";
+  if (!what) throw new ReadRefusal(Unreadable.UNSUPPORTED, "a main part of type " + type);
+  const meta = await corePropsOf(zip, rels);
+  const parts = zip.entries.filter((e) => !e.name.endsWith("/")).map((e) => ({ name: e.name, size: e.size }));
+  return { zip, main: main.target, what, meta, parts };
+}
+
+// An Excel workbook (SpreadsheetML) as one section a sheet, each holding the sheet's cells as a table, in the order the
+// workbook lists its sheets. A cell shows the value Excel last calculated, not its formula. A date is a number with a
+// date format, found through styles.xml, and is shown as a date; a percentage is shown with its sign.
+//
+// A workbook can hold millions of cells. Reading stops at CELL_MAX cells a file, and the document says so.
+
+
+/** The most cells read from one workbook, all sheets together. */
+const CELL_MAX = 200000;
+
+/** Excel's built-in number formats that are dates or times. */
+const DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
+const PERCENT_FORMATS = new Set([9, 10]);
+
+/** Whether a format code shows a date or a time: a d, m, y, h or s outside quotes and brackets. */
+function isDateCode(code) {
+  const bare = code.replace(/"[^"]*"/g, "").replace(/\[[^\]]*\]/g, "").replace(/\\./g, "");
+  return /[dmyhs]/i.test(bare) && !/^general$/i.test(bare.trim());
+}
+
+/** Each cell style's kind of number: "date", "percent" or "". */
+async function numberKinds(zip, rels) {
+  const rel = rels.find((r) => r.type === "styles" && !r.external);
+  const kinds = [];
+  if (!rel || !zip.byName.has(rel.target)) return kinds;
+  const custom = new Map();
+  let inXfs = false;
+  saxParse(await zipText(zip, rel.target), {
+    open(local, a) {
+      if (local === "numFmt") custom.set(Number(a.numFmtId), String(a.formatCode || ""));
+      else if (local === "cellXfs") inXfs = true;
+      else if (local === "xf" && inXfs) {
+        const id = Number(a.numFmtId || 0);
+        const code = custom.get(id);
+        kinds.push(code !== undefined ? (isDateCode(code) ? "date" : code.includes("%") ? "percent" : "") : DATE_FORMATS.has(id) ? "date" : PERCENT_FORMATS.has(id) ? "percent" : "");
+      }
+    },
+    close(local) { if (local === "cellXfs") inXfs = false; },
+  });
+  return kinds;
+}
+
+/** The shared strings, each the text of its runs; phonetic guides (`rPh`) left out. */
+async function sharedStrings(zip, rels) {
+  const rel = rels.find((r) => r.type === "sharedStrings" && !r.external);
+  const out = [];
+  if (!rel || !zip.byName.has(rel.target)) return out;
+  let cur = null, inT = 0, inPh = 0;
+  saxParse(await zipText(zip, rel.target), {
+    open(local) {
+      if (local === "si") cur = "";
+      else if (local === "rPh") inPh++;
+      else if (local === "t") inT++;
+    },
+    close(local) {
+      if (local === "si") { out.push(cur ?? ""); cur = null; } else if (local === "rPh") inPh--; else if (local === "t") inT--;
+    },
+    text(s) { if (cur !== null && inT && !inPh) cur += s; },
+  });
+  return out;
+}
+
+/** A column's index from a cell reference: `B7` is 1. */
+function columnOf(ref) {
+  let n = 0;
+  for (let i = 0; i < ref.length; i++) {
+    const c = ref.charCodeAt(i);
+    if (c < 65 || c > 90) break;
+    n = n * 26 + (c - 64);
+  }
+  return n - 1;
+}
+
+/** A date serial number as a date, and its time when it has one. */
+function serialDate(serial, date1904) {
+  const ms = Math.round((serial + (date1904 ? 1462 : 0)) * 86400000) + Date.UTC(1899, 11, 30);
+  if (!Number.isFinite(ms)) return String(serial);
+  const iso = new Date(ms).toISOString();
+  return serial % 1 ? iso.slice(0, 16).replace("T", " ") : iso.slice(0, 10);
+}
+
+/** A number as Excel would show it in General format: at most 10 significant digits after the point. */
+function shortNumber(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return v;
+  return Number.isInteger(n) ? String(n) : String(Number(n.toPrecision(12)));
+}
+
+/**
+ * Reads a workbook's sheets.
+ * @param {{ byName: Map<string, unknown> }} zip
+ * @param {string} main
+ */
+async function readExcel(zip, main) {
+  const rels = await relsOf(zip, main);
+  const byId = new Map(rels.map((r) => [r.id, r]));
+  const sheets = [];
+  let date1904 = false;
+  saxParse(await zipText(zip, main), {
+    open(local, a) {
+      if (local === "sheet") sheets.push({ name: a.name || "", rel: a["r:id"] || Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1] || "", hidden: (a.state || "visible") !== "visible" });
+      else if (local === "workbookPr") date1904 = a.date1904 === "1" || a.date1904 === "true";
+    },
+  });
+  const kinds = await numberKinds(zip, rels);
+  const shared = await sharedStrings(zip, rels);
+  const blocks = [], problems = [];
+  let cells = 0, cut = false;
+  for (const [i, s] of sheets.entries()) {
+    const rel = byId.get(s.rel);
+    if (!rel || rel.type !== "worksheet" || !zip.byName.has(rel.target)) continue;
+    const rows = [];
+    if (!cut) {
+      let row = null, col = -1, cell = null, inV = 0, inIs = 0, inT = 0;
+      saxParse(await zipText(zip, rel.target), {
+        open(local, a) {
+          if (local === "row") { row = []; col = -1; rows[Number(a.r || rows.length + 1) - 1] = row; } else if (local === "c" && row) {
+            if (cells >= CELL_MAX) { cut = true; return false; }
+            col = a.r ? columnOf(a.r) : col + 1;
+            cell = { t: a.t || "n", s: Number(a.s || 0), v: "", is: "" };
+          } else if (local === "v") inV++;
+          else if (local === "is") inIs++;
+          else if (local === "t" && inIs) inT++;
+        },
+        close(local) {
+          if (local === "c" && cell && row) {
+            let v = "";
+            if (cell.t === "s") v = shared[Number(cell.v)] ?? "";
+            else if (cell.t === "inlineStr") v = cell.is;
+            else if (cell.t === "b") v = cell.v === "1" ? "TRUE" : "FALSE";
+            else if (cell.t === "str" || cell.t === "e" || cell.t === "d") v = cell.v;
+            else if (cell.v !== "") {
+              const kind = kinds[cell.s] || "";
+              v = kind === "date" ? serialDate(Number(cell.v), date1904) : kind === "percent" ? shortNumber(Number(cell.v) * 100) + "%" : shortNumber(cell.v);
+            }
+            if (v !== "") { row[col] = v; cells++; }
+            cell = null;
+          } else if (local === "v") inV--;
+          else if (local === "is") inIs--;
+          else if (local === "t" && inT) inT--;
+          else if (local === "row") row = null;
+        },
+        text(t) {
+          if (!cell) return;
+          if (inV) cell.v += t;
+          else if (inIs && inT) cell.is += t;
+        },
+      });
+    }
+    /* sparse cells filled with "", a run of empty rows shown as one (a stray cell at row 1,000,000 makes no million
+       rows), trailing empty rows and columns dropped */
+    let width = 0, prev = -1;
+    const dense = [];
+    for (const key of Object.keys(rows)) {
+      const r = Number(key), src = rows[r];
+      if (r > prev + 1 && dense.length) dense.push([]);
+      prev = r;
+      const d = [];
+      for (let c = 0; c < src.length; c++) d.push(src[c] ?? "");
+      while (d.length && d[d.length - 1] === "") d.pop();
+      if (!d.length && dense.length && !dense[dense.length - 1].length) continue;
+      width = Math.max(width, d.length);
+      dense.push(d);
+    }
+    while (dense.length && !dense[dense.length - 1].length) dense.pop();
+    for (const d of dense) while (d.length < width) d.push("");
+    blocks.push({ type: Block.SECTION, role: "sheet", title: s.name, index: i + 1, hidden: s.hidden, blocks: dense.length ? [{ type: Block.TABLE, rows: dense, header: true }] : [] });
+  }
+  if (cut) problems.push({ why: Unreadable.TOO_LARGE, detail: "cells:" + CELL_MAX });
+  return { blocks, problems, links: rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" })) };
+}
+
+// A presentation (PresentationML) as one section a slide, in the order the presentation lists them (not the order of
+// the slide files' names, which moving a slide does not change). A slide's title is the text of its title placeholder;
+// each other shape's paragraphs are a paragraph, or a list when there are more than one; a table is a table. The
+// speaker notes are the notes slide's body placeholder. Slide numbers, dates and footers are left out.
+
+
+const NOISE = new Set(["sldNum", "dt", "ftr", "sldImg", "hdr"]);
+
+/**
+ * The shapes of one slide or notes slide: each with its placeholder type and its paragraphs, and the tables.
+ * @param {string} xml
+ * @returns {{ shapes: { ph: string | null, paras: string[] }[], tables: string[][][] }}
+ */
+function slideShapes(xml) {
+  const shapes = [], tables = [];
+  let shape = null, para = null, inT = 0, skip = 0, table = null, row = null, cell = null;
+  saxParse(xml, {
+    open(local, a) {
+      if (skip) { if (local === "Fallback") skip++; return; }
+      switch (local) {
+        case "Fallback": skip = 1; break;
+        case "sp": shape = { ph: null, paras: [] }; break;
+        case "ph": if (shape) shape.ph = a.type || "body"; break;
+        case "p": para = ""; break;
+        case "t": inT++; break;
+        case "br": if (para !== null) para += "\n"; break;
+        case "tbl": table = []; break;
+        case "tr": row = []; break;
+        case "tc": cell = []; break;
+        default:
+      }
+    },
+    close(local) {
+      if (skip) { if (local === "Fallback") skip--; return; }
+      switch (local) {
+        case "t": inT = Math.max(0, inT - 1); break;
+        case "p": {
+          const text = (para || "").trim();
+          if (text) {
+            if (cell) cell.push(text);
+            else if (shape) shape.paras.push(text);
+          }
+          para = null;
+          break;
+        }
+        case "sp": if (shape) shapes.push(shape); shape = null; break;
+        case "tc": if (row && cell) row.push(cell.join("\n")); cell = null; break;
+        case "tr": if (table && row) table.push(row); row = null; break;
+        case "tbl": if (table && table.length) tables.push(table); table = null; break;
+        default:
+      }
+    },
+    text(s) { if (!skip && inT && para !== null) para += s; },
+  });
+  return { shapes, tables };
+}
+
+/**
+ * Reads a presentation's slides and their notes.
+ * @param {{ byName: Map<string, unknown> }} zip
+ * @param {string} main
+ */
+async function readPowerPoint(zip, main) {
+  const rels = await relsOf(zip, main);
+  const byId = new Map(rels.map((r) => [r.id, r]));
+  const order = [];
+  saxParse(await zipText(zip, main), {
+    open(local, a) {
+      if (local === "sldId") order.push(a["r:id"] || Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1] || "");
+    },
+  });
+  const blocks = [], links = [];
+  for (const [i, id] of order.entries()) {
+    const rel = byId.get(id);
+    if (!rel || rel.type !== "slide" || !zip.byName.has(rel.target)) continue;
+    const { shapes, tables } = slideShapes(await zipText(zip, rel.target));
+    const titleShape = shapes.find((s) => s.ph === "title" || s.ph === "ctrTitle");
+    const title = titleShape ? titleShape.paras.join(" ") : "";
+    const body = [];
+    for (const s of shapes) {
+      if (s === titleShape || NOISE.has(s.ph) || !s.paras.length) continue;
+      body.push(s.paras.length > 1 ? { type: Block.LIST, items: s.paras } : { type: Block.PARAGRAPH, text: s.paras[0] });
+    }
+    for (const t of tables) body.push({ type: Block.TABLE, rows: t, header: true });
+    const slideRels = await relsOf(zip, rel.target);
+    let notes = "";
+    const noteRel = slideRels.find((r) => r.type === "notesSlide" && !r.external && zip.byName.has(r.target));
+    if (noteRel) {
+      const n = slideShapes(await zipText(zip, noteRel.target));
+      notes = n.shapes.filter((s) => s.ph === "body").flatMap((s) => s.paras).join("\n");
+    }
+    for (const r of slideRels) if (r.type === "hyperlink" && r.external) links.push({ target: r.target, text: "" });
+    blocks.push({ type: Block.SECTION, role: "slide", title, index: i + 1, blocks: body, notes });
+  }
+  return { blocks, links };
+}
+
+// A Word document (WordprocessingML) as blocks: its body's headings, paragraphs, lists and tables in order, then its
+// headers and footers, footnotes, endnotes and comments, each as a section when it has text.
+//
+// A heading is found by its style, through styles.xml: a style named "heading N" or "Title", or one with an outline
+// level. Style ids cannot be trusted: Korean Word names the first heading style "1", not "Heading1". A list item is a
+// paragraph with numbering. Text inside `mc:Fallback` is skipped: it repeats the `mc:Choice` beside it.
+
+
+/** Each paragraph style's heading level (1 to 9), from styles.xml; a style based on a heading is one too. */
+async function headingLevels(zip, rels) {
+  const rel = rels.find((r) => r.type === "styles" && !r.external);
+  const levels = new Map();
+  if (!rel || !zip.byName.has(rel.target)) return levels;
+  const styles = new Map();
+  let cur = null;
+  saxParse(await zipText(zip, rel.target), {
+    open(local, a) {
+      if (local === "style") cur = { id: a["w:styleId"] || "", name: "", outline: null, basedOn: "" };
+      else if (!cur) return;
+      else if (local === "name") cur.name = String(a["w:val"] || "").toLowerCase();
+      else if (local === "outlineLvl") cur.outline = Number(a["w:val"]);
+      else if (local === "basedOn") cur.basedOn = a["w:val"] || "";
+    },
+    close(local) { if (local === "style" && cur) { styles.set(cur.id, cur); cur = null; } },
+  });
+  const own = (s) => {
+    const m = s.name.match(/^heading\s*(\d)$/);
+    if (m) return Number(m[1]);
+    if (s.name === "title") return 1;
+    if (s.outline !== null && s.outline >= 0 && s.outline < 9) return s.outline + 1;
+    return 0;
+  };
+  for (const s of styles.values()) {
+    let level = 0;
+    for (let x = s, hops = 0; x && hops < 10 && !level; x = styles.get(x.basedOn), hops++) level = own(x);
+    if (level) levels.set(s.id, level);
+  }
+  return levels;
+}
+
+/**
+ * The blocks of one WordprocessingML part (the body, a header, the footnotes...).
+ * @param {string} xml
+ * @param {Map<string, number>} levels
+ * @returns {import("../../domain/document/model.js").DocBlock[]}
+ */
+function wordBlocks(xml, levels) {
+  const blocks = [], paras = [], tables = [];
+  let inText = 0, inRun = 0, inProps = 0, skip = 0;
+  const emit = (b) => {
+    if (tables.length) {
+      const t = tables[tables.length - 1];
+      if (t.cell) t.cell.push(b.text ?? (b.items ? b.items.join("\n") : ""));
+      return;
+    }
+    const last = blocks[blocks.length - 1];
+    if (b.type === Block.LIST && last && last.type === Block.LIST) last.items.push(...b.items);
+    else blocks.push(b);
+  };
+  saxParse(xml, {
+    open(local, a, q) {
+      if (skip) { if (local === "Fallback") skip++; return; }
+      if (local === "Fallback") { skip = 1; return; }
+      if (q.startsWith("m:")) return;
+      switch (local) {
+        case "p": paras.push({ text: "", style: "", outline: null, list: false }); break;
+        case "pPr": case "rPr": inProps++; break;
+        case "pStyle": if (paras.length && inProps) paras[paras.length - 1].style = a["w:val"] || ""; break;
+        case "outlineLvl": if (paras.length && inProps) paras[paras.length - 1].outline = Number(a["w:val"]); break;
+        case "numPr": if (paras.length && inProps) paras[paras.length - 1].list = true; break;
+        case "r": inRun++; break;
+        case "t": if (inRun || !inProps) inText++; break;
+        case "tab": if (inRun && !inProps && paras.length) paras[paras.length - 1].text += "\t"; break;
+        case "br": case "cr": if (inRun && !inProps && paras.length) paras[paras.length - 1].text += "\n"; break;
+        case "noBreakHyphen": if (inRun && paras.length) paras[paras.length - 1].text += "-"; break;
+        case "tbl": tables.push({ rows: [], row: null, cell: null }); break;
+        case "tr": if (tables.length) tables[tables.length - 1].row = []; break;
+        case "tc": if (tables.length) tables[tables.length - 1].cell = []; break;
+        default:
+      }
+    },
+    close(local, q) {
+      if (skip) { if (local === "Fallback") skip--; return; }
+      if (q.startsWith("m:")) return;
+      switch (local) {
+        case "pPr": case "rPr": inProps = Math.max(0, inProps - 1); break;
+        case "r": inRun = Math.max(0, inRun - 1); break;
+        case "t": inText = Math.max(0, inText - 1); break;
+        case "p": {
+          const p = paras.pop();
+          if (!p) break;
+          const text = p.text.replace(/[ \t]+$/g, "").replace(/^\n+|\n+$/g, "");
+          if (!text.trim()) break;
+          const level = levels.get(p.style) || (p.outline !== null && p.outline < 9 ? p.outline + 1 : 0);
+          if (level) emit({ type: Block.HEADING, level: Math.min(level, 6), text: text.replace(/\s+/g, " ") });
+          else if (p.list) emit({ type: Block.LIST, items: [text] });
+          else emit({ type: Block.PARAGRAPH, text });
+          break;
+        }
+        case "tc": {
+          const t = tables[tables.length - 1];
+          if (t && t.row && t.cell) t.row.push(t.cell.join("\n"));
+          if (t) t.cell = null;
+          break;
+        }
+        case "tr": {
+          const t = tables[tables.length - 1];
+          if (t && t.row) t.rows.push(t.row);
+          if (t) t.row = null;
+          break;
+        }
+        case "tbl": {
+          const t = tables.pop();
+          if (!t || !t.rows.length) break;
+          /* a table inside a table cell becomes that cell's text, a row a line */
+          if (tables.length) emit({ type: Block.PARAGRAPH, text: t.rows.map((r) => r.join(" | ")).join("\n") });
+          else emit({ type: Block.TABLE, rows: t.rows, header: true });
+          break;
+        }
+        default:
+      }
+    },
+    text(s) {
+      if (!skip && inText && paras.length) paras[paras.length - 1].text += s;
+    },
+  });
+  return blocks;
+}
+
+/** The roles of a document's other parts, in the order the reader shows them. */
+const OTHER_PARTS = [["header", "headers"], ["footer", "headers"], ["footnotes", "footnotes"], ["endnotes", "endnotes"], ["comments", "comments"]];
+
+/**
+ * Reads a Word document's main part and the parts it names.
+ * @param {{ byName: Map<string, unknown> }} zip
+ * @param {string} main
+ * @returns {Promise<{ blocks: import("../../domain/document/model.js").DocBlock[], links: { target: string, text: string }[] }>}
+ */
+async function readWord(zip, main) {
+  const rels = await relsOf(zip, main);
+  const levels = await headingLevels(zip, rels);
+  const blocks = wordBlocks(await zipText(zip, main), levels);
+  const extra = new Map();
+  for (const [type, role] of OTHER_PARTS) {
+    for (const r of rels.filter((x) => x.type === type && !x.external && zip.byName.has(x.target))) {
+      const got = wordBlocks(await zipText(zip, r.target), levels);
+      if (got.length) extra.set(role, [...(extra.get(role) || []), ...got]);
+    }
+  }
+  for (const [role, list] of extra) blocks.push({ type: Block.SECTION, role, title: "", blocks: list });
+  const links = rels.filter((r) => r.type === "hyperlink" && r.external).map((r) => ({ target: r.target, text: "" }));
+  return { blocks, links };
+}
+
+// Office Open XML packages: Word, Excel and PowerPoint files as blocks. Other modules import from here only.
+
+// Bytes of a text file as text. The encoding is its byte order mark's when it has one (UTF-8, UTF-16 LE or BE); else
+// UTF-8 when the bytes are valid UTF-8; else EUC-KR, which the WHATWG Encoding standard reads as Windows code page
+// 949, the encoding Korean Windows saves text and CSV files in. A file with NUL bytes in its first 8 KB and no UTF-16
+// mark is not text.
+
+
+/**
+ * @param {Uint8Array} bytes
+ * @returns {{ text: string, encoding: string }}
+ */
+function decodeText(bytes) {
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return { text: new TextDecoder("utf-8").decode(bytes.subarray(3)), encoding: "UTF-8" };
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { text: new TextDecoder("utf-16le").decode(bytes.subarray(2)), encoding: "UTF-16LE" };
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { text: new TextDecoder("utf-16be").decode(bytes.subarray(2)), encoding: "UTF-16BE" };
+  const head = bytes.subarray(0, 8192);
+  if (head.includes(0)) throw new ReadRefusal(Unreadable.NOT_TEXT, "NUL bytes in the first 8 KB");
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8" };
+  } catch (_e) {
+    return { text: new TextDecoder("euc-kr").decode(bytes), encoding: "EUC-KR" };
+  }
+}
+
+// Comma- and tab-separated values (RFC 4180): a field in double quotes may hold the separator, a line break, and a
+// doubled quote for a quote. A file is one table, its first row the header; reading stops at CELL_MAX cells, as a
+// workbook's does.
+
+
+/** The most cells read from one file. */
+const DELIMITED_CELL_MAX = 200000;
+
+/**
+ * @param {string} text
+ * @param {string} sep "," or "\t"
+ * @returns {{ rows: string[][], cut: boolean }}
+ */
+function parseDelimited(text, sep) {
+  const rows = [];
+  let row = [], field = "", quoted = false, cells = 0, cut = false;
+  const s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const endField = () => { row.push(field); field = ""; cells++; };
+  const endRow = () => { endField(); if (!(row.length === 1 && row[0] === "")) rows.push(row); row = []; };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += c;
+    } else if (c === '"' && field === "") quoted = true;
+    else if (c === sep) endField();
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && s[i + 1] === "\n") i++;
+      endRow();
+      if (cells >= DELIMITED_CELL_MAX) { cut = true; break; }
+    } else field += c;
+  }
+  if (!cut && (field !== "" || row.length)) endRow();
+  return { rows, cut };
+}
+
+/**
+ * The blocks of a CSV or TSV file: one table.
+ * @param {string} text
+ * @param {string} sep
+ */
+function delimitedBlocks(text, sep) {
+  const { rows, cut } = parseDelimited(text, sep);
+  const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
+  for (const r of rows) while (r.length < width) r.push("");
+  return { blocks: rows.length ? [{ type: Block.TABLE, rows, header: true }] : [], cut };
+}
+
+// Markdown read into blocks: ATX headings (`#` to `######`), paragraphs, bullet and numbered lists, fenced code and
+// pipe tables. Inline marks are dropped from the text (`**bold**` reads "bold", `[text](url)` reads "text", the link
+// kept); what is not one of these blocks is kept as paragraph text, so nothing written is lost.
+
+
+/** A line's inline marks taken out, links collected. */
+function inline(s, links) {
+  return s
+    .replace(/!\[([^\]]*)\]\(([^)]*)\)/g, "$1")
+    .replace(/\[([^\]]+)\]\(([^)\s]*)[^)]*\)/g, (_m, text, url) => { links.push({ target: url, text }); return text; })
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[^*\w])[*_]([^*_\n]+)[*_](?=[^*\w]|$)/g, "$1$2")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
+/**
+ * @param {string} text
+ * @returns {{ blocks: import("../../domain/document/model.js").DocBlock[], links: { target: string, text: string }[] }}
+ */
+function markdownBlocks(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n"), blocks = [], links = [];
+  let para = [];
+  const endPara = () => { if (para.length) blocks.push({ type: Block.PARAGRAPH, text: para.map((l) => inline(l, links)).join("\n") }); para = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = line.match(/^\s*(```|~~~)/);
+    if (fence) {
+      endPara();
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) code.push(lines[i]);
+      blocks.push({ type: Block.CODE, text: code.join("\n") });
+      continue;
+    }
+    const h = line.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (h) { endPara(); blocks.push({ type: Block.HEADING, level: h[1].length, text: inline(h[2], links) }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      endPara();
+      const rows = [cellsOf(line).map((c) => inline(c, links))];
+      for (i += 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(cellsOf(lines[i]).map((c) => inline(c, links)));
+      i--;
+      blocks.push({ type: Block.TABLE, rows, header: true });
+      continue;
+    }
+    const li = line.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)$/);
+    if (li) {
+      endPara();
+      const last = blocks[blocks.length - 1];
+      const item = inline(li[1], links);
+      if (last && last.type === Block.LIST && last.open) last.items.push(item);
+      else blocks.push({ type: Block.LIST, items: [item], open: true });
+      continue;
+    }
+    if (!line.trim()) { endPara(); const last = blocks[blocks.length - 1]; if (last && last.open) delete last.open; continue; }
+    para.push(line);
+  }
+  endPara();
+  for (const b of blocks) delete b.open;
+  return { blocks, links };
+}
+
+/**
+ * Plain text read into paragraphs, one a run of lines between blank lines.
+ * @param {string} text
+ */
+function textBlocks(text) {
+  return text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s+$/g, "")).filter((p) => p.trim()).map((p) => ({ type: Block.PARAGRAPH, text: p }));
+}
+
+// Plain text files: their encoding, and Markdown, CSV and TSV as blocks. Other modules import from here only.
+
+// A file read into a document, whatever its format. Its first bytes decide how, before its extension does: a zip
+// (`PK\3\4`) is an Office Open XML package; an OLE compound file (`D0 CF 11 E0`) is an old binary Office file, or an
+// Office Open XML file under a password, which Office stores in an OLE container; anything else under an Office
+// extension is a container written by a document security program (DRM). Each of these is refused by name, so the page
+// can say what the person can do.
+
+
+/** The most text kept from one document for the index; the reader still shows every block. */
+const TEXT_MAX = 2000000;
+
+const isZip = (b) => b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5) && (b[3] === 4 || b[3] === 6);
+const isOle = (b) => b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0;
+
+const FAMILY_OF = { word: Family.WORD, excel: Family.EXCEL, powerpoint: Family.POWERPOINT };
+
+/**
+ * Reads one file. Never throws for a file it cannot read: the document comes back with `unreadable` set.
+ * @param {{ path: string, name: string, size: number, modified: number, bytes: Uint8Array }} file
+ * @returns {Promise<import("../../domain/document/model.js").Doc | null>} null when the page does not list the file
+ */
+async function extractFile(file) {
+  const kind = kindOf(file.name);
+  if (!kind) return null;
+  const doc = emptyDoc(file, kind);
+  const b = file.bytes;
+  try {
+    if (kind.how === "legacy") throw new ReadRefusal(Unreadable.LEGACY, kind.ext);
+    if (kind.how === "ooxml") {
+      if (isOle(b)) throw new ReadRefusal(Unreadable.PROTECTED, "an OLE container under " + kind.ext);
+      if (!isZip(b)) throw new ReadRefusal(b.length ? Unreadable.ENCRYPTED : Unreadable.DAMAGED, b.length ? "neither zip nor OLE" : "empty");
+      const pkg = await openPackage(b);
+      doc.meta = pkg.meta;
+      doc.parts = pkg.parts;
+      doc.family = FAMILY_OF[pkg.what] || doc.family;
+      const read = pkg.what === "word" ? await readWord(pkg.zip, pkg.main) : pkg.what === "excel" ? await readExcel(pkg.zip, pkg.main) : await readPowerPoint(pkg.zip, pkg.main);
+      doc.blocks = read.blocks;
+      doc.links = read.links || [];
+      doc.problems.push(...(read.problems || []));
+    } else {
+      const { text, encoding } = decodeText(b);
+      doc.encoding = encoding;
+      if (kind.ext === ".csv" || kind.ext === ".tsv") {
+        const d = delimitedBlocks(text, kind.ext === ".tsv" ? "\t" : ",");
+        doc.blocks = d.blocks;
+        if (d.cut) doc.problems.push({ why: Unreadable.TOO_LARGE, detail: "cells" });
+      } else if (kind.ext === ".md" || kind.ext === ".markdown") {
+        const m = markdownBlocks(text);
+        doc.blocks = m.blocks;
+        doc.links = m.links;
+      } else doc.blocks = textBlocks(text);
+    }
+    doc.text = textOf(doc.blocks, doc.meta);
+    if (doc.text.length > TEXT_MAX) {
+      doc.text = doc.text.slice(0, TEXT_MAX);
+      doc.problems.push({ why: Unreadable.TOO_LARGE, detail: "text" });
+    }
+  } catch (e) {
+    doc.blocks = [];
+    doc.text = "";
+    doc.unreadable = e instanceof ReadRefusal ? { why: e.why, detail: e.detail } : { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
+  }
+  return doc;
+}
+
+// Any listed file read into a document. Other modules import from here only.
+
+// What a worker does with one file: reads its bytes, reads them into a document, and cuts its text into terms. A file
+// larger than FILE_MAX is not read; it is listed with the reason.
+
+
+/** The largest file read. */
+const FILE_MAX = 300 * 1024 * 1024;
+
+/**
+ * @param {{ path: string, name: string, size: number, modified: number, file: Blob }} f
+ * @returns {Promise<{ doc: import("../../domain/document/model.js").Doc, terms: string[] } | null>}
+ */
+async function readOne(f) {
+  const kind = kindOf(f.name);
+  if (!kind) return null;
+  if (f.size > FILE_MAX) {
+    const doc = emptyDoc(f, kind);
+    doc.unreadable = { why: Unreadable.TOO_LARGE, detail: "file:" + f.size };
+    return { doc, terms: [] };
+  }
+  const bytes = new Uint8Array(await f.file.arrayBuffer());
+  const doc = await extractFile({ path: f.path, name: f.name, size: f.size, modified: f.modified, bytes });
+  if (!doc) return null;
+  return { doc, terms: termsOf(doc.text) };
+}
+
+// The workers that read files, one fewer than the machine's cores (at least one, at most eight). Each worker is
+// started from the text of the page's first script, so it carries the readers and nothing of the page's views. A file
+// goes to the worker with the fewest files waiting; each answer settles that file's promise. Where a worker cannot be
+// started the files are read on the page itself, one at a time, in the same code.
+
+
+const poolTrace = traceFor("pool");
+
+/**
+ * @typedef {{ path: string, name: string, size: number, modified: number, file: Blob }} FileRecord
+ * @typedef {{ doc: import("../../domain/document/model.js").Doc, terms: string[] } | null} ReadResult
+ */
+
+/**
+ * Starts the pool.
+ * @param {string} script the workers' script, as text
+ * @param {number} [size]
+ * @returns {{ read: (f: FileRecord) => Promise<ReadResult>, close: () => void, size: number }}
+ */
+function startPool(script, size) {
+  const cores = typeof navigator !== "undefined" && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 4;
+  const want = Math.max(1, Math.min(8, size ?? cores - 1));
+  const workers = [];
+  let url = null;
+  try {
+    url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+    for (let i = 0; i < want; i++) {
+      const w = new Worker(url);
+      const slot = { w, waiting: new Map() };
+      w.onmessage = (e) => {
+        const { id, result, error } = e.data || {};
+        const p = slot.waiting.get(id);
+        if (!p) return;
+        slot.waiting.delete(id);
+        if (error) p.reject(new Error(error));
+        else p.resolve(result);
+      };
+      w.onerror = (e) => {
+        poolTrace.warn("a worker failed", String((e && e.message) || ""));
+        for (const p of slot.waiting.values()) p.reject(new Error("the worker failed"));
+        slot.waiting.clear();
+      };
+      workers.push(slot);
+    }
+  } catch (e) {
+    poolTrace.warn("no workers; reading on the page", String((e && e.message) || e));
+    for (const s of workers) s.w.terminate();
+    workers.length = 0;
+  }
+  poolTrace.on && poolTrace.info("workers", workers.length);
+  let next = 0;
+  return {
+    size: workers.length || 1,
+    read(f) {
+      if (!workers.length) return readOne(f);
+      const slot = workers.reduce((a, b) => (b.waiting.size < a.waiting.size ? b : a));
+      const id = ++next;
+      return new Promise((resolve, reject) => {
+        slot.waiting.set(id, { resolve, reject });
+        slot.w.postMessage({ id, file: f });
+      });
+    },
+    close() {
+      for (const s of workers) {
+        s.w.terminate();
+        for (const p of s.waiting.values()) p.reject(new Error("closed"));
+      }
+      workers.length = 0;
+      if (url) URL.revokeObjectURL(url);
+    },
+  };
+}
+
+// The workers that read files, and what each does with one. Other modules import from here only.
+
+// A worker's entry. The page runs this script too, as its first script, and there it does nothing: only inside a
+// worker does it listen for files to read.
 
 
 /** Whether this script runs in a worker, not in the page. */
 const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && typeof self !== "undefined" && self instanceof WorkerGlobalScope;
 
-if (IN_WORKER) traceInstall(consoleSink);
+if (IN_WORKER) {
+  traceInstall(consoleSink);
+  self.onmessage = async (e) => {
+    const { id, file } = e.data || {};
+    try {
+      self.postMessage({ id, result: await readOne(file) });
+    } catch (err) {
+      self.postMessage({ id, error: String((err && err.message) || err) });
+    }
+  };
+}
 
 </script>
 <script>
