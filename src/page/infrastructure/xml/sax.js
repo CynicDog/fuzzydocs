@@ -116,36 +116,47 @@ export function saxParse(text, on) {
 }
 
 /**
- * The XML laid out one element a line, indented two spaces a level, for a person to read. Text longer than `cut`
- * characters is shortened, and the whole stops after `max` lines, saying how many more there were.
+ * The XML laid out one element a line, indented a level each, for a person to read. An element holding only text is one
+ * line (`<v>42</v>`). Text longer than `cut` characters is shortened, and the outline stops after `max` lines, saying how
+ * many more there were.
  * @param {string} text
  * @param {{ cut?: number, max?: number }} [o]
- * @returns {{ lines: { depth: number, kind: "open" | "close" | "empty" | "text", name?: string, attrs?: Record<string, string>, text?: string }[], more: number }}
+ * @returns {{ lines: { depth: number, kind: "open" | "close" | "empty" | "inline" | "text", name?: string, attrs?: Record<string, string>, text?: string }[], more: number }}
  */
 export function xmlOutline(text, o = {}) {
   const cut = o.cut ?? 400, max = o.max ?? 4000, lines = [];
   let depth = 0, more = 0, pending = null;
   const push = (line) => { if (lines.length < max) lines.push(line); else more++; };
-  const flush = () => { if (pending) { push(pending); pending = null; } };
+  const short = (t) => (t.length > cut ? t.slice(0, cut) + "…" : t);
+  /* the element waiting to see whether it is empty, holds only text, or holds elements */
+  const settle = () => {
+    if (!pending) return;
+    if (pending.kind === "inline") {
+      push({ depth: pending.depth, kind: "open", name: pending.name, attrs: pending.attrs });
+      push({ depth: pending.depth + 1, kind: "text", text: pending.text });
+    } else push({ ...pending, kind: "open" });
+    pending = null;
+  };
   saxParse(text, {
     open(_local, attrs, qname) {
-      if (pending) { pending.kind = "open"; flush(); }
+      settle();
       pending = { depth, kind: "empty", name: qname, attrs };
       depth++;
     },
     close(_local, qname) {
       depth--;
       if (pending && pending.name === qname && pending.depth === depth) { push(pending); pending = null; return; }
-      flush();
+      settle();
       push({ depth, kind: "close", name: qname });
     },
     text(s) {
       const t = s.trim();
       if (!t) return;
-      if (pending) { pending.kind = "open"; flush(); }
-      push({ depth, kind: "text", text: t.length > cut ? t.slice(0, cut) + "…" : t });
+      if (pending && pending.kind === "empty") { pending.kind = "inline"; pending.text = short(t); return; }
+      settle();
+      push({ depth, kind: "text", text: short(t) });
     },
   });
-  flush();
+  settle();
   return { lines, more };
 }

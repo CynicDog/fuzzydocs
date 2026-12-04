@@ -48,10 +48,12 @@ test("an unclosed tag is refused as damaged", () => {
   assert.throws(() => events("<a><b"), (e) => e.why === "damaged");
 });
 
-test("the outline puts one element a line, an empty element on one line, text under its element", () => {
-  const { lines, more } = xmlOutline("<a><b/><c>hi</c></a>");
-  assert.deepEqual(lines.map((l) => [l.depth, l.kind, l.name ?? l.text]), [
-    [0, "open", "a"], [1, "empty", "b"], [1, "open", "c"], [2, "text", "hi"], [1, "close", "c"], [0, "close", "a"],
+test("the outline puts one element a line; an empty element, or one holding only text, on one line", () => {
+  const { lines, more } = xmlOutline("<a><b/><c>hi</c><d>x<e/></d></a>");
+  assert.deepEqual(lines.map((l) => [l.depth, l.kind, l.name, l.text]), [
+    [0, "open", "a", undefined], [1, "empty", "b", undefined], [1, "inline", "c", "hi"],
+    [1, "open", "d", undefined], [2, "text", undefined, "x"], [2, "empty", "e", undefined], [1, "close", "d", undefined], [0, "close", "a", undefined],
   ]);
   assert.equal(more, 0);
+  assert.equal(xmlOutline("<a><b/><b/><b/></a>", { max: 2 }).more, 3);
 });

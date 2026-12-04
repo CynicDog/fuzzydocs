@@ -317,11 +317,14 @@ export function mountGraph(app) {
   const reveal = (i) => {
     if (!L || i < 0) return;
     const [x, y] = toScreen(i);
-    if (x > 40 && y > 40 && x < size.w - 40 && y < size.h - 40) return;
+    /* room for its label on the right */
+    if (x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40) return;
     view.tx += size.w / 2 - x;
     view.ty += size.h / 2 - y;
   };
   app.on("select", (i) => {
+    /* the reader opening narrows the canvas: measure again before deciding what is in view */
+    resize();
     neighbourSet = new Set(i >= 0 && app.corpus ? app.corpus.neighbours(i).map((x) => x.doc) : []);
     cycle = -1;
     clearBtn.hidden = i < 0;
