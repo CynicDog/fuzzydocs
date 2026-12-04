@@ -56,6 +56,11 @@ Semantic Versioning.
   2,500 in view, drawn in a few batches; the pointer looks only at the links drawn; a group's outline is one path; the
   layout pulls on each document's 12 strongest links and takes at most 6 ms of a frame.
 - On a dark ground, crossing links no longer add up to white.
+- A selected document lights only its own links to its 12 closest documents (Related still lists every one); many
+  documents lit at once (a search, a keyword, a group) light each its 3 strongest links among them; a keyword clicked
+  in the folder's keywords lets a selected document go, so only its documents are lit. Names around the circle take
+  turns by angle, the selected and hovered first, none within 11 px of another.
+- Copy path writes Windows paths with backslashes on Windows.
 - Less ink with thousands of documents: behind the lit links, each document draws its 4 strongest links in Network and
   its 2 strongest in Tree and Radial (in Tree, only rows on screen); bundles on the circle are fainter the more
   documents there are. Names on the circle show only where they have room (files 11 px apart, a group's arc wide
