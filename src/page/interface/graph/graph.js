@@ -22,8 +22,8 @@ import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { drawRoundHull } from "./hulls.js";
 
-const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
-const GLYPH = { word: "W", excel: "X", powerpoint: "P", text: "T", data: "▦", none: "" };
+const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
+const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", text: "T", data: "▦", none: "" };
 const FRAME_BUDGET = 6;
 const R_MIN = 5, R_MAX = 12.5;
 const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;

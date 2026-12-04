@@ -2,7 +2,7 @@
 
 **Try it: https://cynicdog.github.io/fuzzydocs/**
 
-One HTML file that reads the Office documents and text files in a folder on your computer. Nothing is uploaded: the
+One HTML file that reads the Office documents, PDFs and text files in a folder on your computer. Nothing is uploaded: the
 files are read on your machine and never leave it.
 
 - **Search** names and contents; typos and Korean particles are forgiven.
@@ -27,10 +27,12 @@ npm ci && npm run build && open index.html
 | Word `.docx .docm .dotx .dotm` | sky |
 | Excel `.xlsx .xlsm .xltx .xltm` | green |
 | PowerPoint `.pptx .pptm .ppsx .ppsm .potx .potm` | carrot |
+| PDF `.pdf` (its text) | red |
 | Text `.txt .md` | violet |
 | CSV / TSV | amber |
 
-Old `.doc .xls .ppt`, password-protected and DRM-protected files are listed with the reason they cannot be read.
+Old `.doc .xls .ppt`, password-protected, DRM-protected and encrypted files are listed with the reason they cannot be read;
+a scanned PDF says it holds no text.
 
 ## Develop
 

@@ -7,6 +7,10 @@ Semantic Versioning.
 
 ### Added
 
+- PDF, read for its text in the page's own code (no library): objects and object streams, Flate and ASCII filters,
+  fonts by their ToUnicode maps (Korean included) or encodings, text lines and word gaps from the glyph widths,
+  paragraphs by spacing; each page a section. An encrypted PDF is refused by name; a scanned one says it holds no text.
+  PDF is a kind of its own, in red. See `docs/concepts/pdf.md`.
 - 용어 (Terms), a third view beside Home and Graph: the company's dictionary of terms (대분류 › 중분류 › 소분류 › 용어,
   with 유사어, 계산식, 한글명, 데이터타입), opened from JSON in any of the shapes it is kept in, and how each term is
   used in the folder: the columns it names (by which of its names), whether their values are the kind its type
