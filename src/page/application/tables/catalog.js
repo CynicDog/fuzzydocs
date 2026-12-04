@@ -7,7 +7,7 @@
 // The large ones (cells, table_cells, keywords, xml_elements) are made only when a statement names them: most queries
 // never need them, and a folder of workbooks can hold millions of cells.
 
-import { CELL_KIND_NAMES } from "../../domain/document/index.js";
+import { CELL_KIND_NAMES, linesOf } from "../../domain/document/index.js";
 
 /**
  * @typedef {{ name: string, type: "int" | "double" | "text" | "bool" | "date" | "timestamp" }} Column
@@ -27,6 +27,7 @@ export const CATALOG_COLUMNS = Object.freeze({
   documents: [col("doc_id", "int"), col("path", "text"), col("folder", "text"), col("name", "text"), col("ext", "text"), col("family", "text"), col("size", "double"), col("modified", "timestamp"), col("title", "text"), col("subject", "text"), col("creator", "text"), col("last_modified_by", "text"), col("created", "timestamp"), col("saved", "timestamp"), col("unreadable", "bool"), col("unreadable_why", "text"), col("encoding", "text"), col("chars", "int"), col("terms", "int"), col("tables", "int")],
   folders: [col("path", "text"), col("parent", "text"), col("name", "text"), col("depth", "int"), col("documents", "int")],
   parts: [col("doc_id", "int"), col("part", "text"), col("size", "double"), col("ext", "text")],
+  lines: [col("doc_id", "int"), col("line_no", "int"), col("block", "int"), col("text", "text")],
   blocks: [col("doc_id", "int"), col("seq", "int"), col("section", "int"), col("section_role", "text"), col("section_title", "text"), col("type", "text"), col("level", "int"), col("text", "text")],
   cells: [col("doc_id", "int"), col("sheet", "text"), col("sheet_no", "int"), col("row", "int"), col("col", "int"), col("ref", "text"), col("value", "text"), col("kind", "text"), col("num", "double"), col("bold", "bool"), col("style_id", "int")],
   found_tables: [col("table_id", "int"), col("relation", "text"), col("doc_id", "int"), col("source", "text"), col("sheet", "text"), col("slide", "int"), col("range", "text"), col("title", "text"), col("columns", "int"), col("rows", "int"), col("header", "bool"), col("total", "bool"), col("notes", "text"), col("confidence", "double")],
@@ -114,6 +115,12 @@ export function catalogOf(corpus, hooks = {}) {
     }
   });
   eager("blocks", blocks, "blocks");
+
+  lazy("lines", null, "lines", () => {
+    const rows = [];
+    docs.forEach((d, i) => { for (const l of linesOf(d.blocks)) rows.push([i + 1, l.line, l.block, l.text]); });
+    return rows;
+  });
 
   const cellCount = docs.reduce((n, d) => n + (d.sheets || []).reduce((m, s) => m + s.cells.r.length, 0), 0);
   lazy("cells", cellCount, "cells", () => {

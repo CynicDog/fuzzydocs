@@ -8,6 +8,7 @@ async function tablesView(browser, o) {
   const opened = await openPage(browser, o);
   await openSample(opened.page);
   await opened.page.click('#navbar button[data-view="tables"]');
+  await opened.page.click('#tmodes button[data-mode="sql"]');
   return opened;
 }
 const runSql = async (page, text) => {
@@ -44,10 +45,10 @@ export const tests = [
     await openSample(page);
     await page.evaluate(() => { FUZZYDOCS.app.setView("graph"); FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "분기 매출 시트.xlsx")); });
     await page.click('#rbody .tcap:has-text("업무목록") button[data-query]');
-    await page.waitForFunction(() => document.querySelector("#tresult .tgrid"), null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelector("#dname").textContent.includes("업무목록") && document.querySelector("#dgrid tbody tr .rn"), null, { timeout: 30000 });
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "tables");
-    assert.deepEqual(await page.$$eval("#tresult thead th", (ths) => ths.slice(1).map((th) => th.firstChild.textContent)), ["ID", "업무", "마감일"]);
-    assert.deepEqual((await grid(page))[0], ["1", "예산 점검", "2026-03-31"]);
+    assert.deepEqual(await page.$$eval("#dgrid thead .dsort", (bs) => bs.map((b) => b.textContent)), ["ID", "업무", "마감일"]);
+    assert.deepEqual(await page.$$eval("#dgrid tbody tr:first-child td", (tds) => tds.slice(1).map((td) => td.textContent)), ["1", "예산 점검", "2026-03-31"]);
     await context.close();
   }],
   ["an example runs from its chip; no serious accessibility violation in Tables", async ({ browser }) => {

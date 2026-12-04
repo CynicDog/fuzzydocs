@@ -265,6 +265,63 @@ table.docs td .why{color:var(--warn)}
 @media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
 .doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
 
+/* Tables' two modes; Data: the grid with a card for each column, and the panel that adds a column */
+.tmodes{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--line2);align-self:flex-start}
+.tmodes button{border:0;background:transparent;border-radius:7px;padding:4px 14px;font:600 12px var(--mono);color:var(--dim)}
+.tmodes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tpane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.dbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px var(--mono)}
+.dbar b{font:600 13px var(--mono)}
+.dcount{color:var(--dim);font-size:11px}
+.dchips{display:inline-flex;flex-wrap:wrap;gap:4px}
+.dchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent)}
+.dchip.dadded{border-style:dashed}
+.dchip button{border:0;background:none;padding:0 2px;color:inherit;font-size:13px;line-height:1}
+.dsql summary{cursor:pointer;font:11px var(--mono);color:var(--faint)}
+.dsql pre{margin:4px 0 0;font:11.5px/1.5 var(--mono);white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-height:160px;overflow:auto}
+.dadd{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.dhint{margin:0 0 8px;font:12px var(--mono);color:var(--dim)}
+.dzones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:900px){.dzones{grid-template-columns:1fr}}
+.dzone{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--bg);transition:border-color .12s,background .12s}
+.dzone h4{margin:0 0 6px;font:600 12px var(--mono)}
+.ddragging .dzone[data-drop],.ddragging .dtarget{border-color:var(--accent);background:var(--accent-soft)}
+.drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0;font:12px var(--mono)}
+.drow select{font:12px var(--mono);max-width:22em}
+.dtargets{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.dtarget{cursor:copy;border:1px solid var(--line);border-radius:999px;padding:1px 10px;font:12px var(--mono);background:var(--panel)}
+.dtarget.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.dcheck{display:inline-flex;align-items:center;gap:4px}
+.dfaint{font:11px var(--mono);color:var(--faint)}
+.dscroll{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.dgrid{border-collapse:separate;border-spacing:0;table-layout:fixed;font:12px var(--mono)}
+.dgrid thead th{position:sticky;background:var(--panel);z-index:1;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:0}
+.dgrid tr.dnames th{top:0;padding:5px 8px 3px}
+.dgrid tr.dcards th{top:38px;padding:4px 8px 6px;background:var(--bg)}
+.dgrid th[draggable="true"]{cursor:grab}
+.dgrid .dsort{border:0;background:none;padding:0;font:600 12px var(--mono);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+.dgrid th i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--faint)}
+.dgrid td{height:26px;padding:0 8px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dgrid td.num{text-align:right}
+.dgrid td.null{color:var(--faint);font-style:italic}
+.dgrid .rn{color:var(--faint);text-align:right;background:var(--bg);position:sticky;left:0}
+.dcard{display:flex;flex-direction:column;gap:2px;font:10.5px var(--mono);color:var(--dim);min-height:44px}
+.dhist{display:flex;align-items:flex-end;gap:1px;height:30px}
+.dhist i{flex:1;background:var(--accent);opacity:.55;border-radius:1px 1px 0 0;cursor:pointer}
+.dhist i:hover{opacity:1}
+.drange{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}
+.dtop{position:relative;display:flex;gap:6px;cursor:pointer;padding:0 2px;border-radius:3px;overflow:hidden}
+.dtop .dbar{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft)}
+.dtop .dv{position:relative;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.dtop .dc{position:relative;color:var(--faint)}
+.dtop:hover .dv{color:var(--accent)}
+.dbool{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line2)}
+.dbool i{cursor:pointer}.dbool .t{background:var(--ok)}.dbool .f{background:var(--err)}.dbool .n{background:var(--line)}
+.dgrid td.dment{overflow-x:auto;text-overflow:clip;scrollbar-width:thin}
+.dment a{color:var(--accent);text-decoration:none}
+.dment a:hover{text-decoration:underline}
+.dproblem:empty{display:none}
+
 /* Write: the note's name and folder, a toolbar, the Markdown beside its preview */
 #writeview{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px;gap:8px}
 .wbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

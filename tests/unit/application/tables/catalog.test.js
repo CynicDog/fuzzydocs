@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Corpus } from "../../../../src/page/application/indexing/index.js";
-import { catalogOf, cellNumber, lazyNamed } from "../../../../src/page/application/tables/index.js";
+import { catalogOf, cellNumber, gridSql, lazyNamed, mentionsOf } from "../../../../src/page/application/tables/index.js";
 import { xmlElementRows } from "../../../../src/page/infrastructure/ooxml/index.js";
 import { sqlRelation, sqlSession } from "../../../../src/page/infrastructure/sql/index.js";
 import { readOne } from "../../../../src/page/infrastructure/workers/index.js";
@@ -43,7 +43,7 @@ const one = async (run, text) => {
 test("the catalog names its tables, the large ones made only when used", async () => {
   const { entries } = await ready;
   const system = entries.filter((e) => e.about !== "found").map((e) => e.name + (e.lazy ? "*" : ""));
-  assert.deepEqual(system, ["documents", "folders", "parts", "blocks", "cells*", "found_tables", "table_columns", "table_cells*", "styles", "keywords*", "edges", "links", "xml_elements*"]);
+  assert.deepEqual(system, ["documents", "folders", "parts", "blocks", "lines*", "cells*", "found_tables", "table_columns", "table_cells*", "styles", "keywords*", "edges", "links", "xml_elements*"]);
   /* 6 in the sheet with tables here and there, 2 in 예산_집계, 3 Word, 2 slide, a Markdown, a CSV and a TSV table */
   assert.equal(entries.filter((e) => e.about === "found").length, 16);
   assert.deepEqual(lazyNamed("select * from Cells c join xml_elements x on true", entries), ["cells", "xml_elements"]);
@@ -81,3 +81,34 @@ test("every example query of the Tables view runs", async () => {
 test("a cell's text read as a number", () => {
   assert.deepEqual(["1,200", "(3.5%)", "-0.5", "1e3", "abc", ""].map(cellNumber), [1200, -0.035, -0.5, 1000, null, null]);
 });
+
+test("a mentioned_at column: each 부서 of a sheet's table, where the documents mention it, rows not multiplied", async () => {
+  const { run } = await ready;
+  const base = (await one(run, "SELECT relation FROM found_tables WHERE sheet = '부서별 예산'"))[0][0];
+  const sql = gridSql({ base, adds: [{ kind: "mentions", key: "부서", scope: { kind: "all" } }], filters: [], order: null });
+  const rows = await one(run, sql);
+  assert.equal(rows.length, 3, "one row a 부서, as the table has");
+  const sales = rows.find((r) => r[0] === "영업부");
+  const where = mentionsOf(sales[sales.length - 1]);
+  assert.ok(where.some((m) => m.name === "2026 예산 계획.docx"), JSON.stringify(where));
+  assert.ok(where.some((m) => m.name === "3분기 실적 보고.pptx"));
+  const line = (await one(run, `SELECT l.text FROM lines l JOIN documents d USING (doc_id) WHERE d.name = '2026 예산 계획.docx' AND l.line_no = ${where.find((m) => m.name === "2026 예산 계획.docx").line}`))[0][0];
+  assert.ok(line.includes("영업부"), line);
+  /* scoped to one folder, the hiring folder mentions none */
+  const none = await one(run, gridSql({ base, adds: [{ kind: "mentions", key: "부서", scope: { kind: "folder", path: "채용" } }], filters: [], order: null }));
+  assert.ok(none.every((r) => r[r.length - 1] === null));
+});
+
+test("a column joined from another table, loosely, with a filter and an order", async () => {
+  const { run } = await ready;
+  const summary = (await one(run, "SELECT relation FROM found_tables WHERE title = '2026 분기 매출 요약'"))[0][0];
+  const budget = (await one(run, "SELECT relation FROM found_tables WHERE sheet = '부서별 예산'"))[0][0];
+  const sql = gridSql({ base: summary, adds: [{ kind: "table", key: "부서", table: budget, tableKey: "부서", bring: ["합계"], loose: true }], filters: [{ col: "부서", op: "=", value: "개발부" }], order: { col: "1분기", dir: "desc" } });
+  assert.deepEqual(await one(run, sql), [["개발부", 560, 600, "1740"]]);
+});
+
+test("mentions read back from their text", () => {
+  assert.deepEqual(mentionsOf("a.docx:3, b c.md:12"), [{ name: "a.docx", line: 3 }, { name: "b c.md", line: 12 }]);
+  assert.deepEqual(mentionsOf(null), []);
+});
+

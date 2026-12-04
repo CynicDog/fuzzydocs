@@ -266,6 +266,63 @@ table.docs td .why{color:var(--warn)}
 @media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
 .doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
 
+/* Tables' two modes; Data: the grid with a card for each column, and the panel that adds a column */
+.tmodes{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--line2);align-self:flex-start}
+.tmodes button{border:0;background:transparent;border-radius:7px;padding:4px 14px;font:600 12px var(--mono);color:var(--dim)}
+.tmodes button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tpane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.dbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px var(--mono)}
+.dbar b{font:600 13px var(--mono)}
+.dcount{color:var(--dim);font-size:11px}
+.dchips{display:inline-flex;flex-wrap:wrap;gap:4px}
+.dchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent)}
+.dchip.dadded{border-style:dashed}
+.dchip button{border:0;background:none;padding:0 2px;color:inherit;font-size:13px;line-height:1}
+.dsql summary{cursor:pointer;font:11px var(--mono);color:var(--faint)}
+.dsql pre{margin:4px 0 0;font:11.5px/1.5 var(--mono);white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-height:160px;overflow:auto}
+.dadd{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.dhint{margin:0 0 8px;font:12px var(--mono);color:var(--dim)}
+.dzones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:900px){.dzones{grid-template-columns:1fr}}
+.dzone{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:var(--bg);transition:border-color .12s,background .12s}
+.dzone h4{margin:0 0 6px;font:600 12px var(--mono)}
+.ddragging .dzone[data-drop],.ddragging .dtarget{border-color:var(--accent);background:var(--accent-soft)}
+.drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0;font:12px var(--mono)}
+.drow select{font:12px var(--mono);max-width:22em}
+.dtargets{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.dtarget{cursor:copy;border:1px solid var(--line);border-radius:999px;padding:1px 10px;font:12px var(--mono);background:var(--panel)}
+.dtarget.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.dcheck{display:inline-flex;align-items:center;gap:4px}
+.dfaint{font:11px var(--mono);color:var(--faint)}
+.dscroll{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.dgrid{border-collapse:separate;border-spacing:0;table-layout:fixed;font:12px var(--mono)}
+.dgrid thead th{position:sticky;background:var(--panel);z-index:1;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:0}
+.dgrid tr.dnames th{top:0;padding:5px 8px 3px}
+.dgrid tr.dcards th{top:38px;padding:4px 8px 6px;background:var(--bg)}
+.dgrid th[draggable="true"]{cursor:grab}
+.dgrid .dsort{border:0;background:none;padding:0;font:600 12px var(--mono);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+.dgrid th i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--faint)}
+.dgrid td{height:26px;padding:0 8px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dgrid td.num{text-align:right}
+.dgrid td.null{color:var(--faint);font-style:italic}
+.dgrid .rn{color:var(--faint);text-align:right;background:var(--bg);position:sticky;left:0}
+.dcard{display:flex;flex-direction:column;gap:2px;font:10.5px var(--mono);color:var(--dim);min-height:44px}
+.dhist{display:flex;align-items:flex-end;gap:1px;height:30px}
+.dhist i{flex:1;background:var(--accent);opacity:.55;border-radius:1px 1px 0 0;cursor:pointer}
+.dhist i:hover{opacity:1}
+.drange{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}
+.dtop{position:relative;display:flex;gap:6px;cursor:pointer;padding:0 2px;border-radius:3px;overflow:hidden}
+.dtop .dbar{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft)}
+.dtop .dv{position:relative;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.dtop .dc{position:relative;color:var(--faint)}
+.dtop:hover .dv{color:var(--accent)}
+.dbool{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line2)}
+.dbool i{cursor:pointer}.dbool .t{background:var(--ok)}.dbool .f{background:var(--err)}.dbool .n{background:var(--line)}
+.dgrid td.dment{overflow-x:auto;text-overflow:clip;scrollbar-width:thin}
+.dment a{color:var(--accent);text-decoration:none}
+.dment a:hover{text-decoration:underline}
+.dproblem:empty{display:none}
+
 /* Write: the note's name and folder, a toolbar, the Markdown beside its preview */
 #writeview{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px;gap:8px}
 .wbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1185,6 +1242,43 @@ function kindOf(name) {
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
 const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+
+// A document's lines, in reading order, numbered from 1: what "mentioned at name:line" points to. A heading is a
+// line; a paragraph a line per line break; a list item a line; a code block a line per line; a table its title, a line
+// per row ("a | b | c") and its notes; a slide or a sheet its title, then its blocks, then its notes.
+
+
+/**
+ * @param {import("./model.js").DocBlock[]} blocks
+ * @returns {{ line: number, block: number, text: string }[]} `block` the block's number in reading order
+ */
+function linesOf(blocks) {
+  const out = [];
+  let block = 0;
+  const push = (text) => {
+    const t = String(text ?? "").replace(/\s+$/g, "");
+    if (t.trim()) out.push({ line: out.length + 1, block, text: t });
+  };
+  const walk = (list) => {
+    for (const b of list) {
+      block++;
+      if (b.type === Block.HEADING) push(b.text);
+      else if (b.type === Block.PARAGRAPH || b.type === Block.CODE) for (const l of String(b.text).split("\n")) push(l);
+      else if (b.type === Block.LIST) for (const i of b.items) push(i);
+      else if (b.type === Block.TABLE) {
+        if (b.title) push(b.title);
+        for (const row of b.rows) push(row.join(" | "));
+        for (const n of b.notes || []) push(n);
+      } else if (b.type === Block.SECTION) {
+        if (b.title) push(b.title);
+        walk(b.blocks);
+        if (b.notes) for (const l of String(b.notes).split("\n")) push(l);
+      }
+    }
+  };
+  walk(blocks);
+  return out;
+}
 
 // Markdown read into blocks: ATX headings (`#` to `######`), paragraphs, bullet and numbered lists, fenced code and
 // pipe tables. Inline marks are dropped from the text (`**bold**` reads "bold", `[text](url)` reads "text", the link
@@ -35667,6 +35761,7 @@ const CATALOG_COLUMNS = Object.freeze({
   documents: [col("doc_id", "int"), col("path", "text"), col("folder", "text"), col("name", "text"), col("ext", "text"), col("family", "text"), col("size", "double"), col("modified", "timestamp"), col("title", "text"), col("subject", "text"), col("creator", "text"), col("last_modified_by", "text"), col("created", "timestamp"), col("saved", "timestamp"), col("unreadable", "bool"), col("unreadable_why", "text"), col("encoding", "text"), col("chars", "int"), col("terms", "int"), col("tables", "int")],
   folders: [col("path", "text"), col("parent", "text"), col("name", "text"), col("depth", "int"), col("documents", "int")],
   parts: [col("doc_id", "int"), col("part", "text"), col("size", "double"), col("ext", "text")],
+  lines: [col("doc_id", "int"), col("line_no", "int"), col("block", "int"), col("text", "text")],
   blocks: [col("doc_id", "int"), col("seq", "int"), col("section", "int"), col("section_role", "text"), col("section_title", "text"), col("type", "text"), col("level", "int"), col("text", "text")],
   cells: [col("doc_id", "int"), col("sheet", "text"), col("sheet_no", "int"), col("row", "int"), col("col", "int"), col("ref", "text"), col("value", "text"), col("kind", "text"), col("num", "double"), col("bold", "bool"), col("style_id", "int")],
   found_tables: [col("table_id", "int"), col("relation", "text"), col("doc_id", "int"), col("source", "text"), col("sheet", "text"), col("slide", "int"), col("range", "text"), col("title", "text"), col("columns", "int"), col("rows", "int"), col("header", "bool"), col("total", "bool"), col("notes", "text"), col("confidence", "double")],
@@ -35754,6 +35849,12 @@ function catalogOf(corpus, hooks = {}) {
     }
   });
   eager("blocks", blocks, "blocks");
+
+  lazy("lines", null, "lines", () => {
+    const rows = [];
+    docs.forEach((d, i) => { for (const l of linesOf(d.blocks)) rows.push([i + 1, l.line, l.block, l.text]); });
+    return rows;
+  });
 
   const cellCount = docs.reduce((n, d) => n + (d.sheets || []).reduce((m, s) => m + s.cells.r.length, 0), 0);
   lazy("cells", cellCount, "cells", () => {
@@ -35864,12 +35965,90 @@ function lazyNamed(sql, entries) {
   return entries.filter((e) => e.lazy && words.has(e.name)).map((e) => e.name);
 }
 
+// The Data grid's state as one SQL statement: a table, the columns added to it, its filters and its order. Every
+// column added is SQL the person can read and change in the SQL view:
+// - a column joined from another table: for each key, that table's values (all of them, joined by ", ", when the key
+//   is there more than once), matched exactly or without regard to case and spaces; the table's rows are never
+//   multiplied;
+// - a `mentioned_at` column: for each value of a column, each line of the documents in scope that contains it, as
+//   "name:line", joined by ", ". The engine runs no correlated subquery whose condition is not an equality, so this is
+//   a CTE over the column's distinct values, joined to `lines` by `strpos`, then joined back on the value.
+
+/** An identifier quoted as PostgreSQL quotes one. */
+const ident = (name) => '"' + String(name).replace(/"/g, '""') + '"';
+/** Text as a string literal. */
+const literal = (v) => "'" + String(v).replace(/'/g, "''") + "'";
+
+/**
+ * @typedef {{ kind: "table", key: string, table: string, tableKey: string, bring: string[], loose: boolean }} JoinAdd
+ * @typedef {{ kind: "mentions", key: string, scope: { kind: "all" } | { kind: "folder", path: string } | { kind: "doc", id: number }, as?: string }} MentionAdd
+ * @typedef {{ col: string, op: "=" | "null" | "range", value?: unknown, lo?: number, hi?: number }} Filter
+ * @typedef {{ base: string, adds: (JoinAdd | MentionAdd)[], filters: Filter[], order: { col: string, dir: "asc" | "desc" } | null }} GridState
+ */
+
+/** The name an added column shows under: a joined column with its table, a mentions column as asked. */
+function addedNames(add) {
+  if (add.kind === "mentions") return [add.as || "mentioned_at"];
+  return add.bring.map((c) => c + " (" + add.table + ")");
+}
+
+/** A filter as a condition on the grid's statement. */
+function condition(f) {
+  const c = ident(f.col);
+  if (f.op === "null") return `${c} IS NULL`;
+  if (f.op === "range") return `${c} >= ${Number(f.lo)} AND ${c} ${f.last ? "<=" : "<"} ${Number(f.hi)}`;
+  return typeof f.value === "number" ? `${c} = ${f.value}` : typeof f.value === "boolean" ? `${c} = ${f.value}` : `${c}::text = ${literal(f.value)}`;
+}
+
+/**
+ * The statement of a grid's state.
+ * @param {GridState} s
+ */
+function gridSql(s) {
+  const ctes = [], joins = [], cols = ["b.*"];
+  s.adds.forEach((a, n) => {
+    const name = "a" + (n + 1);
+    if (a.kind === "table") {
+      const k = (x) => (a.loose ? `lower(trim(${x}::text))` : `${x}::text`);
+      const brought = a.bring.map((c, i) => `string_agg(DISTINCT ${ident(c)}::text, ', ') AS c${i + 1}`).join(", ");
+      ctes.push(`${name} AS (\n  SELECT ${k(ident(a.tableKey))} AS k, ${brought}\n  FROM ${a.table}\n  GROUP BY 1\n)`);
+      joins.push(`LEFT JOIN ${name} ON ${name}.k = ${k("b." + ident(a.key))}`);
+      addedNames(a).forEach((shown, i) => { cols.push(`${name}.c${i + 1} AS ${ident(shown)}`); });
+    } else {
+      const where = a.scope.kind === "doc" ? `\n  WHERE d.doc_id = ${Number(a.scope.id)}` : a.scope.kind === "folder" ? `\n  WHERE d.path LIKE ${literal(a.scope.path.replace(/[%_\\]/g, "\\$&") + "/%")}` : "";
+      ctes.push(`${name} AS (\n  SELECT v.k, string_agg(d.name || ':' || l.line_no, ', ' ORDER BY d.name, l.line_no) AS mentioned\n` +
+        `  FROM (SELECT DISTINCT ${ident(a.key)}::text AS k FROM ${s.base} WHERE ${ident(a.key)} IS NOT NULL AND length(trim(${ident(a.key)}::text)) > 1) v\n` +
+        `  JOIN lines l ON strpos(lower(l.text), lower(v.k)) > 0\n  JOIN documents d ON d.doc_id = l.doc_id${where}\n  GROUP BY v.k\n)`);
+      joins.push(`LEFT JOIN ${name} ON ${name}.k = b.${ident(a.key)}::text`);
+      cols.push(`${name}.mentioned AS ${ident(addedNames(a)[0])}`);
+    }
+  });
+  let sql = (ctes.length ? "WITH " + ctes.join(",\n") + "\n" : "") + `SELECT ${cols.join(", ")}\nFROM ${s.base} b` + (joins.length ? "\n" + joins.join("\n") : "");
+  if (s.filters.length || s.order) {
+    /* the filters and the order apply to the grid's own columns, added ones too: they wrap the statement */
+    sql = `SELECT *\nFROM (\n${sql}\n) g` + (s.filters.length ? "\nWHERE " + s.filters.map(condition).join("\n  AND ") : "") + (s.order ? `\nORDER BY ${ident(s.order.col)} ${s.order.dir === "desc" ? "DESC" : "ASC"} NULLS LAST` : "");
+  }
+  return sql;
+}
+
+/**
+ * A "name:line, name:line" value read back into its mentions.
+ * @param {string} v
+ * @returns {{ name: string, line: number }[]}
+ */
+function mentionsOf(v) {
+  return String(v ?? "").split(/,\s+/).map((m) => {
+    const at = m.lastIndexOf(":");
+    return at > 0 ? { name: m.slice(0, at), line: Number(m.slice(at + 1)) } : null;
+  }).filter((m) => m && Number.isInteger(m.line));
+}
+
 // Everything the page read, as tables to query. Other modules import from here only.
 
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "nav.write": "Write", "write.new": "New note", "write.save": "Save", "write.name": "Note name", "write.folder": "Folder", "write.text": "Markdown", "write.placeholder": "# A title\n\nWrite in Markdown. Type [[ to link a document of the folder.", "write.tools": "Formatting", "write.tool.h1": "Heading", "write.tool.h2": "Subheading", "write.tool.bold": "Bold", "write.tool.italic": "Italic", "write.tool.list": "List", "write.tool.check": "Checklist", "write.tool.table": "Table", "write.tool.link": "Link", "write.tool.code": "Code", "write.tool.doc": "Link a document", "write.untitled": "Untitled", "write.empty": "The preview shows here as you write.", "write.editing": "Editing {name}", "write.saving": "Saving…", "write.saved": "Saved {name} in the folder.", "write.downloaded": "Saved {name} as a download: this folder was opened in a way the browser lets the page read, not write. Open it with Open a folder in Chrome or Edge to save in place.", "write.denied": "The browser did not allow writing in this folder; nothing was saved.", "write.failed": "Not saved: {why}", "write.exists": "{name} is already in this folder.", "write.replace": "Replace it", "write.cancel": "Cancel", "write.newIn": "New note in {folder}", "write.edit": "Write", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
+  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "nav.write": "Write", "write.new": "New note", "write.save": "Save", "write.name": "Note name", "write.folder": "Folder", "write.text": "Markdown", "write.placeholder": "# A title\n\nWrite in Markdown. Type [[ to link a document of the folder.", "write.tools": "Formatting", "write.tool.h1": "Heading", "write.tool.h2": "Subheading", "write.tool.bold": "Bold", "write.tool.italic": "Italic", "write.tool.list": "List", "write.tool.check": "Checklist", "write.tool.table": "Table", "write.tool.link": "Link", "write.tool.code": "Code", "write.tool.doc": "Link a document", "write.untitled": "Untitled", "write.empty": "The preview shows here as you write.", "write.editing": "Editing {name}", "write.saving": "Saving…", "write.saved": "Saved {name} in the folder.", "write.downloaded": "Saved {name} as a download: this folder was opened in a way the browser lets the page read, not write. Open it with Open a folder in Chrome or Edge to save in place.", "write.denied": "The browser did not allow writing in this folder; nothing was saved.", "write.failed": "Not saved: {why}", "write.exists": "{name} is already in this folder.", "write.replace": "Replace it", "write.cancel": "Cancel", "write.newIn": "New note in {folder}", "write.edit": "Write", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.data": "Data", "data.rows": "{n} rows", "data.first": "the first {n}", "data.noValues": "no values", "data.distinct": "{n} different", "data.dragHint": "drag onto Add a column", "data.removeFilter": "Remove this filter", "data.removeColumn": "Remove this column", "data.add": "Add a column", "data.openSql": "Open in SQL", "data.grid": "Rows of the table", "data.addHint": "Drag a column's name from the grid onto a column of another table, or onto Documents; or choose them here.", "data.joinTitle": "From another table", "data.column": "Column", "data.table": "Table", "data.dropKey": "Drop a column here to match on it", "data.pickKey": "Choose (or drop a column onto) the column of that table to match on.", "data.bring": "Bring:", "data.loose": "Match ignoring case and spaces", "data.addColumns": "Add", "data.mentionTitle": "Mentioned in documents", "data.mentionWhy": "Adds mentioned_at: the lines of the documents that contain each value, as name:line.", "data.scope": "In", "data.scopeAll": "every document", "data.addMentions": "Add mentioned_at", "data.mentionedRows": "{n} of {of} rows mentioned", "data.mentionedDocs": "in {n} documents", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -35921,7 +36100,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "nav.write": "쓰기", "write.new": "새 노트", "write.save": "저장", "write.name": "노트 이름", "write.folder": "폴더", "write.text": "마크다운", "write.placeholder": "# 제목\n\n마크다운으로 쓰세요. [[ 를 입력하면 폴더의 문서를 링크할 수 있습니다.", "write.tools": "서식", "write.tool.h1": "제목", "write.tool.h2": "소제목", "write.tool.bold": "굵게", "write.tool.italic": "기울임", "write.tool.list": "목록", "write.tool.check": "할 일", "write.tool.table": "표", "write.tool.link": "링크", "write.tool.code": "코드", "write.tool.doc": "문서 링크", "write.untitled": "제목 없음", "write.empty": "쓰는 동안 미리보기가 여기에 나타납니다.", "write.editing": "{name} 편집 중", "write.saving": "저장 중…", "write.saved": "{name}을(를) 폴더에 저장했습니다.", "write.downloaded": "{name}을(를) 다운로드로 저장했습니다: 이 폴더는 읽기만 허용되는 방식으로 열렸습니다. Chrome이나 Edge에서 \"폴더 열기\"로 열면 폴더에 바로 저장됩니다.", "write.denied": "브라우저가 이 폴더에 쓰기를 허용하지 않아 저장하지 않았습니다.", "write.failed": "저장하지 못했습니다: {why}", "write.exists": "{name}이(가) 이미 이 폴더에 있습니다.", "write.replace": "바꾸기", "write.cancel": "취소", "write.newIn": "{folder}에 새 노트", "write.edit": "쓰기", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "nav.write": "쓰기", "write.new": "새 노트", "write.save": "저장", "write.name": "노트 이름", "write.folder": "폴더", "write.text": "마크다운", "write.placeholder": "# 제목\n\n마크다운으로 쓰세요. [[ 를 입력하면 폴더의 문서를 링크할 수 있습니다.", "write.tools": "서식", "write.tool.h1": "제목", "write.tool.h2": "소제목", "write.tool.bold": "굵게", "write.tool.italic": "기울임", "write.tool.list": "목록", "write.tool.check": "할 일", "write.tool.table": "표", "write.tool.link": "링크", "write.tool.code": "코드", "write.tool.doc": "문서 링크", "write.untitled": "제목 없음", "write.empty": "쓰는 동안 미리보기가 여기에 나타납니다.", "write.editing": "{name} 편집 중", "write.saving": "저장 중…", "write.saved": "{name}을(를) 폴더에 저장했습니다.", "write.downloaded": "{name}을(를) 다운로드로 저장했습니다: 이 폴더는 읽기만 허용되는 방식으로 열렸습니다. Chrome이나 Edge에서 \"폴더 열기\"로 열면 폴더에 바로 저장됩니다.", "write.denied": "브라우저가 이 폴더에 쓰기를 허용하지 않아 저장하지 않았습니다.", "write.failed": "저장하지 못했습니다: {why}", "write.exists": "{name}이(가) 이미 이 폴더에 있습니다.", "write.replace": "바꾸기", "write.cancel": "취소", "write.newIn": "{folder}에 새 노트", "write.edit": "쓰기", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.data": "데이터", "data.rows": "{n}행", "data.first": "처음 {n}행", "data.noValues": "값 없음", "data.distinct": "서로 다른 값 {n}개", "data.dragHint": "열 추가로 끌어 놓기", "data.removeFilter": "이 조건 빼기", "data.removeColumn": "이 열 빼기", "data.add": "열 추가", "data.openSql": "SQL로 열기", "data.grid": "표의 행", "data.addHint": "그리드의 열 이름을 다른 표의 열이나 문서 위로 끌어 놓거나, 여기에서 고르세요.", "data.joinTitle": "다른 표에서", "data.column": "열", "data.table": "표", "data.dropKey": "여기에 열을 놓아 이 열로 맞춥니다", "data.pickKey": "그 표에서 맞출 열을 고르거나 그 위로 열을 끌어 놓으세요.", "data.bring": "가져올 열:", "data.loose": "대소문자와 공백 무시", "data.addColumns": "추가", "data.mentionTitle": "문서에서 언급된 곳", "data.mentionWhy": "mentioned_at 열을 더합니다: 각 값을 담은 문서의 줄을 이름:줄로 보여줍니다.", "data.scope": "범위", "data.scopeAll": "모든 문서", "data.addMentions": "mentioned_at 추가", "data.mentionedRows": "{of}행 중 {n}행 언급됨", "data.mentionedDocs": "문서 {n}개에서", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -38799,6 +38978,309 @@ function mountShell(app) {
 
 // What is around the views. Other modules import from here only.
 
+// Data: a table of the folder (a CSV, a sheet's table, a table found in a document, or any of the catalog's) as a grid
+// in the manner of paris-parquet: each column with a card of what is in it (the least, the most and the mean and a
+// histogram for numbers and dates; the commonest values for text; the share of true and false), a click on a bar or a
+// value to keep only those rows, a click on a column's name to sort by it. Only the rows on screen are drawn.
+//
+// A column can be added, by dragging a column's name (or choosing it in the form under the grid's bar):
+// - onto a column of another table: that table's values for each row's key are brought beside it;
+// - onto Documents: a `mentioned_at` column says, for each value, which lines of the documents mention it
+//   ("name:line"), each a link that opens the document with the value marked.
+// The grid is always one SQL statement (application/tables/query.js), shown under its bar and taken to the SQL view
+// by "Open in SQL".
+
+
+const ROW_H = 26, OVERSCAN = 12, FETCH = 5000, BINS = 12;
+
+/** A result column's kind from the engine's type name. */
+const kindOfType = (t) => (/int|double|numeric|decimal|real|float|bigint/i.test(t) ? "number" : /date|timestamp/i.test(t) ? "date" : /bool/i.test(t) ? "bool" : "text");
+
+/** What a column holds, for its card: numbers' range, mean and histogram; text's commonest values; true and false. */
+function summary(values, kind) {
+  const present = values.filter((v) => v !== null && v !== undefined && v !== "");
+  const out = { kind, n: values.length, nulls: values.length - present.length };
+  if (kind === "number" || kind === "date") {
+    const nums = present.map((v) => (kind === "date" ? Date.parse(String(v)) : Number(v))).filter(Number.isFinite);
+    if (!nums.length) return { ...out, empty: true };
+    let lo = Infinity, hi = -Infinity, sum = 0;
+    for (const x of nums) { lo = Math.min(lo, x); hi = Math.max(hi, x); sum += x; }
+    const bins = new Array(BINS).fill(0), w = (hi - lo) / BINS || 1;
+    for (const x of nums) bins[Math.min(BINS - 1, Math.floor((x - lo) / w))]++;
+    return { ...out, lo, hi, mean: sum / nums.length, bins, width: w };
+  }
+  if (kind === "bool") return { ...out, t: present.filter((v) => v === true || v === "true").length, f: present.filter((v) => v === false || v === "false").length };
+  const count = new Map();
+  for (const v of present) count.set(String(v), (count.get(String(v)) || 0) + 1);
+  return { ...out, distinct: count.size, top: [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5) };
+}
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {HTMLElement} host
+ */
+function mountData(app, host) {
+  host.innerHTML =
+    '<div class="dbar"><b id="dname"></b><span class="dcount" id="dcount"></span><span class="dchips" id="dchips"></span><span class="grow"></span>' +
+    '<button type="button" id="daddbtn" aria-expanded="false"></button><button type="button" id="dsqlbtn"></button></div>' +
+    '<details class="dsql"><summary id="dsqlsum"></summary><pre id="dsqltext"></pre></details>' +
+    '<div class="dadd" id="dadd" hidden></div>' +
+    '<div class="dproblem" id="dproblem"></div>' +
+    '<div class="dscroll" id="dscroll" tabindex="0"><table class="dgrid" id="dgrid"></table></div>';
+  const $ = (id) => host.querySelector("#" + id);
+  const scroll = $("dscroll"), grid = $("dgrid"), add = $("dadd");
+  /** @type {import("../../application/tables/query.js").GridState | null} */
+  let state = null;
+  let columns = [], values = [], n = 0, truncated = false, widths = [], kinds = [], cards = [], baseColumns = [];
+  let pending = null;
+
+  const entries = () => (app.actions.catalog ? app.actions.catalog() : []);
+  const labelOf = (name) => {
+    const e = entries().find((x) => x.name === name);
+    if (!e || e.about !== "found") return name;
+    const d = app.corpus.docs[e.doc], t = d.tables[e.table];
+    return name + " · " + [d.name, t.sheet, t.range, t.title].filter(Boolean).join(" · ");
+  };
+
+  const run = async () => {
+    if (!state) return;
+    const sql = gridSql(state);
+    $("dsqltext").textContent = sql;
+    $("dproblem").innerHTML = "";
+    const out = await app.actions.sql(sql, { limit: FETCH });
+    const st = out.statements[out.statements.length - 1];
+    if (!st || !st.result) {
+      const why = st ? (st.error ? st.error.message : st.refused.map((r) => r.construct + (r.why ? ": " + r.why : "")).join("; ")) : "";
+      $("dproblem").innerHTML = `<div class="problem">${esc(why)}</div>`;
+      return;
+    }
+    columns = st.result.columns.map((c) => ({ name: c.name, type: c.type }));
+    values = st.result.columns.map((c) => c.values);
+    n = st.result.numRows;
+    truncated = st.result.truncated;
+    kinds = columns.map((c) => kindOfType(c.type));
+    cards = columns.map((_c, j) => summary(values[j], kinds[j]));
+    const mentioned = mentionCols();
+    widths = columns.map((c, j) => {
+      let w = c.name.length;
+      for (let i = 0; i < Math.min(n, 200); i++) w = Math.max(w, String(values[j][i] ?? "").length);
+      return Math.max(90, Math.min(mentioned.has(c.name) ? 520 : 320, w * 7.5 + 28));
+    });
+    if (!state.adds.length && !state.filters.length) baseColumns = columns.map((c) => c.name);
+    $("dcount").textContent = app.t("data.rows", { n: n.toLocaleString(app.lang) }) + (truncated ? " · " + app.t("data.first", { n: FETCH.toLocaleString(app.lang) }) : "");
+    renderHead();
+    renderRows();
+    renderAdd();
+  };
+
+  const mentionCols = () => new Map((state ? state.adds : []).filter((a) => a.kind === "mentions").map((a) => [addedNames(a)[0], a.key]));
+  const fmt = (x, kind) => (kind === "date" ? new Date(x).toISOString().slice(0, 10) : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString(app.lang) : String(Math.round(x * 100) / 100));
+
+  const cardHtml = (j) => {
+    const s = cards[j];
+    /* a mentions column: how many rows are mentioned, in how many documents */
+    if (mentionCols().has(columns[j].name)) {
+      const docs = new Set();
+      let rows = 0;
+      for (const v of values[j]) { const m = mentionsOf(v); if (m.length) rows++; for (const x of m) docs.add(x.name); }
+      return `<div class="dcard"><span>${esc(app.t("data.mentionedRows", { n: rows.toLocaleString(app.lang), of: n.toLocaleString(app.lang) }))}</span><span class="dfaint">${esc(app.t("data.mentionedDocs", { n: docs.size.toLocaleString(app.lang) }))}</span></div>`;
+    }
+    if (s.empty || !s.n) return `<div class="dcard"><span class="dfaint">${esc(app.t("data.noValues"))}</span></div>`;
+    if (s.kind === "number" || s.kind === "date") {
+      const max = Math.max(...s.bins, 1);
+      return `<div class="dcard"><div class="dhist">${s.bins.map((b, k) => `<i data-bin="${k}" style="height:${Math.max(2, Math.round((b / max) * 28))}px" title="${esc(fmt(s.lo + k * s.width, s.kind))} – ${esc(fmt(s.lo + (k + 1) * s.width, s.kind))}: ${b}"></i>`).join("")}</div>` +
+        `<div class="drange"><span>${esc(fmt(s.lo, s.kind))}</span><span>${s.kind === "number" ? "μ " + esc(fmt(s.mean, s.kind)) : ""}</span><span>${esc(fmt(s.hi, s.kind))}</span></div></div>`;
+    }
+    if (s.kind === "bool") {
+      const all = Math.max(1, s.t + s.f + s.nulls);
+      return `<div class="dcard"><div class="dbool"><i class="t" data-bool="true" style="flex:${s.t}" title="true ${s.t}"></i><i class="f" data-bool="false" style="flex:${s.f}" title="false ${s.f}"></i><i class="n" style="flex:${s.nulls}"></i></div><div class="drange"><span>true ${Math.round((s.t / all) * 100)}%</span><span>false ${Math.round((s.f / all) * 100)}%</span></div></div>`;
+    }
+    const max = s.top.length ? s.top[0][1] : 1;
+    return `<div class="dcard">${s.top.map(([v, c]) => `<div class="dtop" data-value="${esc(v)}" title="${esc(v)}"><span class="dbar" style="width:${Math.round((c / max) * 100)}%"></span><span class="dv">${esc(v)}</span><span class="dc">${c}</span></div>`).join("")}` +
+      (s.distinct > s.top.length ? `<div class="dfaint">${esc(app.t("data.distinct", { n: s.distinct.toLocaleString(app.lang) }))}</div>` : "") + "</div>";
+  };
+  const renderHead = () => {
+    const order = state.order;
+    const total = 48 + widths.reduce((a, b) => a + b, 0);
+    grid.style.width = total + "px";
+    grid.innerHTML = `<colgroup><col style="width:48px">${widths.map((w) => `<col style="width:${w}px">`).join("")}</colgroup>` +
+      `<thead><tr class="dnames"><th class="rn">#</th>${columns.map((c, j) => `<th draggable="true" data-col="${j}" title="${esc(c.name)} · ${esc(c.type)} · ${esc(app.t("data.dragHint"))}"><button type="button" class="dsort" data-sort="${j}">${esc(c.name)}${order && order.col === c.name ? (order.dir === "asc" ? " ↑" : " ↓") : ""}</button><i>${esc(c.type)}</i></th>`).join("")}</tr>` +
+      `<tr class="dcards"><th class="rn"></th>${columns.map((_c, j) => `<th data-card="${j}">${cardHtml(j)}</th>`).join("")}</tr></thead><tbody id="dbody"></tbody>`;
+  };
+  const cell = (j, i) => {
+    const v = values[j][i];
+    if (v === null || v === undefined) return '<td class="null">NULL</td>';
+    const key = mentionCols().get(columns[j].name);
+    if (key !== undefined) {
+      return `<td class="dment" title="${esc(String(v))}">${mentionsOf(v).map((m) => `<a href="#" class="mention" data-name="${esc(m.name)}" data-line="${m.line}" data-row="${i}" data-key="${esc(key)}">${esc(m.name)}:${m.line}</a>`).join(", ")}</td>`;
+    }
+    return `<td${kinds[j] === "number" ? ' class="num"' : ""} title="${esc(String(v))}">${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</td>`;
+  };
+  const renderRows = () => {
+    const body = grid.querySelector("#dbody");
+    if (!body) return;
+    const head = grid.querySelector("thead").offsetHeight || 0;
+    const top = Math.max(0, scroll.scrollTop - head);
+    const first = Math.max(0, Math.floor(top / ROW_H) - OVERSCAN);
+    const last = Math.min(n, Math.ceil((top + scroll.clientHeight) / ROW_H) + OVERSCAN);
+    let html = first > 0 ? `<tr style="height:${first * ROW_H}px"><td colspan="${columns.length + 1}"></td></tr>` : "";
+    for (let i = first; i < last; i++) html += `<tr><td class="rn">${i + 1}</td>${columns.map((_c, j) => cell(j, i)).join("")}</tr>`;
+    if (last < n) html += `<tr style="height:${(n - last) * ROW_H}px"><td colspan="${columns.length + 1}"></td></tr>`;
+    body.innerHTML = html;
+  };
+  let raf = 0;
+  scroll.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderRows(); }); });
+
+  const renderChips = () => {
+    $("dchips").innerHTML = (state ? state.filters : []).map((f, k) => {
+      const text = f.op === "null" ? `${f.col} IS NULL` : f.op === "range" ? `${f.col} ${fmt(f.lo, f.kind)} – ${fmt(f.hi, f.kind)}` : `${f.col} = ${f.value}`;
+      return `<span class="chip dchip">${esc(text)}<button type="button" data-unfilter="${k}" aria-label="${esc(app.t("data.removeFilter"))}">×</button></span>`;
+    }).join("") + (state && state.adds.length ? state.adds.map((a, k) => `<span class="chip dchip dadded">+ ${esc(addedNames(a).join(", "))}<button type="button" data-unadd="${k}" aria-label="${esc(app.t("data.removeColumn"))}">×</button></span>`).join("") : "");
+  };
+
+  /* the add-a-column panel: where a column's name is dropped, or chosen in its form */
+  const renderAdd = () => {
+    const others = entries().filter((e) => e.name !== state.base && !e.lazy && e.name !== "lines");
+    const keyOpts = baseColumns.map((c) => `<option${pending && pending.key === c ? " selected" : ""}>${esc(c)}</option>`).join("");
+    const target = pending && pending.table ? entries().find((e) => e.name === pending.table) : null;
+    const folders = [...new Set((app.corpus ? app.corpus.docs : []).map((d) => (d.path.includes("/") ? d.path.slice(0, d.path.lastIndexOf("/")) : "")).filter(Boolean))].sort();
+    add.innerHTML =
+      `<p class="dhint">${esc(app.t("data.addHint"))}</p><div class="dzones">` +
+      `<div class="dzone" id="dzjoin"><h4>${esc(app.t("data.joinTitle"))}</h4>` +
+      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="djkey">${keyOpts}</select></label> → <label>${esc(app.t("data.table"))} <select id="djtable"><option value=""></option>${others.map((e) => `<option value="${esc(e.name)}"${pending && pending.table === e.name ? " selected" : ""}>${esc(labelOf(e.name))}</option>`).join("")}</select></label></div>` +
+      (target ? `<div class="dtargets">${target.columns.map((c) => `<span class="chip dtarget${pending.tableKey === c.name ? " on" : ""}" data-tkey="${esc(c.name)}" title="${esc(app.t("data.dropKey"))}">${esc(c.name)}</span>`).join("")}</div>` +
+        (pending.tableKey ? `<div class="drow">${esc(app.t("data.bring"))} ${target.columns.filter((c) => c.name !== pending.tableKey).map((c) => `<label class="dcheck"><input type="checkbox" data-bring="${esc(c.name)}" checked> ${esc(c.name)}</label>`).join("")}</div>` +
+          `<div class="drow"><label class="dcheck"><input type="checkbox" id="dloose" checked> ${esc(app.t("data.loose"))}</label><button type="button" class="primary" id="djoin">${esc(app.t("data.addColumns"))}</button></div>` : `<div class="dfaint">${esc(app.t("data.pickKey"))}</div>`) : "") +
+      "</div>" +
+      `<div class="dzone" id="dzment" data-drop="mentions"><h4>${esc(app.t("data.mentionTitle"))}</h4><p class="dfaint">${esc(app.t("data.mentionWhy"))}</p>` +
+      `<div class="drow"><label>${esc(app.t("data.column"))} <select id="dmkey">${keyOpts}</select></label><label>${esc(app.t("data.scope"))} <select id="dmscope"><option value="all">${esc(app.t("data.scopeAll"))}</option>` +
+      folders.map((f) => `<option value="folder:${esc(f)}">${esc(f)}/</option>`).join("") +
+      (app.corpus ? app.corpus.docs.map((d, i) => (d.unreadable ? "" : `<option value="doc:${i + 1}">${esc(d.path)}</option>`)).join("") : "") +
+      `</select></label><button type="button" class="primary" id="dmention">${esc(app.t("data.addMentions"))}</button></div></div></div>`;
+  };
+  const addMentions = (key) => {
+    const scope = $("dmscope").value;
+    const s = scope === "all" ? { kind: "all" } : scope.startsWith("folder:") ? { kind: "folder", path: scope.slice(7) } : { kind: "doc", id: Number(scope.slice(4)) };
+    const taken = new Set(state.adds.flatMap(addedNames));
+    let as = "mentioned_at";
+    for (let k = 2; taken.has(as); k++) as = "mentioned_at_" + k;
+    state.adds.push({ kind: "mentions", key, scope: s, as });
+    pending = null;
+    renderChips();
+    run();
+  };
+  add.addEventListener("change", (e) => {
+    if (e.target.id === "djtable") { pending = { key: $("djkey").value, table: e.target.value || null, tableKey: null }; renderAdd(); } else if (e.target.id === "djkey" && pending) pending.key = e.target.value;
+  });
+  add.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tkey]");
+    if (t && pending) { pending.tableKey = t.dataset.tkey; pending.key = $("djkey").value; renderAdd(); return; }
+    if (e.target.id === "djoin" && pending && pending.tableKey) {
+      const bring = [...add.querySelectorAll("input[data-bring]:checked")].map((x) => x.dataset.bring);
+      if (bring.length) state.adds.push({ kind: "table", key: pending.key, table: pending.table, tableKey: pending.tableKey, bring, loose: $("dloose").checked });
+      pending = null;
+      renderChips();
+      run();
+    } else if (e.target.id === "dmention") addMentions($("dmkey").value);
+  });
+  /* drag a column's name: onto a column of the chosen table, or onto Documents */
+  grid.addEventListener("dragstart", (e) => {
+    const th = e.target.closest("th[data-col]");
+    if (!th) return;
+    e.dataTransfer.setData("text/plain", columns[Number(th.dataset.col)].name);
+    e.dataTransfer.effectAllowed = "copy";
+    if (add.hidden) toggleAdd(true);
+    host.classList.add("ddragging");
+  });
+  grid.addEventListener("dragend", () => host.classList.remove("ddragging"));
+  add.addEventListener("dragover", (e) => {
+    if (e.target.closest("[data-tkey],[data-drop]")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
+  });
+  add.addEventListener("drop", (e) => {
+    const col = e.dataTransfer.getData("text/plain");
+    host.classList.remove("ddragging");
+    if (!col || !baseColumns.includes(col)) return;
+    const t = e.target.closest("[data-tkey]");
+    if (t && pending) { e.preventDefault(); pending.key = col; pending.tableKey = t.dataset.tkey; renderAdd(); return; }
+    if (e.target.closest("[data-drop=mentions]")) { e.preventDefault(); addMentions(col); }
+  });
+
+  /* sorting, filtering by a card, opening a mention */
+  grid.addEventListener("click", (e) => {
+    const s = e.target.closest("button[data-sort]");
+    if (s) {
+      const name = columns[Number(s.dataset.sort)].name, o = state.order;
+      state.order = !o || o.col !== name ? { col: name, dir: "asc" } : o.dir === "asc" ? { col: name, dir: "desc" } : null;
+      run();
+      return;
+    }
+    const card = e.target.closest("th[data-card]");
+    if (card) {
+      const j = Number(card.dataset.card), c = cards[j], name = columns[j].name;
+      const bin = e.target.closest("[data-bin]"), top = e.target.closest("[data-value]"), b = e.target.closest("[data-bool]");
+      if (bin && (c.kind === "number" || c.kind === "date")) {
+        const k = Number(bin.dataset.bin);
+        if (c.kind === "number") state.filters.push({ col: name, op: "range", lo: c.lo + k * c.width, hi: c.lo + (k + 1) * c.width, last: k === BINS - 1, kind: c.kind });
+        else state.filters.push({ col: name, op: "=", value: new Date(c.lo + k * c.width).toISOString().slice(0, 10) });
+      } else if (top) state.filters.push({ col: name, op: "=", value: kinds[j] === "number" ? Number(top.dataset.value) : top.dataset.value });
+      else if (b) state.filters.push({ col: name, op: "=", value: b.dataset.bool === "true" });
+      else return;
+      renderChips();
+      run();
+      return;
+    }
+    const m = e.target.closest("a.mention");
+    if (m) {
+      e.preventDefault();
+      const d = app.corpus.docs.findIndex((x) => x.name === m.dataset.name);
+      if (d < 0) return;
+      const keyCol = columns.findIndex((c) => c.name === m.dataset.key);
+      const value = keyCol >= 0 ? String(values[keyCol][Number(m.dataset.row)]) : "";
+      app.setView("graph");
+      app.setQuery(value, new Set([d]));
+      app.select(d);
+    }
+  });
+  $("dchips").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-unfilter]"), a = e.target.closest("[data-unadd]");
+    if (f) state.filters.splice(Number(f.dataset.unfilter), 1);
+    else if (a) state.adds.splice(Number(a.dataset.unadd), 1);
+    else return;
+    renderChips();
+    run();
+  });
+  const toggleAdd = (open = add.hidden) => {
+    add.hidden = !open;
+    $("daddbtn").setAttribute("aria-expanded", String(open));
+    if (open) renderAdd();
+  };
+  $("daddbtn").addEventListener("click", () => toggleAdd());
+  $("dsqlbtn").addEventListener("click", () => { if (state && app.actions.openSql) app.actions.openSql(gridSql(state)); });
+
+  const labels = () => {
+    $("daddbtn").textContent = "+ " + app.t("data.add");
+    $("dsqlbtn").textContent = app.t("data.openSql");
+    $("dsqlsum").textContent = "SQL";
+    scroll.setAttribute("aria-label", app.t("data.grid"));
+  };
+  /** Opens a table in the grid, from scratch. */
+  const open = (name) => {
+    state = { base: name, adds: [], filters: [], order: null };
+    baseColumns = [];
+    pending = null;
+    $("dname").textContent = labelOf(name);
+    scroll.scrollTop = 0;
+    renderChips();
+    return run();
+  };
+  app.on("lang", () => { labels(); if (state) { renderHead(); renderRows(); renderChips(); if (!add.hidden) renderAdd(); } });
+  app.on("corpus", () => { state = null; grid.innerHTML = ""; $("dname").textContent = ""; $("dcount").textContent = ""; $("dchips").innerHTML = ""; toggleAdd(false); });
+  labels();
+  return { open, state: () => state, run };
+}
+
+// The Data grid. Other modules import from here only.
+
 // Tables: everything the page read, queried with SQL (PostgreSQL's), for those who look after the documents.
 // - On the left, the tables: the catalog's (documents, folders, parts, blocks, cells, found_tables, styles, keywords,
 //   edges, links, xml_elements...) with their row counts and columns, then every table found in the documents (t_1,
@@ -38829,10 +39311,25 @@ function mountTables(app) {
   const host = document.getElementById("tablesview");
   host.innerHTML =
     '<aside class="tlist" id="tlist"></aside>' +
-    '<div class="tmain"><div class="tbarq"><button type="button" class="primary" id="trun"></button><span class="tkeys">Ctrl ⏎</span><span class="grow"></span><span class="tstatus" id="tstatus" aria-live="polite"></span></div>' +
+    '<div class="tmain"><div class="tmodes" role="tablist" id="tmodes"><button type="button" role="tab" data-mode="data" aria-selected="true"></button><button type="button" role="tab" data-mode="sql" aria-selected="false"></button></div>' +
+    '<div class="tpane" id="tdatapane"></div>' +
+    '<div class="tpane" id="tsqlpane" hidden><div class="tbarq"><button type="button" class="primary" id="trun"></button><span class="tkeys">Ctrl ⏎</span><span class="grow"></span><span class="tstatus" id="tstatus" aria-live="polite"></span></div>' +
     '<textarea id="tsql" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>' +
     '<div class="texamples" id="texamples"></div>' +
-    '<div class="tresult" id="tresult"></div></div>';
+    '<div class="tresult" id="tresult"></div></div></div>';
+  const data = mountData(app, host.querySelector("#tdatapane"));
+  let mode = "data";
+  const modes = host.querySelector("#tmodes");
+  const setMode = (m) => {
+    mode = m;
+    for (const b of modes.querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.mode === m));
+    host.querySelector("#tdatapane").hidden = m !== "data";
+    host.querySelector("#tsqlpane").hidden = m !== "sql";
+  };
+  modes.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (b) setMode(b.dataset.mode);
+  });
   const list = host.querySelector("#tlist"), sql = host.querySelector("#tsql"), runBtn = host.querySelector("#trun");
   const status = host.querySelector("#tstatus"), result = host.querySelector("#tresult"), examples = host.querySelector("#texamples");
   let last = null, busy = false;
@@ -38865,6 +39362,8 @@ function mountTables(app) {
     examples.innerHTML = `<span class="tlbl">${esc(app.t("tables.examples"))}</span>` + EXAMPLES.map(([key], i) => `<button type="button" class="chip" data-ex="${i}">${esc(app.t(key))}</button>`).join("");
   };
   const labels = () => {
+    modes.querySelector('[data-mode="data"]').textContent = app.t("tables.data");
+    modes.querySelector('[data-mode="sql"]').textContent = "SQL";
     runBtn.textContent = app.t("tables.run");
     sql.setAttribute("aria-label", app.t("tables.sql"));
     sql.placeholder = app.t("tables.placeholder");
@@ -38969,24 +39468,40 @@ function mountTables(app) {
   list.addEventListener("click", (e) => {
     const s = e.target.closest("summary[data-table]");
     if (!s || e.detail === 0) return;
-    queryTable(s.dataset.table);
+    if (mode === "data") data.open(s.dataset.table);
+    else queryTable(s.dataset.table);
   });
   /** Writes a query of a table and runs it. */
   const queryTable = (name) => {
     sql.value = `SELECT *\nFROM ${name}\nLIMIT 100;`;
     run(true);
   };
+  /** Opens a table in the grid. */
   app.actions.queryTable = (name) => {
     app.setView("tables");
-    queryTable(name);
+    setMode("data");
+    return data.open(name);
+  };
+  /** Takes a statement to the SQL view and runs it. */
+  app.actions.openSql = (text) => {
+    app.setView("tables");
+    setMode("sql");
+    sql.value = text;
+    return run(true);
   };
   app.on("corpus", () => { renderList(); result.innerHTML = ""; status.textContent = ""; if (!sql.value) sql.value = EXAMPLES[0][1]; });
+  /* the grid shows a table from the first time Tables is opened: the first table found, else the documents */
+  app.on("view", (v) => {
+    if (v !== "tables" || data.state() || !app.corpus) return;
+    const first = (app.actions.catalog ? app.actions.catalog() : []).find((e) => e.about === "found");
+    data.open(first ? first.name : "documents");
+  });
   app.on("edges", renderList);
   app.on("lang", () => { labels(); renderList(); renderExamples(); });
   labels();
   renderList();
   renderExamples();
-  return { run: (text) => { sql.value = text; return run(true); } };
+  return { run: (text) => { sql.value = text; setMode("sql"); return run(true); }, data, setMode };
 }
 
 // The Tables view. Other modules import from here only.
