@@ -27,7 +27,7 @@ export const EN = Object.freeze({
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
   "list.title": "Documents", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
-  "graph.fit": "Fit", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
+  "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.groups.off": "Off", "graph.labels": "Labels", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
   "graph.label": "A graph of {nodes} documents and {edges} links between them. The Documents view lists the same documents.",
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
