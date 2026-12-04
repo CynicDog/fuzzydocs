@@ -68,7 +68,19 @@ try {
     await page.waitForFunction(() => FUZZYDOCS.app.corpus, null, { timeout: 600000 });
     await page.waitForFunction(() => { const L = FUZZYDOCS.graph.layout(); return L && L.alpha < 0.01; }, null, { timeout: 600000 });
     const r = await page.evaluate(() => ({ docs: FUZZYDOCS.app.corpus.docs.length, edges: FUZZYDOCS.app.corpus.edges.length, terms: FUZZYDOCS.app.corpus.index.df.size, related: BENCH.related, laid: performance.now() - BENCH.t0, gap: BENCH.longestGap }));
+    /* SQL: the first run evaluates the front-end and builds the catalog; the next ones only run */
+    const q = await page.evaluate(async () => {
+      const t0 = performance.now();
+      await FUZZYDOCS.app.actions.sql("SELECT count(*) FROM documents");
+      const first = performance.now() - t0;
+      const t1 = performance.now();
+      const run = await FUZZYDOCS.app.actions.sql("SELECT family, count(*), sum(size) FROM documents GROUP BY family");
+      const t2 = performance.now();
+      await FUZZYDOCS.app.actions.sql("SELECT count(*) FROM cells");
+      return { first, groupBy: t2 - t1, cells: performance.now() - t2, ok: run.statements.at(-1).status };
+    });
     console.log(`${name}: ${r.docs} documents, ${r.terms} terms, ${r.edges} edges; read and related in ${(r.related / 1000).toFixed(1)} s, laid out by ${(r.laid / 1000).toFixed(1)} s; longest frame gap ${Math.round(r.gap)} ms`);
+    console.log(`${name}: first SQL ${Math.round(q.first)} ms (front-end and catalog), a GROUP BY ${Math.round(q.groupBy)} ms, cells made and counted ${Math.round(q.cells)} ms (${q.ok})`);
     await context.close();
     await browser.close();
   }
