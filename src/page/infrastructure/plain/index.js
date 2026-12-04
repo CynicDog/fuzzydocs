@@ -3,4 +3,3 @@
 
 export { decodeText } from "./decode.js";
 export { DELIMITED_CELL_MAX, delimitedBlocks, parseDelimited } from "./delimited.js";
-export { markdownBlocks, textBlocks } from "./markdown.js";

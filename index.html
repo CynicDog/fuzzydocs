@@ -97,7 +97,7 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgrip,body.noreader #reader,body.noreader #readgrip,body.onwrite #reader,body.onwrite #readgrip,body.ontables #side,body.ontables #sidegrip,body.ontables #reader,body.ontables #readgrip{display:none}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -266,6 +266,30 @@ table.docs td .why{color:var(--warn)}
 @media (max-width:900px){#tablesview{flex-direction:column}.tlist{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}}
 .doc .tcap button.tq{font:11px var(--mono);padding:1px 8px;margin-left:auto}
 
+/* Write: the note's name and folder, a toolbar, the Markdown beside its preview */
+#writeview{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px;gap:8px}
+.wbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wbar select,.wbar input{font:13px var(--mono);padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.wbar input{width:min(22em,40vw)}
+.wsep,.wext{font:13px var(--mono);color:var(--faint)}
+.wstatus{font:11px var(--mono);color:var(--dim)}
+.wask{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--warn);border-radius:8px;background:var(--err-soft);font:12px var(--mono)}
+.wtools{display:flex;flex-wrap:wrap;gap:4px}
+.wtools button{font:12px var(--mono);padding:3px 9px;border-radius:6px}
+.wmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.weditor{position:relative;min-height:0;display:flex}
+#wtext{flex:1;resize:none;font:13.5px/1.65 var(--mono);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);tab-size:2}
+#wtext:focus{outline:none;border-color:var(--accent)}
+.wpreview{min-height:0;overflow:auto;padding:14px 20px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.wpop{position:absolute;left:12px;right:12px;top:12px;z-index:5;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px 0}
+.wpick{display:flex;align-items:center;gap:8px;padding:5px 12px;font:12px var(--mono);cursor:pointer}
+.wpick[aria-selected="true"]{background:var(--accent-soft)}
+.wpick .wp{margin-left:auto;color:var(--faint);font-size:11px}
+@media (max-width:900px){.wmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
+.ftree .tnew{margin-left:2px;padding:0 5px;font:11px var(--mono);line-height:16px;border-radius:4px;opacity:0}
+.ftree .trow:hover .tnew,.ftree .tnew:focus-visible{opacity:1}
+.rtitle .wedit{flex:none;font:11px var(--mono);padding:2px 9px}
+
 /* the reader */
 .rhead{flex:none;padding:12px 14px 8px;border-bottom:1px solid var(--line2)}
 .rtitle{display:flex;align-items:flex-start;gap:8px}
@@ -355,6 +379,7 @@ table.docs td .why{color:var(--warn)}
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
     <button type="button" data-view="list" aria-pressed="false" data-t="nav.list">Documents</button>
     <button type="button" data-view="tables" aria-pressed="false" data-t="nav.tables">Tables</button>
+    <button type="button" data-view="write" aria-pressed="false" data-t="nav.write">Write</button>
   </div>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
   <div id="fileline" aria-live="polite"></div>
@@ -411,6 +436,7 @@ table.docs td .why{color:var(--warn)}
     </section>
     <section id="listview" hidden></section>
     <section id="tablesview" hidden></section>
+    <section id="writeview" hidden></section>
   </main>
   <div class="grip" id="readgrip" role="separator" aria-orientation="vertical" tabindex="0" data-t-label="reader.resize"></div>
   <aside id="reader" data-t-label="reader.label">
@@ -1159,6 +1185,77 @@ function kindOf(name) {
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
 const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PLAIN)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+
+// Markdown read into blocks: ATX headings (`#` to `######`), paragraphs, bullet and numbered lists, fenced code and
+// pipe tables. Inline marks are dropped from the text (`**bold**` reads "bold", `[text](url)` reads "text", the link
+// kept); what is not one of these blocks is kept as paragraph text, so nothing written is lost.
+
+
+/** A line's inline marks taken out, links collected. */
+function inline(s, links) {
+  return s
+    .replace(/!\[([^\]]*)\]\(([^)]*)\)/g, "$1")
+    .replace(/\[([^\]]+)\]\(([^)\s]*)[^)]*\)/g, (_m, text, url) => { links.push({ target: url, text }); return text; })
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[^*\w])[*_]([^*_\n]+)[*_](?=[^*\w]|$)/g, "$1$2")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+
+/**
+ * @param {string} text
+ * @returns {{ blocks: import("../../domain/document/model.js").DocBlock[], links: { target: string, text: string }[] }}
+ */
+function markdownBlocks(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n"), blocks = [], links = [];
+  let para = [];
+  const endPara = () => { if (para.length) blocks.push({ type: Block.PARAGRAPH, text: para.map((l) => inline(l, links)).join("\n") }); para = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = line.match(/^\s*(```|~~~)/);
+    if (fence) {
+      endPara();
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) code.push(lines[i]);
+      blocks.push({ type: Block.CODE, text: code.join("\n") });
+      continue;
+    }
+    const h = line.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (h) { endPara(); blocks.push({ type: Block.HEADING, level: h[1].length, text: inline(h[2], links) }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      endPara();
+      const rows = [cellsOf(line).map((c) => inline(c, links))];
+      for (i += 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(cellsOf(lines[i]).map((c) => inline(c, links)));
+      i--;
+      blocks.push({ type: Block.TABLE, rows, header: true });
+      continue;
+    }
+    const li = line.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)$/);
+    if (li) {
+      endPara();
+      const last = blocks[blocks.length - 1];
+      const item = inline(li[1], links);
+      if (last && last.type === Block.LIST && last.open) last.items.push(item);
+      else blocks.push({ type: Block.LIST, items: [item], open: true });
+      continue;
+    }
+    if (!line.trim()) { endPara(); const last = blocks[blocks.length - 1]; if (last && last.open) delete last.open; continue; }
+    para.push(line);
+  }
+  endPara();
+  for (const b of blocks) delete b.open;
+  return { blocks, links };
+}
+
+/**
+ * Plain text read into paragraphs, one a run of lines between blank lines.
+ * @param {string} text
+ */
+function textBlocks(text) {
+  return text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s+$/g, "")).filter((p) => p.trim()).map((p) => ({ type: Block.PARAGRAPH, text: p }));
+}
 
 // The one shape every file becomes, whatever its format: a list of blocks (headings, paragraphs, lists, tables, and
 // sections for a slide or a sheet), the document's properties, and its plain text for the index. The reader draws
@@ -2808,77 +2905,6 @@ function delimitedBlocks(text, sep) {
   const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
   for (const r of rows) while (r.length < width) r.push("");
   return { blocks: rows.length ? [{ type: Block.TABLE, rows, header: true }] : [], cut };
-}
-
-// Markdown read into blocks: ATX headings (`#` to `######`), paragraphs, bullet and numbered lists, fenced code and
-// pipe tables. Inline marks are dropped from the text (`**bold**` reads "bold", `[text](url)` reads "text", the link
-// kept); what is not one of these blocks is kept as paragraph text, so nothing written is lost.
-
-
-/** A line's inline marks taken out, links collected. */
-function inline(s, links) {
-  return s
-    .replace(/!\[([^\]]*)\]\(([^)]*)\)/g, "$1")
-    .replace(/\[([^\]]+)\]\(([^)\s]*)[^)]*\)/g, (_m, text, url) => { links.push({ target: url, text }); return text; })
-    .replace(/(\*\*|__)(.+?)\1/g, "$2")
-    .replace(/(^|[^*\w])[*_]([^*_\n]+)[*_](?=[^*\w]|$)/g, "$1$2")
-    .replace(/`([^`]+)`/g, "$1")
-    .trim();
-}
-
-const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-
-/**
- * @param {string} text
- * @returns {{ blocks: import("../../domain/document/model.js").DocBlock[], links: { target: string, text: string }[] }}
- */
-function markdownBlocks(text) {
-  const lines = text.replace(/\r\n?/g, "\n").split("\n"), blocks = [], links = [];
-  let para = [];
-  const endPara = () => { if (para.length) blocks.push({ type: Block.PARAGRAPH, text: para.map((l) => inline(l, links)).join("\n") }); para = []; };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fence = line.match(/^\s*(```|~~~)/);
-    if (fence) {
-      endPara();
-      const code = [];
-      for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) code.push(lines[i]);
-      blocks.push({ type: Block.CODE, text: code.join("\n") });
-      continue;
-    }
-    const h = line.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/);
-    if (h) { endPara(); blocks.push({ type: Block.HEADING, level: h[1].length, text: inline(h[2], links) }); continue; }
-    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
-      endPara();
-      const rows = [cellsOf(line).map((c) => inline(c, links))];
-      for (i += 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(cellsOf(lines[i]).map((c) => inline(c, links)));
-      i--;
-      blocks.push({ type: Block.TABLE, rows, header: true });
-      continue;
-    }
-    const li = line.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)$/);
-    if (li) {
-      endPara();
-      const last = blocks[blocks.length - 1];
-      const item = inline(li[1], links);
-      if (last && last.type === Block.LIST && last.open) last.items.push(item);
-      else blocks.push({ type: Block.LIST, items: [item], open: true });
-      continue;
-    }
-    if (!line.trim()) { endPara(); const last = blocks[blocks.length - 1]; if (last && last.open) delete last.open; continue; }
-    para.push(line);
-  }
-  endPara();
-  for (const b of blocks) delete b.open;
-  return { blocks, links };
-}
-
-/**
- * Plain text read into paragraphs, one a run of lines between blank lines.
- * @param {string} text
- */
-function textBlocks(text) {
-  return text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s+$/g, "")).filter((p) => p.trim()).map((p) => ({ type: Block.PARAGRAPH, text: p }));
 }
 
 // Plain text files: their encoding, and Markdown, CSV and TSV as blocks. Other modules import from here only.
@@ -35534,6 +35560,20 @@ class Corpus {
   }
 
   /**
+   * Puts a document in, in place of the one at its path when there is one (a note written again), before `build`.
+   * @param {import("../../domain/document/model.js").Doc} doc
+   * @param {string[]} terms
+   */
+  replace(doc, terms) {
+    const at = this.docs.findIndex((d) => d.path === doc.path);
+    if (at < 0) this.add(doc, terms);
+    else {
+      this.docs[at] = doc;
+      this.terms[at] = terms;
+    }
+  }
+
+  /**
    * Builds the index, the search and the edges.
    * @param {{ k?: number, min?: number, pause?: () => Promise<void>, progress?: (done: number, total: number) => void }} [o]
    */
@@ -35829,7 +35869,7 @@ function lazyNamed(sql, entries) {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
+  "nav.label": "Views", "nav.home": "Home", "nav.graph": "Graph", "nav.list": "Documents", "nav.tables": "Tables", "nav.write": "Write", "write.new": "New note", "write.save": "Save", "write.name": "Note name", "write.folder": "Folder", "write.text": "Markdown", "write.placeholder": "# A title\n\nWrite in Markdown. Type [[ to link a document of the folder.", "write.tools": "Formatting", "write.tool.h1": "Heading", "write.tool.h2": "Subheading", "write.tool.bold": "Bold", "write.tool.italic": "Italic", "write.tool.list": "List", "write.tool.check": "Checklist", "write.tool.table": "Table", "write.tool.link": "Link", "write.tool.code": "Code", "write.tool.doc": "Link a document", "write.untitled": "Untitled", "write.empty": "The preview shows here as you write.", "write.editing": "Editing {name}", "write.saving": "Saving…", "write.saved": "Saved {name} in the folder.", "write.downloaded": "Saved {name} as a download: this folder was opened in a way the browser lets the page read, not write. Open it with Open a folder in Chrome or Edge to save in place.", "write.denied": "The browser did not allow writing in this folder; nothing was saved.", "write.failed": "Not saved: {why}", "write.exists": "{name} is already in this folder.", "write.replace": "Replace it", "write.cancel": "Cancel", "write.newIn": "New note in {folder}", "write.edit": "Write", "tables.empty": "Open a folder; everything read from it is then a table here.", "tables.catalog": "Catalog", "tables.found": "Tables found in the documents", "tables.lazy": "made when used", "tables.examples": "Examples", "tables.run": "Run", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "line {line}, column {col}", "tables.refused": "Not run:", "tables.failed": "Failed:", "tables.rows": "{n} rows", "tables.shown": "the first {n} shown", "tables.copy": "Copy", "tables.save": "Save as CSV", "tables.done": "{n} statements done.", "tables.running": "Running…", "tables.took": "{ms} ms", "tables.built": "made {names}", "tables.copied": "Copied as tab-separated text.", "tables.noCopy": "This browser did not allow copying.", "tables.query": "Query", "tables.ex.largest": "Largest documents", "tables.ex.totals": "Tables with a total row", "tables.ex.authors": "Documents by author", "tables.ex.copies": "Near copies", "tables.ex.styles": "Word styles in use", "tables.ex.bold": "Bold cells", "tables.ex.keywords": "Keywords across documents", "tables.ex.xml": "XML elements most used",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -35881,7 +35921,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
+  "nav.label": "보기", "nav.home": "홈", "nav.graph": "그래프", "nav.list": "문서 목록", "nav.tables": "표", "nav.write": "쓰기", "write.new": "새 노트", "write.save": "저장", "write.name": "노트 이름", "write.folder": "폴더", "write.text": "마크다운", "write.placeholder": "# 제목\n\n마크다운으로 쓰세요. [[ 를 입력하면 폴더의 문서를 링크할 수 있습니다.", "write.tools": "서식", "write.tool.h1": "제목", "write.tool.h2": "소제목", "write.tool.bold": "굵게", "write.tool.italic": "기울임", "write.tool.list": "목록", "write.tool.check": "할 일", "write.tool.table": "표", "write.tool.link": "링크", "write.tool.code": "코드", "write.tool.doc": "문서 링크", "write.untitled": "제목 없음", "write.empty": "쓰는 동안 미리보기가 여기에 나타납니다.", "write.editing": "{name} 편집 중", "write.saving": "저장 중…", "write.saved": "{name}을(를) 폴더에 저장했습니다.", "write.downloaded": "{name}을(를) 다운로드로 저장했습니다: 이 폴더는 읽기만 허용되는 방식으로 열렸습니다. Chrome이나 Edge에서 \"폴더 열기\"로 열면 폴더에 바로 저장됩니다.", "write.denied": "브라우저가 이 폴더에 쓰기를 허용하지 않아 저장하지 않았습니다.", "write.failed": "저장하지 못했습니다: {why}", "write.exists": "{name}이(가) 이미 이 폴더에 있습니다.", "write.replace": "바꾸기", "write.cancel": "취소", "write.newIn": "{folder}에 새 노트", "write.edit": "쓰기", "tables.empty": "폴더를 열면 읽은 모든 내용이 여기에서 표가 됩니다.", "tables.catalog": "카탈로그", "tables.found": "문서에서 찾은 표", "tables.lazy": "쓸 때 만듦", "tables.examples": "예시", "tables.run": "실행", "tables.sql": "SQL (PostgreSQL)", "tables.placeholder": "SELECT * FROM documents", "tables.at": "{line}행 {col}열", "tables.refused": "실행하지 않음:", "tables.failed": "실패:", "tables.rows": "{n}행", "tables.shown": "처음 {n}행만 표시", "tables.copy": "복사", "tables.save": "CSV로 저장", "tables.done": "문장 {n}개 실행 완료.", "tables.running": "실행 중…", "tables.took": "{ms} ms", "tables.built": "{names} 만듦", "tables.copied": "탭으로 구분한 글로 복사했습니다.", "tables.noCopy": "이 브라우저에서 복사를 허용하지 않았습니다.", "tables.query": "조회", "tables.ex.largest": "가장 큰 문서", "tables.ex.totals": "합계 행이 있는 표", "tables.ex.authors": "작성자별 문서", "tables.ex.copies": "거의 같은 문서", "tables.ex.styles": "사용 중인 워드 스타일", "tables.ex.bold": "굵은 셀", "tables.ex.keywords": "문서 전체의 키워드", "tables.ex.xml": "가장 많이 쓴 XML 요소",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -36085,6 +36125,94 @@ async function pickFolder() {
     if (e && e.name === "AbortError") return null;
     throw e;
   }
+}
+
+// Writing a note into the folder opened. Where the folder was opened with the browser's folder picker (the File System
+// Access API, in Chromium), the file is written in place, its folders made as needed, once the browser has given the
+// page leave to write there (it asks the person the first time). Where it was opened by upload or by a drop, browsers
+// give no way to write back: the note is saved as a download instead. Nothing goes anywhere else.
+
+/**
+ * Whether the browser lets the page write into a folder it was given.
+ * @param {FileSystemDirectoryHandle | null} root
+ */
+function canWriteIn(root) {
+  return !!(root && typeof root.getDirectoryHandle === "function" && typeof root.getFileHandle === "function");
+}
+
+/** The folder handle at a path under the root, made when `make`; null when it is not there. */
+async function folderAt(root, parts, make) {
+  let dir = root;
+  for (const p of parts) {
+    try {
+      dir = await dir.getDirectoryHandle(p, { create: make });
+    } catch (e) {
+      if (e && e.name === "NotFoundError") return null;
+      throw e;
+    }
+  }
+  return dir;
+}
+
+/**
+ * Whether a file is at a path under the root.
+ * @param {FileSystemDirectoryHandle} root
+ * @param {string} path "folder/sub/name.md"
+ */
+async function fileExists(root, path) {
+  const parts = path.split("/");
+  const dir = await folderAt(root, parts.slice(0, -1), false);
+  if (!dir) return false;
+  try {
+    await dir.getFileHandle(parts[parts.length - 1], { create: false });
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
+
+/**
+ * Asks for leave to write in the root, when the browser has not given it yet.
+ * @param {FileSystemDirectoryHandle} root
+ * @returns {Promise<boolean>}
+ */
+async function askToWrite(root) {
+  if (typeof root.queryPermission !== "function") return true;
+  if ((await root.queryPermission({ mode: "readwrite" })) === "granted") return true;
+  return (await root.requestPermission({ mode: "readwrite" })) === "granted";
+}
+
+/**
+ * Writes text, as UTF-8, at a path under the root (its folders made as needed), replacing a file there.
+ * @param {FileSystemDirectoryHandle} root
+ * @param {string} path
+ * @param {string} text
+ * @returns {Promise<File>} the file as written
+ */
+async function writeFileAt(root, path, text) {
+  const parts = path.split("/");
+  const dir = await folderAt(root, parts.slice(0, -1), true);
+  const handle = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+  const w = await handle.createWritable();
+  await w.write(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+  await w.close();
+  return handle.getFile();
+}
+
+/**
+ * Saves text as a download, named as the note.
+ * @param {string} name
+ * @param {string} text
+ */
+function downloadText(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 // The files of a folder the person gives the page. Other modules import from here only.
@@ -38046,36 +38174,19 @@ function mountList(app) {
 
 // The Documents view. Other modules import from here only.
 
-// The reader: the document picked, whatever its format, in one reading layout. Its head gives the name, the folder,
-// who wrote it and when; four tabs follow.
-// - Content: the blocks in order: headings, paragraphs, lists, tables (the first row as the header, numbers to the
-//   right), a slide or a sheet as a framed section with its title, a slide's notes under it. The words the search
-//   matched are marked.
-// - Keywords: the document's heaviest words, each with a bar of its weight.
-// - Related: the documents joined to it, most alike first, each with why (the words they share, nearly the same, or a
-//   link from one to the other); a click opens that one.
-// - XML: the parts of an Office file, each laid out on demand one element a line.
-// A file that could not be read says why and what the person can do instead.
+// A document's blocks as the reader shows them, the Write view's preview too: headings, paragraphs, lists, code,
+// tables (the first row the header, numbers to the right, a found table's title, range, total row and notes), and a
+// slide or sheet as a framed section with its notes. Words given are marked wherever they occur.
 
 
 const ROWS_SHOWN = 200;
-const BLOCKS_SHOWN = 600;
 const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", endnotes: "reader.endnotes", comments: "reader.comments" };
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ relationOf?: (b: object) => string }} [o] the relation a table block is queried by, for its Query button
  */
-function mountReader(app) {
-  const empty = document.getElementById("rempty"), box = document.getElementById("rdoc");
-  const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
-  let tab = "content", blocksShown = BLOCKS_SHOWN;
-
-  /** The terms the current search matched in document d, to mark. */
-  const termsFor = (d) => {
-    if (!app.state.query || !app.state.matches || !app.state.matches.has(d)) return [];
-    const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
-    return r ? r.terms : [];
-  };
+function blockRenderer(app, o = {}) {
   /** Text with every occurrence of the terms marked, matched without regard to case. */
   const mark = (text, terms) => {
     if (!terms.length) return esc(text).replace(/\n/g, "<br>");
@@ -38088,7 +38199,7 @@ function mountReader(app) {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
     /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
     const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
-    const rel = b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : "";
+    const rel = o.relationOf ? o.relationOf(b) : "";
     const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
     const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
@@ -38123,6 +38234,42 @@ function mountReader(app) {
     return html;
   };
 
+  return { mark, blocksHtml };
+}
+
+// The reader: the document picked, whatever its format, in one reading layout. Its head gives the name, the folder,
+// who wrote it and when; four tabs follow.
+// - Content: the blocks in order: headings, paragraphs, lists, tables (the first row as the header, numbers to the
+//   right), a slide or a sheet as a framed section with its title, a slide's notes under it. The words the search
+//   matched are marked.
+// - Keywords: the document's heaviest words, each with a bar of its weight.
+// - Related: the documents joined to it, most alike first, each with why (the words they share, nearly the same, or a
+//   link from one to the other); a click opens that one.
+// - XML: the parts of an Office file, each laid out on demand one element a line.
+// A file that could not be read says why and what the person can do instead.
+
+
+const BLOCKS_SHOWN = 600;
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountReader(app) {
+  const empty = document.getElementById("rempty"), box = document.getElementById("rdoc");
+  const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
+  let tab = "content", blocksShown = BLOCKS_SHOWN;
+
+  /** The terms the current search matched in document d, to mark. */
+  const termsFor = (d) => {
+    if (!app.state.query || !app.state.matches || !app.state.matches.has(d)) return [];
+    const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
+    return r ? r.terms : [];
+  };
+  /* blocks drawn as the reader shows them; a table found in a document gets a button that queries it */
+  const { blocksHtml } = blockRenderer(app, {
+    relationOf: (b) => (b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : ""),
+  });
+
   const problemHtml = (doc) => {
     const list = doc.unreadable ? [doc.unreadable] : doc.problems;
     return list.map((p) => {
@@ -38140,11 +38287,14 @@ function mountReader(app) {
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
+      (/^\.(md|markdown)$/.test(doc.ext) ? `<button type="button" class="wedit" id="redit">${esc(app.t("write.edit"))}</button>` : "") +
       `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
       `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
     head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
+    const edit = head.querySelector("#redit");
+    if (edit) edit.addEventListener("click", () => app.actions.editNote(d));
   };
 
   const renderBody = (d) => {
@@ -38388,7 +38538,8 @@ function mountTree(host, app, store) {
       const label = n === root ? n.name || app.t("side.all") : n.name;
       html.push(`<li role="treeitem" data-path="${esc(n.path)}" aria-level="${n.depth + 1}" aria-selected="${n.path === sel}"${kids && n !== root ? ` aria-expanded="${expanded}"` : ""} tabindex="${n.path === focused ? 0 : -1}">` +
         `<div class="trow" style="padding-left:${8 + n.depth * 14}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
-        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span></div>`);
+        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span>` +
+        `<button type="button" class="tnew" data-new="${esc(n.path)}" tabindex="-1" title="${esc(app.t("write.newIn", { folder: label }))}" aria-label="${esc(app.t("write.newIn", { folder: label }))}">+</button></div>`);
       if (kids && expanded) {
         html.push('<ul role="group">');
         for (const c of sorted(n)) item(c);
@@ -38428,6 +38579,8 @@ function mountTree(host, app, store) {
   };
 
   host.addEventListener("click", (e) => {
+    const plus = e.target.closest("button[data-new]");
+    if (plus && app.actions.openWrite) { app.actions.openWrite({ folder: plus.dataset.new }); return; }
     const li = e.target.closest("li[role=treeitem]");
     if (!li) return;
     const path = li.dataset.path;
@@ -38492,7 +38645,7 @@ function remember(key, value) {
  */
 function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview") };
+  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview"), write: $("writeview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -38504,6 +38657,7 @@ function mountShell(app) {
     document.body.classList.toggle("onhome", view === "home");
     /* SQL answers over every document: the filters and the reader have no part in it */
     document.body.classList.toggle("ontables", view === "tables");
+    document.body.classList.toggle("onwrite", view === "write");
   });
 
   /* the search dialog */
@@ -38837,6 +38991,216 @@ function mountTables(app) {
 
 // The Tables view. Other modules import from here only.
 
+// Write: a note in Markdown, beside its preview, saved into the folder opened. Reading the folder's files is Read;
+// this is Write. The bar names the note and the folder it goes in; a toolbar writes a heading, bold, italic, a list,
+// a checklist, a table, a link or code where the cursor is; the preview is drawn as the reader draws a document.
+// Typing [[ lists the folder's documents by a forgiving match; choosing one writes a Markdown link to it, which the
+// page then counts as a link between the note and that document. Ctrl/Cmd+S saves.
+//
+// Saving writes the file in place where the browser allows it (the folder opened with the folder picker), asking
+// before it replaces a file that is there; elsewhere it saves a download and says why. Either way the note is read
+// again at once and takes its place in the tree, the list, the search and the graph.
+
+
+/** What each toolbar button writes: before and after the selection, or a line of its own. */
+const TOOLS = [
+  ["h1", "# ", "", true], ["h2", "## ", "", true], ["bold", "**", "**"], ["italic", "_", "_"],
+  ["list", "- ", "", true], ["check", "- [ ] ", "", true], ["table", "|   |   |\n|---|---|\n|   |   |\n", "", true],
+  ["link", "[", "](https://)"], ["code", "```\n", "\n```", true],
+];
+
+/** A path from one folder to a file, with ".." for each folder left, each part encoded for a Markdown link. */
+function relativePath(fromFolder, toPath) {
+  const from = fromFolder ? fromFolder.split("/") : [], to = toPath.split("/");
+  let k = 0;
+  while (k < from.length && k < to.length - 1 && from[k] === to[k]) k++;
+  return [...from.slice(k).map(() => ".."), ...to.slice(k)].map((p) => (p === ".." ? p : encodeURIComponent(p))).join("/");
+}
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ */
+function mountWrite(app) {
+  const host = document.getElementById("writeview");
+  host.innerHTML =
+    '<div class="wbar"><select id="wfolder"></select><span class="wsep">/</span><input id="wname" type="text" spellcheck="false" autocomplete="off"><span class="wext">.md</span>' +
+    '<span class="grow"></span><span class="wstatus" id="wstatus" aria-live="polite"></span><button type="button" id="wnew"></button><button type="button" class="primary" id="wsave"></button></div>' +
+    '<div class="wask" id="wask" hidden></div>' +
+    '<div class="wtools" id="wtools" role="toolbar"></div>' +
+    '<div class="wmain"><div class="weditor"><textarea id="wtext" spellcheck="false"></textarea><div class="wpop" id="wpop" role="listbox" hidden></div></div><div class="wpreview doc" id="wpreview"></div></div>';
+  const folderSel = host.querySelector("#wfolder"), nameIn = host.querySelector("#wname"), text = host.querySelector("#wtext");
+  const preview = host.querySelector("#wpreview"), status = host.querySelector("#wstatus"), ask = host.querySelector("#wask");
+  const tools = host.querySelector("#wtools"), pop = host.querySelector("#wpop");
+  const { blocksHtml } = blockRenderer(app);
+  /** The note being written: where it was opened from (its path, or "" when new), and its text then. */
+  let note = { original: "", saved: "" };
+  let picks = [], pickAt = 0, typed = null;
+
+  const folders = () => {
+    const set = new Set([""]);
+    for (const d of app.corpus ? app.corpus.docs : []) {
+      const parts = d.path.split("/").slice(0, -1);
+      for (let k = 1; k <= parts.length; k++) set.add(parts.slice(0, k).join("/"));
+    }
+    return [...set].sort();
+  };
+  const renderFolders = (chosen) => {
+    folderSel.innerHTML = folders().map((f) => `<option value="${esc(f)}"${f === chosen ? " selected" : ""}>${esc(f ? f : app.state.folderName || "/")}</option>`).join("");
+    folderSel.value = chosen;
+  };
+  const labels = () => {
+    host.querySelector("#wnew").textContent = app.t("write.new");
+    host.querySelector("#wsave").textContent = app.t("write.save");
+    nameIn.setAttribute("aria-label", app.t("write.name"));
+    folderSel.setAttribute("aria-label", app.t("write.folder"));
+    text.setAttribute("aria-label", app.t("write.text"));
+    text.placeholder = app.t("write.placeholder");
+    tools.setAttribute("aria-label", app.t("write.tools"));
+    tools.innerHTML = TOOLS.map(([k]) => `<button type="button" data-tool="${k}" title="${esc(app.t("write.tool." + k))}">${esc(app.t("write.tool." + k))}</button>`).join("") +
+      `<button type="button" data-tool="doc">[[ ${esc(app.t("write.tool.doc"))}</button>`;
+  };
+  const pathOf = () => {
+    const name = (nameIn.value.trim() || app.t("write.untitled")).replace(/[\\/:*?"<>|]+/g, "-").replace(/\.md$/i, "") + ".md";
+    return folderSel.value ? folderSel.value + "/" + name : name;
+  };
+  const draw = () => { preview.innerHTML = blocksHtml(markdownBlocks(text.value).blocks, [], 1) || `<p class="rempty">${esc(app.t("write.empty"))}</p>`; };
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = setTimeout(draw, 120); };
+
+  /** Opens a note: an existing one by its path and text, or a new one in a folder. */
+  const open = ({ path = "", text: body = "", folder = null } = {}) => {
+    const f = path ? folderOf(path) : folder ?? app.state.folder ?? "";
+    renderFolders(f);
+    nameIn.value = path ? path.split("/").pop().replace(/\.md$/i, "") : "";
+    text.value = body;
+    note = { original: path, saved: body };
+    ask.hidden = true;
+    status.textContent = path ? app.t("write.editing", { name: path.split("/").pop() }) : "";
+    draw();
+    app.setView("write");
+    (path ? text : nameIn).focus();
+  };
+
+  const save = async (replace = false) => {
+    const path = pathOf();
+    status.textContent = app.t("write.saving");
+    try {
+      const r = await app.actions.saveNote(path, text.value, { replace: replace || path === note.original });
+      if (r.done === "exists") {
+        status.textContent = "";
+        ask.innerHTML = `<span>${esc(app.t("write.exists", { name: path.split("/").pop() }))}</span><button type="button" data-ask="replace">${esc(app.t("write.replace"))}</button><button type="button" data-ask="cancel">${esc(app.t("write.cancel"))}</button>`;
+        ask.hidden = false;
+        return;
+      }
+      ask.hidden = true;
+      note = { original: path, saved: text.value };
+      status.textContent = app.t(r.done === "written" ? "write.saved" : r.done === "denied" ? "write.denied" : "write.downloaded", { name: path.split("/").pop() });
+    } catch (e) {
+      status.textContent = app.t("write.failed", { why: String((e && e.message) || e) });
+    }
+  };
+  ask.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-ask]");
+    if (!b) return;
+    ask.hidden = true;
+    if (b.dataset.ask === "replace") save(true);
+  });
+
+  /* the toolbar: around the selection, or at the start of its line */
+  const apply = (key) => {
+    if (key === "doc") {
+      text.setRangeText("[[", text.selectionStart, text.selectionEnd, "end");
+      text.focus();
+      suggest();
+      later();
+      return;
+    }
+    const [, before, after, line] = TOOLS.find(([k]) => k === key);
+    const a = text.selectionStart, b = text.selectionEnd;
+    if (line) {
+      const start = text.value.lastIndexOf("\n", a - 1) + 1;
+      text.setRangeText(before, start, start, "end");
+      if (after) text.setRangeText(after, b + before.length, b + before.length, "preserve");
+    } else {
+      const sel = text.value.slice(a, b);
+      text.setRangeText(before + sel + after, a, b, "end");
+      if (!sel) text.setSelectionRange(a + before.length, a + before.length);
+    }
+    text.focus();
+    later();
+  };
+  tools.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tool]");
+    if (b) apply(b.dataset.tool);
+  });
+
+  /* [[ : the folder's documents by a forgiving match, chosen with the keys or a click */
+  const suggest = () => {
+    const at = text.selectionStart, before = text.value.slice(0, at);
+    const open2 = before.lastIndexOf("[[");
+    const q = open2 >= 0 ? before.slice(open2 + 2) : null;
+    if (q === null || /[\]\n]/.test(q) || !app.corpus) { pop.hidden = true; typed = null; return; }
+    typed = { from: open2, to: at };
+    const entries = app.corpus.docs.map((d, i) => fuzzyEntry(i, [d.name, d.path]));
+    picks = (q.trim() ? fuzzySearch(q, entries, { limit: 8 }).map((r) => r.item) : app.corpus.docs.map((_d, i) => i).slice(0, 8));
+    pickAt = 0;
+    if (!picks.length) { pop.innerHTML = `<div class="srchnone">${esc(app.t("search.none", { q }))}</div>`; pop.hidden = false; return; }
+    pop.innerHTML = picks.map((d, k) => {
+      const doc = app.corpus.docs[d];
+      return `<div class="wpick" role="option" data-k="${k}" aria-selected="${k === 0}"><span class="dot ${familyClass(doc.family)}"></span><span>${esc(doc.name)}</span><span class="wp">${esc(folderOf(doc.path))}</span></div>`;
+    }).join("");
+    pop.hidden = false;
+  };
+  const choose = (k) => {
+    const d = picks[k];
+    if (d === undefined || !typed) return;
+    const doc = app.corpus.docs[d];
+    const link = `[${doc.name}](${relativePath(folderSel.value, doc.path)})`;
+    text.setRangeText(link, typed.from, typed.to, "end");
+    pop.hidden = true;
+    typed = null;
+    text.focus();
+    later();
+  };
+  pop.addEventListener("mousedown", (e) => e.preventDefault());
+  pop.addEventListener("click", (e) => {
+    const el = e.target.closest(".wpick");
+    if (el) choose(Number(el.dataset.k));
+  });
+
+  text.addEventListener("input", () => { later(); suggest(); });
+  text.addEventListener("keydown", (e) => {
+    if ((e.key === "s" || e.key === "S") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); return; }
+    if (!pop.hidden && picks.length) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        pickAt = (pickAt + (e.key === "ArrowDown" ? 1 : picks.length - 1)) % picks.length;
+        for (const el of pop.querySelectorAll(".wpick")) el.setAttribute("aria-selected", String(Number(el.dataset.k) === pickAt));
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); choose(pickAt); return; }
+      if (e.key === "Escape") { e.preventDefault(); pop.hidden = true; return; }
+    }
+    if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); text.setRangeText("  ", text.selectionStart, text.selectionEnd, "end"); }
+  });
+  text.addEventListener("blur", () => setTimeout(() => { pop.hidden = true; }, 150));
+  host.addEventListener("keydown", (e) => {
+    if ((e.key === "s" || e.key === "S") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+  });
+  host.querySelector("#wsave").addEventListener("click", () => save());
+  host.querySelector("#wnew").addEventListener("click", () => open({ folder: folderSel.value }));
+
+  app.actions.openWrite = open;
+  app.on("corpus", () => renderFolders(folderSel.value || ""));
+  app.on("lang", () => { labels(); draw(); });
+  labels();
+  renderFolders("");
+  draw();
+  return { open, save, relativePath };
+}
+
+// Write: notes in Markdown. Other modules import from here only.
+
 // The page's entry: the settings remembered, the language, the views, and the actions the views call, which reach
 // the file system and the workers. Opening a folder lists its files, reads them in the workers (a few at a time each,
 // so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
@@ -38878,6 +39242,7 @@ mountList(app);
 const graph = mountGraph(app);
 mountReader(app);
 const tables = mountTables(app);
+const write = mountWrite(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -38887,6 +39252,8 @@ const getPool = () => {
 };
 /** The files of the folder read last, by path: the reader reads a part of one again when asked. */
 let filesByPath = new Map();
+/** The folder opened with the folder picker, which the page may write into once the browser allows it; else null. */
+let rootHandle = null;
 let generation = 0;
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -38895,7 +39262,7 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
  * the drop event lasts.
  * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
  */
-async function load(list) {
+async function load(list, handle = null) {
   const gen = ++generation;
   const listing = list();
   app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
@@ -38952,6 +39319,7 @@ async function load(list) {
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
   filesByPath = new Map(records.map((r) => [r.path, r.file]));
+  rootHandle = await handle;
   app.corpus = corpus;
   Object.assign(app.state, { folderName: folder.root || "", selected: -1, folder: "", query: "", matches: null });
   app.emit("busy", null);
@@ -38968,13 +39336,48 @@ picker.addEventListener("change", () => {
 });
 app.actions.openFolder = () => {
   if (!canPickFolder()) { picker.click(); return; }
+  let picked = null;
+  const handle = new Promise((resolve) => { picked = resolve; });
   load(async () => {
-    const handle = await pickFolder();
-    return handle ? folderFromHandle(handle) : null;
-  });
+    const h = await pickFolder();
+    picked(h);
+    return h ? folderFromHandle(h) : null;
+  }, handle);
 };
 app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
+/**
+ * Saves a note: in place where the page may write into the folder (asking before replacing a file, unless `replace`),
+ * else as a download; then reads it into the folder's documents and opens it.
+ * @returns {Promise<{ done: "written" | "downloaded" | "exists" | "denied" }>}
+ */
+app.actions.saveNote = async (path, text, o = {}) => {
+  const name = path.split("/").pop();
+  let file, done;
+  if (canWriteIn(rootHandle)) {
+    if (!(await askToWrite(rootHandle))) return { done: "denied" };
+    if (!o.replace && (await fileExists(rootHandle, path))) return { done: "exists" };
+    file = await writeFileAt(rootHandle, path, text);
+    done = "written";
+  } else {
+    downloadText(name, text);
+    file = new File([text], name, { type: "text/markdown", lastModified: Date.now() });
+    done = "downloaded";
+  }
+  const got = await readOne({ path, name, size: file.size, modified: file.lastModified || Date.now(), file });
+  if (!app.corpus) app.corpus = new Corpus();
+  filesByPath.set(path, file);
+  app.corpus.replace(got.doc, got.terms);
+  await app.corpus.build({ k: settings.k, min: settings.min, pause });
+  app.emit("corpus", app.corpus);
+  app.select(app.corpus.docs.findIndex((d) => d.path === path));
+  return { done };
+};
+/** Opens a Markdown document of the folder in Write. */
+app.actions.editNote = async (d) => {
+  const doc = app.corpus.docs[d], file = filesByPath.get(doc.path);
+  app.actions.openWrite({ path: doc.path, text: file ? await file.text() : doc.text });
+};
 /* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
 let lastZip = { path: "", zip: null };
 app.actions.readPart = async (path, part) => {
@@ -39051,7 +39454,14 @@ app.actions.sql = async (text, o) => {
   return { ...out, built };
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph, tables };
+globalThis.FUZZYDOCS = {
+  app,
+  graph,
+  tables,
+  write,
+  /** A test hands the page a folder handle as the folder picker would. */
+  setRoot(handle) { rootHandle = handle; },
+};
 pageTrace.on && pageTrace.info("started", app.lang);
 
 </script>

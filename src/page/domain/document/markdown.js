@@ -3,7 +3,7 @@
 // pipe tables. Inline marks are dropped from the text (`**bold**` reads "bold", `[text](url)` reads "text", the link
 // kept); what is not one of these blocks is kept as paragraph text, so nothing written is lost.
 
-import { Block } from "../../domain/vocabulary/index.js";
+import { Block } from "../vocabulary/index.js";
 
 /** A line's inline marks taken out, links collected. */
 function inline(s, links) {

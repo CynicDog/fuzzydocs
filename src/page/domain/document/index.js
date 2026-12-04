@@ -2,5 +2,6 @@
 // A document as the page holds it, whatever file it came from. Other modules import from here only.
 
 export { extensionOf, kindOf, LISTED_EXTENSIONS } from "./kinds.js";
+export { markdownBlocks, textBlocks } from "./markdown.js";
 export { CELL_KIND_NAMES, emptyDoc, isNumeric, textOf } from "./model.js";
 export { ReadRefusal } from "./refusal.js";

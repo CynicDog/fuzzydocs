@@ -5,11 +5,11 @@
 // extension is a container written by a document security program (DRM). Each of these is refused by name, so the page
 // can say what the person can do.
 
-import { emptyDoc, kindOf, ReadRefusal, textOf } from "../../domain/document/index.js";
+import { emptyDoc, kindOf, markdownBlocks, ReadRefusal, textBlocks, textOf } from "../../domain/document/index.js";
 import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
 import { openPackage, readExcel, readPowerPoint, readWord } from "../ooxml/index.js";
-import { decodeText, delimitedBlocks, markdownBlocks, textBlocks } from "../plain/index.js";
+import { decodeText, delimitedBlocks } from "../plain/index.js";
 
 /** The most text kept from one document for the index; the reader still shows every block. */
 export const TEXT_MAX = 2000000;

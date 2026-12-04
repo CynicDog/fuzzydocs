@@ -11,12 +11,10 @@
 // A file that could not be read says why and what the person can do instead.
 
 import { tableNumbers, tableRelation } from "../../application/tables/index.js";
-import { Block } from "../../domain/vocabulary/index.js";
-import { dateText, esc, familyClass, folderOf, marked, sizeText } from "../app/index.js";
+import { dateText, esc, familyClass, folderOf, sizeText } from "../app/index.js";
+import { blockRenderer } from "./render.js";
 
-const ROWS_SHOWN = 200;
 const BLOCKS_SHOWN = 600;
-const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", endnotes: "reader.endnotes", comments: "reader.comments" };
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -32,52 +30,10 @@ export function mountReader(app) {
     const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
-  /** Text with every occurrence of the terms marked, matched without regard to case. */
-  const mark = (text, terms) => {
-    if (!terms.length) return esc(text).replace(/\n/g, "<br>");
-    const lc = String(text).toLowerCase(), ranges = [];
-    for (const t of terms) for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
-    return marked(text, { ranges, tag: "mark" }).replace(/\n/g, "<br>");
-  };
-
-  const table = (b, terms) => {
-    const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
-    /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
-    const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
-    const rel = b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : "";
-    const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
-    const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
-    const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
-    let html = caption + '<div class="tblwrap"><table>';
-    rows.forEach((row, r) => {
-      const th = b.header && r === 0;
-      const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
-      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
-    });
-    html += "</table></div>";
-    const more = b.rows.length - rows.length;
-    if (more > 0) html += `<div class="cut">${esc(app.t("reader.rowsMore", { n: more.toLocaleString(app.lang) }))}</div>`;
-    for (const n of b.notes || []) html += `<div class="tnote">${mark(n, terms)}</div>`;
-    return html;
-  };
-  const blocksHtml = (blocks, terms, depth) => {
-    let html = "";
-    for (const b of blocks) {
-      if (b.type === Block.HEADING) {
-        const h = Math.min(4, b.level + depth);
-        html += `<h${h}>${mark(b.text, terms)}</h${h}>`;
-      } else if (b.type === Block.PARAGRAPH) html += `<p>${mark(b.text, terms)}</p>`;
-      else if (b.type === Block.LIST) html += "<ul>" + b.items.map((i) => `<li>${mark(i, terms)}</li>`).join("") + "</ul>";
-      else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
-      else if (b.type === Block.TABLE) html += table(b, terms);
-      else if (b.type === Block.SECTION) {
-        const label = b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
-        html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
-          (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
-      }
-    }
-    return html;
-  };
+  /* blocks drawn as the reader shows them; a table found in a document gets a button that queries it */
+  const { blocksHtml } = blockRenderer(app, {
+    relationOf: (b) => (b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : ""),
+  });
 
   const problemHtml = (doc) => {
     const list = doc.unreadable ? [doc.unreadable] : doc.problems;
@@ -96,11 +52,14 @@ export function mountReader(app) {
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
+      (/^\.(md|markdown)$/.test(doc.ext) ? `<button type="button" class="wedit" id="redit">${esc(app.t("write.edit"))}</button>` : "") +
       `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
       (m.title && m.title !== doc.name ? `<div class="rmeta"><span>${esc(m.title)}</span></div>` : "") +
       `<div class="rmeta">${facts.map((f) => `<span>${esc(f)}</span>`).join("")}</div>`;
     head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
+    const edit = head.querySelector("#redit");
+    if (edit) edit.addEventListener("click", () => app.actions.editNote(d));
   };
 
   const renderBody = (d) => {

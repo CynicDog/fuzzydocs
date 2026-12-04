@@ -2,3 +2,4 @@
 // The reader. Other modules import from here only.
 
 export { mountReader } from "./reader.js";
+export { blockRenderer } from "./render.js";
