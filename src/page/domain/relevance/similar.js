@@ -4,8 +4,8 @@
 // product of the two weights added to its sum. A term in more than half of the documents is skipped: it relates
 // everything to everything, and it is where the cost is (its postings are the longest).
 //
-// Each document keeps its `k` most similar neighbours at `min` or above; an edge kept by either end is kept, so the
-// edges have no direction. At NEAR_SAME or above, two documents are nearly the same: a version, a copy, a draft and
+// Each document keeps every neighbour at `min` or above, or only its `k` most similar when a `k` is given; an edge kept
+// by either end is kept, so the edges have no direction. At NEAR_SAME or above, two documents are nearly the same: a version, a copy, a draft and
 // its final. Each edge carries the shared terms that weigh most in it, as its reason.
 
 /** The similarity from which two documents are called nearly the same. */
@@ -17,12 +17,13 @@ export const NEAR_SAME = 0.9;
 
 /**
  * @param {import("./index-build.js").Index} index
- * @param {{ k?: number, min?: number, commonShare?: number, why?: number, from?: number, to?: number }} [o]
+ * @param {{ k?: number, min?: number, commonShare?: number, why?: number, from?: number, to?: number }} [o] `k` 0 or
+ *   none for no limit
  *   `from` and `to` bound the documents whose neighbours are found, so the work can be done in slices
  * @returns {Map<string, Edge>} by "a-b", a < b
  */
 export function similarEdges(index, o = {}) {
-  const k = o.k ?? 5, min = o.min ?? 0.15, why = o.why ?? 3;
+  const k = o.k ? o.k : Infinity, min = o.min ?? 0.15, why = o.why ?? 3;
   const n = index.n, common = Math.max(2, Math.floor(n * (o.commonShare ?? 0.5)));
   const from = o.from ?? 0, to = Math.min(n, o.to ?? n);
   const acc = new Float64Array(n), touched = [];

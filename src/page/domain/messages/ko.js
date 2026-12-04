@@ -27,7 +27,7 @@ export const KO = Object.freeze({
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
   "list.title": "문서 목록", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
-  "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "묶음", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.groups.off": "끄기", "graph.labels": "이름", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
+  "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "묶음", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.groups.off": "끄기", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.tree": "트리", "graph.shape.radial": "원형", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
   "graph.label": "문서 {nodes}개와 그 사이의 연결 {edges}개를 그린 그래프. 문서 목록 보기에 같은 문서들이 있습니다.",
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
@@ -46,7 +46,7 @@ export const KO = Object.freeze({
   "settings.theme": "테마", "theme.auto": "시스템 설정", "theme.light": "밝게", "theme.dark": "어둡게",
   "settings.palette": "강조 색", "palette.default": "파랑", "palette.autumn": "가을", "palette.crimson": "진홍", "palette.ocean": "바다", "palette.forest": "숲",
   "settings.related": "관련 문서", "settings.min": "비슷한 정도", "settings.min.why": "두 문서의 단어가 이 값 이상 비슷하면 연결합니다(0부터 1). 높을수록 더 가까운 연결만 적게 보입니다.",
-  "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다.",
+  "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
 });
