@@ -8,7 +8,6 @@ files are read on your machine and never leave it.
 - **Search** names and contents; typos and Korean particles are forgiven.
 - **Graph** of related documents: Network, Tree or Radial.
 - **Read** any document in one layout, with its keywords and related documents.
-- **Write** notes in Markdown, linked to documents with `[[`.
 - **Tables** found in sheets and documents, shown as a grid; add columns by joining tables or by where values are
   mentioned in documents; query everything with SQL.
 

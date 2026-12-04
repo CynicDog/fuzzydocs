@@ -5,6 +5,10 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Removed
+
+- Write, its view and its buttons.
+
 ## 0.3.0 - 2026-12-04
 
 ### Added
