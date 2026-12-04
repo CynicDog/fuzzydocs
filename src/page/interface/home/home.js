@@ -45,7 +45,10 @@ export function mountHome(app) {
   };
   cards.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-go]");
-    if (b) app.setView(b.dataset.go);
+    if (!b) return;
+    /* the list is on Home, below: there is nowhere else to go for it */
+    if (b.dataset.go === "list") document.getElementById("listview").scrollIntoView({ behavior: "smooth", block: "start" });
+    else app.setView(b.dataset.go);
   });
   app.on("corpus", renderCards);
   app.on("edges", renderCards);

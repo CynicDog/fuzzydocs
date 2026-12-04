@@ -24,7 +24,7 @@ export const tests = [
       return { docs: c.docs.length, unreadable: c.docs.filter((d) => d.unreadable).length, edges: c.edges.length, view: FUZZYDOCS.app.state.view };
     });
     assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "home" });
-    assert.equal(await page.locator("#home #listview tr.row").count(), 14);
+    assert.equal(await page.locator("#home #listview .doccard").count(), 14);
     assert.equal(await page.locator("#navbar button").count(), 2, "Home and Graph only");
     assert.match(await page.textContent("#fileline"), /14 documents in sample/);
     assert.deepEqual(errors, []);
@@ -33,7 +33,7 @@ export const tests = [
   ["Home lists every document and a row opens it in the graph; a type unticked hides its documents", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page, { home: true });
-    await page.click('#listview tr.row:has-text("interview-notes.txt")');
+    await page.click('#listview .doccard:has-text("interview-notes.txt")');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     await page.uncheck('#side input[data-family="word"]');

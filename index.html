@@ -135,24 +135,24 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 
 /* Home */
 #home{flex:1;overflow:auto;padding:18px 16px 40px}
-.homehero{max-width:900px;margin:8vh auto 0;text-align:center}
+.homehero{max-width:var(--homew);margin:6vh auto 0;text-align:center}
 .herotitle{margin:0;font:800 clamp(26px,5vw,40px)/1.1 var(--mono);letter-spacing:.14em;color:var(--ink)}
 .herotitle:focus{outline:none}
 .herosub{margin:10px auto 0;max-width:640px;font:13px/1.6 var(--mono);color:var(--dim)}
-.homesearch{max-width:900px;margin:22px auto 0;position:relative}
+.homesearch{max-width:var(--homew);margin:22px auto 0;position:relative}
 .homesearch .srchq{font-size:15px;padding:14px 96px 14px 44px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px}
 .homesearch .srchq:focus{outline:none;border-color:var(--accent)}
 .homesearch .srchbox::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
 .homesearch .srchres{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.homeopen{max-width:900px;margin:28px auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;
+.homeopen{max-width:var(--homew);margin:24px auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;
   border:2px dashed var(--line);border-radius:12px;color:var(--dim);text-align:center}
 body.dragging .homeopen,body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
 .homeopen button.primary{font-size:15px;padding:10px 22px;border-radius:8px}
 .homeopen .hint{font-size:12px;max-width:44em;color:var(--faint)}
 .homekinds{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:11px var(--mono);color:var(--dim)}
 .homekinds span{display:inline-flex;align-items:center;gap:5px}
-.homecards{max-width:900px;margin:22px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.homecards{max-width:var(--homew);margin:22px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;white-space:normal;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .card h3{margin:0;font:600 13px var(--mono)}
 .card .nums{display:flex;flex-wrap:wrap;gap:6px 18px}
@@ -226,7 +226,22 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 @media (max-width:700px){#gmini{display:none}.gfoot{max-width:calc(100% - 28px)}}
 
 /* the list of documents */
-#listview{max-width:1180px;margin:34px auto 0}
+#listview{max-width:var(--homew);margin:34px auto 0}
+#home{--homew:1180px}
+.lhead .lsort .choice{padding:2px 10px;font-size:11px}
+/* a document a card */
+.dcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.doccard{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;min-width:0;transition:border-color .12s,box-shadow .12s,transform .12s}
+.doccard:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.07);transform:translateY(-1px)}
+.doccard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.doccard.unread{border-style:dashed}
+.doccard.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.dtop2{display:flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--dim)}
+.dname{font:600 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.doccard .dmeta{font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dkw{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.dkw span{font:10.5px var(--mono);padding:1px 7px;border-radius:999px;background:var(--line2);color:var(--dim)}
+.dwhy{font:11px/1.45 var(--mono);color:var(--warn)}
 .lhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .lhead h2{font:600 15px/1.3 var(--mono);margin:0}
 .lcount{font:11px var(--mono);color:var(--dim)}
@@ -3313,7 +3328,7 @@ const EN = Object.freeze({
   "why.legacy": "An old Office format ({ext}) this page does not read yet. Save it as {modern} in Office to include it.",
   "why.too-large": "Too large to read here.", "why.too-large.cells": "Only the first {n} cells are read.", "why.too-large.text": "Only the first part of its text is searched.",
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
-  "list.title": "Documents", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
+  "list.title": "Documents", "list.sort": "Sort by", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
   "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.groups.off": "Off", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.tree": "Tree", "graph.shape.radial": "Radial", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
@@ -3365,7 +3380,7 @@ const KO = Object.freeze({
   "why.legacy": "이 페이지가 아직 읽지 못하는 예전 Office 형식({ext})입니다. Office에서 {modern} 형식으로 저장하면 포함할 수 있습니다.",
   "why.too-large": "여기서 읽기에는 너무 큽니다.", "why.too-large.cells": "처음 {n}개의 셀만 읽었습니다.", "why.too-large.text": "글의 앞부분만 검색합니다.",
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
-  "list.title": "문서 목록", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
+  "list.title": "문서 목록", "list.sort": "정렬", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
   "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "묶음", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.groups.off": "끄기", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.tree": "트리", "graph.shape.radial": "원형", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
@@ -5360,7 +5375,10 @@ function mountHome(app) {
   };
   cards.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-go]");
-    if (b) app.setView(b.dataset.go);
+    if (!b) return;
+    /* the list is on Home, below: there is nowhere else to go for it */
+    if (b.dataset.go === "list") document.getElementById("listview").scrollIntoView({ behavior: "smooth", block: "start" });
+    else app.setView(b.dataset.go);
   });
   app.on("corpus", renderCards);
   app.on("edges", renderCards);
@@ -5371,49 +5389,52 @@ function mountHome(app) {
 
 // Home. Other modules import from here only.
 
-// The documents of the folder, at the bottom of Home: a table under the search, a column's header sorting by it
-// (again: the other way). A row opens the document in the graph's reader, by click or by Enter. This is the way to
-// everything the graph shows for a person who uses the keyboard or a screen reader.
+// The documents of the folder, at the bottom of Home, a card each: its type and name, its folder, when it was changed
+// and how large it is, and its heaviest words (or, for a file that could not be read, why). The cards can be sorted by
+// name, date, size or type, and narrowed by a name; they follow the side panel's filters and the search. A card opens
+// its document in the graph's reader, by click or by Enter. This is the way to everything the graph shows for a person
+// who uses the keyboard or a screen reader.
 
 
-const PAGE = 500;
-const COLUMNS = ["name", "type", "folder", "modified", "size", "keywords"];
+const PAGE = 120;
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
  */
 function mountList(app) {
   const host = document.getElementById("listview");
-  let sort = { by: "name", dir: 1 }, shown = PAGE, filter = "";
-  host.innerHTML = `<div class="lhead"><h2></h2><input class="lfilter" type="search"><span class="lcount"></span></div><table class="docs"><colgroup>${COLUMNS.map((c) => `<col class="c-${c}">`).join("")}</colgroup><thead><tr></tr></thead><tbody></tbody></table><div class="lmore"></div>`;
+  let sort = "name", shown = PAGE, filter = "";
+  host.innerHTML = '<div class="lhead"><h2></h2><span class="lcount"></span><span class="grow"></span><span class="lsort"></span><input class="lfilter" type="search"></div><ul class="dcards"></ul><div class="lmore"></div>';
   const h2 = host.querySelector("h2"), input = host.querySelector(".lfilter"), count = host.querySelector(".lcount");
-  const head = host.querySelector("thead tr"), body = host.querySelector("tbody"), more = host.querySelector(".lmore");
+  const sorter = host.querySelector(".lsort"), cards = host.querySelector(".dcards"), more = host.querySelector(".lmore");
 
-  const keyOf = (d, by) => {
+  const keyOf = (d) => {
     const doc = app.corpus.docs[d];
-    if (by === "type") return FAMILIES.indexOf(doc.family) * 100 + (doc.unreadable ? 1 : 0);
-    if (by === "folder") return folderOf(doc.path).toLowerCase();
-    if (by === "modified") return doc.modified || 0;
-    if (by === "size") return doc.size;
-    if (by === "keywords") return (app.corpus.keywords(d, 1)[0] || [""])[0];
+    if (sort === "type") return FAMILIES.indexOf(doc.family) * 100 + (doc.unreadable ? 1 : 0);
+    if (sort === "modified") return -(doc.modified || 0);
+    if (sort === "size") return -doc.size;
     return doc.name.toLowerCase();
   };
   const rows = () => {
     const c = app.corpus;
     if (!c) return [];
-    const f = filter.toLowerCase();
-    const out = [];
+    const f = filter.toLowerCase(), out = [];
     for (let d = 0; d < c.docs.length; d++) {
       if (!app.visible(d)) continue;
       if (app.state.matches && !app.state.matches.has(d)) continue;
       if (f && !c.docs[d].name.toLowerCase().includes(f)) continue;
       out.push(d);
     }
-    const keys = new Map(out.map((d) => [d, keyOf(d, sort.by)]));
-    return out.sort((a, b) => {
-      const x = keys.get(a), y = keys.get(b);
-      return (x < y ? -1 : x > y ? 1 : a - b) * sort.dir;
-    });
+    const keys = new Map(out.map((d) => [d, keyOf(d)]));
+    return out.sort((a, b) => { const x = keys.get(a), y = keys.get(b); return x < y ? -1 : x > y ? 1 : a - b; });
+  };
+  const card = (d) => {
+    const c = app.corpus, doc = c.docs[d];
+    const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
+      : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
+    return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
+      `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
+      `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
   };
   const render = () => {
     const c = app.corpus;
@@ -5421,43 +5442,31 @@ function mountList(app) {
     h2.textContent = app.t("list.title");
     input.placeholder = app.t("list.filter");
     input.setAttribute("aria-label", app.t("list.filter"));
-    head.innerHTML = COLUMNS.map((k) => `<th${sort.by === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${esc(app.t("col." + k))}${sort.by === k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("");
-    if (!c) { body.innerHTML = ""; count.textContent = ""; more.innerHTML = ""; return; }
+    sorter.innerHTML = choicesHtml("sort", ["name", "modified", "size", "type"].map((k) => ({ value: k, label: app.t("col." + k) })), sort, { label: app.t("list.sort") });
+    if (!c) { cards.innerHTML = ""; count.textContent = ""; more.innerHTML = ""; return; }
     const list = rows();
     count.textContent = app.t("list.count", { n: list.length.toLocaleString(app.lang), total: c.docs.length.toLocaleString(app.lang) });
-    body.innerHTML = list.length ? list.slice(0, shown).map((d) => {
-      const doc = c.docs[d];
-      const kw = doc.unreadable ? `<span class="why">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</span>` : esc(c.keywords(d, 5).map(([t]) => t).join(", "));
-      return `<tr class="row" tabindex="0" data-doc="${d}" aria-selected="${app.state.selected === d}"><td title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span> ${esc(doc.name)}</td>` +
-        `<td>${esc(app.t("family." + doc.family))} <span class="lcount">${esc(doc.ext)}</span></td><td>${esc(folderOf(doc.path))}</td>` +
-        `<td class="num">${esc(dateText(doc.modified, app.lang))}</td><td class="num">${esc(sizeText(doc.size))}</td><td class="kw">${kw}</td></tr>`;
-    }).join("") : `<tr><td colspan="6" class="lcount">${esc(app.t("list.empty"))}</td></tr>`;
+    cards.innerHTML = list.length ? list.slice(0, shown).map(card).join("") : `<li class="lcount">${esc(app.t("list.empty"))}</li>`;
     more.innerHTML = list.length > shown ? `<button type="button" class="pgmore">+${(list.length - shown).toLocaleString(app.lang)}</button>` : "";
   };
-  head.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-sort]");
+  sorter.addEventListener("click", (e) => {
+    const b = choiceOf(e);
     if (!b) return;
-    sort = sort.by === b.dataset.sort ? { by: sort.by, dir: -sort.dir } : { by: b.dataset.sort, dir: b.dataset.sort === "modified" || b.dataset.sort === "size" ? -1 : 1 };
+    sort = b.dataset.v;
     render();
   });
   input.addEventListener("input", () => { filter = input.value.trim(); shown = PAGE; render(); });
   more.addEventListener("click", () => { shown += PAGE; render(); });
-  const open = (tr) => {
+  const open = (el) => {
     app.setView("graph");
-    app.select(Number(tr.dataset.doc));
+    app.select(Number(el.dataset.doc));
   };
-  body.addEventListener("click", (e) => { const tr = e.target.closest("tr.row"); if (tr) open(tr); });
-  body.addEventListener("keydown", (e) => {
-    const tr = e.target.closest("tr.row");
-    if (!tr) return;
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(tr); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = e.key === "ArrowDown" ? tr.nextElementSibling : tr.previousElementSibling;
-      if (next) next.focus();
-    }
+  cards.addEventListener("click", (e) => { const el = e.target.closest(".doccard"); if (el) open(el); });
+  cards.addEventListener("keydown", (e) => {
+    const el = e.target.closest(".doccard");
+    if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(el); }
   });
   for (const ev of ["corpus", "edges", "filter", "query", "lang"]) app.on(ev, () => { shown = PAGE; render(); });
-  app.on("select", (d) => { for (const tr of body.querySelectorAll("tr.row")) tr.setAttribute("aria-selected", String(Number(tr.dataset.doc) === d)); });
   render();
 }
 
