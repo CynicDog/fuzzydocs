@@ -196,7 +196,8 @@ export const tests = [
     const d = await page.evaluate(() => { const x = FUZZYDOCS.app.corpus.docs[0]; return { family: x.family, unreadable: x.unreadable, text: x.text }; });
     assert.equal(d.family, "image");
     assert.equal(d.unreadable, null, JSON.stringify(d.unreadable));
-    assert.match(d.text, /Revenue/, d.text);
+    /* found by its word as the search finds it, case aside: one system font reads a v as V */
+    assert.match(d.text, /revenue/i, d.text);
     assert.deepEqual(errors, []);
     await context.close();
   }],
