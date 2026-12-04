@@ -49,3 +49,14 @@ test("the radial layout groups files by folder on one circle; a bundle passes th
   assert.equal(path[0][0], "M");
   assert.deepEqual(path[path.length - 1], ["L", across[across.length - 1][0], across[across.length - 1][1]]);
 });
+
+test("the radial layout groups by any key: by topic, or by topic and then folder", () => {
+  const docs = [{ path: "a/1.md", name: "1.md" }, { path: "b/2.md", name: "2.md" }, { path: "a/3.md", name: "3.md" }, { path: "b/4.md", name: "4.md" }];
+  const topic = ["x", "x", "y", "y"];
+  const byTopic = radialLayout(docs, () => true, (i) => [topic[i]]);
+  assert.deepEqual(byTopic.groups.map((g) => g.name).sort(), ["x", "y"]);
+  assert.ok(Math.abs(byTopic.angle[1] - byTopic.angle[0]) < Math.abs(byTopic.angle[2] - byTopic.angle[1]), "a topic's files side by side");
+  const both = radialLayout(docs, () => true, (i) => [topic[i], docs[i].path.split("/")[0]]);
+  assert.deepEqual(both.groups.filter((g) => g.depth === 2).map((g) => g.name), ["a", "b", "a", "b"]);
+  assert.equal(bundlePoints(both.chain(0), both.chain(1), 1).length, 5, "across folders in one topic, through the topic");
+});

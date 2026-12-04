@@ -27,7 +27,7 @@ export const KO = Object.freeze({
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
   "list.title": "문서 목록", "list.sort": "정렬", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
-  "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "묶음", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.groups.off": "끄기", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.tree": "트리", "graph.shape.radial": "원형", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
+  "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "묶음", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
   "graph.label": "문서 {nodes}개와 그 사이의 연결 {edges}개를 그린 그래프. 문서 목록 보기에 같은 문서들이 있습니다.",
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",

@@ -6,6 +6,11 @@
 // cools to zero; the layout is done when it has.
 //
 // The nodes start on a sunflower spiral in their given order (by path), so the same folder always lands the same way.
+//
+// Groups (topics or folders, `setGroups`) are kept together and apart: each node is pulled toward its group's centre,
+// an edge between two groups pulls far less than one inside a group, and after each step any two groups whose circles
+// (centre, farthest member, a margin) overlap are pushed apart whole, as is a node outside a group that sits inside its
+// circle. A group can also be a part of a larger one (a folder in a topic), pulled together more gently.
 
 const ALPHA_MIN = 0.001;
 const ALPHA_DECAY = 1 - Math.pow(ALPHA_MIN, 1 / 300);
@@ -14,10 +19,12 @@ const CHARGE = -60;
 const THETA2 = 0.81;
 const GRAVITY = 0.04;
 const DISTANCE_MIN2 = 1;
+const COHESION = 0.1, COHESION_SUB = 0.05, ACROSS = 0.08, GROUP_PAD = 34, GROUP_MIN = 3;
 
 /**
  * @typedef {{ n: number, x: Float64Array, y: Float64Array, vx: Float64Array, vy: Float64Array, fixed: Uint8Array,
- *   links: { a: number, b: number, rest: number, strength: number, bias: number }[], alpha: number, alphaTarget: number }} Layout
+ *   links: { a: number, b: number, rest: number, strength: number, base: number, bias: number }[], alpha: number, alphaTarget: number,
+ *   group: Int32Array | null, sub: Int32Array | null }} Layout
  */
 
 /**
@@ -40,9 +47,110 @@ export function createLayout(n, edges) {
     a: e.a, b: e.b,
     rest: 30 + (1 - e.weight) * 90,
     strength: (0.3 + e.weight) / Math.min(degree[e.a], degree[e.b]),
+    base: (0.3 + e.weight) / Math.min(degree[e.a], degree[e.b]),
     bias: degree[e.a] / (degree[e.a] + degree[e.b]),
   }));
-  return { n, x, y, vx: new Float64Array(n), vy: new Float64Array(n), fixed: new Uint8Array(n), links, alpha: 1, alphaTarget: 0 };
+  return { n, x, y, vx: new Float64Array(n), vy: new Float64Array(n), fixed: new Uint8Array(n), links, alpha: 1, alphaTarget: 0, group: null, sub: null };
+}
+
+/**
+ * Sets the groups the layout keeps together and apart: a group a node (-1 for none), and optionally a smaller group
+ * within it; null for none. An edge between two groups then pulls far less.
+ * @param {Layout} L
+ * @param {Int32Array | null} group
+ * @param {Int32Array | null} [sub]
+ */
+export function setGroups(L, group, sub = null) {
+  L.group = group;
+  L.sub = group ? sub : null;
+  for (const k of L.links) k.strength = group && (group[k.a] < 0 || group[k.a] !== group[k.b]) ? k.base * ACROSS : k.base;
+}
+
+/**
+ * The circles of the groups of at least GROUP_MIN members: each group's centre, the distance to its farthest member
+ * plus a margin, and its members.
+ * @param {Layout} L
+ * @param {(i: number) => boolean} [shown]
+ * @returns {Map<number, { x: number, y: number, r: number, ids: number[] }>}
+ */
+export function groupCircles(L, shown = () => true) {
+  const out = new Map();
+  if (!L.group) return out;
+  for (let i = 0; i < L.n; i++) {
+    const g = L.group[i];
+    if (g < 0 || !shown(i)) continue;
+    if (!out.has(g)) out.set(g, { x: 0, y: 0, r: 0, ids: [] });
+    const c = out.get(g);
+    c.ids.push(i);
+    c.x += L.x[i];
+    c.y += L.y[i];
+  }
+  for (const [g, c] of out) {
+    if (c.ids.length < GROUP_MIN) { out.delete(g); continue; }
+    c.x /= c.ids.length;
+    c.y /= c.ids.length;
+    for (const i of c.ids) c.r = Math.max(c.r, Math.hypot(L.x[i] - c.x, L.y[i] - c.y));
+    c.r += GROUP_PAD;
+  }
+  return out;
+}
+
+/** Moves every member of a group by (dx, dy), unless one of them is held. */
+function shift(L, c, dx, dy) {
+  for (const i of c.ids) if (L.fixed[i]) return false;
+  for (const i of c.ids) { L.x[i] += dx; L.y[i] += dy; }
+  c.x += dx;
+  c.y += dy;
+  return true;
+}
+
+/** Pushes overlapping groups apart, and nodes out of groups they are not in. */
+export function separateGroups(L, passes = 2) {
+  if (!L.group) return;
+  for (let pass = 0; pass < passes; pass++) {
+    const circles = [...groupCircles(L).values()];
+    for (let a = 0; a < circles.length; a++) {
+      for (let b = a + 1; b < circles.length; b++) {
+        const A = circles[a], B = circles[b];
+        let dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+        const over = A.r + B.r - d;
+        if (over <= 0) continue;
+        if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+        const ux = dx / d, uy = dy / d, wa = B.ids.length / (A.ids.length + B.ids.length);
+        /* the smaller group moves the more; a held group does not move, the other takes all of it */
+        if (!shift(L, A, -ux * over * wa, -uy * over * wa)) shift(L, B, ux * over, uy * over);
+        else if (!shift(L, B, ux * over * (1 - wa), uy * over * (1 - wa))) shift(L, A, -ux * over * (1 - wa), -uy * over * (1 - wa));
+      }
+    }
+    for (const c of circles) {
+      for (let i = 0; i < L.n; i++) {
+        if (L.fixed[i] || (L.group[i] >= 0 && L.group[i] === L.group[c.ids[0]])) continue;
+        let dx = L.x[i] - c.x, dy = L.y[i] - c.y, d = Math.hypot(dx, dy);
+        if (d >= c.r) continue;
+        if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+        L.x[i] = c.x + (dx / d) * c.r;
+        L.y[i] = c.y + (dy / d) * c.r;
+      }
+    }
+  }
+}
+
+/** Pulls each node toward the centre of its group (and, more gently, of its smaller group). */
+function cohere(L, of, strength, alpha) {
+  const sx = new Map(), sy = new Map(), n = new Map();
+  for (let i = 0; i < L.n; i++) {
+    const g = of[i];
+    if (g < 0) continue;
+    sx.set(g, (sx.get(g) || 0) + L.x[i]);
+    sy.set(g, (sy.get(g) || 0) + L.y[i]);
+    n.set(g, (n.get(g) || 0) + 1);
+  }
+  for (let i = 0; i < L.n; i++) {
+    const g = of[i];
+    if (g < 0 || n.get(g) < 2) continue;
+    L.vx[i] += (sx.get(g) / n.get(g) - L.x[i]) * strength * alpha;
+    L.vy[i] += (sy.get(g) / n.get(g) - L.y[i]) * strength * alpha;
+  }
 }
 
 /** A quadtree cell: its bounds, its total charge and the charge's centre, and its four children or its one body. */
@@ -152,6 +260,8 @@ export function layoutStep(L) {
     const root = quadOf(L);
     for (let i = 0; i < L.n; i++) charge(L, root, i, alpha);
   }
+  if (L.group) cohere(L, L.group, COHESION, alpha);
+  if (L.sub) cohere(L, L.sub, COHESION_SUB, alpha);
   for (let i = 0; i < L.n; i++) {
     if (L.fixed[i]) { L.vx[i] = 0; L.vy[i] = 0; continue; }
     L.vx[i] -= L.x[i] * GRAVITY * alpha;
@@ -161,6 +271,7 @@ export function layoutStep(L) {
     L.x[i] += L.vx[i];
     L.y[i] += L.vy[i];
   }
+  separateGroups(L, 1);
   return L.alpha >= ALPHA_MIN || L.alphaTarget > 0;
 }
 
@@ -171,6 +282,7 @@ export function layoutStep(L) {
  */
 export function layoutRun(L, steps = 400) {
   for (let s = 0; s < steps && layoutStep(L); s++);
+  separateGroups(L, 4);
   return L;
 }
 

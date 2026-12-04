@@ -54,7 +54,7 @@ applyMessages(document, app.t);
 mountShell(app);
 mountHome(app);
 mountList(app);
-const graph = mountGraph(app);
+const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
 

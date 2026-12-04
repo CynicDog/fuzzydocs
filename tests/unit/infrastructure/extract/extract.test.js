@@ -71,6 +71,12 @@ test("the files the page cannot read are refused by name: old binary, password, 
   assert.equal(await read("보관/~$2026 예산 계획.docx"), null, "Office's owner file is not listed");
 });
 
+test("text under an Office name is not what its name says, not protected; an empty file is damaged", async () => {
+  const file = (name, bytes) => ({ path: name, name, size: bytes.length, modified: 0, bytes });
+  assert.equal((await extractFile(file("really a csv.xlsx", new TextEncoder().encode("a,b,c\n1,2,3\n")))).unreadable.why, "damaged");
+  assert.equal((await extractFile(file("empty.docx", new Uint8Array(0)))).unreadable.why, "damaged");
+});
+
 test("a sheet with tables here and there: each found, with its title, header, types, total and notes", async () => {
   const d = await read("재무/보고서/분기 매출 시트.xlsx");
   assert.deepEqual(d.tables.map((t) => [t.source, t.sheet, t.range, t.title, t.columns.map((c) => c.name).join("|"), t.rows.length, t.total]), [

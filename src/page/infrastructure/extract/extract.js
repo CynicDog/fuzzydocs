@@ -33,7 +33,8 @@ export async function extractFile(file) {
     if (kind.how === "legacy") throw new ReadRefusal(Unreadable.LEGACY, kind.ext);
     if (kind.how === "ooxml") {
       if (isOle(b)) throw new ReadRefusal(Unreadable.PROTECTED, "an OLE container under " + kind.ext);
-      if (!isZip(b)) throw new ReadRefusal(b.length ? Unreadable.ENCRYPTED : Unreadable.DAMAGED, b.length ? "neither zip nor OLE" : "empty");
+      /* neither a zip nor OLE: plain text under an Office name is mislabelled; anything else is a security program's wrapping */
+      if (!isZip(b)) throw new ReadRefusal(!b.length || looksText(b) ? Unreadable.DAMAGED : Unreadable.ENCRYPTED, !b.length ? "empty" : looksText(b) ? "text, not " + kind.ext : "neither zip nor OLE");
       const pkg = await openPackage(b);
       doc.meta = pkg.meta;
       doc.parts = pkg.parts;
@@ -71,4 +72,10 @@ export async function extractFile(file) {
     doc.unreadable = e instanceof ReadRefusal ? { why: e.why, detail: e.detail } : { why: Unreadable.DAMAGED, detail: String((e && e.message) || e) };
   }
   return doc;
+}
+
+/** Whether the first bytes read as text: no control byte but tab, line feed and carriage return. */
+function looksText(b) {
+  for (let i = 0, n = Math.min(b.length, 512); i < n; i++) if (b[i] < 9 || (b[i] > 13 && b[i] < 32)) return false;
+  return true;
 }

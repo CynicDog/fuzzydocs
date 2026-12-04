@@ -80,7 +80,7 @@ export const tests = [
   ["the folder tree: every level, the keyboard opens and picks, a folder filters the list to its subtree", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    const items = () => page.$$eval("#sidetree li[role=treeitem]", (els) => els.map((e) => e.dataset.path + "=" + e.querySelector(":scope > .trow .n").textContent));
+    const items = () => page.$$eval("#sidetree li[role=treeitem]:not(.tfile)", (els) => els.map((e) => e.dataset.path + "=" + e.querySelector(":scope > .trow .n").textContent));
     assert.deepEqual(await items(), ["=14", "고객=3", "보관=3", "재무=5", "채용=3"]);
     await page.focus('#sidetree li[data-path=""]');
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
@@ -94,6 +94,29 @@ export const tests = [
     assert.equal(await shownCount(page), 1);
     await page.click('#sidetree li[data-path=""] > .trow');
     assert.equal(await shownCount(page), 14);
+    await context.close();
+  }],
+  ["the side tree holds the files and their arcs: fitted at first, − and + resize its rows, a file row selects it", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    assert.equal(await page.getAttribute('#sidetreetools button[data-z="fit"]', "aria-pressed"), "true");
+    await page.click('#sidetree li[data-path="채용"] > .trow .tchev');
+    const files = await page.$$eval('#sidetree li[data-path="채용"] li.tfile .tname', (els) => els.map((e) => e.textContent));
+    assert.deepEqual(files, ["candidates.tsv", "Hiring plan 2027.pptx", "interview-notes.txt"]);
+    const tall = () => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("sidetree")).getPropertyValue("--tr")));
+    const h0 = await tall();
+    await page.click('#sidetreetools button[data-z="in"]');
+    assert.ok((await tall()) > h0, "+ makes the rows taller");
+    assert.equal(await page.getAttribute('#sidetreetools button[data-z="fit"]', "aria-pressed"), "false");
+    await page.click('#sidetreetools button[data-z="fit"]');
+    assert.equal(await tall(), h0, "Fit fits again");
+    await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
+    assert.equal(await page.getAttribute('#sidetree li.tfile:has-text("interview-notes.txt")', "aria-selected"), "true");
+    assert.ok((await page.locator('#sidetree li.tfile.near').count()) >= 2, "its related files marked");
+    /* selected in the graph, a file in a closed folder is shown: its folder opened */
+    await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "customers.csv")));
+    assert.equal(await page.getAttribute('#sidetree li[data-path="고객"]', "aria-expanded"), "true");
     await context.close();
   }],
   ["the search box's clear button sits at its end and clears it", async ({ browser }) => {
