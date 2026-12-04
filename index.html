@@ -123,6 +123,10 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 /* the tree: fills the panel below the types; the arcs in a gutter on its left */
 #sidetreesec{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #sidetree{position:relative;flex:1 1 auto;min-height:0}
+.treehead{display:flex;align-items:center;gap:6px}
+.ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
+.ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;min-width:24px;height:22px;padding:0 5px;font:13px/1 var(--mono);cursor:pointer}
+.ttools button:hover{color:var(--ink);background:var(--line2)}
 #sidetree .tscroll{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
 .ftree,.ftree ul{list-style:none;margin:0;padding:0}
 .ftree li{outline:none}
@@ -319,6 +323,17 @@ table.docs td .why{color:var(--warn)}
 .doc pre{font:12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto;white-space:pre-wrap}
 .cut{font:11px var(--mono);color:var(--warn);margin:6px 0}
 .kwhint{font:11px var(--mono);color:var(--faint);margin:0 0 8px}
+/* a link in the reader: how alike, the shared words, the two documents as cards */
+.linkglyph{font:600 15px var(--mono);color:var(--accent)}
+.linkwhy{margin:0 0 16px}
+.linkhow{display:flex;align-items:center;gap:10px;font:12px var(--mono);color:var(--ink);margin-bottom:12px}
+.linkbar{flex:0 0 120px;height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
+.linkbar i{display:block;height:100%;background:var(--accent);opacity:.8}
+.kwchips{display:flex;flex-wrap:wrap;gap:6px}
+.kwchip{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:3px 10px;font:11.5px var(--mono);cursor:pointer}
+.kwchip:hover{border-color:var(--accent);color:var(--ink)}
+.kwchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.linkcards{grid-template-columns:1fr}
 .kwrow{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font:12px var(--mono);padding:3px 6px;margin:0 -6px;width:calc(100% + 12px);border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .kwrow:hover{background:var(--line2);color:var(--ink)}
 .kwrow[aria-pressed="true"]{background:var(--accent-soft)}
@@ -3347,7 +3362,7 @@ const EN = Object.freeze({
   "card.folder": "Folder", "card.documents": "documents", "card.read": "read", "card.unread": "could not read",
   "card.related": "related pairs", "card.same": "near copies", "card.types": "By type", "card.graph": "See the graph", "card.list": "See the list",
   "family.word": "Word", "family.excel": "Excel", "family.powerpoint": "PowerPoint", "family.text": "Text", "family.data": "CSV / TSV", "family.none": "Could not read",
-  "side.label": "Documents by type and folder", "side.types": "Types", "side.folders": "Folders", "side.all": "All folders",
+  "side.label": "Documents by type and folder", "side.types": "Types", "side.collapse": "Collapse all folders", "side.expand": "Expand all folders", "side.folders": "Folders", "side.all": "All folders",
   "side.unread": "Could not read", "side.resize": "Resize the side panel",
   "load.listing": "Listing files…", "load.reading": "Reading {done} of {total} documents",
   "load.relating": "Finding related documents… {done} of {total}", "load.done": "{n} documents in {folder}",
@@ -3366,7 +3381,7 @@ const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.keywords": "Keywords", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.content": "Content", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
@@ -3399,7 +3414,7 @@ const KO = Object.freeze({
   "card.folder": "폴더", "card.documents": "문서", "card.read": "읽음", "card.unread": "읽지 못함",
   "card.related": "관련된 쌍", "card.same": "거의 같은 문서", "card.types": "종류별", "card.graph": "그래프 보기", "card.list": "목록 보기",
   "family.word": "워드", "family.excel": "엑셀", "family.powerpoint": "파워포인트", "family.text": "텍스트", "family.data": "CSV / TSV", "family.none": "읽지 못함",
-  "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.folders": "폴더", "side.all": "모든 폴더",
+  "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.collapse": "모든 폴더 접기", "side.expand": "모든 폴더 펼치기", "side.folders": "폴더", "side.all": "모든 폴더",
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
   "load.listing": "파일 목록을 만드는 중…", "load.reading": "문서 {total}개 중 {done}개 읽는 중",
   "load.relating": "관련 문서를 찾는 중… {total}개 중 {done}개", "load.done": "{folder}의 문서 {n}개",
@@ -3418,7 +3433,7 @@ const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.keywords": "키워드", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.content": "내용", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
@@ -3613,7 +3628,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -3632,7 +3647,14 @@ function createApp() {
     },
     select(d) {
       app.state.selected = d;
+      app.state.link = null;
       app.emit("select", d);
+    },
+    /** Picks a link (an edge of the graph): its two documents are shown together; no document is selected. */
+    selectLink(e) {
+      app.state.selected = -1;
+      app.state.link = e;
+      app.emit("select", -1);
     },
     setView(view) {
       app.state.view = view;
@@ -3716,6 +3738,25 @@ function applyMessages(root, t) {
     if (!el.matches("dialog,aside,section,[role=group]")) el.title = text;
   }
   for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
+}
+
+// A document as a card: its type and size, its name, its folder and when it was changed, and its heaviest words (or,
+// for a file that could not be read, why). Home lists the folder's documents so; the reader shows the two ends of a
+// link so.
+
+
+/**
+ * @param {ReturnType<import("./app.js").createApp>} app
+ * @param {number} d
+ * @returns {string} an <li>, for a <ul class="dcards">
+ */
+function docCardHtml(app, d) {
+  const c = app.corpus, doc = c.docs[d];
+  const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
+    : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
+  return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
+    `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
+    `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
 }
 
 // Choices as buttons, never a drop-down: a row of buttons, the chosen one(s) pressed. One of a set is a radio group;
@@ -4529,7 +4570,13 @@ function mountGraph(app, values) {
     /* a long tree is read from its top, at a size its rows can be read at */
     if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
-    return { k, tx: size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+    return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+  };
+  /* the tree moves only up and down: across, it is centred when it fits, else held at its left edge */
+  const treeTx = (k) => {
+    const b = boxOf(null), pad = 60;
+    if (!b) return view.tx;
+    return Math.max(pad - b.x0 * k, size.w / 2 - ((b.x0 + b.x1) / 2) * k);
   };
   function fit(animate = true) {
     const to = frameOf(null);
@@ -4548,6 +4595,7 @@ function mountGraph(app, values) {
   const activeSet = () => {
     const c = app.corpus;
     if (!c) return null;
+    if (app.state.link) return new Set([app.state.link.a, app.state.link.b]);
     if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
     const at = app.state.selected;
     if (at < 0) return null;
@@ -4587,6 +4635,7 @@ function mountGraph(app, values) {
       view = { k: flight.from.k + (flight.to.k - flight.from.k) * e, tx: flight.from.tx + (flight.to.tx - flight.from.tx) * e, ty: flight.from.ty + (flight.to.ty - flight.from.ty) * e };
       if (u >= 1) flight = null;
     }
+    if (shape === "tree" && tree && !tween) view.tx = treeTx(view.k);
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
@@ -4702,7 +4751,8 @@ function mountGraph(app, values) {
     for (const e of app.corpus.edges) {
       if (!app.visible(e.a) || !app.visible(e.b)) continue;
       if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
-      const lit = !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e;
+      const picked = app.state.link === e;
+      const lit = !!(active && active.has(e.a) && active.has(e.b)) || hoverEdge === e || picked;
       if (lit !== top) continue;
       if (!lit && e.kind === "similar" && e.weight < minW * 2 && view.k < 0.9 && shape === "network") continue;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
@@ -4720,7 +4770,7 @@ function mountGraph(app, values) {
         grad.addColorStop(1, rgba(cb, a));
         ctx.strokeStyle = grad;
       }
-      ctx.lineWidth = (shape === "radial" ? 0.5 + 1.8 * e.weight : 0.6 + 2.2 * e.weight) * (lit ? 1.3 : 1) * (hoverEdge === e ? 1.6 : 1);
+      ctx.lineWidth = (shape === "radial" ? 0.5 + 1.8 * e.weight : 0.6 + 2.2 * e.weight) * (lit ? 1.3 : 1) * (hoverEdge === e || picked ? 1.6 : 1);
       ctx.setLineDash(e.kind === "same" ? [5, 4] : []);
       tracePath(g);
       ctx.stroke();
@@ -5282,7 +5332,7 @@ function mountGraph(app, values) {
         for (const j of groupDrag.ids) { L.x[j] += dx; L.y[j] += dy; }
         drag.last = [wx, wy];
       } else {
-        view.tx = drag.tx + sx - drag.sx;
+        if (shape !== "tree") view.tx = drag.tx + sx - drag.sx;
         view.ty = drag.ty + sy - drag.sy;
       }
       tip.hidden = true;
@@ -5318,6 +5368,11 @@ function mountGraph(app, values) {
     }
     /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
     if (app.state.matches) app.setQuery("", null);
+    /* a click on a link shows its two documents */
+    if (d.picked < 0) {
+      const edge = edgeAt(sx, sy);
+      if (edge) { app.selectLink(edge); return; }
+    }
     app.select(d.picked);
   };
   canvas.addEventListener("pointerup", endDrag);
@@ -5334,7 +5389,7 @@ function mountGraph(app, values) {
     flight = null;
     const [sx, sy] = local(e);
     /* in the tree the wheel scrolls; with Ctrl, or a pinch, it zooms */
-    if (shape === "tree" && !e.ctrlKey) { view.ty -= e.deltaY * (e.deltaMode === 1 ? 20 : 1); view.tx -= e.deltaX; request(); return; }
+    if (shape === "tree" && !e.ctrlKey) { view.ty -= e.deltaY * (e.deltaMode === 1 ? 20 : 1); request(); return; }
     zoomAt(sx, sy, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), false);
   }, { passive: false });
   const zoomAt = (sx, sy, by, animate = true) => {
@@ -5344,7 +5399,7 @@ function mountGraph(app, values) {
   canvas.addEventListener("keydown", (e) => {
     if (!L) return;
     const sel = app.state.selected;
-    if (e.key === "Escape") { if (sel >= 0) { e.preventDefault(); app.select(-1); } return; }
+    if (e.key === "Escape") { if (sel >= 0 || app.state.link) { e.preventDefault(); app.select(-1); } return; }
     if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); return; }
     if (e.key === "-") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); return; }
     if (e.key === "0") { e.preventDefault(); follow = true; fit(); return; }
@@ -5361,6 +5416,8 @@ function mountGraph(app, values) {
     app.select(near[cycle].doc);
   });
   clearBtn.addEventListener("click", () => app.select(-1));
+  /* a link found again is a new object: the one picked is dropped when the links change */
+  app.on("edges", () => { if (app.state.link) app.select(-1); });
   document.getElementById("gfit").addEventListener("click", () => { follow = true; fit(); });
   document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); });
   document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); });
@@ -5411,7 +5468,10 @@ function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
-    const ids = [i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])];
+    revealIds([i, ...app.corpus.neighbours(i).map((x) => x.doc).filter((j) => !hidden[j])]);
+  };
+  const revealIds = (ids) => {
+    if (!L) return;
     const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
     if (inView) return;
     const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
@@ -5421,6 +5481,14 @@ function mountGraph(app, values) {
     resize();
     cycle = -1;
     clearBtn.hidden = i < 0;
+    const link = app.state.link;
+    if (link && app.corpus) {
+      live.textContent = app.corpus.docs[link.a].name + " ↔ " + app.corpus.docs[link.b].name;
+      clearBtn.hidden = false;
+      retarget();
+      revealIds([link.a, link.b]);
+      return;
+    }
     if (i >= 0 && app.corpus) {
       const near = app.corpus.neighbours(i);
       live.textContent = app.corpus.docs[i].name + ". " + app.t("graph.related", { n: near.length }) + (near.length ? ": " + near.slice(0, 5).map((x) => app.corpus.docs[x.doc].name).join(", ") : "");
@@ -5447,6 +5515,7 @@ function mountGraph(app, values) {
     view: () => view,
     shape: () => shape,
     screenOf: (i) => (L ? toScreen(i) : null),
+    edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
     radial: () => radial,
@@ -5687,14 +5756,7 @@ function mountList(app) {
     const keys = new Map(out.map((d) => [d, keyOf(d)]));
     return out.sort((a, b) => { const x = keys.get(a), y = keys.get(b); return x < y ? -1 : x > y ? 1 : a - b; });
   };
-  const card = (d) => {
-    const c = app.corpus, doc = c.docs[d];
-    const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
-      : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
-    return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
-      `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
-      `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
-  };
+  const card = (d) => docCardHtml(app, d);
   const render = () => {
     const c = app.corpus;
     host.hidden = !c || !c.docs.length;
@@ -5801,6 +5863,9 @@ function blockRenderer(app) {
 //   link from one to the other); a click opens that one.
 // - XML: the parts of an Office file, each laid out on demand one element a line.
 // A file that could not be read says why and what the person can do instead.
+//
+// A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
+// share: a card opens its document, a word lights every document that holds it.
 
 
 const BLOCKS_SHOWN = 600;
@@ -5917,21 +5982,16 @@ function mountReader(app) {
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
+    const card = e.target.closest(".doccard");
+    if (card) { app.select(Number(card.dataset.doc)); return; }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
+  /* a keyword is a button: Enter and Space click it */
   body.addEventListener("keydown", (e) => {
-    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
-    const kw = e.target.closest("button[data-term]");
-    if (kw) {
-      const term = kw.dataset.term;
-      if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
-      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
-      return;
-    }
-    const rel = e.target.closest(".relrow");
-    if (rel && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); app.select(Number(rel.dataset.doc)); }
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest(".relrow, .doccard");
+    if (el) { e.preventDefault(); app.select(Number(el.dataset.doc)); }
   });
   tabs.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-tab]");
@@ -5949,7 +6009,31 @@ function mountReader(app) {
     next.focus();
   });
 
+  /* a link: its two documents as cards, why they are related, the words they share */
+  const showLink = (e) => {
+    const docs = app.corpus.docs, p = Math.round(e.weight * 100);
+    const why = e.kind === "same" ? app.t("graph.same", { p }) : e.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
+    head.innerHTML = `<div class="rtitle"><span class="linkglyph" aria-hidden="true">↔</span><h2>${esc(app.t("reader.link.title"))}</h2>` +
+      `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
+      `<div class="rmeta"><span>${esc(docs[e.a].name)} ↔ ${esc(docs[e.b].name)}</span></div>`;
+    head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
+    body.setAttribute("aria-label", app.t("reader.link.title"));
+    const words = e.why.map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
+    body.innerHTML = `<div class="linkwhy"><div class="linkhow"><span class="linkbar"><i style="width:${Math.max(4, p)}%"></i></span><span>${esc(why)}</span></div>` +
+      (words ? `<div class="kwhint">${esc(app.t("reader.link.shares"))}</div><div class="kwchips">${words}</div>` : "") +
+      `</div><p class="kwhint">${esc(app.t("reader.link.hint"))}</p><ul class="dcards linkcards">${docCardHtml(app, e.a)}${docCardHtml(app, e.b)}</ul>`;
+  };
   const show = () => {
+    const link = app.state.link;
+    if (link && app.corpus) {
+      empty.hidden = true;
+      box.hidden = false;
+      tabs.hidden = true;
+      showLink(link);
+      body.scrollTop = 0;
+      return;
+    }
+    tabs.hidden = false;
     const d = app.state.selected;
     const on = d >= 0 && app.corpus && app.corpus.docs[d];
     empty.hidden = !!on;
@@ -6035,7 +6119,8 @@ function mountSettings(app, values) {
 
 // The folder tree in the side panel, folders and files: every folder of the folder opened, at every level, with how
 // many documents it holds and a thin bar of their families' colours; an open folder's files under its subfolders, each
-// with its heaviest words, the selected document's related files marked.
+// with its heaviest words, the selected document's related files marked. Two buttons collapse every folder or expand
+// every one.
 //
 // Picking a folder shows only what is under it, in the graph and the search; picking a file selects it. It follows the
 // ARIA tree pattern: ↑ and ↓ move, → opens a folder or goes to its first child, ← closes it or goes to its parent, Home
@@ -6074,18 +6159,39 @@ function folderTree(docs, rootName) {
 }
 
 /**
- * Mounts the tree in `host`.
+ * Mounts the tree in `host`, its collapse and expand buttons in `tools`.
  * @param {HTMLElement} host
+ * @param {HTMLElement} tools
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
  */
-function mountTree(host, app, store) {
+function mountTree(host, tools, app, store) {
   let root = null, focused = "";
   let open = new Set();
   try { open = new Set(JSON.parse(store.remembered("tree-open", "[]"))); } catch (_e) { open = new Set(); }
-  const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-500)));
+  const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-2000)));
   host.innerHTML = '<div class="tscroll"></div>';
   const scroll = host.querySelector(".tscroll");
+  tools.innerHTML = '<button type="button" data-all="collapse"></button><button type="button" data-all="expand"></button>';
+  const label = () => {
+    for (const b of tools.querySelectorAll("button")) {
+      const t = app.t("side." + b.dataset.all);
+      b.textContent = b.dataset.all === "collapse" ? "⊟" : "⊞";
+      b.setAttribute("aria-label", t);
+      b.title = t;
+    }
+  };
+  tools.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-all]");
+    if (!b || !root) return;
+    open = new Set();
+    if (b.dataset.all === "expand") {
+      const walk = (n) => { for (const c of n.children.values()) { open.add(c.path); walk(c); } };
+      walk(root);
+    }
+    keep();
+    render();
+  });
 
   const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));
   const files = (n) => n.files.filter((i) => app.visible(i)).sort((a, b) => app.corpus.docs[a].name.localeCompare(app.corpus.docs[b].name, app.lang));
@@ -6219,7 +6325,8 @@ function mountTree(host, app, store) {
     render();
   });
   for (const ev of ["edges", "filter"]) app.on(ev, render);
-  app.on("lang", render);
+  app.on("lang", () => { label(); render(); });
+  label();
   return { tree: () => root };
 }
 
@@ -6322,9 +6429,9 @@ function mountShell(app) {
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
-  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead" id="sidetreehead"></div><div id="sidetree"></div></div>';
+  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
   const types = $("sidetypes"), treeSec = $("sidetreesec");
-  mountTree($("sidetree"), app, { remembered, remember });
+  mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
     treeSec.hidden = !c;
@@ -6380,7 +6487,7 @@ function mountShell(app) {
   grip($("readgrip"), "readw", -1, 280, 900);
 
   /* the reader takes its room only while a document is open in it */
-  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0); app.emit("resize"); });
+  app.on("select", (d) => { document.body.classList.toggle("noreader", d < 0 && !app.state.link); app.emit("resize"); });
   app.on("corpus", () => { renderSide(); lineText(); });
   app.on("lang", () => { renderSide(); lineText(); });
   return { openSearch, dialogSearch };

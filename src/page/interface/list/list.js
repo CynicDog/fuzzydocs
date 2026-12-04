@@ -6,7 +6,7 @@
 // who uses the keyboard or a screen reader.
 
 import { FAMILIES } from "../../domain/vocabulary/index.js";
-import { choiceOf, choicesHtml, dateText, esc, familyClass, folderOf, sizeText } from "../app/index.js";
+import { choiceOf, choicesHtml, docCardHtml, esc } from "../app/index.js";
 
 const PAGE = 120;
 
@@ -40,14 +40,7 @@ export function mountList(app) {
     const keys = new Map(out.map((d) => [d, keyOf(d)]));
     return out.sort((a, b) => { const x = keys.get(a), y = keys.get(b); return x < y ? -1 : x > y ? 1 : a - b; });
   };
-  const card = (d) => {
-    const c = app.corpus, doc = c.docs[d];
-    const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
-      : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
-    return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
-      `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
-      `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
-  };
+  const card = (d) => docCardHtml(app, d);
   const render = () => {
     const c = app.corpus;
     host.hidden = !c || !c.docs.length;

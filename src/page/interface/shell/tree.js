@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // The folder tree in the side panel, folders and files: every folder of the folder opened, at every level, with how
 // many documents it holds and a thin bar of their families' colours; an open folder's files under its subfolders, each
-// with its heaviest words, the selected document's related files marked.
+// with its heaviest words, the selected document's related files marked. Two buttons collapse every folder or expand
+// every one.
 //
 // Picking a folder shows only what is under it, in the graph and the search; picking a file selects it. It follows the
 // ARIA tree pattern: ↑ and ↓ move, → opens a folder or goes to its first child, ← closes it or goes to its parent, Home
@@ -42,18 +43,39 @@ export function folderTree(docs, rootName) {
 }
 
 /**
- * Mounts the tree in `host`.
+ * Mounts the tree in `host`, its collapse and expand buttons in `tools`.
  * @param {HTMLElement} host
+ * @param {HTMLElement} tools
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
  */
-export function mountTree(host, app, store) {
+export function mountTree(host, tools, app, store) {
   let root = null, focused = "";
   let open = new Set();
   try { open = new Set(JSON.parse(store.remembered("tree-open", "[]"))); } catch (_e) { open = new Set(); }
-  const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-500)));
+  const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-2000)));
   host.innerHTML = '<div class="tscroll"></div>';
   const scroll = host.querySelector(".tscroll");
+  tools.innerHTML = '<button type="button" data-all="collapse"></button><button type="button" data-all="expand"></button>';
+  const label = () => {
+    for (const b of tools.querySelectorAll("button")) {
+      const t = app.t("side." + b.dataset.all);
+      b.textContent = b.dataset.all === "collapse" ? "⊟" : "⊞";
+      b.setAttribute("aria-label", t);
+      b.title = t;
+    }
+  };
+  tools.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-all]");
+    if (!b || !root) return;
+    open = new Set();
+    if (b.dataset.all === "expand") {
+      const walk = (n) => { for (const c of n.children.values()) { open.add(c.path); walk(c); } };
+      walk(root);
+    }
+    keep();
+    render();
+  });
 
   const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));
   const files = (n) => n.files.filter((i) => app.visible(i)).sort((a, b) => app.corpus.docs[a].name.localeCompare(app.corpus.docs[b].name, app.lang));
@@ -187,6 +209,7 @@ export function mountTree(host, app, store) {
     render();
   });
   for (const ev of ["edges", "filter"]) app.on(ev, render);
-  app.on("lang", render);
+  app.on("lang", () => { label(); render(); });
+  label();
   return { tree: () => root };
 }

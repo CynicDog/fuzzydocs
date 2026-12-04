@@ -9,8 +9,11 @@
 //   link from one to the other); a click opens that one.
 // - XML: the parts of an Office file, each laid out on demand one element a line.
 // A file that could not be read says why and what the person can do instead.
+//
+// A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
+// share: a card opens its document, a word lights every document that holds it.
 
-import { dateText, esc, familyClass, folderOf, sizeText } from "../app/index.js";
+import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText } from "../app/index.js";
 import { blockRenderer } from "./render.js";
 
 const BLOCKS_SHOWN = 600;
@@ -127,21 +130,16 @@ export function mountReader(app) {
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
+    const card = e.target.closest(".doccard");
+    if (card) { app.select(Number(card.dataset.doc)); return; }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
+  /* a keyword is a button: Enter and Space click it */
   body.addEventListener("keydown", (e) => {
-    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
-    const kw = e.target.closest("button[data-term]");
-    if (kw) {
-      const term = kw.dataset.term;
-      if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
-      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
-      return;
-    }
-    const rel = e.target.closest(".relrow");
-    if (rel && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); app.select(Number(rel.dataset.doc)); }
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest(".relrow, .doccard");
+    if (el) { e.preventDefault(); app.select(Number(el.dataset.doc)); }
   });
   tabs.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-tab]");
@@ -159,7 +157,31 @@ export function mountReader(app) {
     next.focus();
   });
 
+  /* a link: its two documents as cards, why they are related, the words they share */
+  const showLink = (e) => {
+    const docs = app.corpus.docs, p = Math.round(e.weight * 100);
+    const why = e.kind === "same" ? app.t("graph.same", { p }) : e.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
+    head.innerHTML = `<div class="rtitle"><span class="linkglyph" aria-hidden="true">↔</span><h2>${esc(app.t("reader.link.title"))}</h2>` +
+      `<button type="button" class="dismiss" id="rclose" aria-label="${esc(app.t("reader.close"))}" title="${esc(app.t("reader.close"))}">×</button></div>` +
+      `<div class="rmeta"><span>${esc(docs[e.a].name)} ↔ ${esc(docs[e.b].name)}</span></div>`;
+    head.querySelector("#rclose").addEventListener("click", () => app.select(-1));
+    body.setAttribute("aria-label", app.t("reader.link.title"));
+    const words = e.why.map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
+    body.innerHTML = `<div class="linkwhy"><div class="linkhow"><span class="linkbar"><i style="width:${Math.max(4, p)}%"></i></span><span>${esc(why)}</span></div>` +
+      (words ? `<div class="kwhint">${esc(app.t("reader.link.shares"))}</div><div class="kwchips">${words}</div>` : "") +
+      `</div><p class="kwhint">${esc(app.t("reader.link.hint"))}</p><ul class="dcards linkcards">${docCardHtml(app, e.a)}${docCardHtml(app, e.b)}</ul>`;
+  };
   const show = () => {
+    const link = app.state.link;
+    if (link && app.corpus) {
+      empty.hidden = true;
+      box.hidden = false;
+      tabs.hidden = true;
+      showLink(link);
+      body.scrollTop = 0;
+      return;
+    }
+    tabs.hidden = false;
     const d = app.state.selected;
     const on = d >= 0 && app.corpus && app.corpus.docs[d];
     empty.hidden = !!on;

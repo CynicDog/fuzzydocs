@@ -13,6 +13,9 @@ Semantic Versioning.
 - Topics and Folders group independently; with both, a topic's folders are outlined within it. Radial groups by them
   too: by topic, by folder, or by topic and then folder.
 - How alike and Links each under the graph, as in Settings.
+- A link is clicked, in any shape: the reader shows its two documents as cards, how alike they are and the words they
+  share; a card opens its document, a word lights every document that holds it.
+- Collapse all and Expand all on the side panel's folder tree.
 
 ### Removed
 
@@ -26,6 +29,7 @@ Semantic Versioning.
 - The word on a focused edge sits on a neutral pill, whatever the colour set; the selection's 12 strongest edges get
   one.
 - The side panel no longer lists the unreadable files apart; they are in the folder tree, hollow.
+- The Tree moves only up and down, and zooms; it is no longer dragged or scrolled across.
 - Text saved under an Office name (a CSV renamed .xlsx) is reported as not what its name says, not as protected.
 
 ## 0.3.0 - 2026-12-04
