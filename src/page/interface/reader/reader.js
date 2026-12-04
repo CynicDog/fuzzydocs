@@ -10,7 +10,6 @@
 // - XML: the parts of an Office file, each laid out on demand one element a line.
 // A file that could not be read says why and what the person can do instead.
 
-import { tableNumbers, tableRelation } from "../../application/tables/index.js";
 import { dateText, esc, familyClass, folderOf, sizeText } from "../app/index.js";
 import { blockRenderer } from "./render.js";
 
@@ -30,10 +29,7 @@ export function mountReader(app) {
     const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
-  /* blocks drawn as the reader shows them; a table found in a document gets a button that queries it */
-  const { blocksHtml } = blockRenderer(app, {
-    relationOf: (b) => (b.table !== undefined ? tableRelation(tableNumbers(app.corpus.docs).base[app.state.selected] + b.table + 1) : ""),
-  });
+  const { blocksHtml } = blockRenderer(app);
 
   const problemHtml = (doc) => {
     const list = doc.unreadable ? [doc.unreadable] : doc.problems;
@@ -122,8 +118,6 @@ export function mountReader(app) {
   }, true);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
-    const q = e.target.closest("button[data-query]");
-    if (q && app.actions.queryTable) { app.actions.queryTable(q.dataset.query); return; }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });

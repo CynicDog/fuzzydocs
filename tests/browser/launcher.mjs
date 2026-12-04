@@ -36,10 +36,12 @@ export async function openPage(browser, o = {}) {
   return { page, context, errors };
 }
 
-/** Opens the sample folder through the folder input, and waits until it is read and related. */
-export async function openSample(page) {
+/** Opens the sample folder through the folder input, and waits until it is read and related; then, unless `home`,
+ * opens the graph, as a person clicking Graph would. */
+export async function openSample(page, o = {}) {
   await page.setInputFiles("#picker", SAMPLE_DIR);
   await page.waitForFunction(() => globalThis.FUZZYDOCS.app.corpus && globalThis.FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });
+  if (!o.home) await page.click('#navbar button[data-view="graph"]');
 }
 
 export async function launch(name) {

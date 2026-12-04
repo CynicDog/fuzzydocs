@@ -6,13 +6,10 @@
 
 import { Corpus } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
-import { catalogOf, lazyNamed } from "../application/tables/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
-import { xmlElementRows } from "../infrastructure/ooxml/index.js";
-import { sqlRelation, sqlSession } from "../infrastructure/sql/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
@@ -24,7 +21,6 @@ import { mountList } from "../interface/list/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
-import { mountTables } from "../interface/tables/index.js";
 
 traceInstall(consoleSink);
 const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
@@ -60,7 +56,6 @@ mountHome(app);
 mountList(app);
 const graph = mountGraph(app);
 mountReader(app);
-const tables = mountTables(app);
 mountSettings(app, settings);
 
 let pool = null;
@@ -140,7 +135,6 @@ async function load(list) {
   app.emit("busy", null);
   app.emit("corpus", corpus);
   if (folder.cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
-  if (app.state.view === "home") app.setView("graph");
 }
 
 const picker = document.getElementById("picker");
@@ -185,54 +179,6 @@ app.actions.set = async (name, value) => {
     app.emit("edges");
   }
 };
-/* the SQL front-end: inert text in the page, evaluated the first time SQL runs */
-let frontend = null;
-const sqlFrontend = () => {
-  if (frontend) return frontend;
-  const src = document.getElementById("metchurial-src");
-  if (!src) throw new Error("this page carries no SQL front-end");
-  const t0 = performance.now();
-  const s = document.createElement("script");
-  s.textContent = src.textContent;
-  document.head.appendChild(s);
-  frontend = globalThis.Metchurial;
-  pageTrace.on && pageTrace.info("SQL front-end ready in", Math.round(performance.now() - t0), "ms");
-  return frontend;
-};
-/* the catalog of the folder read last, as tables, and the SQL session over them, both made when first wanted */
-let catalog = null, sql = null;
-app.on("corpus", () => { catalog = null; sql = null; });
-app.on("edges", () => { catalog = null; sql = null; });
-app.actions.catalog = () => {
-  if (!catalog && app.corpus) {
-    catalog = catalogOf(app.corpus, {
-      xmlElements: async (doc, id) => {
-        const file = filesByPath.get(doc.path);
-        return file ? xmlElementRows(new Uint8Array(await file.arrayBuffer()), id) : [];
-      },
-    });
-  }
-  return catalog || [];
-};
-/** Runs SQL over the folder's tables; a large table a statement names is made first, once. */
-app.actions.sql = async (text, o) => {
-  const entries = app.actions.catalog();
-  if (!sql) sql = sqlSession(sqlFrontend, Object.fromEntries(entries.filter((e) => !e.lazy).map((e) => [e.name, sqlRelation(e.columns, e.rows)])));
-  const built = [];
-  for (const name of lazyNamed(text, entries)) {
-    const e = entries.find((x) => x.name === name);
-    if (e.made) continue;
-    const t0 = performance.now();
-    const rows = await e.build();
-    sql.add(e.name, sqlRelation(e.columns, rows));
-    e.made = true;
-    e.count = rows.length;
-    built.push(e.name);
-    indexTrace.on && indexTrace.info("made", e.name, rows.length, "rows in", Math.round(performance.now() - t0), "ms");
-  }
-  const out = await sql.run(text, o);
-  return { ...out, built };
-};
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph, tables };
+globalThis.FUZZYDOCS = { app, graph };
 pageTrace.on && pageTrace.info("started", app.lang);

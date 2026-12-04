@@ -11,9 +11,8 @@ const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", e
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ relationOf?: (b: object) => string }} [o] the relation a table block is queried by, for its Query button
  */
-export function blockRenderer(app, o = {}) {
+export function blockRenderer(app) {
   /** Text with every occurrence of the terms marked, matched without regard to case. */
   const mark = (text, terms) => {
     if (!terms.length) return esc(text).replace(/\n/g, "<br>");
@@ -26,9 +25,7 @@ export function blockRenderer(app, o = {}) {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
     /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
     const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
-    const rel = o.relationOf ? o.relationOf(b) : "";
-    const query = rel ? `<button type="button" class="tq" data-query="${rel}" title="${esc(rel)}">${esc(app.t("tables.query"))} ${esc(rel)}</button>` : "";
-    const caption = `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}${query}</div>`;
+    const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
     rows.forEach((row, r) => {

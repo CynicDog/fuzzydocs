@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Documents: every document of the folder as a table, under the side panel's filters and the search; a column's
-// header sorts by it (again: the other way). A row opens the document in the reader, by click or by Enter. This is the
-// way to everything the graph shows for a person who uses the keyboard or a screen reader.
+// The documents of the folder, at the bottom of Home: a table under the search, a column's header sorting by it
+// (again: the other way). A row opens the document in the graph's reader, by click or by Enter. This is the way to
+// everything the graph shows for a person who uses the keyboard or a screen reader.
 
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { dateText, esc, familyClass, folderOf, sizeText } from "../app/index.js";
@@ -47,6 +47,7 @@ export function mountList(app) {
   };
   const render = () => {
     const c = app.corpus;
+    host.hidden = !c || !c.docs.length;
     h2.textContent = app.t("list.title");
     input.placeholder = app.t("list.filter");
     input.setAttribute("aria-label", app.t("list.filter"));
@@ -71,7 +72,10 @@ export function mountList(app) {
   });
   input.addEventListener("input", () => { filter = input.value.trim(); shown = PAGE; render(); });
   more.addEventListener("click", () => { shown += PAGE; render(); });
-  const open = (tr) => app.select(Number(tr.dataset.doc));
+  const open = (tr) => {
+    app.setView("graph");
+    app.select(Number(tr.dataset.doc));
+  };
   body.addEventListener("click", (e) => { const tr = e.target.closest("tr.row"); if (tr) open(tr); });
   body.addEventListener("keydown", (e) => {
     const tr = e.target.closest("tr.row");

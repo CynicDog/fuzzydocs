@@ -475,11 +475,12 @@ export function mountGraph(app) {
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(box.x0, box.y0, box.x1 - box.x0, h, h / 2);
         else ctx.rect(box.x0, box.y0, box.x1 - box.x0, h);
-        ctx.fillStyle = l.pill ? rgba(rgb.accent, dark ? 0.32 : 0.14) : l.chip ? rgba(rgb.line, dark ? 0.55 : 0.6) : rgba(rgb.panel, dark ? 0.78 : 0.82);
+        ctx.fillStyle = l.chip ? rgba(rgb.line, dark ? 0.55 : 0.6) : rgba(rgb.panel, dark ? 0.86 : 0.9);
         ctx.fill();
-        if (l.bold) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(rgb.accent, 0.6); ctx.stroke(); }
+        if (l.pill) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(rgb.line, 1); ctx.stroke(); }
+        if (l.bold) { ctx.lineWidth = 1; ctx.strokeStyle = rgba(rgb.ink, 0.35); ctx.stroke(); }
       }
-      ctx.fillStyle = l.group ? colours.dim : l.pill ? colours.accent : l.chip ? colours.dim : colours.ink;
+      ctx.fillStyle = l.group || l.pill || l.chip ? colours.dim : colours.ink;
       ctx.fillText(shownText, box.x0 + 6, l.y + 0.5);
       ctx.globalAlpha = 1;
     }

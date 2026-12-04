@@ -8,6 +8,13 @@ Semantic Versioning.
 ### Removed
 
 - Write, its view and its buttons.
+- The Documents tab: the documents are listed at the bottom of Home.
+- The Tables tab (the Data grid and SQL) and the reader's Query buttons; the page no longer carries the SQL engine and
+  its front-end, so it is 0.3 MB again. The engine and the catalog stay in the repository, tested.
+
+### Changed
+
+- The word on a focused edge sits on a neutral pill, whatever the colour set.
 
 ## 0.3.0 - 2026-12-04
 

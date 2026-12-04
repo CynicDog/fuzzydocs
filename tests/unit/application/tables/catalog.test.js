@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The sample folder as tables, queried with the vendored engine: every catalog table's rows, the found tables as
-// tables of their own, the lazy tables made when named, and every example query of the Tables view.
+// tables of their own, and the lazy tables made when named.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -9,7 +9,6 @@ import { catalogOf, cellNumber, gridSql, lazyNamed, mentionsOf } from "../../../
 import { xmlElementRows } from "../../../../src/page/infrastructure/ooxml/index.js";
 import { sqlRelation, sqlSession } from "../../../../src/page/infrastructure/sql/index.js";
 import { readOne } from "../../../../src/page/infrastructure/workers/index.js";
-import { EXAMPLES } from "../../../../src/page/interface/tables/index.js";
 import { loadSqlFrontend } from "../../../../vendor/paris-parquet/src/node/index.mjs";
 import { sampleFiles } from "../../../support/fixtures.js";
 
@@ -67,15 +66,6 @@ test("cells, styles, keywords and the XML elements, made when a statement names 
   assert.deepEqual(await one(run, "SELECT term FROM keywords k JOIN documents d USING (doc_id) WHERE d.name = 'interview-notes.txt' ORDER BY weight DESC, term LIMIT 1"), [["interview"]]);
   const xml = await one(run, "SELECT element, text FROM xml_elements x JOIN documents d USING (doc_id) WHERE d.name = '2026 예산 계획.docx' AND part = 'docProps/core.xml' AND element = 'dc:title'");
   assert.deepEqual(xml, [["dc:title", "2026년 예산 계획"]]);
-});
-
-test("every example query of the Tables view runs", async () => {
-  const { run } = await ready;
-  for (const [key, text] of EXAMPLES) {
-    const st = (await run(text)).statements.at(-1);
-    assert.equal(st.status, "done", key + ": " + JSON.stringify(st.error || st.refused));
-    assert.ok(st.result.numRows > 0, key + " returns rows");
-  }
 });
 
 test("a cell's text read as a number", () => {

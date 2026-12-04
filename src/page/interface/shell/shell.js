@@ -29,7 +29,7 @@ export function remember(key, value) {
  */
 export function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview"), list: $("listview"), tables: $("tablesview") };
+  const views = { home: $("home"), graph: $("graphview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -39,8 +39,6 @@ export function mountShell(app) {
     for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
     for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
     document.body.classList.toggle("onhome", view === "home");
-    /* SQL answers over every document: the filters and the reader have no part in it */
-    document.body.classList.toggle("ontables", view === "tables");
   });
 
   /* the search dialog */
