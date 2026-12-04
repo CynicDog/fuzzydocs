@@ -33,7 +33,7 @@ export const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.keywords": "Keywords", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.content": "Content", "reader.keywords": "Keywords", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",

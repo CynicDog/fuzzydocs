@@ -172,17 +172,21 @@ export function mountGraph(app) {
     request();
   }
 
+  /* what is lit: what a search or a keyword matches (and the edges among them), else the selected document and its
+     neighbours; hovering only names a node, it lights nothing */
   const activeSet = () => {
     const c = app.corpus;
-    const at = app.state.selected >= 0 ? app.state.selected : hover;
-    if (at < 0 || !c) return null;
+    if (!c) return null;
+    if (app.state.matches) return new Set([...app.state.matches, ...(app.state.selected >= 0 ? [app.state.selected] : [])]);
+    const at = app.state.selected;
+    if (at < 0) return null;
     return new Set([at, ...c.neighbours(at).map((x) => x.doc)]);
   };
   const retarget = () => {
     if (!L) return;
     active = activeSet();
     const m = app.state.matches;
-    for (let i = 0; i < L.n; i++) alphaTo[i] = active ? (active.has(i) ? 1 : 0.1) : m ? (m.has(i) ? 1 : 0.14) : 1;
+    for (let i = 0; i < L.n; i++) alphaTo[i] = active ? (active.has(i) ? 1 : m ? 0.12 : 0.1) : 1;
     if (reduced()) alpha.set(alphaTo);
     request();
   };
@@ -258,7 +262,7 @@ export function mountGraph(app) {
   /* each edge's path on screen, in its shape: a gentle curve, a rail arc, or a bundle */
   function edgeGeometry(e) {
     const [ax, ay] = toScreen(e.a), [bx, by] = toScreen(e.b);
-    if (shape === "tree" && tree && !tween) {
+    if (shape === "tree" && tree) {
       if (Math.abs(py[e.a] - py[e.b]) < 0.5) return null;
       const arc = railArc(py[e.a], py[e.b]).map((v, i) => (i % 2 ? v * view.k + view.ty : v * view.k + view.tx));
       return { kind: "cubic", p: arc, mid: [cubicAt(0.5, arc[0], arc[2], arc[4], arc[6]), cubicAt(0.5, arc[1], arc[3], arc[5], arc[7])] };
@@ -835,7 +839,7 @@ export function mountGraph(app) {
     const i = nodeAt(sx, sy);
     const edge = i < 0 ? edgeAt(sx, sy) : null;
     canvas.classList.toggle("over", i >= 0 || !!edge || !!folderRowAt(sx, sy));
-    if (i !== hover) { hover = i; retarget(); }
+    if (i !== hover) { hover = i; request(); }
     if (edge !== hoverEdge) { hoverEdge = edge; request(); }
     if (i >= 0) showTip(i, sx, sy);
     else if (edge) showEdgeTip(edge, sx, sy);
@@ -857,11 +861,13 @@ export function mountGraph(app) {
       reshape(true);
       return;
     }
+    /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
+    if (app.state.matches) app.setQuery("", null);
     app.select(d.picked);
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("dragging"); });
-  canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; retarget(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
+  canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; request(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
   canvas.addEventListener("wheel", (e) => {
     if (!L) return;
     e.preventDefault();

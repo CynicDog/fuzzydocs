@@ -33,7 +33,7 @@ export const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.keywords": "키워드", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.content": "내용", "reader.keywords": "키워드", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",

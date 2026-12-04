@@ -5,8 +5,12 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { openPage, openSample } from "../launcher.mjs";
 
-const pick = (page, name) => page.evaluate((n) => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n)), name);
 const tab = (page, name) => page.click(`#rtabs button[data-tab="${name}"]`);
+/* a document picked, its content shown (the reader opens on its keywords) */
+const pick = async (page, name, show = "content") => {
+  await page.evaluate((n) => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n)), name);
+  if (show) await tab(page, show);
+};
 
 export const tests = [
   ["a slide deck: a section a slide, in order, with its title, bullets, table and notes", async ({ browser }) => {
@@ -40,6 +44,7 @@ export const tests = [
     await page.keyboard.type("onboarding");
     await page.waitForSelector("#dlgsearch .srcho");
     await page.keyboard.press("Enter");
+    await tab(page, "content");
     await page.waitForSelector("#rbody mark");
     const marks = await page.$$eval("#rbody mark", (els) => els.map((e) => e.textContent.toLowerCase()));
     assert.ok(marks.length >= 2 && marks.every((m) => m === "onboarding"), marks.join(","));
@@ -90,6 +95,20 @@ export const tests = [
     assert.deepEqual(caps, ["2026 분기 매출 요약A3:C6 · ends in a total", "E3:F6", "A11:C13", "A14:C16", "업무목록A1:C3 · Excel table", "D1:H4"]);
     assert.equal(await page.textContent("#rbody tr.total td"), "합계");
     assert.equal(await page.textContent("#rbody .tnote"), "※ 단위: 백만원");
+    await context.close();
+  }],
+  ["the reader opens on Keywords, then Related, then Content; a keyword lights every document that holds it", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await pick(page, "interview-notes.txt", null);
+    assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["keywords", "related", "content", "xml"]);
+    assert.equal(await page.getAttribute('#rtabs button[data-tab="keywords"]', "aria-selected"), "true");
+    await page.click('#rbody button[data-term="interview"]');
+    const lit = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
+    assert.deepEqual(lit, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
+    assert.equal(await page.getAttribute('#rbody button[data-term="interview"]', "aria-pressed"), "true");
+    await page.click('#rbody button[data-term="interview"]');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.matches), null);
     await context.close();
   }],
 ];

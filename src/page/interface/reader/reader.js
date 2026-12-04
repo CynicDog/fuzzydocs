@@ -21,7 +21,7 @@ const BLOCKS_SHOWN = 600;
 export function mountReader(app) {
   const empty = document.getElementById("rempty"), box = document.getElementById("rdoc");
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
-  let tab = "content", blocksShown = BLOCKS_SHOWN;
+  let tab = "keywords", blocksShown = BLOCKS_SHOWN;
 
   /** The terms the current search matched in document d, to mark. */
   const termsFor = (d) => {
@@ -72,7 +72,7 @@ export function mountReader(app) {
     } else if (tab === "keywords") {
       const kw = app.corpus.keywords(d, 20);
       const max = kw.length ? kw[0][1] : 1;
-      body.innerHTML = kw.length ? kw.map(([t, w]) => `<div class="kwrow"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></div>`).join("")
+      body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
     } else if (tab === "related") {
       const near = app.corpus.neighbours(d);
@@ -118,10 +118,28 @@ export function mountReader(app) {
   }, true);
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
+    const kw = e.target.closest("button[data-term]");
+    if (kw) {
+      const term = kw.dataset.term;
+      if (app.state.query === term) app.setQuery("", null);
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
+      return;
+    }
     const rel = e.target.closest(".relrow");
     if (rel) app.select(Number(rel.dataset.doc));
   });
   body.addEventListener("keydown", (e) => {
+    /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
+    const kw = e.target.closest("button[data-term]");
+    if (kw) {
+      const term = kw.dataset.term;
+      if (app.state.query === term) app.setQuery("", null);
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
+      return;
+    }
     const rel = e.target.closest(".relrow");
     if (rel && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); app.select(Number(rel.dataset.doc)); }
   });
@@ -156,5 +174,5 @@ export function mountReader(app) {
   app.on("lang", show);
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
-  app.on("corpus", () => { tab = "content"; show(); });
+  app.on("corpus", () => { tab = "keywords"; show(); });
 }
