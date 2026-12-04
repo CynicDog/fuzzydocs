@@ -68,6 +68,8 @@ export function mountTree(host, tools, app, store) {
     }
     keep();
     render();
+    /* the graph's Tree opens or folds every folder too */
+    app.emit("folders", b.dataset.all);
   });
 
   const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));

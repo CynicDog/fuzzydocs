@@ -93,9 +93,12 @@ input[type=file]{display:none}
 #shell{flex:1;min-height:0;display:flex;overflow:hidden;position:relative}
 #side{flex:none;width:var(--sidew,300px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
 #work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
-/* the reader: a popup by what was clicked, over the graph */
+/* the reader: a popup over the graph, at the top right until it is dragged by its head */
 #reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
+#reader .rhead{cursor:grab;user-select:none}
+#reader.moving{opacity:.94}
+#reader.moving .rhead{cursor:grabbing}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
@@ -3637,7 +3640,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, popAt: null, query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -5639,8 +5642,6 @@ function mountGraph(app, values) {
     }
     /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
     if (app.state.matches) app.setQuery("", null);
-    /* the reader opens by the point clicked */
-    app.state.popAt = [e.clientX, e.clientY];
     /* a click on a link shows its two documents */
     if (d.picked < 0) {
       const edge = edgeAt(sx, sy);
@@ -5781,6 +5782,22 @@ function mountGraph(app, values) {
   app.on("edges", () => { rebuild(true); renderTune(); });
   app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
   app.on("query", retarget);
+  /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
+  app.on("folders", (how) => {
+    if (!app.corpus) return;
+    folded.clear();
+    if (how === "collapse") {
+      for (const d of app.corpus.docs) {
+        const parts = d.path.split("/").slice(0, -1);
+        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join("/"));
+      }
+    }
+    tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+    if (shape !== "tree") return;
+    reshape(false);
+    follow = true;
+    fit(false);
+  });
   app.on("look", () => { readColours(); request(); });
   app.on("lang", renderChrome);
   app.on("resize", resize);
@@ -5796,6 +5813,7 @@ function mountGraph(app, values) {
     view: () => view,
     shape: () => shape,
     screenOf: (i) => (L ? toScreen(i) : null),
+    isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
@@ -6468,6 +6486,8 @@ function mountTree(host, tools, app, store) {
     }
     keep();
     render();
+    /* the graph's Tree opens or folds every folder too */
+    app.emit("folders", b.dataset.all);
   });
 
   const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));
@@ -6763,23 +6783,40 @@ function mountShell(app) {
   grip($("sidegrip"), "sidew", 1, 160, 520);
 
   /* the reader takes its room only while a document is open in it */
-  /* the reader is a popup: by the point clicked in the graph (to its right, or its left where there is no room), else
-     at the top right; Esc closes it */
+  /* the reader is a popup: at the top right at first, moved by dragging its head, and kept where it was put (on
+     screen, however the window is sized); Esc closes it */
   const reader = $("reader");
+  const place = (x, y) => {
+    const w = reader.offsetWidth, h = Math.min(reader.offsetHeight, 160);
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, x)), top = Math.max(52, Math.min(window.innerHeight - h, y));
+    reader.style.left = left + "px";
+    reader.style.right = "auto";
+    reader.style.top = top + "px";
+    return [left, top];
+  };
+  let put = null;
+  try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
     const open = d >= 0 || !!app.state.link;
     document.body.classList.toggle("noreader", !open);
-    const at = app.state.popAt;
-    app.state.popAt = null;
-    if (!open) return;
-    requestAnimationFrame(() => {
-      const w = reader.offsetWidth, h = reader.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-      if (!at) { reader.style.left = ""; reader.style.top = ""; return; }
-      const left = at[0] + 28 + w < vw - 12 ? at[0] + 28 : Math.max(12, at[0] - 28 - w);
-      reader.style.left = left + "px";
-      reader.style.top = Math.max(64, Math.min(vh - h - 12, at[1] - 80)) + "px";
-    });
+    if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
+  reader.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !e.target.closest(".rhead") || e.target.closest("button, a, input")) return;
+    e.preventDefault();
+    const r = reader.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    reader.classList.add("moving");
+    const move = (m) => { put = place(m.clientX - dx, m.clientY - dy); };
+    const up = () => {
+      reader.classList.remove("moving");
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (put) remember("readpos", JSON.stringify(put));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+  window.addEventListener("resize", () => { if (put && !document.body.classList.contains("noreader")) place(put[0], put[1]); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
     if (app.state.selected >= 0 || app.state.link) { e.preventDefault(); app.select(-1); }

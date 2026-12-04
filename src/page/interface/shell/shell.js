@@ -159,23 +159,40 @@ export function mountShell(app) {
   grip($("sidegrip"), "sidew", 1, 160, 520);
 
   /* the reader takes its room only while a document is open in it */
-  /* the reader is a popup: by the point clicked in the graph (to its right, or its left where there is no room), else
-     at the top right; Esc closes it */
+  /* the reader is a popup: at the top right at first, moved by dragging its head, and kept where it was put (on
+     screen, however the window is sized); Esc closes it */
   const reader = $("reader");
+  const place = (x, y) => {
+    const w = reader.offsetWidth, h = Math.min(reader.offsetHeight, 160);
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, x)), top = Math.max(52, Math.min(window.innerHeight - h, y));
+    reader.style.left = left + "px";
+    reader.style.right = "auto";
+    reader.style.top = top + "px";
+    return [left, top];
+  };
+  let put = null;
+  try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
     const open = d >= 0 || !!app.state.link;
     document.body.classList.toggle("noreader", !open);
-    const at = app.state.popAt;
-    app.state.popAt = null;
-    if (!open) return;
-    requestAnimationFrame(() => {
-      const w = reader.offsetWidth, h = reader.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-      if (!at) { reader.style.left = ""; reader.style.top = ""; return; }
-      const left = at[0] + 28 + w < vw - 12 ? at[0] + 28 : Math.max(12, at[0] - 28 - w);
-      reader.style.left = left + "px";
-      reader.style.top = Math.max(64, Math.min(vh - h - 12, at[1] - 80)) + "px";
-    });
+    if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
+  reader.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !e.target.closest(".rhead") || e.target.closest("button, a, input")) return;
+    e.preventDefault();
+    const r = reader.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    reader.classList.add("moving");
+    const move = (m) => { put = place(m.clientX - dx, m.clientY - dy); };
+    const up = () => {
+      reader.classList.remove("moving");
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (put) remember("readpos", JSON.stringify(put));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+  window.addEventListener("resize", () => { if (put && !document.body.classList.contains("noreader")) place(put[0], put[1]); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || document.body.classList.contains("noreader") || document.querySelector("dialog[open]")) return;
     if (app.state.selected >= 0 || app.state.link) { e.preventDefault(); app.select(-1); }

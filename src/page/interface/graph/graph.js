@@ -1158,8 +1158,6 @@ export function mountGraph(app, values) {
     }
     /* a click on the canvas ends a search's or a keyword's highlight: what is clicked is what is lit */
     if (app.state.matches) app.setQuery("", null);
-    /* the reader opens by the point clicked */
-    app.state.popAt = [e.clientX, e.clientY];
     /* a click on a link shows its two documents */
     if (d.picked < 0) {
       const edge = edgeAt(sx, sy);
@@ -1300,6 +1298,22 @@ export function mountGraph(app, values) {
   app.on("edges", () => { rebuild(true); renderTune(); });
   app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
   app.on("query", retarget);
+  /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
+  app.on("folders", (how) => {
+    if (!app.corpus) return;
+    folded.clear();
+    if (how === "collapse") {
+      for (const d of app.corpus.docs) {
+        const parts = d.path.split("/").slice(0, -1);
+        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join("/"));
+      }
+    }
+    tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+    if (shape !== "tree") return;
+    reshape(false);
+    follow = true;
+    fit(false);
+  });
   app.on("look", () => { readColours(); request(); });
   app.on("lang", renderChrome);
   app.on("resize", resize);
@@ -1315,6 +1329,7 @@ export function mountGraph(app, values) {
     view: () => view,
     shape: () => shape,
     screenOf: (i) => (L ? toScreen(i) : null),
+    isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
