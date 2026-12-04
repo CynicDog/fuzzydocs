@@ -233,7 +233,7 @@ const DOCS = [
   ], { title: "Hiring plan 2027", creator: "People team" })],
   ["채용/interview-notes.txt", () => Buffer.from("Interview notes, backend engineer candidates\n\nCandidate A: strong technical interview, good questions about the hiring manager's team.\nCandidate B: phone screen passed; technical interview next week.\n\nThe hiring plan allows two backend engineers this year.\n")],
   ["채용/candidates.tsv", () => Buffer.from("name\trole\tstage\nCandidate A\tbackend engineer\tfinal interview\nCandidate B\tbackend engineer\ttechnical interview\nCandidate C\tdata analyst\tphone screen\n")],
-  ["재무/분기 매출 시트.xlsx", () => xlsxPlaced([
+  ["재무/보고서/분기 매출 시트.xlsx", () => xlsxPlaced([
     {
       name: "요약",
       cells: [

@@ -72,7 +72,7 @@ test("the files the page cannot read are refused by name: old binary, password, 
 });
 
 test("a sheet with tables here and there: each found, with its title, header, types, total and notes", async () => {
-  const d = await read("재무/분기 매출 시트.xlsx");
+  const d = await read("재무/보고서/분기 매출 시트.xlsx");
   assert.deepEqual(d.tables.map((t) => [t.source, t.sheet, t.range, t.title, t.columns.map((c) => c.name).join("|"), t.rows.length, t.total]), [
     ["sheet", "요약", "A3:C6", "2026 분기 매출 요약", "부서|1분기|2분기", 3, true],
     ["sheet", "요약", "E3:F6", "", "지역|매출", 3, false],

@@ -65,4 +65,24 @@ export const tests = [
     assert.deepEqual(await serious(), []);
     await context.close();
   }],
+  ["the folder tree: every level, the keyboard opens and picks, a folder filters the list to its subtree", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await page.click('#navbar button[data-view="list"]');
+    const items = () => page.$$eval("#sidetree li[role=treeitem]", (els) => els.map((e) => e.dataset.path + "=" + e.querySelector(":scope > .trow .n").textContent));
+    assert.deepEqual(await items(), ["=14", "고객=3", "보관=3", "재무=5", "채용=3"]);
+    await page.focus('#sidetree li[data-path=""]');
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    assert.ok((await items()).includes("재무/보고서=1"), (await items()).join(" "));
+    assert.equal(await page.getAttribute('#sidetree li[data-path="재무"]', "aria-expanded"), "true");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator("#listview tr.row").count(), 5);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator("#listview tr.row").count(), 1);
+    await page.click('#sidetree li[data-path=""] > .trow');
+    assert.equal(await page.locator("#listview tr.row").count(), 14);
+    await context.close();
+  }],
 ];

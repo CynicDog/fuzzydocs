@@ -119,6 +119,18 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.onhome #readgri
 .dirrow{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .unread{padding:3px 12px;font:11px/1.5 var(--mono);color:var(--dim)}
+/* the folder tree */
+.ftree,.ftree ul{list-style:none;margin:0;padding:0}
+.ftree li{outline:none}
+.ftree .trow{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;font:12px var(--mono);color:var(--dim);cursor:pointer;user-select:none;white-space:nowrap}
+.ftree .trow:hover{background:var(--line2);color:var(--ink)}
+.ftree li[aria-selected="true"]>.trow{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ftree li:focus-visible>.trow{outline:2px solid var(--accent);outline-offset:-2px}
+.ftree .tchev{flex:none;width:12px;text-align:center;color:var(--faint);font-size:10px}
+.ftree .tname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ftree .tbar{flex:0 0 34px;display:flex;height:4px;border-radius:2px;overflow:hidden;background:var(--line2);opacity:.85}
+.ftree .tbar i{display:block;height:100%}
+.ftree .n{flex:none;margin-left:2px;color:var(--faint);font-size:11px;min-width:2.2em;text-align:right}
 .unread b{color:var(--ink);font-weight:600}
 
 /* Home */
@@ -4589,6 +4601,156 @@ function mountSettings(app, values) {
 
 // Settings. Other modules import from here only.
 
+// The folder tree in the side panel: every folder of the folder opened, at every level, each with how many documents
+// it holds (its subfolders' too) and a thin bar of its documents' families in their colours. Picking a folder shows
+// only what is under it, in the graph, the list and the search. It follows the ARIA tree pattern: ↑ and ↓ move, → opens
+// a folder or goes to its first child, ← closes it or goes to its parent, Home and End go to the first and last,
+// Enter and Space pick. Which folders are open is remembered, by their paths.
+
+
+/**
+ * @typedef {{ name: string, path: string, depth: number, count: number, families: Map<string, number>, children: Map<string, TreeNode> }} TreeNode
+ */
+
+/**
+ * The folders of a set of documents' paths, as a tree under a root of path "".
+ * @param {{ path: string, family: string }[]} docs
+ * @param {string} rootName
+ * @returns {TreeNode}
+ */
+function folderTree(docs, rootName) {
+  const node = (name, path, depth) => ({ name, path, depth, count: 0, families: new Map(), children: new Map() });
+  const root = node(rootName, "", 0);
+  for (const d of docs) {
+    const parts = d.path.split("/").slice(0, -1);
+    let at = root;
+    const touch = (n) => { n.count++; n.families.set(d.family, (n.families.get(d.family) || 0) + 1); };
+    touch(at);
+    parts.forEach((p, i) => {
+      if (!at.children.has(p)) at.children.set(p, node(p, parts.slice(0, i + 1).join("/"), i + 1));
+      at = at.children.get(p);
+      touch(at);
+    });
+  }
+  return root;
+}
+
+/**
+ * Mounts the tree in `host`.
+ * @param {HTMLElement} host
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
+ */
+function mountTree(host, app, store) {
+  let root = null, focused = "";
+  let open = new Set();
+  try { open = new Set(JSON.parse(store.remembered("tree-open", "[]"))); } catch (_e) { open = new Set(); }
+  const keep = () => store.remember("tree-open", JSON.stringify([...open].slice(-500)));
+
+  /** The folders shown, in order: the root, then each open folder's children, by name. */
+  const shown = () => {
+    const out = [];
+    const walk = (n) => {
+      out.push(n);
+      if (n === root || open.has(n.path)) for (const c of sorted(n)) walk(c);
+    };
+    if (root) walk(root);
+    return out;
+  };
+  const sorted = (n) => [...n.children.values()].sort((a, b) => a.name.localeCompare(b.name, app.lang));
+  const bar = (n) => {
+    const parts = FAMILIES.filter((f) => n.families.get(f)).map((f) => `<i class="f-${f}" style="flex:${n.families.get(f)}"></i>`).join("");
+    return `<span class="tbar" aria-hidden="true">${parts}</span>`;
+  };
+
+  const render = () => {
+    if (!root) { host.innerHTML = ""; return; }
+    const sel = app.state.folder;
+    const html = [];
+    const item = (n) => {
+      const kids = n.children.size > 0;
+      const expanded = n === root || open.has(n.path);
+      const label = n === root ? n.name || app.t("side.all") : n.name;
+      html.push(`<li role="treeitem" data-path="${esc(n.path)}" aria-level="${n.depth + 1}" aria-selected="${n.path === sel}"${kids && n !== root ? ` aria-expanded="${expanded}"` : ""} tabindex="${n.path === focused ? 0 : -1}">` +
+        `<div class="trow" style="padding-left:${8 + n.depth * 14}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
+        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span></div>`);
+      if (kids && expanded) {
+        html.push('<ul role="group">');
+        for (const c of sorted(n)) item(c);
+        html.push("</ul>");
+      }
+      html.push("</li>");
+    };
+    item(root);
+    host.innerHTML = `<ul class="ftree" role="tree" aria-label="${esc(app.t("side.folders"))}">${html.join("")}</ul>`;
+  };
+  const nodeAt = (path) => {
+    if (!root) return null;
+    if (!path) return root;
+    let n = root;
+    for (const p of path.split("/")) { n = n.children.get(p); if (!n) return null; }
+    return n;
+  };
+  const focus = (path) => {
+    focused = path;
+    render();
+    const el = host.querySelector(`li[data-path="${CSS.escape(path)}"]`);
+    if (el) el.focus();
+  };
+  const pick = (path) => {
+    app.state.folder = path;
+    focused = path;
+    app.emit("filter");
+    render();
+  };
+  const toggle = (path, to) => {
+    const n = nodeAt(path);
+    if (!n || n === root || !n.children.size) return;
+    const want = to ?? !open.has(path);
+    if (want) open.add(path); else open.delete(path);
+    keep();
+    render();
+  };
+
+  host.addEventListener("click", (e) => {
+    const li = e.target.closest("li[role=treeitem]");
+    if (!li) return;
+    const path = li.dataset.path;
+    if (e.target.closest(".tchev")) { toggle(path); focus(path); return; }
+    pick(path);
+    host.querySelector(`li[data-path="${CSS.escape(path)}"]`)?.focus();
+  });
+  host.addEventListener("dblclick", (e) => {
+    const li = e.target.closest("li[role=treeitem]");
+    if (li) toggle(li.dataset.path);
+  });
+  host.addEventListener("keydown", (e) => {
+    const li = e.target.closest("li[role=treeitem]");
+    if (!li) return;
+    const path = li.dataset.path, list = shown(), at = list.findIndex((n) => n.path === path), n = list[at];
+    const go = (m) => { if (m) { e.preventDefault(); focus(m.path); } };
+    if (e.key === "ArrowDown") go(list[at + 1]);
+    else if (e.key === "ArrowUp") go(list[at - 1]);
+    else if (e.key === "Home") go(list[0]);
+    else if (e.key === "End") go(list[list.length - 1]);
+    else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (n.children.size && n !== root && !open.has(n.path)) { toggle(n.path, true); focus(n.path); } else go(list[at + 1] && list[at + 1].depth > n.depth ? list[at + 1] : null);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (n !== root && open.has(n.path)) { toggle(n.path, false); focus(n.path); } else if (n.depth > 0) focus(n.path.includes("/") ? n.path.slice(0, n.path.lastIndexOf("/")) : "");
+    } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(path); focus(path); }
+  });
+
+  app.on("corpus", () => {
+    root = app.corpus ? folderTree(app.corpus.docs, app.state.folderName) : null;
+    focused = "";
+    render();
+  });
+  app.on("lang", render);
+  return { tree: () => root };
+}
+
 // What is around the views: the bar (the views, Search, the folder line, the progress, Open a folder, Settings), the
 // side panel (the documents by type and by folder, and those that could not be read), the panels' resizing, the error
 // line, dropping a folder on the page, and the keys that open the search.
@@ -4686,50 +4848,41 @@ function mountShell(app) {
   $("errclose").addEventListener("click", () => { err.hidden = true; });
   app.actions.error = (text) => { $("errtext").textContent = text; err.hidden = false; };
 
-  /* the side panel */
+  /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
+  side.innerHTML = '<div class="sec" id="sidetypes"></div><div class="sec" id="sidetreesec"><div class="sechead" id="sidetreehead"></div><div id="sidetree"></div></div><div class="sec" id="sideunread"></div>';
+  const types = $("sidetypes"), unreadSec = $("sideunread"), treeSec = $("sidetreesec");
+  mountTree($("sidetree"), app, { remembered, remember });
   const renderSide = () => {
     const c = app.corpus;
-    if (!c) { side.innerHTML = ""; return; }
-    const count = new Map(), folders = new Map();
-    for (const d of c.docs) {
-      count.set(d.family, (count.get(d.family) || 0) + 1);
-      const top = d.path.includes("/") ? d.path.slice(0, d.path.indexOf("/")) : "";
-      if (top) folders.set(top, (folders.get(top) || 0) + 1);
-    }
-    let html = `<div class="sec"><div class="sechead">${esc(app.t("side.types"))}</div>`;
+    treeSec.hidden = !c;
+    if (!c) { types.innerHTML = ""; unreadSec.innerHTML = ""; return; }
+    $("sidetreehead").className = "sechead";
+    $("sidetreehead").textContent = app.t("side.folders");
+    const count = new Map();
+    for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
+    let html = `<div class="sechead">${esc(app.t("side.types"))}</div>`;
     for (const f of FAMILIES) {
       if (!count.get(f)) continue;
       html += `<label class="famrow"><input type="checkbox" data-family="${f}"${app.state.families.has(f) ? " checked" : ""}><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></label>`;
     }
-    html += "</div>";
-    if (folders.size) {
-      html += `<div class="sec"><div class="sechead">${esc(app.t("side.folders"))}</div>`;
-      html += `<div class="dirrow" role="button" tabindex="0" data-folder="" aria-pressed="${!app.state.folder}">${esc(app.t("side.all"))}<span class="n">${c.docs.length}</span></div>`;
-      for (const [name, n] of [...folders].sort((a, b) => a[0].localeCompare(b[0]))) {
-        html += `<div class="dirrow" role="button" tabindex="0" data-folder="${esc(name)}" aria-pressed="${app.state.folder === name}" title="${esc(name)}">${esc(name)}<span class="n">${n}</span></div>`;
-      }
-      html += "</div>";
-    }
+    types.innerHTML = html;
     const unread = c.docs.map((d, i) => [d, i]).filter(([d]) => d.unreadable);
-    if (unread.length) {
-      html += `<div class="sec"><div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>`;
-      for (const [d, i] of unread.slice(0, 50)) html += `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`;
-      html += "</div>";
-    }
-    side.innerHTML = html;
+    unreadSec.hidden = !unread.length;
+    unreadSec.innerHTML = unread.length ? `<div class="sechead">${esc(app.t("side.unread"))} · ${unread.length}</div>` +
+      unread.slice(0, 50).map(([d, i]) => `<div class="dirrow" role="button" tabindex="0" data-doc="${i}" title="${esc(d.path)}"><span class="dot hollow"></span>${esc(d.name)}</div>`).join("") : "";
   };
   side.addEventListener("change", (e) => {
     const f = e.target.dataset && e.target.dataset.family;
     if (!f) return;
-    if (e.target.checked) app.state.families.add(f); else app.state.families.delete(f);
+    if (e.target.checked) app.state.families.add(f);
+    else app.state.families.delete(f);
     app.emit("filter");
   });
   const sideAct = (el) => {
-    if (el.dataset.doc !== undefined) { if (app.state.view === "home") app.setView("graph"); app.select(Number(el.dataset.doc)); return; }
-    app.state.folder = el.dataset.folder || "";
-    app.emit("filter");
-    renderSide();
+    if (el.dataset.doc === undefined) return;
+    if (app.state.view === "home") app.setView("graph");
+    app.select(Number(el.dataset.doc));
   };
   side.addEventListener("click", (e) => { const el = e.target.closest(".dirrow"); if (el) sideAct(el); });
   side.addEventListener("keydown", (e) => { const el = e.target.closest(".dirrow"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sideAct(el); } });
