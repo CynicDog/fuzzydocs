@@ -107,7 +107,77 @@ input[type=file]{display:none}
 .grip{flex:none;width:7px;cursor:col-resize;position:relative;background:transparent;margin:0 -3px;z-index:5}
 .grip::after{content:"";position:absolute;left:2px;top:50%;width:3px;height:38px;transform:translateY(-50%);border-radius:2px;background:var(--line)}
 .grip:hover::after,.grip:focus-visible::after{background:var(--accent)}
-body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader{display:none}
+body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
+/* 용어: the dictionary on the left, a term's definition and use on the right */
+#termsview{flex:1;min-height:0;display:flex}
+#termsview .tside{flex:none;width:320px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
+#termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tcount{font:11px var(--mono);color:var(--faint)}
+#termsview .tacts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
+#termsview .tacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+#termsview .tacts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#termsview .tfind{margin:0 14px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
+#termsview .ttree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
+#termsview .tcat,#termsview .tterm{display:flex;align-items:center;gap:6px;height:26px;padding-right:12px;font:12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
+#termsview .tcat{color:var(--dim);font-weight:600}
+#termsview .tcat:hover,#termsview .tterm:hover{background:var(--line2)}
+#termsview .tchev{width:12px;color:var(--faint);font-size:10px}
+#termsview .tterm .tname{color:var(--ink)}
+#termsview .tterm .tko{color:var(--faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#termsview .tterm .n{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+#termsview .tterm.unused .tname{color:var(--faint)}
+#termsview .tterm[aria-selected="true"]{background:var(--accent-soft)}
+#termsview .tterm[aria-selected="true"] .tname{color:var(--accent);font-weight:600}
+#termsview .tmain{flex:1;min-width:0;overflow:auto;padding:22px 28px 60px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+#termsview .tmain>*{max-width:1100px}
+#termsview .tpath{font:11.5px var(--mono);color:var(--faint)}
+#termsview .tname1{margin:4px 0 12px;font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tname1 .tko{font-size:15px;font-weight:500;color:var(--dim)}
+#termsview .tdef{display:grid;grid-template-columns:7em 1fr;gap:8px 14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#termsview .tdef dt{color:var(--dim);font-size:12px}
+#termsview .tdef dd{margin:0}
+#termsview code{font:12px var(--mono);padding:1px 6px;border-radius:5px;background:var(--line2)}
+#termsview .tformula{display:inline-block;padding:4px 10px}
+#termsview .tkind{font:11px var(--mono);padding:1px 7px;border-radius:999px;background:var(--line2);color:var(--dim)}
+#termsview .tkind.bad{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+#termsview .tchips{display:flex;flex-wrap:wrap;gap:5px}
+#termsview .tchip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+#termsview button.tchip{cursor:pointer}
+#termsview .tchip .n{font:10.5px var(--mono);color:var(--faint)}
+#termsview .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 18px}
+#termsview .tcard{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:2px}
+#termsview .tcard b{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tcard span{font-size:11.5px;color:var(--dim)}
+#termsview .tcard.warn b{color:var(--warn)}
+#termsview .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 24px}
+#termsview section{margin:0 0 20px}
+#termsview h3{margin:0 0 8px;font:600 12px var(--mono);letter-spacing:.06em;color:var(--accent);text-transform:uppercase}
+#termsview .tbars{display:flex;flex-direction:column;gap:4px}
+#termsview .tbar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:10px;align-items:center;font-size:12px}
+#termsview .tbar .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#termsview .tbar[data-term]{cursor:pointer;border-radius:6px}
+#termsview .tbar[data-term]:hover{background:var(--line2)}
+#termsview .tbar .b{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
+#termsview .tbar .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+#termsview .tbar .v{font:11px var(--mono);color:var(--dim)}
+#termsview .ttable{overflow:auto;border:1px solid var(--line);border-radius:10px}
+#termsview table{border-collapse:collapse;width:100%;font-size:12px}
+#termsview th{text-align:left;font:600 11px var(--mono);color:var(--dim);padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0}
+#termsview td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+#termsview tr.off td{background:color-mix(in srgb,var(--warn) 6%,transparent)}
+#termsview .tsub{font:11px var(--mono);color:var(--faint)}
+#termsview .tsamples{display:flex;flex-wrap:wrap;gap:4px}
+#termsview .tsamples span{font:11px var(--mono);padding:0 6px;border-radius:5px;background:var(--line2)}
+#termsview .tdoc{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+#termsview .tdoc:hover{color:var(--accent);text-decoration:underline}
+#termsview .tmentions{display:flex;flex-wrap:wrap;gap:6px 14px}
+#termsview .tmentions .n{font:10.5px var(--mono);color:var(--faint);margin-left:2px}
+#termsview .thint,#termsview .tnone{color:var(--faint);font-size:12px}
+#termsview .tempty{max-width:640px;margin:8vh auto 0}
+#termsview .tempty h2{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tshape{font:12px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
@@ -404,6 +474,7 @@ table.docs td .why{color:var(--warn)}
   <div class="seg" id="navbar" role="group" data-t-label="nav.label">
     <button type="button" data-view="home" aria-pressed="true" data-t="nav.home">Home</button>
     <button type="button" data-view="graph" aria-pressed="false" data-t="nav.graph">Graph</button>
+    <button type="button" data-view="terms" aria-pressed="false" data-t="nav.terms">Terms</button>
   </div>
   <h1>fuzzydocs <span>{{VERSION}}</span></h1>
   <button type="button" id="navsearch"><span data-t="search.button">Search</span> <span class="navkbd">Ctrl K</span></button>
@@ -432,6 +503,7 @@ table.docs td .why{color:var(--warn)}
       <div class="homecards" id="homecards"></div>
       <div id="listview" hidden></div>
     </section>
+    <section id="termsview" hidden></section>
     <section id="graphview" hidden>
       <canvas id="graph" tabindex="0" role="img"></canvas>
       <div class="gbar" role="toolbar" data-t-label="graph.tools">

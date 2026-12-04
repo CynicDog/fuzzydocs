@@ -28,7 +28,7 @@ export function remember(key, value) {
  */
 export function mountShell(app) {
   /* the views */
-  const views = { home: $("home"), graph: $("graphview") };
+  const views = { home: $("home"), graph: $("graphview"), terms: $("termsview") };
   const nav = $("navbar");
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
@@ -38,6 +38,7 @@ export function mountShell(app) {
     for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
     for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
     document.body.classList.toggle("onhome", view === "home");
+    document.body.classList.toggle("onterms", view === "terms");
   });
 
   /* the search dialog */

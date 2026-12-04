@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+// 용어: a dictionary opened, its tree, the overview and a term's use in the sample folder; a bad file refused by name.
+
+import assert from "node:assert/strict";
+import path from "node:path";
+import { openPage, openSample } from "../launcher.mjs";
+
+const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+
+export const tests = [
+  ["Terms: a dictionary opened from JSON, its overview, and a term's columns, mentions and type agreement", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    assert.ok(await page.isHidden("#side"), "no side panel here");
+    assert.match(await page.textContent("#termsview .tmain"), /JSON/);
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
+    assert.equal(await page.locator("#termsview .tterm").count(), 18, "a small dictionary opens whole");
+    assert.match(await page.textContent("#termsview .tcards"), /16\s*terms naming a column/);
+    assert.ok((await page.locator('#termsview .tchips .tchip:has-text("항목")').count()) === 1, "a column name no term names");
+    await page.click('#termsview .tterm[data-term] >> text=예산');
+    assert.equal(await page.locator("#termsview .ttable tbody tr").count(), 4);
+    assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 1, "Budget holds text: flagged");
+    assert.match(await page.textContent("#termsview .tdef"), /NUMBER\(18,0\)/);
+    await page.fill("#termsview .tfind", "revenue");
+    assert.deepEqual(await page.$$eval("#termsview .tterm .tname", (els) => els.map((e) => e.textContent)), ["매출"], "found by a synonym");
+    /* a file opens in the graph's reader */
+    await page.click("#termsview .ttable .tdoc >> nth=0");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0));
+    /* kept in this browser */
+    await page.reload();
+    await page.click('#navbar button[data-view="terms"]');
+    assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Terms: a file with no term is refused by name; Clear forgets the dictionary", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a": {"b": 1}}') });
+    await page.waitForSelector("#termsview .problem");
+    assert.match(await page.textContent("#termsview .problem"), /No term was found/);
+    await page.click('#termsview button[data-act="sample"]');
+    assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
+    await page.click('#termsview button[data-act="clear"]');
+    assert.equal(await page.textContent("#termsview .tcount"), "");
+    await context.close();
+  }],
+];

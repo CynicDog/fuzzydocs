@@ -21,6 +21,7 @@ import { mountList } from "../interface/list/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
+import { mountTerms } from "../interface/terms/index.js";
 
 traceInstall(consoleSink);
 const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
@@ -57,6 +58,7 @@ mountList(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
+const terms = mountTerms(app, { remembered, remember });
 
 let pool = null;
 const getPool = () => {
@@ -180,5 +182,5 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph };
+globalThis.FUZZYDOCS = { app, graph, terms };
 pageTrace.on && pageTrace.info("started", app.lang);
