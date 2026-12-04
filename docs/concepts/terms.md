@@ -35,6 +35,12 @@ matching the sample folder.
 - **Mentions.** The documents whose text holds any of the term's names (two characters or more), and how often.
 - **Spread.** The documents using the term, in a column or in text, by top folder and by kind of file; and each of the
   term's names, by how many columns and documents use it.
-- **Gaps.** Column names used in the data that no term names, and terms no column names.
+- **Near names.** Columns whose name is a few edits from one of the term's names, apart from those named exactly:
+  Levenshtein distance, a swap of two neighbouring letters counted as one edit (optimal string alignment), compared as
+  above and with Hangul split into its letters (jamo, by Unicode NFD), so 매출액 and 매츨액 are one edit apart, not a
+  whole syllable. A name of three letters or fewer must match exactly; up to six letters may be one edit off, up to
+  eleven two, longer three.
+- **Gaps.** Column names used in the data that no term names, each pointed at the term it is nearest when one is near
+  (perhaps a synonym the dictionary lacks); and terms no column names.
 
 Code: `domain/glossary` (reading, names, types), `application/glossary` (use), `interface/terms` (the view).

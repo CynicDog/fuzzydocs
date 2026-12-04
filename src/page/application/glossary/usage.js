@@ -5,9 +5,11 @@
 //   holds, how many, how many distinct, a few of them, and whether that kind is the one the term declares;
 // - in text: the documents whose text holds any of its names, and how often;
 // - spread: across the top folders and the kinds of file, and across its names (which name is used where).
+// - near names: columns whose name is a few edits from one of the term's (Levenshtein, a swap of two letters one edit,
+//   Hangul counted by its letters), as a misspelling or a variant would be; apart from the columns named exactly.
 // The overview needs only the column index; a term's mentions are counted when it is opened.
 
-import { normalName, termNames, typeKind } from "../../domain/glossary/index.js";
+import { editDistance, editsAllowed, normalName, spelled, termNames, typeKind } from "../../domain/glossary/index.js";
 
 /**
  * @typedef {{ doc: number, table: number, col: number, header: string, kind: string, filled: number, distinct: number,
@@ -39,6 +41,41 @@ export function columnsOf(term, index) {
   const out = [];
   for (const name of termNames(term)) for (const c of index.get(normalName(name)) || []) out.push({ ...c, by: name });
   return out;
+}
+
+/** The columns whose name is near one of a term's names but not it: each with the name it is near and how many edits. */
+export function nearColumnsOf(term, index) {
+  const names = termNames(term).map((n) => ({ n, s: spelled(n), k: normalName(n) }));
+  const exact = new Set(names.map((x) => x.k));
+  const out = [];
+  for (const [key, uses] of index) {
+    if (exact.has(key)) continue;
+    const s = key.normalize("NFD");
+    let best = null;
+    for (const x of names) {
+      const allowed = editsAllowed(Math.min(x.s.length, s.length));
+      if (!allowed) continue;
+      const d = editDistance(s, x.s, allowed);
+      if (d <= allowed && (!best || d < best.d)) best = { d, by: x.n };
+    }
+    if (best) for (const u of uses) out.push({ ...u, by: best.by, distance: best.d });
+  }
+  return out.sort((a, b) => a.distance - b.distance || (a.header < b.header ? -1 : 1));
+}
+
+/** The term a column name is nearest, by edits, if any is near enough: { term, name, distance } or null. */
+export function nearestTerm(header, terms) {
+  const s = spelled(header);
+  let best = null;
+  for (const t of terms) {
+    for (const n of termNames(t)) {
+      const ns = spelled(n), allowed = editsAllowed(Math.min(ns.length, s.length));
+      if (!allowed) continue;
+      const d = editDistance(s, ns, best ? Math.min(allowed, best.distance) : allowed);
+      if (d <= allowed && (!best || d < best.distance)) best = { term: t, name: n, distance: d };
+    }
+  }
+  return best;
 }
 
 /** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
@@ -91,7 +128,7 @@ export function usageOf(term, corpus, index) {
   const kinds = new Map();
   for (const c of columns) kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
   return {
-    names, declared, columns, mentions, byName,
+    names, declared, columns, mentions, byName, near: nearColumnsOf(term, index),
     byFolder: [...byFolder].sort((a, b) => b[1] - a[1]), byFamily: [...byFamily].sort((a, b) => b[1] - a[1]), kinds: [...kinds].sort((a, b) => b[1] - a[1]),
     documents: used.size, agree: columns.filter((c) => c.agrees).length,
   };
@@ -106,5 +143,8 @@ export function unknownColumns(terms, index, limit = 30) {
     if (known.has(key)) continue;
     out.push({ header: uses[0].header, columns: uses.length, docs: new Set(uses.map((u) => u.doc)).size });
   }
-  return out.sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1)).slice(0, limit);
+  const top = out.sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1)).slice(0, limit);
+  /* each with the term it is nearest, if one is near: perhaps a synonym the dictionary lacks, or a misspelling */
+  for (const u of top) u.nearest = nearestTerm(u.header, terms);
+  return top;
 }

@@ -20,6 +20,9 @@ export const tests = [
     assert.equal(await page.locator("#termsview .tterm").count(), 18, "a small dictionary opens whole");
     assert.match(await page.textContent("#termsview .tcards"), /16\s*terms naming a column/);
     assert.ok((await page.locator('#termsview .tchips .tchip:has-text("항목")').count()) === 1, "a column name no term names");
+    /* 마감일 is a term; the sample's "1분기" is near none, but an unknown name near a term points at it */
+    const pointed = await page.$$eval("#termsview .tchip.near", (els) => els.map((e) => e.textContent));
+    assert.ok(pointed.every((p) => p.includes("→")), pointed.join(" | "));
     await page.click('#termsview .tterm[data-term] >> text=예산');
     assert.equal(await page.locator("#termsview .ttable tbody tr").count(), 4);
     assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 1, "Budget holds text: flagged");

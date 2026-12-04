@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { columnIndex, unknownColumns, usageOf } from "../../../../src/page/application/glossary/index.js";
+import { columnIndex, nearColumnsOf, nearestTerm, unknownColumns, usageOf } from "../../../../src/page/application/glossary/index.js";
 import { parseGlossary } from "../../../../src/page/domain/glossary/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
@@ -47,4 +47,13 @@ test("the column names no term names, the most used first", () => {
   const unknown = unknownColumns(g.terms, index).map((u) => u.header);
   assert.ok(unknown.includes("항목") && unknown.includes("1분기"), unknown.join(", "));
   assert.ok(!unknown.includes("부서") && !unknown.includes("마감일"));
+});
+
+test("near names: a column a few edits from a term's name is found apart, and an unknown name is pointed at its term", () => {
+  const extra = [...docs, { path: "x/typo.csv", name: "typo.csv", family: "data", text: "", tables: [{ columns: [{ name: "마감 일자", type: "date" }, { name: "Departmant", type: "text" }], rows: [["2026-03-01", "영업"]] }] }];
+  const ix = columnIndex(extra);
+  const near = nearColumnsOf(term("부서"), ix);
+  assert.ok(near.some((c) => c.header === "Departmant" && c.by === "Department" && c.distance === 1), JSON.stringify(near.map((c) => [c.header, c.by, c.distance])));
+  assert.equal(nearestTerm("Departmant", g.terms).term.name, "부서");
+  assert.equal(nearestTerm("완전히다른이름", g.terms), null);
 });
