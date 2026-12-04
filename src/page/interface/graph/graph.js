@@ -30,6 +30,9 @@ const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;
 const LABEL_TOP = 30;
 /* the most links drawn in a frame behind the lit ones, the strongest in view first, and the most lit ones */
 const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
+/* behind the lit ones, each document's strongest few links only: with thousands of documents and no cap on links,
+   every link drawn is ink without meaning; in the tree and on the circle, where long links pile up, fewer still */
+const BACK_PER_NODE = 4, BACK_PER_ROW = 2;
 const SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 /** A colour as [r, g, b] from "#rrggbb" or "rgb(...)". */
@@ -407,22 +410,32 @@ export function mountGraph(app, values) {
     drawnEdges = [];
     const minW = app.corpus.edgeMin || 0.15, k = view.k;
     const [wx0, wy0] = toWorld(-20, -20), [wx1, wy1] = toWorld(size.w + 20, size.h + 20);
-    const buckets = new Map();
+    const buckets = new Map(), per = shape === "network" ? BACK_PER_NODE : BACK_PER_ROW, drawnAt = new Uint8Array(vis.length);
+    /* bundles on the circle overlap the more the more documents there are: fainter, down to a third */
+    const thin = Math.max(0.35, Math.min(1, Math.sqrt(300 / Math.max(1, vis.reduce((n, v) => n + v, 0)))));
+    const onScreen = (i) => { const y = py[i] * k + view.ty; return y > -20 && y < size.h + 20; };
     let n = 0;
     for (const e of edgeOrder) {
       if (!vis[e.a] || !vis[e.b]) continue;
       if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       if (isLit(e)) continue;
+      /* a link is drawn for an end that has not had its few yet; in the tree, an end on screen */
+      if (shape === "tree") {
+        const roomA = onScreen(e.a) && drawnAt[e.a] < per, roomB = onScreen(e.b) && drawnAt[e.b] < per;
+        if (!roomA && !roomB) continue;
+      } else if (drawnAt[e.a] >= per && drawnAt[e.b] >= per) continue;
       if (e.kind === "similar" && e.weight < minW * 2 && k < 0.9 && shape === "network") continue;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
       /* plain blending, fainter on a dark ground: added up, crossing links would burn to white */
-      const a = (shape === "radial" ? 0.08 + 0.4 * e.weight : 0.1 + 0.45 * e.weight) * fade * (dark ? 0.7 : 1);
+      const a = (shape === "radial" ? (0.08 + 0.4 * e.weight) * thin : 0.1 + 0.45 * e.weight) * fade * (dark ? 0.7 : 1);
       if (a < 0.02) continue;
       const g = worldGeometry(e);
       if (!g) continue;
       const b = g.box;
       if (b[2] < wx0 || b[0] > wx1 || b[3] < wy0 || b[1] > wy1) continue;
       drawnEdges.push([e, g]);
+      drawnAt[e.a]++;
+      drawnAt[e.b]++;
       const fa = familyOf(e.a), fb = familyOf(e.b), qa = Math.max(1, Math.round(a * 20)), qw = Math.round(e.weight * 6);
       const key = (fa < fb ? fa + fb : fb + fa) + qa + "|" + qw + (e.kind === "same" ? "d" : "");
       let bk = buckets.get(key);
@@ -687,19 +700,27 @@ export function mountGraph(app, values) {
       return;
     }
     if (shape === "radial" && radial && !tween) {
-      const many = L.n > 160 && view.k < 1.2;
-      const [cx, cy] = w2s(0, 0);
+      const [cx, cy] = w2s(0, 0), R = radial.radius * view.k;
+      /* a file's name only when the names around the circle stand 11 px apart, else the selection's and the hovered */
+      const shownN = order.length, room = shownN ? (2 * Math.PI * R) / shownN : 0;
       for (const i of order) {
         const focus = i === sel || i === hover || (active && active.has(i));
         if (active && !active.has(i)) continue;
-        if (many && !focus) continue;
+        if (room < 11 && !focus) continue;
         const [x, y] = toScreen(i);
         labels.push({ text: app.corpus.docs[i].name, x, y, rotate: Math.atan2(y - cy, x - cx), gap: screenR(i) + 5, bold: i === sel, priority: 1, alpha: Math.max(alpha[i], 0.25) });
       }
-      for (const f of radial.groups) {
-        if (f.depth !== 1) continue;
-        const mid = (f.a0 + f.a1) / 2, r = Math.max(8, radial.radius * view.k - 30);
-        labels.push({ text: groupLabel(f.name), x: cx + r * Math.cos(mid), y: cy + r * Math.sin(mid), rotate: mid, gap: 0, group: true, inward: true, priority: 3 });
+      /* a group's name inside the circle where its arc has room for a line of text, the largest first, none on another;
+         cut to what the radius leaves; zooming in brings the rest */
+      const r = Math.max(8, R - 30), line = 15 / Math.max(1, r), taken = [];
+      const clash = (a) => taken.some((t) => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t))) < line);
+      for (const f of [...radial.groups].filter((g) => g.depth === 1).sort((a, b) => b.a1 - b.a0 - (a.a1 - a.a0))) {
+        if ((f.a1 - f.a0) * r < 15) continue;
+        const mid = (f.a0 + f.a1) / 2;
+        if (clash(mid)) continue;
+        taken.push(mid);
+        const max = Math.max(4, Math.floor((r * 0.55) / 7.5)), name = groupLabel(f.name);
+        labels.push({ text: name.length > max ? name.slice(0, max - 1) + "…" : name, x: cx + r * Math.cos(mid), y: cy + r * Math.sin(mid), rotate: mid, gap: 0, group: true, inward: true, priority: 3 });
       }
       return;
     }

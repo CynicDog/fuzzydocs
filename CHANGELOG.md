@@ -50,6 +50,10 @@ Semantic Versioning.
   2,500 in view, drawn in a few batches; the pointer looks only at the links drawn; a group's outline is one path; the
   layout pulls on each document's 12 strongest links and takes at most 6 ms of a frame.
 - On a dark ground, crossing links no longer add up to white.
+- Less ink with thousands of documents: behind the lit links, each document draws its 4 strongest links in Network and
+  its 2 strongest in Tree and Radial (in Tree, only rows on screen); bundles on the circle are fainter the more
+  documents there are. Names on the circle show only where they have room (files 11 px apart, a group's arc wide
+  enough), the largest groups first, none over another; zooming in brings the rest.
 - Text saved under an Office name (a CSV renamed .xlsx) is reported as not what its name says, not as protected.
 
 ## 0.3.0 - 2026-12-04
