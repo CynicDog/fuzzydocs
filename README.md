@@ -28,6 +28,7 @@ npm ci && npm run build && open index.html
 | Excel `.xlsx .xlsm .xltx .xltm` | green |
 | PowerPoint `.pptx .pptm .ppsx .ppsm .potx .potm` | carrot |
 | PDF `.pdf` (its text) | red |
+| AI chat: Claude Code and Codex transcripts `.jsonl`, ChatGPT and Claude.ai exports `conversations.json` | teal |
 | Text `.txt .md` | violet |
 | CSV / TSV | amber |
 

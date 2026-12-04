@@ -154,4 +154,27 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["an AI conversation (a Claude Code transcript) is a document: its messages, its tokens; a package.json is not listed", async ({ browser }) => {
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-chat-")), "chats");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(dir);
+    const line = (o) => JSON.stringify(o);
+    writeFileSync(path.join(dir, "session.jsonl"), [
+      line({ type: "ai-title", aiTitle: "예산 정리" }),
+      line({ type: "user", message: { role: "user", content: "예산 표를 정리해 줘" }, timestamp: "2026-12-01T09:00:05Z", gitBranch: "main" }),
+      line({ type: "assistant", message: { id: "m1", role: "assistant", model: "claude-x", content: [{ type: "text", text: "정리했습니다." }], usage: { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 2500000, cache_creation_input_tokens: 4000 } }, timestamp: "2026-12-01T09:00:08Z" }),
+    ].join("\n"));
+    writeFileSync(path.join(dir, "package.json"), '{"name":"x"}');
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((d) => d.family)), ["chat"]);
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate(() => FUZZYDOCS.app.select(0));
+    assert.match(await page.textContent("#rhead"), /2\.5M cache read/);
+    await page.click('#rtabs button[data-tab="content"]');
+    assert.match(await page.textContent("#rbody"), /정리했습니다/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

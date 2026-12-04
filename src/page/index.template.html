@@ -12,7 +12,7 @@
   --line:#e2e2dd; --line2:#efefea; --accent:#2a66d0; --accent-soft:#e8f0fd; --on-accent:#fff;
   --ok:#1a7a4a; --ok-soft:#e9f6ef; --err-soft:#fceded; --warn:#b3541e; --err:#b32020;
   /* each family's colour is 3:1 or better against the page and the panel, as a graphic must be */
-  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
+  --doc-word:#2f7fcf; --doc-excel:#2e8b57; --doc-ppt:#e06a2c; --doc-pdf:#c23a3a; --doc-chat:#12857a; --doc-text:#8a63d2; --doc-data:#b07d0a; --doc-none:#8d9093;
   --edge:#8d9093; --mark:#fff3b0; --grid:#d6d6d0;
   color-scheme:light;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
@@ -22,7 +22,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
   }
@@ -31,7 +31,7 @@
     --bg:#16171a; --panel:#1c1e22; --ink:#e6e6e3; --dim:#b3b6b8; --faint:#9a9d9f;
     --line:#2c2f34; --line2:#242024; --accent:#6ea3ff; --accent-soft:#22293a; --on-accent:#0f1114;
     --warn:#e09a5e; --err:#f08a8a; --ok:#6fd0a3; --ok-soft:#1b2c26; --err-soft:#2e2022;
-    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
+    --doc-word:#6cb4f5; --doc-excel:#5fcf8a; --doc-ppt:#f5935a; --doc-pdf:#f07a7a; --doc-chat:#4fd1c0; --doc-text:#b79cf0; --doc-data:#e0b84a; --doc-none:#6b6e72;
     --edge:#6b6e72; --mark:#5a4a12; --grid:#2e3137;
     color-scheme:dark;
 }
@@ -197,7 +197,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 .dot.hollow{background:transparent !important;border:2px solid var(--doc-none)}
 .f-word{background:var(--doc-word)} .f-excel{background:var(--doc-excel)} .f-powerpoint{background:var(--doc-ppt)}
-.f-pdf{background:var(--doc-pdf)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
+.f-pdf{background:var(--doc-pdf)} .f-chat{background:var(--doc-chat)} .f-text{background:var(--doc-text)} .f-data{background:var(--doc-data)} .f-none{background:var(--doc-none)}
 .dirrow{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirrow[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .unread{padding:3px 12px;font:11px/1.5 var(--mono);color:var(--dim)}

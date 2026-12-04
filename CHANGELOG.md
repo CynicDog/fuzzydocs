@@ -7,6 +7,12 @@ Semantic Versioning.
 
 ### Added
 
+- Conversations with AI assistants as documents (AI chat, teal): Claude Code's transcripts (`~/.claude/projects`),
+  Codex CLI's rollouts (`~/.codex/sessions`), ChatGPT's and Claude.ai's exports (`conversations.json`). Each
+  conversation a section, each message with who and when, tool calls in brief; thinking, tool results and system
+  reminders left out. The popup shows the tool, the numbers of conversations, messages and tool calls, the branch, and
+  for Claude Code the tokens: in, out, read from and written to the cache. A .json or .jsonl that is no conversation is
+  not listed.
 - PDF, read for its text in the page's own code (no library): objects and object streams, Flate and ASCII filters,
   fonts by their ToUnicode maps (Korean included) or encodings, text lines and word gaps from the glyph widths,
   paragraphs by spacing; each page a section. An encrypted PDF is refused by name; a scanned one says it holds no text.

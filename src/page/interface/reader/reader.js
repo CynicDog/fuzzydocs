@@ -57,6 +57,14 @@ export function mountReader(app) {
     const when = Date.parse(m.modified || "") || doc.modified;
     if (when) facts.push(app.t("reader.modified", { date: dateText(when, app.lang) }));
     if (doc.encoding) facts.push(app.t("reader.encoding", { enc: doc.encoding }));
+    /* a conversation: its tool, its numbers, its tokens */
+    const ch = doc.chat;
+    if (ch) {
+      const n = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v));
+      facts.push(ch.tool, app.t("reader.chat.numbers", { c: ch.conversations, m: ch.messages, t: ch.tools }));
+      if (ch.tokens) facts.push(app.t("reader.chat.tokens", { i: n(ch.tokens.input), o: n(ch.tokens.output), r: n(ch.tokens.cacheRead), w: n(ch.tokens.cacheWrite) }));
+      if (ch.branch) facts.push(ch.branch);
+    }
     head.innerHTML = `<div class="rtitle"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><h2>${esc(doc.name)}</h2>` +
       "</div>" +
       `<div class="rpath">${esc([app.state.folderName, folderOf(doc.path)].filter(Boolean).join("/"))}</div>` +
