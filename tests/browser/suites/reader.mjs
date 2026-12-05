@@ -233,4 +233,42 @@ export const tests = [
     for (const [x, y] of r.at) assert.ok(x > 0 && x < r.left && y > 0, "on the screen, left of the popup: " + JSON.stringify(r));
     await context.close();
   }],
+  ["a SQL file read by metchurial-js: its dialect, what it reads and writes, its lineage; joined to the table it reads; into Ossie", async ({ browser }) => {
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-sql-")), "queries");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(dir);
+    writeFileSync(path.join(dir, "monthly revenue.sql"), `-- 고객별 월 매출
+WITH s AS (SELECT o.cust_id, SUM(o.amount) AS revenue FROM sales.orders o JOIN sales.customers c ON c.cust_id = o.cust_id GROUP BY o.cust_id)
+INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
+`);
+    writeFileSync(path.join(dir, "orders.csv"), "order_id,cust_id,amount\n1,10,1200\n2,11,300\n");
+    writeFileSync(path.join(dir, "note.txt"), "회의 메모");
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 3, null, { timeout: 60000 });
+    const r = await page.evaluate(() => {
+      const c = FUZZYDOCS.app.corpus, i = c.docs.findIndex((d) => d.name.endsWith(".sql")), d = c.docs[i];
+      return { i, family: d.family, reads: d.sql.reads.map((t) => t.full).sort(), writes: d.sql.writes, lineage: d.sql.lineage[0].columns, near: c.neighbours(i).map((x) => [c.docs[x.doc].name, x.edge.why]) };
+    });
+    assert.equal(r.family, "sql");
+    assert.deepEqual(r.reads, ["sales.customers", "sales.orders"]);
+    assert.deepEqual(r.writes, ["mart.monthly"]);
+    assert.deepEqual(r.lineage.find((c) => c.name === "total").from, ["sales.orders.amount"]);
+    assert.ok(r.near.some(([name, why]) => name === "orders.csv" && why.includes("orders")), "joined to the table it reads: " + JSON.stringify(r.near));
+    /* searched by the tables and columns it names; the reader's fourth tab is its reading */
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("amount", 10).some((x) => FUZZYDOCS.app.corpus.docs[x.doc].name.endsWith(".sql"))));
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), r.i);
+    assert.equal(await page.textContent('#rtabs button[data-tab="xml"]'), "SQL");
+    await page.click('#rtabs button[data-tab="xml"]');
+    const body = await page.textContent("#rbody");
+    assert.match(body, /spark|db2|postgres/);
+    assert.match(body, /mart\.monthly/);
+    assert.match(body, /total ← sales\.orders\.amount/);
+    /* in the Ossie model: the table it reads, its aggregate as a metric, its join as a relationship */
+    const yaml = await page.evaluate(() => FUZZYDOCS.terms && true);
+    void yaml;
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

@@ -10,8 +10,10 @@ import { traceFor, traceInstall, traceSet } from "../application/ports/index.js"
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
+import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
+import { sqlAnalyzer } from "../infrastructure/sql/index.js";
 import { dictionaryStore } from "../infrastructure/store/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
@@ -131,6 +133,33 @@ async function load(list) {
   if (place.kind === "contains") app.actions.notice(app.t("load.contains", { folder: next.name, n: place.within.length }));
 }
 
+/* metchurial-js, inlined as text and started only when a SQL file is read */
+const sqlText = (document.getElementById("fdsql") || {}).textContent || "";
+const sql = sqlText.length > 1000 ? sqlAnalyzer(sqlText) : null;
+const SQL_MAX = 2 * 1024 * 1024;
+/**
+ * A SQL file's exact reading, by metchurial-js: what it reads and writes, its columns (searched as its words, and
+ * counted as columns by the dictionary's usage), its joins, aggregates and lineage. A script too large, or one the
+ * reader gives up on, stays a document of text.
+ */
+async function readSql(got) {
+  const d = got.doc;
+  if (!sql || d.sqlSource.length > SQL_MAX) { delete d.sqlSource; return; }
+  try {
+    const s = await sql.analyze(d.sqlSource, d.sqlScript && d.sqlScript.dialect);
+    d.sql = s;
+    /* each table it uses, as a table of the columns it names: the dictionary counts these as columns */
+    const byTable = new Map();
+    for (const t of [...s.reads.map((r) => r.full), ...s.writes]) byTable.set(t, new Set());
+    for (const c of s.columns) { if (!byTable.has(c.table)) byTable.set(c.table, new Set()); byTable.get(c.table).add(c.column); }
+    d.tables = [...byTable].filter(([, cols]) => cols.size).map(([t, cols]) => ({ title: t, sheet: "", range: "", columns: [...cols].map((name) => ({ name, type: "" })), rows: [], sql: true }));
+    got.terms = [...got.terms, ...termsOf([...byTable.keys(), ...s.columns.map((c) => c.column), ...s.aggregates.map((a) => a.as)].join(" ").replace(/[._]/g, " "))];
+  } catch (e) {
+    d.problems.push({ why: Unreadable.DAMAGED, detail: "sql: " + String((e && e.message) || e) });
+  }
+  delete d.sqlSource;
+}
+
 /**
  * Reads the open folders into a new corpus: what was read before comes from the cache, the rest from the workers.
  * @param {{ name: string, records: import("../infrastructure/files/files.js").FileRecord[] }[]} roots
@@ -160,6 +189,7 @@ async function readRoots(roots, gen, cut = false) {
           got = { doc, terms: [] };
         }
       }
+      if (got && got.doc.sqlSource !== undefined) await readSql(got);
       if (got) { readCache.set(cacheKey(roots[x.root].name, x.rec), got); corpus.add(got.doc, got.terms); }
       done++;
       if (done % 8 === 0 || done === todo.length) say();

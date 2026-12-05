@@ -13,11 +13,12 @@ export const Family = Object.freeze({
   DATA: "data",
   PDF: "pdf",
   CHAT: "chat",
+  SQL: "sql",
   IMAGE: "image",
   NONE: "none",
 });
 /** Every family, in the order the page lists them. */
-export const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.CHAT, Family.IMAGE]);
+export const FAMILIES = Object.freeze([Family.WORD, Family.EXCEL, Family.POWERPOINT, Family.PDF, Family.TEXT, Family.DATA, Family.SQL, Family.CHAT, Family.IMAGE]);
 
 /**
  * Why a file could not be read. Each has a message, in each language, that says what the person can do.

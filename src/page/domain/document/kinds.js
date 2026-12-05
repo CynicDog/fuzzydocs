@@ -16,6 +16,8 @@ const PLAIN = { ".txt": Family.TEXT, ".md": Family.TEXT, ".markdown": Family.TEX
 /** Conversations with AI assistants (Claude Code, Codex, ChatGPT and Claude.ai exports), read by infrastructure/chat;
  * a .json or .jsonl that holds none is not listed. */
 const CHAT = { ".jsonl": Family.CHAT, ".json": Family.CHAT };
+/** SQL scripts: statements and comments read by domain/sql, the exact reading by metchurial-js (infrastructure/sql). */
+const SQL = { ".sql": Family.SQL };
 /** Images, their text read by the page's own OCR (infrastructure/ocr). */
 const IMAGE = { ".png": Family.IMAGE, ".jpg": Family.IMAGE, ".jpeg": Family.IMAGE, ".webp": Family.IMAGE, ".gif": Family.IMAGE, ".bmp": Family.IMAGE };
 /** PDF, read for its text by infrastructure/pdf. */
@@ -38,7 +40,7 @@ export function extensionOf(name) {
  * it is not one the page lists. Office's owner files (`~$name.docx`, left while a document is open) and hidden files
  * are not listed.
  * @param {string} name
- * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "chat" | "image" | "legacy", ext: string } | null}
+ * @returns {{ family: string, how: "ooxml" | "plain" | "pdf" | "chat" | "sql" | "image" | "legacy", ext: string } | null}
  */
 export function kindOf(name) {
   const base = String(name).split(/[\\/]/).pop() || "";
@@ -48,10 +50,11 @@ export function kindOf(name) {
   if (PLAIN[ext]) return { family: PLAIN[ext], how: "plain", ext };
   if (PDF[ext]) return { family: PDF[ext], how: "pdf", ext };
   if (CHAT[ext]) return { family: CHAT[ext], how: "chat", ext };
+  if (SQL[ext]) return { family: SQL[ext], how: "sql", ext };
   if (IMAGE[ext]) return { family: IMAGE[ext], how: "image", ext };
   if (LEGACY[ext]) return { family: LEGACY[ext], how: "legacy", ext };
   return null;
 }
 
 /** Every extension the page lists, for the file picker and for Home's list of what it reads. */
-export const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN), ...Object.keys(CHAT), ...Object.keys(IMAGE)]), legacy: Object.freeze(Object.keys(LEGACY)) });
+export const LISTED_EXTENSIONS = Object.freeze({ read: Object.freeze([...Object.keys(OOXML), ...Object.keys(PDF), ...Object.keys(PLAIN), ...Object.keys(CHAT), ...Object.keys(SQL), ...Object.keys(IMAGE)]), legacy: Object.freeze(Object.keys(LEGACY)) });

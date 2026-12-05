@@ -101,8 +101,24 @@ export function mountReader(app) {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
 
+  /* a SQL file's reading by metchurial-js: its dialect, what it reads and writes, its joins, aggregates and lineage */
+  const sqlHtml = (doc) => {
+    const s = doc.sql;
+    if (!s) return `<p class="rempty">${esc(app.t("reader.sql.none"))}</p>`;
+    const list = (xs) => (xs.length ? xs.map((x) => `<code>${esc(x)}</code>`).join(" ") : "—");
+    const lineage = s.lineage.map((l) => `<tr><td>${esc(l.target || app.t("reader.sql.result", { n: l.statement + 1 }))}</td><td>${l.columns.map((c) => `<div><b>${esc(c.name)}</b> ← ${c.from.length ? c.from.map((f) => `<code>${esc(f)}</code>`).join(", ") : "—"}</div>`).join("")}</td></tr>`).join("");
+    return `<div class="sqlsum"><dl class="sqldl"><dt>${esc(app.t("reader.sql.dialect"))}</dt><dd><b>${esc(s.dialect || "?")}</b>${doc.sqlScript && doc.sqlScript.marks.length ? ` <small>${esc(app.t("reader.sql.marks", { marks: doc.sqlScript.marks.join(", ") }))}</small>` : ""} · ${esc(app.t("reader.sql.statements", { n: s.statements }))}${s.errors ? ` · <span class="bad">${esc(app.t("reader.sql.errors", { n: s.errors }))}</span>` : ""}</dd>` +
+      `<dt>${esc(app.t("reader.sql.reads"))}</dt><dd>${list(s.reads.map((r) => r.full))}</dd><dt>${esc(app.t("reader.sql.writes"))}</dt><dd>${list(s.writes)}</dd>` +
+      (s.ctes.length ? `<dt>CTE</dt><dd>${list(s.ctes)}</dd>` : "") +
+      `<dt>${esc(app.t("reader.sql.joins"))}</dt><dd>${s.joins.length ? s.joins.map((j) => `<div><code>${esc(j.left)}</code> ⋈ <code>${esc(j.right)}</code>${j.on.length ? ` <small>${esc(j.on.map(([a, b]) => a.split(".").pop() + " = " + b.split(".").pop()).join(", "))}</small>` : ""}</div>`).join("") : "—"}</dd>` +
+      `<dt>${esc(app.t("reader.sql.aggregates"))}</dt><dd>${s.aggregates.length ? s.aggregates.map((a) => `<div><code>${esc(a.fn)}(${esc(a.over || "*")})</code>${a.as ? ` → <b>${esc(a.as)}</b>` : ""}</div>`).join("") : "—"}</dd></dl>` +
+      (lineage ? `<h4>${esc(app.t("reader.sql.lineage"))}</h4><table class="sqllin"><tbody>${lineage}</tbody></table>` : "") + "</div>";
+  };
   const renderBody = (d) => {
     const doc = app.corpus.docs[d];
+    /* the fourth tab is a file's parts, or a SQL file's reading */
+    const fourth = tabs.querySelector('[data-tab="xml"]');
+    if (fourth) fourth.textContent = doc.family === "sql" ? "SQL" : app.t("reader.xml");
     for (const b of tabs.querySelectorAll("button")) {
       b.setAttribute("aria-selected", String(b.dataset.tab === tab));
       b.tabIndex = b.dataset.tab === tab ? 0 : -1;
@@ -129,6 +145,8 @@ export function mountReader(app) {
         return `<div class="relrow" role="button" tabindex="0" data-doc="${j}"><span class="dot ${familyClass(o.family)}"></span><span class="rc"><span class="rn">${esc(o.name)}</span>` +
           `<div class="rw">${esc(why)}${shares ? " · " + esc(shares) : ""}</div><div class="rw">${esc(folderOf(o.path))}</div></span></div>`;
       }).join("") : `<p class="rempty">${esc(app.t("reader.noRelated"))}</p>`;
+    } else if (doc.family === "sql") {
+      body.innerHTML = sqlHtml(doc);
     } else {
       const xml = doc.parts.filter((p) => /\.(xml|rels)$/i.test(p.name));
       if (!doc.parts.length) {

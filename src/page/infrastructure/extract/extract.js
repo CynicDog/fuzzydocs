@@ -6,6 +6,7 @@
 // can say what the person can do.
 
 import { emptyDoc, kindOf, markdownBlocks, ReadRefusal, textBlocks, textOf } from "../../domain/document/index.js";
+import { guessDialect, sqlBlocks } from "../../domain/sql/index.js";
 import { collectTables } from "../../domain/tables/index.js";
 import { Family, Unreadable } from "../../domain/vocabulary/index.js";
 import { readChat } from "../chat/index.js";
@@ -63,6 +64,14 @@ export async function extractFile(file) {
       doc.blocks = read.blocks;
       doc.meta = read.meta;
       doc.chat = read.chat;
+    } else if (kind.how === "sql") {
+      /* statements as code, comments as text; the exact reading (metchurial-js) comes after, on the page's side */
+      const { text, encoding } = decodeText(b);
+      doc.encoding = encoding;
+      const read = sqlBlocks(text);
+      doc.blocks = read.blocks;
+      doc.sqlSource = text;
+      doc.sqlScript = { ...guessDialect(text), statements: read.statements.length };
     } else if (kind.how === "pdf") {
       const read = await readPdf(b);
       doc.blocks = read.blocks;

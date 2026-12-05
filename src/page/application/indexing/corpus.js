@@ -9,6 +9,7 @@
 import { termNames } from "../../domain/glossary/index.js";
 import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup } from "../../domain/search/index.js";
+import { sqlEdges } from "../../domain/sql/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
 import { traceFor } from "../ports/index.js";
 
@@ -181,10 +182,11 @@ export class Corpus {
       if (o.progress) o.progress(Math.min(n, from + SLICE), n);
       if (o.pause) await o.pause();
     }
-    for (const e of linkEdges(this.docs)) {
+    /* a document's own links, and queries joined to the tables they use (domain/sql) */
+    for (const e of [...linkEdges(this.docs), ...sqlEdges(this.docs)]) {
       const key = e.a + "-" + e.b;
       const was = all.get(key);
-      all.set(key, was ? { ...e, why: was.why, weight: Math.max(1, was.weight) } : e);
+      all.set(key, was ? { ...e, why: e.why.length ? e.why : was.why, weight: Math.max(e.weight, was.weight) } : e);
     }
     this.edges = [...all.values()];
     this.adjacent = new Map();

@@ -11,3 +11,9 @@ by the same author, and are published here under Apache-2.0. Each is listed with
 | `src/page/domain/search/fuzzy.js` | `src/page/domain/search/fuzzy.js` | the licence line added; unchanged otherwise |
 | `tests/browser/launcher.mjs` | `tests/browser/launcher.mjs` | rewritten smaller: the browser choice kept, one page a test opened from file:// |
 | `src/page/infrastructure/files/files.js`, the drop walk | `entriesFromDrop` in `src/page/bootstrap/main.js` | the dropped folder made the root; only listed kinds kept |
+
+## Third-party code
+
+The repository's one third-party piece is `vendor/metchurial-js/`: the metchurial-js bundle (the owner's own SQL
+front-ends, with the ANTLR 4 runtime and grammars inlined), copied unchanged with its licence and notices. See
+`vendor/metchurial-js/README.md`.

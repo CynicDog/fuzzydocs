@@ -7,6 +7,13 @@ Semantic Versioning.
 
 ### Added
 
+- SQL files (`.sql`) as documents, read by metchurial-js (inlined as text, started in a worker only for SQL files):
+  - the dialect (Db2, Spark, PostgreSQL, T-SQL), guessed from its marks, else the one that reads with fewest errors;
+  - the tables a script reads and writes, its CTEs, the columns it names through aliases, its joins and aggregates;
+  - each output column's lineage.
+
+  A script is searched by those names, the dictionary counts its columns, it is joined to the documents holding the
+  tables it uses, and its tables, aggregates and joins go into the Ossie model as datasets, metrics and relationships.
 - Meaning, led by the dictionary: a latent semantic space of the folder (a randomized truncated SVD, our own code), with
   each term's names and synonyms folded into one concept. It is used by:
   - Search: documents near in meaning;
