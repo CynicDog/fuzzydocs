@@ -58,7 +58,8 @@ export function proposeBridge(terms, meta, ctx = {}) {
   });
   const overlap = (a, b) => { if (!a || !b || !a.size || !b.size) return 0; let n = 0; for (const v of a) if (b.has(v)) n++; return n / Math.min(a.size, b.size); };
   return terms.map((term) => {
-    const names = termNames(term), keys = new Set(names.map(normalName));
+    /* the term's own names, not those of a standard it was given */
+    const names = termNames({ ...term, standard: [] }), keys = new Set(names.map(normalName));
     /* the term's values in the folder: every column its names head */
     const mine = new Set();
     for (const n of names) for (const v of valuesBy.get(keyOfName(n)) || []) mine.add(v);
@@ -130,16 +131,20 @@ export function bridgeLink(b, choices = {}, byPhysical = () => null) {
 }
 
 /**
- * Personal data through the bridge: every name of a term (its name, 한글명, synonyms) whose standard column is personal
- * data, as an entry of the sensitive file's kind with the standard's type and rule. A sheet headed 휴대폰 번호, a
- * synonym of the term 휴대전화번호, is masked as MBL_TEL_NO is.
+ * Personal data both ways between a term and its standard column:
+ * - a standard that is personal data makes every name of its term (its name, 한글명, synonyms) sensitive, with the
+ *   standard's type and rule: a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as MBL_TEL_NO is;
+ * - a term marked 개인정보 makes its standard sensitive, by its physical and logical names, in every table of every
+ *   server that has it: the term defines the column.
  */
 export function bridgeEntries(bridge, choices, byPhysical) {
   const out = [];
+  const entry = (column, encType, rule, from) => ({ server: "", catalog: "", schema: "", table: "", column, encType: encType || "", rule: rule || "", from });
   for (const b of bridge) {
     const c = bridgeLink(b, choices, byPhysical);
-    if (!c || !c.sensitive) continue;
-    for (const column of termNames(b.term)) out.push({ server: "", catalog: "", schema: "", table: "", column, encType: c.encType, rule: c.rule, from: "bridge" });
+    if (!c) continue;
+    if (c.sensitive) for (const column of termNames(b.term)) out.push(entry(column, c.encType, c.rule, "bridge"));
+    else if (b.term.sensitive) for (const column of [c.physical, c.logical].filter(Boolean)) out.push(entry(column, c.encType, c.rule, "term"));
   }
   return out;
 }

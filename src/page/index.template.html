@@ -615,7 +615,43 @@ table.docs td .why{color:var(--warn)}
 .rmeta{display:flex;flex-wrap:wrap;gap:2px 12px;font:11px var(--mono);color:var(--dim);margin-top:6px}
 #termsview .tfproblem mark{background:#f6d3cf;color:inherit;border-bottom:2px solid #c0392b}
 #termsview .tfvalue{font:600 15px var(--mono)}
-#termsview .gbulk{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border:1px solid #e3b48a;border-radius:8px;background:color-mix(in srgb,#e3b48a 12%,transparent);font-size:13px}
+#termsview .gsplit{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start;margin-top:10px}
+@media (max-width:900px){#termsview .gsplit{grid-template-columns:1fr}}
+#termsview .glist{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#termsview .gsplit+section{margin-top:18px}
+#termsview .glist-h{font:600 12px var(--mono);color:var(--accent);padding:10px 8px 4px;letter-spacing:.04em}
+#termsview .gitem{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid transparent;border-radius:8px;padding:7px 9px;background:none;cursor:pointer;width:100%;font:inherit;color:inherit}
+#termsview .gitem:hover{background:var(--hover,rgba(127,127,127,.08))}
+#termsview .gitem.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+#termsview .gitem-top{display:flex;align-items:center;gap:6px;width:100%}
+#termsview .gitem-sub{font-size:12px;color:var(--dim)}
+#termsview .mphys{font:600 12.5px var(--mono)}
+#termsview .mphys.big{font-size:16px}
+#termsview .gcount{font:11px var(--mono);color:var(--dim)}
+#termsview .gdot{width:7px;height:7px;border-radius:50%;display:inline-block}
+#termsview .gdot.bad{background:#c4472f}
+#termsview .gdot.warn{background:#d49a2a}
+#termsview .gstrip{display:flex;flex-wrap:wrap;gap:2px}
+#termsview .gstrip i,#termsview .glegend i{width:9px;height:9px;border-radius:2px;background:var(--line);display:inline-block}
+#termsview .gstrip i.ok,#termsview .glegend i.ok{background:#4f9d72}
+#termsview .gstrip i.warn,#termsview .glegend i.warn{background:#d49a2a}
+#termsview .gstrip i.bad,#termsview .glegend i.bad{background:#c4472f}
+#termsview .glegend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin:6px 0}
+#termsview .glegend span{display:inline-flex;align-items:center;gap:5px}
+#termsview .gpane{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);min-width:0}
+#termsview .gpane-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:8px}
+#termsview .gpane-name{font-size:15px}
+#termsview .gsrvh{margin:14px 0 4px;font:600 12px var(--mono);color:var(--accent)}
+#termsview .govempty{border:1px dashed var(--line);border-radius:10px;padding:18px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+#termsview .gfilter{margin:8px 0 0}
+#termsview .gnote{color:var(--dim);font-size:12.5px}
+#termsview .tstd{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel)}
+#termsview .tstd-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+#termsview .tstd-main .mphys{font-size:16px}
+#termsview .tstd-why{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+#termsview .tstdask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line2)}
+#termsview .tstdtag{font:10.5px var(--mono);color:var(--dim);margin-left:auto;padding-left:6px}
+#termsview .tstdtag.ask{color:#b5541a}
 #termsview .govtabs{margin-left:auto}
 #termsview .grow2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line2);font-size:13px}
 #termsview .gterm{min-width:9em}

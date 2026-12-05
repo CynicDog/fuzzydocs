@@ -27,7 +27,9 @@ import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { relationsCards } from "./relations.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
+import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
+import { standardsOverviewHtml, termSensitiveRow, termStandardHtml } from "./standard.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
 
@@ -44,7 +46,8 @@ export function mountTerms(app, store, dicts) {
   let list = [];
   /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
   let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
-  const governancePage = governanceView(app, { glossary: () => glossary, dictionary: () => inUse() });
+  const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
+  const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
@@ -54,8 +57,18 @@ export function mountTerms(app, store, dicts) {
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
+  /* each term given the names of the standard column it defines (IT meta): a column headed CUST_NO, in a sheet, a
+     query or a server's table, is then the term 고객번호 everywhere the page names columns by terms */
+  const giveStandards = () => {
+    if (!glossary) return;
+    sem.forget();
+    for (const t of glossary.terms) delete t.standard;
+    if (app.meta) for (const x of sem.all()) if (x.column) x.term.standard = [x.column.physical, x.column.logical].filter(Boolean);
+    sem.forget();
+  };
   const use = (d) => {
     glossary = d ? { bridge: d.bridge || {}, terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    giveStandards();
     app.state.glossary = glossary;
     app.emit("glossary", glossary);
     store.remember(ACTIVE_KEY, d ? d.id : "");
@@ -120,6 +133,9 @@ export function mountTerms(app, store, dicts) {
       groups.get(key).push(t);
     }
     const html = [];
+    /* each term's standard column, where the IT meta is open: its physical name beside it, ? where one is to be chosen */
+    const stdOf = new Map(app.meta && sem.ready() ? sem.all().map((x) => [x.term.id, x]) : []);
+    const tag = (t) => { const x = stdOf.get(t.id); return !x ? "" : x.column ? `<span class="tstdtag">${esc(x.column.physical)}</span>` : x.how === "ask" ? `<span class="tstdtag ask" title="${esc(app.t("std.toChoose"))}">?</span>` : ""; };
     let last = [];
     for (const [key, terms] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
       const path = key ? key.split("\u0000") : [];
@@ -132,7 +148,7 @@ export function mountTerms(app, store, dicts) {
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
       for (const t of terms) {
         const n = colCount(t);
-        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
+        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
       }
     }
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
@@ -212,12 +228,13 @@ export function mountTerms(app, store, dicts) {
       `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span>` : "—"}</dd>` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
       `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
-      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + "</dl>";
+      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + termSensitiveRow(app, sem, t) + "</dl>";
+    html += termStandardHtml(app, sem, t);
     const ix = cols();
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
     if (t.formula) html += formulaHtml(t);
     /* the term in the company's database: the columns its names head, with their types, against the type declared */
-    if (app.schema && app.schema.size) {
+    if (app.schema && app.schema.size && !(app.meta && sem.linkOf(t).column)) {
       const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
       const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
       html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th></tr></thead><tbody>` +
@@ -368,7 +385,7 @@ export function mountTerms(app, store, dicts) {
     }
     const t = glossary && glossary.terms[picked];
     if (t) renderTerm(t);
-    else if (glossary && glossary.terms.length) renderOverview();
+    else if (glossary && glossary.terms.length) { renderOverview(); main.querySelector(".tcards")?.insertAdjacentHTML("afterend", standardsOverviewHtml(app, sem)); }
     else main.innerHTML = `<p class="thint">${esc(app.t("dict.noRecords"))}</p>`;
     main.insertAdjacentHTML("afterbegin", bar);
   };
@@ -503,7 +520,7 @@ export function mountTerms(app, store, dicts) {
   });
   find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
   app.on("schema", () => render());
-  app.on("meta", () => { governancePage.forget(); render(); });
+  app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   /* the governance page's tabs and fixes: a term's standard column chosen, a term or a standard marked as personal data */
   main.addEventListener("keydown", (e) => {
     const g = e.key === "Enter" || e.key === " " ? e.target.closest && e.target.closest("g[data-rel][role=button]") : null;
@@ -516,17 +533,20 @@ export function mountTerms(app, store, dicts) {
     main.querySelector(`g[data-rel="${CSS.escape(key)}"]`)?.focus();
   });
   main.addEventListener("click", (e) => {
+    /* a term's standard column chosen (a physical name, "" for none, "?" to choose again), or its 개인정보 set */
+    const std = e.target.closest("button[data-std]");
+    if (std) { e.stopPropagation(); const t = glossary && glossary.terms.find((x) => x.id === Number(std.dataset.stdTerm)); if (t) app.actions.decideBridge(t, std.dataset.std); return; }
+    const sens = e.target.closest("button[data-term-sens]");
+    if (sens) { e.stopPropagation(); const t = glossary && glossary.terms.find((x) => x.id === Number(sens.dataset.stdTerm)); if (t) app.actions.markTermSensitive(t.record, sens.dataset.termSens === "1"); return; }
     if (current !== "governance") return;
     const gt = e.target.closest("button[data-govtab]");
     if (gt) { governancePage.setTab(gt.dataset.govtab); render(); return; }
-    const br = e.target.closest("button[data-bridge]");
-    if (br) { e.stopPropagation(); app.actions.decideBridge(br.dataset.bridge, br.dataset.col); return; }
-    const all = e.target.closest("button[data-terms-sensitive]");
-    if (all) { e.stopPropagation(); app.actions.markTermSensitive(all.dataset.termsSensitive.split(",").map(Number)); return; }
-    const ts = e.target.closest("button[data-term-sensitive]");
-    if (ts) { e.stopPropagation(); app.actions.markTermSensitive(Number(ts.dataset.termSensitive)); return; }
-    const cs = e.target.closest("button[data-col-sensitive]");
-    if (cs) { e.stopPropagation(); governancePage.markColumn(cs.dataset.colSensitive); }
+    const mf = e.target.closest("button[data-metafilter]");
+    if (mf) { governancePage.setFilter(mf.dataset.metafilter); render(); return; }
+    const gs = e.target.closest("button[data-gstd]");
+    if (gs && !e.target.closest("[data-term]")) { e.stopPropagation(); const y = main.scrollTop; governancePage.pickStandard(gs.dataset.gstd); render(); main.scrollTop = y; return; }
+    const gtb = e.target.closest("button[data-gtable]");
+    if (gtb) { e.stopPropagation(); const y = main.scrollTop; governancePage.pickTable(gtb.dataset.gtable); render(); main.scrollTop = y; }
   }, true);
   /* the governance view's files opened here, and its suspects saved as entries */
   let govKind = "";
@@ -563,16 +583,20 @@ export function mountTerms(app, store, dicts) {
     render();
   })();
   render();
-  /** A term's standard column chosen in the governance page (a physical name, "" for none, "?" to ask again), kept with the dictionary. */
-  app.actions.decideBridge = (key, physical) => {
+  /** A term's standard column chosen on its page (a physical name, "" for none), kept with the dictionary; "?" asks again. */
+  app.actions.decideBridge = (t, physical) => {
     const d = inUse();
     if (!d) return;
-    const bridge = { ...(d.bridge || {}) };
-    if (physical === "?") delete bridge[key];
-    else bridge[key] = physical;
-    save({ ...d, bridge, changed: Date.now() });
-    governancePage.forget();
+    if (physical === "?") { sem.asking = t.id; render(); return; }
+    sem.asking = null;
+    const bridge = { ...(d.bridge || {}), [sem.keyOfTerm(t)]: physical };
+    const next = { ...d, bridge, changed: Date.now() };
+    save(next);
+    use(next);
+    sem.forget();
+    const y = main.scrollTop;
     render();
+    main.scrollTop = y;
   };
   /** A term marked as personal data (개인정보), its dictionary given the field when it has none. */
   app.actions.markTermSensitive = (records, on = true) => {
@@ -585,8 +609,10 @@ export function mountTerms(app, store, dicts) {
     if (next === d) return;
     save(next);
     use(next);
-    governancePage.forget();
+    sem.forget();
+    const y = main.scrollTop;
     render();
+    main.scrollTop = y;
   };
   app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
   return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };

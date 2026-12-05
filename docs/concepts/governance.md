@@ -125,26 +125,36 @@ It ties the folder to the company's data (`src/page/application/schema/`):
   how many are masked; for a table, its columns with their types, terms and masking, the sheets that are extracts of
   it and the queries that read or write it.
 
+## Terms and the company's data
+
+It all starts from the business dictionary. A business term defines a standard column of the IT meta: its physical and
+logical names, its type, and whether it is personal data under which masking rule. The servers' tables use the
+standards (the schema, from SYSCAT). fuzzydocs joins a term to its standard by its names, their spelling, the standard
+words, their meaning in the folder and the values of the folder's columns (see `semantic.md`); a link that is sure
+applies by itself, and an uncertain one is chosen on the dictionary's front page or the term's page, kept with the
+dictionary.
+
+Once joined, the term is the source everywhere:
+
+- **its page** shows its standard column (with what made the match), whether it is personal data, and the tables of
+  every server that have its column, as named, deviating, or under a near, non-standard name;
+- **a column named by the standard is the term's:** a sheet's `CUST_NO`, a query's, a server table's, are 고객번호 in
+  the term's use, in Ossie and in the relationships; the dictionary no longer lists them as names it lacks;
+- **personal data both ways:** a standard that is personal data makes the term so, shown as a fact with its rule, and
+  masks every name of the term (a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as `MBL_TEL_NO` is);
+  a term marked 개인정보 on its page masks its standard in every table of every server that has it.
+
 ## The 거버넌스 page
 
-Terms › 거버넌스 joins the business dictionary, the IT meta, the schema and personal data, in four tabs:
+Terms › 거버넌스, in four tabs:
 
-- **다리 (Bridge):** each term of the dictionary in use with its standard column (see `semantic.md`). A sure link
-  applies by itself; an uncertain one asks for a choice among its candidates (or none), kept with the dictionary.
-  Each link shows the signals that made it. Where a term and its standard disagree, the fix is at hand: a term whose
-  standard is personal data is marked 개인정보 (one button marks them all), a standard whose term is personal data is
-  masked in the page, and differing types are said.
-- **데이터셋 (Datasets):** every table of the schema, by server, opened to its columns: type, standard or deviation
-  (or non-standard, near a standard), logical name, the term through the bridge (or by the dictionary's names, without
-  a meta), how it is masked, and the folder's sheets and queries that use the table.
-- **개인정보 (Personal data):** the folder's sensitive columns and how each was matched (by name, near name, a table's
-  `*`, the dictionary) and from where (the sensitive file, the IT meta, the bridge, marked here), the near names, the
-  suspects (marked as personal data here, at once), what the folder's queries expose, and entries the schema does not
-  know.
-- **파일 (Files):** the dictionary in use and the registry files, opened or replaced.
+- **IT 메타:** every standard column in a list (filtered by personal data, no business term, unused, off-standard),
+  the one picked in full: its term, its masking, and the tables of each server that use it.
+- **스키마:** every table by server in a list, each with a square for each column (standard, off-standard, masked, no
+  standard); the one picked with its columns' standards, terms and masking, and the folder's files that use it.
+- **개인정보:** the folder's sensitive columns and how each was matched and from where, the near names, the suspects,
+  what the folder's queries expose, and entries the schema does not know.
+- **파일:** the dictionary in use and the registry files, opened or replaced.
 
-**Personal data through the bridge.** A term linked to a standard column that is personal data makes every name of the
-term sensitive, with the standard's type and rule: a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as
-`MBL_TEL_NO` is. Where an entry with a rule and the dictionary's 개인정보 both match a column, the rule is used.
 A name the IT meta knows as a standard column of its own is never a near name of another (`CUST_NO` is not a typo of
-`CUST_NM`).
+`CUST_NM`). Where an entry with a rule and the dictionary's 개인정보 both match a column, the rule is used.

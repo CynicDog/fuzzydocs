@@ -95,7 +95,8 @@ export function normalName(s) {
 /** Every name a term is written as: its own, its Korean name, its synonyms; each once, as written. */
 export function termNames(term) {
   const out = [], seen = new Set();
-  for (const n of [term.name, term.korean, ...term.synonyms]) {
+  /* the names of the standard column the term defines (IT meta), where it has one: a column named CUST_NO is 고객번호 */
+  for (const n of [term.name, term.korean, ...term.synonyms, ...(term.standard || [])]) {
     const k = normalName(n);
     if (k && !seen.has(k)) { seen.add(k); out.push(n); }
   }

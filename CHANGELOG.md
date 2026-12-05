@@ -7,6 +7,10 @@ Semantic Versioning.
 
 ### Added
 
+- The business term as the source of the company's data: its page shows the IT meta's standard column it defines, its
+  personal data and the servers' tables that have the column; a column named by the standard is the term's
+  everywhere; a term marked 개인정보 masks its standard on every server. 거버넌스 has an IT 메타 tab, and its IT meta
+  and schema are lists with the item picked shown in full.
 - Relationships on the Ossie page drawn by term: the key tables, the tables pointing to them and a line each with the
   share found; a term's relationships written at once, single lines left out by click or key; copies and links the
   key implies set aside.

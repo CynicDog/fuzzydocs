@@ -79,3 +79,18 @@ test("personal data through the bridge: every name of a term whose standard is p
   assert.equal(matchColumn(sens, "CUST_NO"), null);
   assert.equal(matchColumn(sensitiveIndex(ix.sensitiveEntries()), "CUST_NO").how, "near", "without the meta's names, it would be");
 });
+
+test("a term marked 개인정보 makes its standard sensitive by its physical and logical names; a term answers to its standard's names, which the matching ignores", async () => {
+  const { bridgeEntries } = await import("../../../../src/page/application/semantic/index.js");
+  const { termNames } = await import("../../../../src/page/domain/glossary/index.js");
+  const { metaIndex } = await import("../../../../src/page/domain/meta/index.js");
+  const ix = metaIndex(meta.columns, meta.words);
+  const marked = terms.map((t) => (t.name === "고객번호" ? { ...t, sensitive: true } : t));
+  const entries = bridgeEntries(proposeBridge(marked, meta), {}, ix.physical);
+  assert.deepEqual(entries.filter((e) => e.from === "term").map((e) => e.column).sort(), ["CUST_NO", "고객번호"].sort());
+  const t = { ...terms.find((x) => x.name === "고객번호"), standard: ["CUST_NO", "고객번호"] };
+  assert.ok(termNames(t).includes("CUST_NO"));
+  /* the standard given to a term does not make its own link: the same links with it as without */
+  const a = proposeBridge([t], meta)[0], b = proposeBridge([{ ...t, standard: [] }], meta)[0];
+  assert.deepEqual(a.links.map((l) => [l.column.physical, l.score]), b.links.map((l) => [l.column.physical, l.score]));
+});
