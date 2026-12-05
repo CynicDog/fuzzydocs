@@ -102,7 +102,7 @@ export class Corpus {
       return v;
     };
     const rows = [];
-    this.docs.forEach((d, i) => {
+    this.docs.forEach((_d, i) => {
       const ps = this.passages(i), before = rows.length;
       if (ps.length >= 2) for (const p of ps) { const v = vectorOf(termsOf(p.text)); if (v.size) rows.push({ doc: i, vector: v }); }
       if (rows.length === before) rows.push({ doc: i, vector: this.index.vectors[i] });

@@ -140,7 +140,8 @@ export function expandWord(s, q, layouts = true) {
     if (other && /^[a-z]+$/.test(q) && s.korean) {
       const key = unshiftedKey(jamoOf(other));
       for (const w of s.korean) {
-        const wk = w.unshifted || (w.unshifted = unshiftedKey(w.jamo));
+        if (!w.unshifted) w.unshifted = unshiftedKey(w.jamo);
+        const wk = w.unshifted;
         if (wk === key) put(w.t, 0.8);
         else if (wk.startsWith(key) && key.length >= 4) put(w.t, 0.8 * 0.85 * Math.sqrt(key.length / wk.length));
       }
