@@ -33,10 +33,12 @@ export function mountReader(app) {
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
   let tab = "keywords", blocksShown = BLOCKS_SHOWN;
 
-  /** The terms the current search matched in document d, to mark. */
+  /** The terms the current search matched in document d, to mark; or the search it was picked from. */
   const termsFor = (d) => {
-    if (!app.state.query || !app.state.matches || !app.state.matches.has(d)) return [];
-    const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
+    const lit = app.state.query && app.state.matches && app.state.matches.has(d);
+    const from = app.state.pickedFrom && app.state.pickedFrom.doc === d ? app.state.pickedFrom.query : "";
+    if (!lit && !from) return [];
+    const r = app.corpus.search(lit ? app.state.query : from, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
   const { blocksHtml } = blockRenderer(app);

@@ -5035,7 +5035,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", searchMode: "search", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -5058,6 +5058,14 @@ function createApp() {
       app.state.group = null;
       app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
+      /* a document picked anywhere (a search's Enter, a related document, a card, the side tree) ends a search's or a
+         keyword's highlight, as a click on the graph does: what is picked is lit, with its neighbours */
+      app.state.pickedFrom = d >= 0 && app.state.matches && app.state.matches.has(d) ? { doc: d, query: app.state.query } : null;
+      if (d >= 0 && app.state.matches) {
+        app.state.query = "";
+        app.state.matches = null;
+        app.emit("query", "", null);
+      }
       app.emit("select", d);
     },
     /** Shows the popup's document or its keywords; "close" closes it (and the selection). */
@@ -7447,10 +7455,11 @@ function mountGraph(app, values) {
   };
   const revealIds = (ids) => {
     if (!L) return;
-    /* the tree is not zoomed out to its far rows: the first is scrolled into view, at the size it is read at */
+    /* the tree is not zoomed out to its far rows: the first is scrolled to the middle, at the size it is read at,
+       unless it is near the middle already */
     if (shape === "tree" && tree) {
       const [, y] = toScreen(ids[0]);
-      if (y > 60 && y < size.h - 60) return;
+      if (y > size.h * 0.3 && y < size.h * 0.7) return;
       follow = false;
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;
@@ -7970,10 +7979,12 @@ function mountReader(app) {
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
   let tab = "keywords", blocksShown = BLOCKS_SHOWN;
 
-  /** The terms the current search matched in document d, to mark. */
+  /** The terms the current search matched in document d, to mark; or the search it was picked from. */
   const termsFor = (d) => {
-    if (!app.state.query || !app.state.matches || !app.state.matches.has(d)) return [];
-    const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
+    const lit = app.state.query && app.state.matches && app.state.matches.has(d);
+    const from = app.state.pickedFrom && app.state.pickedFrom.doc === d ? app.state.pickedFrom.query : "";
+    if (!lit && !from) return [];
+    const r = app.corpus.search(lit ? app.state.query : from, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
   const { blocksHtml } = blockRenderer(app);

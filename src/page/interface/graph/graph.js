@@ -1232,10 +1232,11 @@ export function mountGraph(app, values) {
   };
   const revealIds = (ids) => {
     if (!L) return;
-    /* the tree is not zoomed out to its far rows: the first is scrolled into view, at the size it is read at */
+    /* the tree is not zoomed out to its far rows: the first is scrolled to the middle, at the size it is read at,
+       unless it is near the middle already */
     if (shape === "tree" && tree) {
       const [, y] = toScreen(ids[0]);
-      if (y > 60 && y < size.h - 60) return;
+      if (y > size.h * 0.3 && y < size.h * 0.7) return;
       follow = false;
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;

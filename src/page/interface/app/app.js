@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", searchMode: "search", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -42,6 +42,14 @@ export function createApp() {
       app.state.group = null;
       app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
+      /* a document picked anywhere (a search's Enter, a related document, a card, the side tree) ends a search's or a
+         keyword's highlight, as a click on the graph does: what is picked is lit, with its neighbours */
+      app.state.pickedFrom = d >= 0 && app.state.matches && app.state.matches.has(d) ? { doc: d, query: app.state.query } : null;
+      if (d >= 0 && app.state.matches) {
+        app.state.query = "";
+        app.state.matches = null;
+        app.emit("query", "", null);
+      }
       app.emit("select", d);
     },
     /** Shows the popup's document or its keywords; "close" closes it (and the selection). */
