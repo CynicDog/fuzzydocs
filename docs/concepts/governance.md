@@ -125,3 +125,12 @@ replaced there as in Settings:
   must cover.
 - **Entries the schema does not know**: entries naming a column their table does not have in the schema; stale, or
   misspelt.
+
+## In what leaves the page
+
+- **Ossie**: a sensitive field's COMMON extension carries `sensitive: { enc_type, rule, from }` (from the sensitive
+  file or the dictionary), beside its term and database type, and its `ai_context` says its values are masked. This
+  holds whether or not masking is on for the session: it describes the data, it does not show it. The model holds no
+  values.
+- **The passages export** and **anything sent to an AI** are masked as the page shows text: each sensitive value by
+  its column's type and rule, and the values of the listed types by their form.

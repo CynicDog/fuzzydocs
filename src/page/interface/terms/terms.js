@@ -259,7 +259,7 @@ export function mountTerms(app, store, dicts) {
   const inUse = () => dictOf(store.remembered(ACTIVE_KEY, ""));
   const decisions = () => (inUse() && inUse().relations) || {};
   const accepted = () => { const dec = decisions(); return candidates().filter((c) => dec[c.key] === "accepted"); };
-  const model = () => ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName, accepted());
+  const model = () => ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName, accepted(), { sensitive: (col, at) => app.cellRule(col, at, true) });
   const ossie = () => (app.corpus ? model().semantic_model[0] : null);
   const decide = (key, how) => {
     const d = inUse();
@@ -294,23 +294,25 @@ export function mountTerms(app, store, dicts) {
   };
   const renderOssieTree = (m) => {
     tree.innerHTML = m ? m.datasets.filter((ds) => !filter || normalName(ds.name + ds.fields.map((f) => f.label).join(" ")).includes(normalName(filter))).map((ds, i) => `<div class="tcat" role="treeitem" aria-level="1" aria-expanded="true" style="padding-left:10px"><span class="tchev">▾</span>${esc(ds.name)}</div>` +
-      ds.fields.map((f, j) => `<div class="tterm${f.ai_context ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="2" aria-selected="${ossiePicked === i + ":" + j}" data-field="${i}:${j}" style="padding-left:24px"><span class="tname">${esc(f.label)}</span>${f.ai_context ? `<span class="tko">${esc(f.description || "")}</span>` : ""}</div>`).join("")).join("") : "";
+      ds.fields.map((f, j) => `<div class="tterm${f.description ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="2" aria-selected="${ossiePicked === i + ":" + j}" data-field="${i}:${j}" style="padding-left:24px"><span class="tname">${esc(f.label)}</span>${f.description ? `<span class="tko">${esc(f.description || "")}</span>` : ""}</div>`).join("")).join("") : "";
   };
   const renderOssie = () => {
     const m = ossie();
     renderOssieTree(m);
     if (!m) { main.innerHTML = `<div class="tempty"><h2>Ossie</h2><p>${esc(app.t("ossie.why"))}</p><p class="thint">${esc(app.t("terms.openFolder"))}</p></div>`; return; }
-    const fields = m.datasets.reduce((n, ds) => n + ds.fields.length, 0), named = m.datasets.reduce((n, ds) => n + ds.fields.filter((f) => f.ai_context).length, 0);
+    const fields = m.datasets.reduce((n, ds) => n + ds.fields.length, 0), named = m.datasets.reduce((n, ds) => n + ds.fields.filter((f) => f.description).length, 0);
     let html = `<div class="tbar1"><h2>Ossie <span class="tko">${esc(app.t("ossie.sub"))}</span></h2><span class="grow"></span><button type="button" class="primary" data-act="ossie">${esc(app.t("terms.ossie"))}</button></div><p class="thint">${esc(app.t("ossie.why"))}</p>` +
       `<div class="tcards"><div class="tcard"><b>${m.datasets.length}</b><span>${esc(app.t("ossie.datasets"))}</span></div><div class="tcard"><b>${fields}</b><span>${esc(app.t("ossie.fields"))}</span></div><div class="tcard"><b>${named}</b><span>${esc(app.t("ossie.named"))}</span></div><div class="tcard"><b>${(m.metrics || []).length}</b><span>${esc(app.t("ossie.metrics"))}</span></div><div class="tcard"><b>${(m.relationships || []).length}</b><span>${esc(app.t("ossie.relationships"))}</span></div></div>`;
     const [i, j] = (ossiePicked || "").split(":").map(Number), ds = m.datasets[i], f = ds && ds.fields[j];
     if (f) {
       const ext = f.custom_extensions ? JSON.parse(f.custom_extensions[0].data) : null;
       html += `<section><h3>${esc(f.label)}</h3><dl class="tdef"><dt>${esc(app.t("ossie.dataset"))}</dt><dd>${esc(ds.name)} <span class="tsub">${esc(ds.source)}</span></dd><dt>${esc(app.t("ossie.expression"))}</dt><dd><code>${esc(f.expression.dialects[0].expression)}</code></dd>` +
-        (ext ? `<dt>${esc(app.t("ossie.term"))}</dt><dd><b>${esc(ext.term)}</b>${ext.declared_type ? ` · <code>${esc(ext.declared_type)}</code>` : ""} · ${esc(app.t(ext.agrees ? "ossie.agrees" : "ossie.disagrees", { kind: app.t("terms.kind." + (ext.values_seen || "unknown")) }))}</dd><dt>${esc(app.t("terms.f.synonyms"))}</dt><dd><span class="tchips">${f.ai_context.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span></dd>` : `<dt>${esc(app.t("ossie.term"))}</dt><dd>${esc(app.t("ossie.noTerm"))}</dd>`) + "</dl></section>";
+        (ext && ext.sensitive ? `<dt>${esc(app.t("ossie.sensitive"))}</dt><dd><span class="tkind bad">${esc([ext.sensitive.enc_type, ext.sensitive.rule].filter(Boolean).join(" · ") || app.t("gov.dictionary"))}</span> <span class="tsub">${esc(ext.sensitive.from)}</span></dd>` : "") +
+        (ext && ext.database_type ? `<dt>${esc(app.t("schema.type"))}</dt><dd><code>${esc(ext.database_type)}</code></dd>` : "") +
+        (ext && ext.term ? `<dt>${esc(app.t("ossie.term"))}</dt><dd><b>${esc(ext.term)}</b>${ext.declared_type ? ` · <code>${esc(ext.declared_type)}</code>` : ""} · ${esc(app.t(ext.agrees ? "ossie.agrees" : "ossie.disagrees", { kind: app.t("terms.kind." + (ext.values_seen || "unknown")) }))}</dd><dt>${esc(app.t("terms.f.synonyms"))}</dt><dd><span class="tchips">${f.ai_context.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span></dd>` : `<dt>${esc(app.t("ossie.term"))}</dt><dd>${esc(app.t("ossie.noTerm"))}</dd>`) + "</dl></section>";
     } else {
       html += relationsHtml();
-      html += `<section><h3>${esc(app.t("ossie.datasets"))}</h3><div class="tbars">${m.datasets.slice(0, 40).map((d) => `<div class="tbar"><span class="k">${esc(d.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round((d.fields.filter((x) => x.ai_context).length / Math.max(1, d.fields.length)) * 100))}%"></i></span><span class="v">${d.fields.filter((x) => x.ai_context).length}/${d.fields.length}</span></div>`).join("")}</div></section>`;
+      html += `<section><h3>${esc(app.t("ossie.datasets"))}</h3><div class="tbars">${m.datasets.slice(0, 40).map((d) => `<div class="tbar"><span class="k">${esc(d.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round((d.fields.filter((x) => x.description).length / Math.max(1, d.fields.length)) * 100))}%"></i></span><span class="v">${d.fields.filter((x) => x.description).length}/${d.fields.length}</span></div>`).join("")}</div></section>`;
     }
     main.innerHTML = html;
   };

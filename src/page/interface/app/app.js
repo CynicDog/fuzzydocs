@@ -40,14 +40,14 @@ export function createApp() {
      * sensitive file (its entry's type and rule, matched as the file says, unless a permission grants it); null when
      * it is not. `at` is where the column is (the names its table goes by).
      */
-    cellRule(header, at = {}) {
+    cellRule(header, at = {}, always = false) {
       const p = app.privacy;
-      if (!p.on) return null;
-      if (p.names.has(normalName(header))) return { encType: "", rule: "" };
+      if (!p.on && !always) return null;
+      if (p.names.has(normalName(header))) return { encType: "", rule: "", from: "dictionary" };
       const r = p.registry;
       if (!r.index || !r.index.size) return null;
       const m = matchColumn(r.index, header, at, { strict: r.strict });
-      return m && !granted(r.permissions, r.employeeId, header, at) ? { encType: m.entry.encType, rule: m.entry.rule } : null;
+      return m && !granted(r.permissions, r.employeeId, header, at) ? { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" } : null;
     },
     /** A cell, masked whole by its column's rule when its column is sensitive, else as text. */
     maskCell(header, v, at) { const r = app.cellRule(header, at); return r ? maskByRule(v, r.encType, r.rule) : app.mask(v); },
