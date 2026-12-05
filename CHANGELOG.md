@@ -11,6 +11,9 @@ Semantic Versioning.
 
 ### Changed
 
+- 거버넌스 is now 스키마, its sections (IT 메타, 카탈로그, 개인정보, 파일) listed under it in the side panel; no stat
+  cards on it, on the dictionary's front page against the IT meta, or on a term's page, where the columns table comes
+  last; a term's standard is chosen inside its card. Korean wording: 리니지, SQL, 민감정보.
 - Masking is off when the page opens; it is turned on in Settings.
 
 ### Added

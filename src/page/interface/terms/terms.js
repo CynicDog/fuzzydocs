@@ -29,7 +29,7 @@ import { relationsCards } from "./relations.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
-import { standardsOverviewHtml, termSensitiveRow, termStandardHtml } from "./standard.js";
+import { termSensitiveRow, termStandardHtml } from "./standard.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
 
@@ -241,16 +241,10 @@ export function mountTerms(app, store, dicts) {
         inDb.slice(0, 80).map(({ x, c }) => { const agrees = !declared || !c.type || typeKind(c.type) === declared; return `<tr class="${agrees ? "" : "off"}"><td>${esc(tableName(x))}</td><td><b>${esc(c.name)}</b></td><td><span class="tkind${agrees ? "" : " bad"}">${agrees ? "" : "⚠ "}${esc(c.type || "—")}</span></td></tr>`; }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
     }
     const u = usageOf(t, app.corpus, ix);
-    const files = new Set(u.columns.map((c) => c.doc)).size;
-    html += `<div class="tcards"><div class="tcard"><b>${u.columns.length}</b><span>${esc(app.t("terms.stat.columns", { files }))}</span></div><div class="tcard"><b>${u.mentions.length}</b><span>${esc(app.t("terms.stat.mentions"))}</span></div><div class="tcard"><b>${u.documents}</b><span>${esc(app.t("terms.stat.documents"))}</span></div>` +
-      (u.declared ? `<div class="tcard${u.agree < u.columns.length ? " warn" : ""}"><b>${u.agree} / ${u.columns.length}</b><span>${esc(app.t("terms.stat.agree", { kind: kindName(u.declared) }))}</span></div>` : "") + "</div>";
     html += `<div class="tgrid"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
       `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName)}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
-    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
-      "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     if (u.near.length) {
       html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
         u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
@@ -260,6 +254,9 @@ export function mountTerms(app, store, dicts) {
     const near = (app.corpus.nearWords ? app.corpus.nearWords(t.name, 24) : []).filter(([w, s]) => s > 0.3 && !names.has(normalName(w)) && w.length > 1).slice(0, 12);
     if (near.length) html += `<section><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="tchips">${near.map(([w, s]) => `<span class="tchip" title="${s.toFixed(2)}">${esc(w)}</span>`).join("")}</div></section>`;
     html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
+      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
+      "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     main.innerHTML = html;
   };
 
@@ -385,7 +382,7 @@ export function mountTerms(app, store, dicts) {
     }
     const t = glossary && glossary.terms[picked];
     if (t) renderTerm(t);
-    else if (glossary && glossary.terms.length) { renderOverview(); main.querySelector(".tcards")?.insertAdjacentHTML("afterend", standardsOverviewHtml(app, sem)); }
+    else if (glossary && glossary.terms.length) renderOverview();
     else main.innerHTML = `<p class="thint">${esc(app.t("dict.noRecords"))}</p>`;
     main.insertAdjacentHTML("afterbegin", bar);
   };
@@ -393,6 +390,8 @@ export function mountTerms(app, store, dicts) {
   const renderList = () => {
     listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
       `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
+      /* its sections, indented under it */
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
       list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
       `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
   };
@@ -416,6 +415,8 @@ export function mountTerms(app, store, dicts) {
   side.addEventListener("click", (e) => {
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
+    const sub = e.target.closest("button[data-govsub]");
+    if (sub) { current = "governance"; governancePage.setTab(sub.dataset.govsub); render(); return; }
     const dd = e.target.closest("[data-dict]");
     if (dd) {
       current = dd.dataset.dict;
@@ -539,8 +540,6 @@ export function mountTerms(app, store, dicts) {
     const sens = e.target.closest("button[data-term-sens]");
     if (sens) { e.stopPropagation(); const t = glossary && glossary.terms.find((x) => x.id === Number(sens.dataset.stdTerm)); if (t) app.actions.markTermSensitive(t.record, sens.dataset.termSens === "1"); return; }
     if (current !== "governance") return;
-    const gt = e.target.closest("button[data-govtab]");
-    if (gt) { governancePage.setTab(gt.dataset.govtab); render(); return; }
     const mf = e.target.closest("button[data-metafilter]");
     if (mf) { governancePage.setFilter(mf.dataset.metafilter); render(); return; }
     const gs = e.target.closest("button[data-gstd]");

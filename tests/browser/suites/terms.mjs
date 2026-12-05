@@ -408,7 +408,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Schema: the company's schema opened in Settings; 거버넌스 › Schema lists its tables, one picked shows its columns, types, terms and extracts; a term's columns in the database", async ({ browser }) => {
+  ["Schema: the company's schema opened in Settings; Schema › Catalog lists its tables, one picked shows its columns, types, terms and extracts; a term's columns in the database", async ({ browser }) => {
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-schema-"));
@@ -427,7 +427,7 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size === 2);
     await page.click("#setclose");
     await page.click('#termsview .tdict[data-dict="governance"]');
-    await page.click('#termsview button[data-govtab="schema"]');
+    await page.click('#termsview button[data-govsub="catalog"]');
     /* every table listed, by server; the one picked shows its columns, types and the folder's extract of it */
     assert.equal(await page.locator("#termsview button[data-gtable]").count(), 2);
     await page.click('#termsview button[data-gtable*="TBCUST"]');
@@ -454,16 +454,17 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 2 && FUZZYDOCS.app.corpus.docs.some((d) => d.sql), null, { timeout: 60000 });
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview .tdict[data-dict="governance"]');
-    await page.click('#termsview button[data-govtab="files"]');
+    await page.click('#termsview button[data-govsub="files"]');
     const chooser = page.waitForEvent("filechooser");
     await page.click('#termsview button[data-gov-open="sensitive"]');
     await (await chooser).setFiles(path.join(root, "sensitive.json"));
     await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive);
-    await page.click('#termsview button[data-govtab="privacy"]');
+    await page.click('#termsview button[data-govsub="privacy"]');
     const main = page.locator("#termsview .tmain");
-    await page.waitForFunction(() => /near names/.test(document.querySelector("#termsview .tmain").textContent));
+    await page.waitForFunction(() => /Near names/.test(document.querySelector("#termsview .tmain").textContent));
     const text = await main.textContent();
-    assert.match(text, /3\s*sensitive columns[\s\S]*1\s*near names[\s\S]*1\s*suspects[\s\S]*1\s*query outputs exposing one/);
+    assert.equal(await page.locator("#termsview .tmain table tbody tr").count(), 3);
+    assert.match(text, /Near names[\s\S]*Suspects[\s\S]*contact[\s\S]*What the folder's queries expose[\s\S]*mart\.people\.jumin/i);
     assert.match(text, /rrmo[\s\S]*≈[\s\S]*RRNO/);
     assert.match(text, /900101-•••••••/);
     assert.match(text, /mart\.people\.jumin[\s\S]*myschema\.tbacct\.rrno/i);
@@ -475,7 +476,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms and the company's data: on the corporate corpus, each term with its IT meta standard; one chosen on the dictionary's page; a column named by its standard is the term's; personal data from the standard, and a term marked so masks its standard on every server; IT meta and Schema in 거버넌스", async ({ browser }) => {
+  ["Terms and the company's data: on the corporate corpus, each term with its IT meta standard; one chosen on its page; a column named by its standard is the term's; personal data from the standard, and a term marked so masks its standard on every server; IT meta and Catalog under Schema", async ({ browser }) => {
     const { execFileSync } = await import("node:child_process");
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
@@ -491,17 +492,19 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', path.join(out, "registry", "business-dictionary.json"));
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     const text = () => page.textContent("#termsview .tmain");
-    /* the dictionary's page: its terms against the IT meta; the tree names each term's standard */
-    assert.match(await text(), /26 \/ 29\s*terms with their standard column[\s\S]*1\s*to choose/);
+    /* the tree names each term's standard, and marks the one to choose */
     assert.match(await page.textContent("#termsview .ttree"), /고객번호[\s\S]*CUST_NO/);
+    assert.equal(await page.locator("#termsview .ttree .tstdtag.ask").count(), 1);
     /* a column named by its standard is the term's: CUST_NO is no column the dictionary lacks */
     assert.doesNotMatch(await page.textContent("#termsview .tmain"), /Column names no term names[\s\S]*\bCUST_NO\b[\s\S]*Terms no column names/);
-    /* 부서 asks: DEPT_CD chosen, kept with the dictionary */
+    /* 부서 asks on its page: DEPT_CD chosen, kept with the dictionary */
+    const termId = (n) => page.evaluate((x) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === x).id, n);
+    await page.click(`#termsview .ttree [data-term="${await termId("부서")}"]`);
     await page.click('#termsview button[data-std="DEPT_CD"]');
-    assert.match(await text(), /27 \/ 29\s*terms with their standard column[\s\S]*0\s*to choose/);
+    assert.equal(await page.locator("#termsview .ttree .tstdtag.ask").count(), 0);
+    assert.match(await page.textContent("#termsview .tstd"), /DEPT_CD/);
     assert.equal(await page.evaluate(() => Object.values(FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").bridge)[0]), "DEPT_CD");
     /* 휴대전화번호: its standard, personal data by it, and the servers' tables that have it */
-    const termId = (n) => page.evaluate((x) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === x).id, n);
     await page.click(`#termsview .ttree [data-term="${await termId("휴대전화번호")}"]`);
     assert.match(await text(), /Personal data[\s\S]*by the IT meta: its standard MBL_TEL_NO is personal data/);
     assert.match(await text(), /MBL_TEL_NO on the servers[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
@@ -516,13 +519,12 @@ export const tests = [
     assert.match(await text(), /Masks CUST_NO in 4 tables on 2 servers/);
     /* 거버넌스 › IT meta: a standard picked shows its term and where it is used */
     await page.click('#termsview .tdict[data-dict="governance"]');
-    assert.match(await text(), /30\s*standard columns/);
+    assert.equal(await page.locator("#termsview button[data-gstd]").count(), 30);
     await page.click('#termsview button[data-metafilter="sensitive"]');
     await page.click('#termsview button[data-gstd="MBL_TEL_NO"]');
     assert.match(await page.textContent("#termsview .gpane"), /휴대전화번호[\s\S]*PRDOLTP[\s\S]*SALES\.TB_CUST/);
     /* 거버넌스 › Schema: one deviation, two non-standard, one near its standard */
-    await page.click('#termsview button[data-govtab="schema"]');
-    assert.match(await text(), /1\s*deviate[\s\S]*2\s*non-standard/);
+    await page.click('#termsview button[data-govsub="catalog"]');
     await page.click('#termsview button[data-gtable*="D_CUST"]');
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO[\s\S]*length 200 → 100/);
     assert.deepEqual(errors, []);
