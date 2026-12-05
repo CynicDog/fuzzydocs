@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- Ossie marks sensitive fields with their type, rule and source; the passages export and AI prompts are masked by
+  type and by form.
 - Terms › Governance: the registry files and what they mean for the folder: sensitive columns and how each was
   matched, near names to check, suspects saved as entries, what the folder's queries expose, stale entries.
 - Sensitive values found by their form in running text (주민번호, 이메일, 전화번호, 여권번호, …) for the types the

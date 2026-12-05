@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
 import { dictionaryFromTerms, dictionaryTerms, parseGlossary } from "../../../../src/page/domain/glossary/index.js";
-import { maskByRule, masker, matchColumn, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
+import { formMasker, maskByRule, masker, matchColumn, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
 import { termsOf } from "../../../../src/page/domain/text/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
@@ -93,4 +93,23 @@ test("what queries expose: outputs whose lineage comes from a sensitive column; 
   const schema = schemaIndex(readSchema('{"MYSCHEMA.TBACCT": {"columns": ["RRNO", "ACCT_NO"]}}').tables);
   assert.deepEqual(staleEntries([...index.byName.values()].flat(), schema, keyOfName).map((e) => e.column), ["NOPE"]);
   assert.deepEqual(staleEntries([...index.byName.values()].flat(), null, keyOfName), []);
+});
+
+test("Ossie marks a sensitive field with its type, rule and source, in one extension with what else is known; the passages export holds no masked value, by column or by form", () => {
+  const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"column": "rrn", "enc_type": "주민등록번호", "rule": "BACK7"}]').entries);
+  const rule = (col, at) => { const m = matchColumn(index, col, at); return m ? { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" } : null; };
+  const m = ossieModel(corpus.docs, g.terms, "s", [], { sensitive: rule }).semantic_model[0];
+  const f = m.datasets.find((d) => d.source === "고객/customers.csv").fields.find((x) => x.label === "이름");
+  const ext = JSON.parse(f.custom_extensions[0].data);
+  assert.deepEqual(ext.sensitive, { enc_type: "이름", rule: null, from: "sensitive file" });
+  assert.equal(ext.term, "고객명", "with the term it is, in the same extension");
+  assert.match(f.ai_context.instructions, /Personal data \(이름\): its values are masked/);
+  /* a 주민번호 written in a document's text is masked by its form, as the sensitive file lists 주민등록번호 */
+  const extra = new Corpus();
+  for (const d of corpus.docs) extra.add(d, termsOf(d.text));
+  extra.add({ path: "memo.txt", name: "memo.txt", family: "text", meta: {}, blocks: [{ type: "paragraph", text: "담당 김민수, 주민번호 900101-1234567" }], text: "담당 김민수, 주민번호 900101-1234567", tables: [], unreadable: null }, []);
+  const s = sensitiveOf(extra.docs, [], { index }), mv = masker(s.values, maskByRule), fm = formMasker(["주민등록번호", "이름"]);
+  const out = passagesJsonl(extra, [], (t) => fm.text(mv.text(t)));
+  assert.ok(!out.includes("900101-1234567") && out.includes("900101-•••••••"));
+  assert.ok(!out.includes("김민수"));
 });

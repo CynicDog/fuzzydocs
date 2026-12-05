@@ -15,6 +15,7 @@
 
 import { normalName, termNames, typeKind } from "../../domain/glossary/index.js";
 import { formulaRuns } from "./formulas.js";
+import { placeOfTable } from "./sensitive.js";
 
 const ident = (s) => normalName(s).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
 const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
@@ -24,8 +25,11 @@ const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
  * @param {import("../../domain/glossary/glossary.js").Term[]} terms
  * @param {string} name the model's name (the folder's)
  * @param {import("./relationships.js").RelCandidate[]} [accepted] relationships proposed and accepted
+ * @param {{ sensitive?: (column: string, at: { tables: string[], schema?: string }) => { encType: string, rule: string, from: string } | null }} [o]
+ *   `sensitive`: how a column is sensitive (the dictionary's 개인정보, the company's sensitive file), whether masking is
+ *   on for the session or not
  */
-export function ossieModel(docs, terms, name, accepted = []) {
+export function ossieModel(docs, terms, name, accepted = [], o = {}) {
   const byName = new Map();
   for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
   const datasets = [], used = new Set(), datasetAt = new Map();
@@ -57,8 +61,13 @@ export function ossieModel(docs, terms, name, accepted = []) {
           fieldNames.add(f);
           const term = hits[j], field = { name: f, expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name };
           if (c.type === "date") field.dimension = { is_time: true };
+          /* what is known of the field beyond Ossie's own keys, in one COMMON extension */
+          const ext = {};
           const dbType = t.db && t.db.types ? t.db.types[normalName(c.name)] : "";
-          if (dbType) field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ database_type: dbType }) }];
+          if (dbType) ext.database_type = dbType;
+          /* sensitive: its type and rule, and that what the page shows and exports of it is masked */
+          const rule = o.sensitive ? o.sensitive(c.name, placeOfTable(d, t)) : null;
+          if (rule) ext.sensitive = { enc_type: rule.encType || null, rule: rule.rule || null, from: rule.from };
           if (term) {
             const declared = typeKind(term.type);
             field.description = term.korean || term.name;
@@ -66,8 +75,13 @@ export function ossieModel(docs, terms, name, accepted = []) {
               instructions: [`Term ${term.name} (${term.path.join(" > ")})`, term.type ? `declared ${term.type}` : "", term.about].filter(Boolean).join("; "),
               synonyms: termNames(term),
             };
-            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type, ...(dbType ? { database_type: dbType } : {}) }) }];
+            Object.assign(ext, { term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type });
           }
+          if (rule) {
+            const note = `Personal data${rule.encType ? " (" + rule.encType + ")" : ""}: its values are masked wherever fuzzydocs shows or exports them; do not ask for them unmasked.`;
+            field.ai_context = field.ai_context ? { ...field.ai_context, instructions: field.ai_context.instructions + "; " + note } : { instructions: note };
+          }
+          if (Object.keys(ext).length) field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify(ext) }];
           return field;
         }),
       });
