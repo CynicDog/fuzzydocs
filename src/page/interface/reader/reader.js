@@ -129,7 +129,7 @@ export function mountReader(app) {
       /* a passage further down than the blocks shown: show down to it */
       if (app.state.at && app.state.at.doc === d) blocksShown = Math.max(blocksShown, Number(app.state.at.at.split(".")[0]) + 1);
       const blocks = doc.blocks.slice(0, blocksShown);
-      body.innerHTML = problemHtml(doc) + (doc.unreadable ? "" : `<div class="doc">${blocks.length ? blocksHtml(blocks, terms, 1) : `<p class="rempty">${esc(app.t("reader.empty.doc"))}</p>`}</div>`) +
+      body.innerHTML = problemHtml(doc) + (doc.unreadable ? "" : `<div class="doc">${blocks.length ? blocksHtml(blocks, terms, 1, "", { tables: [doc.name.replace(/\.[^.]+$/, "")] }) : `<p class="rempty">${esc(app.t("reader.empty.doc"))}</p>`}</div>`) +
         (doc.blocks.length > blocksShown ? `<button type="button" class="pgmore" data-more="1">+${(doc.blocks.length - blocksShown).toLocaleString(app.lang)}</button>` : "");
       /* opened at a passage (from search or Ask): that block, lit for a moment; else the first word marked */
       const at = app.state.at && app.state.at.doc === d ? body.querySelector(`[data-at="${CSS.escape(app.state.at.at)}"]`) : null;

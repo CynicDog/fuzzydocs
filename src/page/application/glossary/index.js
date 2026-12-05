@@ -5,5 +5,5 @@ export { formulaRuns } from "./formulas.js";
 export { ossieModel, toYaml } from "./ossie.js";
 export { columnPath, pivotCell, pivotTable, termUses } from "./pivot.js";
 export { proposeRelationships } from "./relationships.js";
-export { sensitiveOf } from "./sensitive.js";
+export { placeOfTable, sensitiveOf } from "./sensitive.js";
 export { columnIndex, columnsOf, nearColumnsOf, nearestTerm, unknownColumns, usageOf } from "./usage.js";

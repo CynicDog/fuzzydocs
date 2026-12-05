@@ -3,6 +3,7 @@
 // tables (the first row the header, numbers to the right, a found table's title, range, total row and notes), and a
 // slide or sheet as a framed section with its notes. Words given are marked wherever they occur.
 
+import { maskByRule } from "../../domain/privacy/index.js";
 import { Block } from "../../domain/vocabulary/index.js";
 import { esc, marked } from "../app/index.js";
 
@@ -23,19 +24,22 @@ export function blockRenderer(app) {
     return marked(text, { ranges, tag: "mark" }).replace(/\n/g, "<br>");
   };
 
-  const table = (b, terms) => {
+  const table = (b, terms, ctx = {}) => {
     const rows = b.rows.slice(0, ROWS_SHOWN + (b.header ? 1 : 0));
     /* a table found in a sheet says where it is, what it is called, and whether it ends in a total */
     const facts = [b.range, b.source === "excel" ? app.t("reader.excelTable") : "", b.total ? app.t("reader.totalRow") : ""].filter(Boolean);
     const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
-    /* a column whose header names a sensitive term: each of its cells masked whole */
-    const masked = b.header && rows.length ? rows[0].map((h) => app.masks(h)) : [];
+    /* a sensitive column (the dictionary's 개인정보, the company's sensitive file): each of its cells masked whole, by
+       its rule; where the table is decides which entry, and strictly whether at all */
+    const at = { tables: [...(ctx.tables || []), b.title].filter(Boolean) };
+    const rules = b.header && rows.length ? rows[0].map((h) => app.cellRule(h, at)) : [];
+    const masked = rules.map(Boolean);
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
       const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
-      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(app.maskCell(rows[0][j], c))}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(maskByRule(c, rules[j].encType, rules[j].rule))}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;
@@ -44,7 +48,7 @@ export function blockRenderer(app) {
     return html;
   };
   /* each block carries its path (`data-at`: "3", or "3.1" inside a section), which a passage's place points to */
-  const blocksHtml = (blocks, terms, depth, prefix = "") => {
+  const blocksHtml = (blocks, terms, depth, prefix = "", ctx = {}) => {
     let html = "";
     blocks.forEach((b, i) => {
       const at = ` data-at="${prefix}${i}"`;
@@ -62,10 +66,10 @@ export function blockRenderer(app) {
       } else if (b.type === Block.PARAGRAPH) html += `<p${at}>${mark(b.text, terms)}</p>`;
       else if (b.type === Block.LIST) html += `<ul${at}>` + b.items.map((x) => `<li>${mark(x, terms)}</li>`).join("") + "</ul>";
       else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;
-      else if (b.type === Block.TABLE) html += `<div class="tblock"${at}>${table(b, terms)}</div>`;
+      else if (b.type === Block.TABLE) html += `<div class="tblock"${at}>${table(b, terms, ctx)}</div>`;
       else if (b.type === Block.SECTION) {
         const label = b.role === "chat" ? b.title || app.t("reader.chat") : b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
-        html += `<section class="sect"${at}><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1, prefix + i + ".")}` +
+        html += `<section class="sect"${at}><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1, prefix + i + ".", b.role === "sheet" && b.title ? { tables: [...(ctx.tables || []), b.title] } : ctx)}` +
           (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
       }
     });

@@ -32,6 +32,20 @@ export function mountSettings(app, values) {
     html += `<div class="dlgrow"><span class="lbl"></span><button type="button" class="primary" data-ai-apply="1">${esc(app.t("settings.ai.apply"))}</button><span class="dlgwhy aistate">${esc(app.ai.kind === "off" ? app.t("ai.state.off") : app.t("ai.state.on", { where: app.ai.label }))}</span></div>`;
     return html;
   };
+  /* the company's sensitive and permission files (after metchurial), the employee id, how strictly columns match */
+  let registryProblem = "";
+  const registryHtml = () => {
+    const r = app.privacy.registry, file = (kind) => {
+      const f = r.files[kind];
+      return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button><span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
+    };
+    return file("sensitive") + file("permission") +
+      `<label class="dlgrow"><span class="lbl">${esc(app.t("registry.employee"))}</span><input type="text" data-employee value="${esc(r.employeeId)}" autocomplete="off" spellcheck="false"><span class="dlgwhy">${esc(app.t("registry.employee.why"))}</span></label>` +
+      row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
+      (registryProblem ? `<p class="problem">${esc(registryProblem)}</p>` : "") +
+      `<input type="file" data-reg-file accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>`;
+  };
+  let registryKind = "";
   const render = () => {
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
@@ -49,6 +63,7 @@ export function mountSettings(app, values) {
       row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
       "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
+      registryHtml() +
       row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
       "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.kept"))}</legend>` +
@@ -83,6 +98,9 @@ export function mountSettings(app, values) {
       if (why) body.querySelector(".aistate").textContent = why;
       return;
     }
+    const ro = e.target.closest("button[data-reg-open]"), rc = e.target.closest("button[data-reg-clear]");
+    if (ro) { registryKind = ro.dataset.regOpen; body.querySelector("input[data-reg-file]").click(); return; }
+    if (rc) { app.actions.clearRegistry(rc.dataset.regClear).then(() => { registryProblem = ""; render(); }); return; }
     if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }
     const ex = e.target.closest("button[data-export]");
     if (ex) { app.actions.exportPassages(); return; }
@@ -98,6 +116,7 @@ export function mountSettings(app, values) {
       body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
       return;
     }
+    if (name === "strict") { app.actions.setPrivacy({ strict: v === "1" }); render(); return; }
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
     set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
@@ -111,8 +130,17 @@ export function mountSettings(app, values) {
       el.nextElementSibling.textContent = el.dataset.set === "min" ? v.toFixed(2) : v >= 13 ? app.t("settings.k.none") : String(v);
     }
   });
-  body.addEventListener("change", (e) => {
+  body.addEventListener("change", async (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.employee !== undefined) { app.actions.setPrivacy({ employeeId: el.value }); return; }
+    if (el.matches && el.matches("input[data-reg-file]")) {
+      const f = el.files && el.files[0];
+      el.value = "";
+      if (!f) return;
+      registryProblem = await app.actions.loadRegistry(registryKind, f.name, await f.text());
+      render();
+      return;
+    }
     if (!el.dataset.set) return;
     /* the last step of "links each" is no limit, kept as 0 */
     const v = el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value;
