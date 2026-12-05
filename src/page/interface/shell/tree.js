@@ -218,6 +218,8 @@ export function mountTree(host, tools, app, store) {
     const li = e.target.closest("li[role=treeitem]");
     if (!li) return;
     if (e.target.closest(".tmore")) { const r = e.target.getBoundingClientRect(); openMenu(li.dataset.path, r.left, r.bottom + 2); return; }
+    /* a click counts on the name (or its dot, or the fold mark), not on the empty rest of the row */
+    if (!e.target.closest(".tname, .tchev, .dot")) return;
     const key = li.dataset.path;
     if (e.target.closest(".tchev")) { toggle(key); focus(key); return; }
     pick(key);
