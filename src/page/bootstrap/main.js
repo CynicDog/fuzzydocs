@@ -469,7 +469,6 @@ app.actions.openExamples = async () => {
     Object.defineProperty(file, "webkitRelativePath", { value: ex.folder + "/" + f.path });
     return file;
   });
-  app.state.examplesOpen = true;
   for (const [kind, text] of Object.entries(ex.registry)) await app.actions.loadRegistry(kind, kind + (kind === "permission" ? ".csv" : ".json"), text);
   await terms.importJson(ex.dictionary, "예제 사전");
   await load(async () => folderFromInput(files), "input");
@@ -589,4 +588,5 @@ globalThis.FUZZYDOCS = {
   },
 };
 pageTrace.on && pageTrace.info("started", app.lang);
-restore();
+/* the folder kept, else, on the page GitHub Pages serves, the example company folder, opened by itself */
+restore().then(() => { if (app.state.examples && !app.corpus && !generation) app.actions.openExamples(); });
