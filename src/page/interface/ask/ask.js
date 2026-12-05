@@ -138,9 +138,9 @@ export function askerOf(app) {
     ask(text) {
       const t = String(text || "").trim();
       if (!t) return "";
-      log.push({ who: "me", html: esc(t), text: t });
+      log.push({ who: "me", html: esc(t), text: t, at: Date.now() });
       const html = answer(t);
-      log.push({ who: "bot", html });
+      log.push({ who: "bot", html, at: Date.now() });
       remember();
       app.emit("asked");
       return html;
@@ -158,7 +158,7 @@ export function askerOf(app) {
       log = [];
       last = null;
       currentId = h.id;
-      for (const q of h.questions) { log.push({ who: "me", html: esc(q), text: q }); log.push({ who: "bot", html: answer(q) }); }
+      for (const q of h.questions) { log.push({ who: "me", html: esc(q), text: q, at: Date.now() }); log.push({ who: "bot", html: answer(q), at: Date.now() }); }
       app.emit("asked");
     },
     /** A past conversation forgotten. */
