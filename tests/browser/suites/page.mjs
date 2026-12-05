@@ -170,6 +170,13 @@ export const tests = [
     assert.ok((await page.locator("#dlgsearch .askmsg.me").count()) >= 3);
     await page.click('#dlgsearch [data-ask="reset"]');
     assert.equal(await page.locator("#dlgsearch .askmsg.me").count(), 0);
+    /* the conversation stays in the history beside, and opens again: its questions asked again */
+    assert.equal(await page.locator("#dlgsearch .askhist .askpast").count(), 1);
+    assert.match(await page.textContent("#dlgsearch .askhist .askpast"), /interview notes/);
+    await page.click("#dlgsearch .askhist .askpast");
+    assert.equal(await page.locator("#dlgsearch .askmsg.me").count(), 3);
+    assert.match(await page.locator("#dlgsearch .askmsg.bot").last().textContent(), /Hiring plan 2027\.pptx/);
+    await page.click('#dlgsearch [data-ask="reset"]');
     await page.keyboard.press("Escape");
     /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));

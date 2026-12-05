@@ -25,13 +25,14 @@ let searchIds = 0;
 export function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
   host.innerHTML = `<div class="srchbox"><div class="srchmode" role="group"><button type="button" data-mode="search" aria-pressed="true">Search</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
-    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="asklog" role="log" aria-live="polite"></div></div><div class="sr" aria-live="polite"></div>`;
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="askbody"><div class="asklog" role="log" aria-live="polite"></div><aside class="askhist"><h4></h4><ul></ul></aside></div></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
   /* the box's own clear button, at its end: the browser's own sits where the padding begins */
   const clearX = host.querySelector(".srchx");
   clearX.addEventListener("mousedown", (e) => e.preventDefault());
   clearX.addEventListener("click", () => { input.value = ""; run(); input.focus(); });
   const modeBox = host.querySelector(".srchmode"), thread = host.querySelector(".askthread"), log = host.querySelector(".asklog");
+  const histHead = host.querySelector(".askhist h4"), histList = host.querySelector(".askhist ul");
   const asker = askerOf(app);
   const asking = () => app.state.searchMode === "ask";
   let results = [], active = -1, threadOpen = false;
@@ -60,6 +61,10 @@ export function mountSearch(host, app, o) {
     tellActive();
     if (thread.hidden) return;
     log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    /* the past conversations, beside: the one shown marked; each opened again, or forgotten */
+    const hist = asker.history(), cur = asker.current();
+    histHead.textContent = app.t("ask.history");
+    histList.innerHTML = hist.length ? hist.map((h) => `<li class="${h.id === cur ? "on" : ""}"><button type="button" class="askpast" data-past="${esc(h.id)}"><span class="t">${esc(h.title)}</span><span class="m">${esc(app.t("ask.historyMeta", { n: h.questions.length, when: new Date(h.at).toLocaleString(app.lang, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) }))}</span></button><button type="button" class="askforget" data-forget="${esc(h.id)}" aria-label="${esc(app.t("ask.forget", { title: h.title }))}">×</button></li>`).join("") : `<li class="none">${esc(app.t("ask.historyNone"))}</li>`;
     fitThread();
     log.scrollTop = log.scrollHeight;
   };
@@ -210,9 +215,11 @@ export function mountSearch(host, app, o) {
   });
   thread.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
   thread.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term]");
+    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term], [data-past], [data-forget]");
     if (!b) return;
     if (b.dataset.ask === "reset") { asker.reset(); input.focus(); return; }
+    if (b.dataset.past) { asker.open(b.dataset.past); input.focus(); return; }
+    if (b.dataset.forget) { asker.forget(b.dataset.forget); return; }
     if (b.dataset.doc !== undefined) { o.onPick(Number(b.dataset.doc)); return; }
     if (o.onLeave) o.onLeave();
     if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
