@@ -126,11 +126,22 @@ export function mountReader(app) {
     body.setAttribute("aria-label", app.t("reader." + tab));
     if (tab === "content") {
       const terms = termsFor(d);
+      /* a passage further down than the blocks shown: show down to it */
+      if (app.state.at && app.state.at.doc === d) blocksShown = Math.max(blocksShown, Number(app.state.at.at.split(".")[0]) + 1);
       const blocks = doc.blocks.slice(0, blocksShown);
       body.innerHTML = problemHtml(doc) + (doc.unreadable ? "" : `<div class="doc">${blocks.length ? blocksHtml(blocks, terms, 1) : `<p class="rempty">${esc(app.t("reader.empty.doc"))}</p>`}</div>`) +
         (doc.blocks.length > blocksShown ? `<button type="button" class="pgmore" data-more="1">+${(doc.blocks.length - blocksShown).toLocaleString(app.lang)}</button>` : "");
-      const first = body.querySelector("mark");
-      if (first) first.scrollIntoView({ block: "center" });
+      /* opened at a passage (from search or Ask): that block, lit for a moment; else the first word marked */
+      const at = app.state.at && app.state.at.doc === d ? body.querySelector(`[data-at="${CSS.escape(app.state.at.at)}"]`) : null;
+      if (at) {
+        at.scrollIntoView({ block: "start" });
+        at.classList.add("atpassage");
+        setTimeout(() => at.classList.remove("atpassage"), 1600);
+        app.state.at = null;
+      } else {
+        const first = body.querySelector("mark");
+        if (first) first.scrollIntoView({ block: "center" });
+      }
     } else if (tab === "keywords") {
       const kw = app.corpus.keywords(d, 20);
       const max = kw.length ? kw[0][1] : 1;
@@ -342,9 +353,12 @@ export function mountReader(app) {
     box.hidden = !on;
     if (!on) return;
     blocksShown = BLOCKS_SHOWN;
+    /* opened at a passage: its content, scrolled there */
+    if (app.state.at && app.state.at.doc === d) tab = "content";
+    else if (app.state.at) app.state.at = null;
     renderHead(d);
-    renderBody(d);
     body.scrollTop = 0;
+    renderBody(d);
   };
   app.on("select", show);
   app.on("lang", show);

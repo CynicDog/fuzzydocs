@@ -6,9 +6,10 @@
 // The dictionary leads the latent space (LSA): `setDictionary` folds each term's names and synonyms into one concept,
 // and the space is made again. `semantic` finds documents by meaning, `searchFused` joins that to the words' search.
 
+import { passagesOf } from "../../domain/document/index.js";
 import { termNames } from "../../domain/glossary/index.js";
 import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
-import { searchDocs, searchSetup } from "../../domain/search/index.js";
+import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
 import { traceFor } from "../ports/index.js";
@@ -157,6 +158,7 @@ export class Corpus {
    * @param {{ k?: number, min?: number, pause?: () => Promise<void>, progress?: (done: number, total: number) => void }} [o]
    */
   async build(o = {}) {
+    this.passageCache = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
     this.docs = order.map((i) => this.docs[i]);
@@ -216,6 +218,38 @@ export class Corpus {
    */
   search(query, limit = 50) {
     if (!this.searcher) return [];
-    return searchDocs(this.searcher, query, { texts: this.docs.map((d) => d.text), limit, words: queryWords });
+    const out = searchDocs(this.searcher, query, { texts: this.docs.map((d) => d.text), limit, words: queryWords });
+    /* each result answers with its passage that holds the most of what matched, and that passage's place */
+    for (const r of out) {
+      const best = bestPassage(this.passages(r.doc), r.terms);
+      if (!best) continue;
+      r.passage = { at: best.at, place: best.place };
+      const snip = snippetOf(best.text, r.terms);
+      if (snip) r.snippet = snip;
+    }
+    return out;
   }
+
+  /**
+   * A document's passages (domain/document/passages.js), made when first asked for and kept until the next build.
+   * @param {number} d
+   */
+  passages(d) {
+    if (!this.passageCache) this.passageCache = new Map();
+    let p = this.passageCache.get(d);
+    if (!p) { p = passagesOf(this.docs[d]); this.passageCache.set(d, p); }
+    return p;
+  }
+}
+
+/** The passage holding the most occurrences of the terms; null when none holds one. */
+function bestPassage(passages, terms) {
+  let best = null, most = 0;
+  for (const p of passages) {
+    const lc = p.text.toLowerCase();
+    let n = 0;
+    for (const t of terms) for (let at = lc.indexOf(t); at >= 0 && n < 1000; at = lc.indexOf(t, at + t.length)) n++;
+    if (n > most) { most = n; best = p; }
+  }
+  return best;
 }

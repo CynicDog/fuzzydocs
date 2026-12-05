@@ -24,6 +24,8 @@ export function mountSettings(app, values) {
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset><legend>${esc(app.t("settings.export"))}</legend>` +
+      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.passages"))}</span><button type="button" data-export="passages"${app.corpus ? "" : " disabled"}>${esc(app.t("settings.passages.save"))}</button><span class="dlgwhy">${esc(app.t("settings.passages.why"))}</span></div></fieldset>` +
       `<fieldset><legend>${esc(app.t("settings.developer"))}</legend>` +
       row("trace", choicesHtml("trace", [{ value: "0", label: app.t("settings.off") }, { value: "1", label: app.t("settings.on") }], values.trace ? "1" : "0", { label: app.t("settings.trace") }), "settings.trace.why") +
       "</fieldset>";
@@ -35,6 +37,8 @@ export function mountSettings(app, values) {
   /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
      drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
+    const ex = e.target.closest("button[data-export]");
+    if (ex) { app.actions.exportPassages(); return; }
     const b = choiceOf(e);
     if (!b) return;
     const name = b.dataset.group, v = b.dataset.v;

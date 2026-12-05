@@ -271,4 +271,22 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a search answers with a passage and its place; Enter opens the content at that passage", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("신규 고객");
+    await page.waitForSelector("#dlgsearch .srcho");
+    const row = page.locator('#dlgsearch .srcho:has(.sl:text("3분기 실적 보고.pptx"))');
+    assert.match(await row.locator(".splace").textContent(), /Slide 2 · Notes/);
+    await row.click();
+    await page.waitForSelector("#rbody .atpassage");
+    assert.equal(await page.getAttribute("#rbody .atpassage", "data-at"), "1");
+    assert.equal(await page.getAttribute('#rtabs button[data-tab="content"]', "aria-selected"), "true");
+    /* the passage is on screen */
+    const box = await page.locator("#rbody .atpassage").boundingBox(), body = await page.locator("#rbody").boundingBox();
+    assert.ok(box.y >= body.y - 2 && box.y < body.y + body.height, JSON.stringify([box, body]));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

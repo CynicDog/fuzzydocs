@@ -5,7 +5,7 @@
 // while one is being read drops the first: its late answers are ignored.
 
 import { allRecords, placeFolder, rootLabels } from "../application/folders/index.js";
-import { Corpus } from "../application/indexing/index.js";
+import { Corpus, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
@@ -255,6 +255,18 @@ app.actions.readPart = async (path, part) => {
     lastZip = { path, zip: zipOpen(new Uint8Array(await file.arrayBuffer())) };
   }
   return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
+};
+/* every passage of the folder as JSON Lines, saved as a file */
+app.actions.exportPassages = () => {
+  if (!app.corpus) return;
+  const text = passagesJsonl(app.corpus, app.state.glossary ? app.state.glossary.terms : []);
+  const url = URL.createObjectURL(new Blob([text], { type: "application/jsonl" })), a = document.createElement("a");
+  a.href = url;
+  a.download = (app.state.folderName || "folder") + ".passages.jsonl";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
 app.actions.set = async (name, value) => {
   settings[name] = value;
