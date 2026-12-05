@@ -64,6 +64,9 @@ applyLook();
 traceSet(settings.trace ? "on" : "off");
 
 const app = createApp();
+/* the example company folder, on the page GitHub Pages serves: known before Home is drawn */
+const examplesEl = document.getElementById("fdexamples");
+app.state.examples = !!(examplesEl && examplesEl.textContent.trim());
 app.lang = pickLanguage(settings.lang, navigator.languages || [navigator.language]);
 root.lang = app.lang;
 applyMessages(document, app.t);
@@ -449,6 +452,26 @@ app.actions.setAi = (conf, key) => {
   return why;
 };
 try { app.actions.setAi(JSON.parse(remembered("ai", "{}"))); } catch (_e) { app.actions.setAi({}); }
+
+/*
+ * The example company folder, on the page GitHub Pages serves (tools/build/compose.mjs --examples): its files opened as
+ * a folder, its dictionary put in use, its sensitive, permission and schema files opened. Nothing is fetched: it is in
+ * the page.
+ */
+app.actions.openExamples = async () => {
+  const ex = JSON.parse(examplesEl.textContent);
+  const at = Date.parse("2026-03-09T18:30:00Z");
+  const files = ex.files.map((f) => {
+    const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+    const file = new File([bytes], f.path.split("/").pop(), { lastModified: at });
+    Object.defineProperty(file, "webkitRelativePath", { value: ex.folder + "/" + f.path });
+    return file;
+  });
+  app.state.examplesOpen = true;
+  for (const [kind, text] of Object.entries(ex.registry)) await app.actions.loadRegistry(kind, kind + (kind === "permission" ? ".csv" : ".json"), text);
+  await terms.importJson(ex.dictionary, "예제 사전");
+  await load(async () => folderFromInput(files), "input");
+};
 
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {

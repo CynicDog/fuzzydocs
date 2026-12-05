@@ -22,8 +22,9 @@ The sensitive columns: `server, catalog, schema, table, column, enc_type, rule`.
 - **A column is sensitive wherever it is read**, matched by its name alone, case, `_` and `-` aside: in a sheet, a CSV,
   a Word or PowerPoint table, or a table a SQL file reads. The entry that agrees best with the column's table (its
   file's name, its sheet, its title; a query's table and schema) gives its `enc_type` and `rule`.
-- **A near name**, one letter off a sensitive name of four letters or more (`rrmo` for `rrno`), is masked too, as
-  fail-safe defaults ask: what is meant to be hidden is not shown because of a typo.
+- **A near name**, one letter off a sensitive name of four Latin letters or digits or more (`rrmo` for `rrno`), is
+  masked too, as fail-safe defaults ask: what is meant to be hidden is not shown because of a typo. A Hangul syllable
+  apart is another word, not a typo (`주문번호` is not `주민번호`).
 - **Strictly** (Settings › Matching), an entry naming a table matches only in that table; one naming none, anywhere.
 
 ## How a value is masked
@@ -44,7 +45,8 @@ length and separators kept:
 
 Every value in a sensitive column is a sensitive value, masked by its column's rule wherever it appears: in its
 column, in running text, in search and Ask snippets, in the passages export and in anything sent to an AI. A term the
-dictionary marks 개인정보 is masked the same way, all but its first letter.
+dictionary marks 개인정보 is masked the same way: by the type its column's name says (이메일, 연락처, 주민번호), else
+all but its first letter.
 
 ## Values known by their form
 
@@ -79,7 +81,8 @@ employee_id,server,schema,table,column
 77009999,BRONZE,MYSCHEMA,TBACCT,
 ```
 
-The employee id set in Settings is whose permissions apply. A permission grants the column it names, or every
+The employee id set in Settings is whose permissions apply, to the sensitive file's columns and to the dictionary's
+개인정보 alike; a column granted is shown as it is, its values' forms included. A permission grants the column it names, or every
 sensitive column of its table when its `column` is empty, where its table is the column's table exactly (case and
 backticks aside), and its schema the query's where a query names one. A `*` grants nothing. The folder's files have no
 servers or catalogs, so those are not compared for a file's table; for a query's table they are what the query says.

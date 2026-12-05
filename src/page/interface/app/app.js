@@ -6,7 +6,7 @@
 
 import { normalName } from "../../domain/glossary/index.js";
 import { messageOf } from "../../domain/messages/index.js";
-import { granted, maskByRule, matchColumn } from "../../domain/privacy/index.js";
+import { formFor, granted, maskByRule, matchColumn } from "../../domain/privacy/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 
 /**
@@ -41,22 +41,24 @@ export function createApp() {
      * it is not. `at` is where the column is (the names its table goes by).
      */
     cellRule(header, at = {}, always = false) {
-      const p = app.privacy;
+      const p = app.privacy, r = p.registry;
       if (!p.on && !always) return null;
-      if (p.names.has(normalName(header))) return { encType: "", rule: "", from: "dictionary" };
-      const r = p.registry;
-      if (!r.index || !r.index.size) return null;
-      const m = matchColumn(r.index, header, at, { strict: r.strict });
-      return m && !granted(r.permissions, r.employeeId, header, at) ? { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" } : null;
+      let rule = null;
+      /* the dictionary's 개인정보: masked by the type its name says (이메일, 연락처), else all but its first letter */
+      if (p.names.has(normalName(header))) { const f = formFor(header); rule = { encType: f ? f.kind : "", rule: "", from: "dictionary" }; }
+      else if (r.index && r.index.size) { const m = matchColumn(r.index, header, at, { strict: r.strict }); if (m) rule = { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" }; }
+      if (!rule) return null;
+      /* a permission for the employee set: shown as it is */
+      return granted(r.permissions, r.employeeId, header, at) ? { ...rule, granted: true } : rule;
     },
     /** A cell, masked whole by its column's rule when its column is sensitive, else as text. */
-    maskCell(header, v, at) { const r = app.cellRule(header, at); return r ? maskByRule(v, r.encType, r.rule) : app.mask(v); },
+    maskCell(header, v, at) { const r = app.cellRule(header, at); return r ? (r.granted ? String(v ?? "") : maskByRule(v, r.encType, r.rule)) : app.mask(v); },
     /** Whether a word is a sensitive value (a keyword that is a customer's name), hidden while masking is on. */
     hides(t) { const p = app.privacy; return p.on && !!p.masker && p.masker.has(t); },
     /** A document's keywords as shown: those that are sensitive values left out. */
     keywords(d, k) { return app.corpus.keywords(d, k + 4).filter(([t]) => !app.hides(t)).slice(0, k); },
     /** Whether a column's header names a sensitive term (and masking is on). */
-    masks(header, at) { return !!app.cellRule(header, at); },
+    masks(header, at) { const r = app.cellRule(header, at); return !!r && !r.granted; },
     /** A message in the page's language. */
     t(key, params) { return messageOf(app.lang, key, params); },
     on(event, fn) {
