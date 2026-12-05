@@ -21,7 +21,9 @@ export function passagesJsonl(corpus, terms = [], mask = (s) => s) {
     for (const p of corpus.passages(i)) {
       const key = normalName(p.text);
       const found = names.filter((x) => x.keys.some((k) => key.includes(k))).map((x) => x.t.name);
-      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found }));
+      /* an image's passage: the words OCR misread, and what they were corrected to */
+      const ocr = d.ocr && d.ocr.fixes ? d.ocr.fixes.filter((f) => p.text.includes(f.to)).map((f) => ({ read: mask(f.from), as: mask(f.to) })) : [];
+      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found, ...(ocr.length ? { ocr } : {}) }));
     }
   });
   return lines.join("\n") + (lines.length ? "\n" : "");

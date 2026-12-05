@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- OCR's misreads corrected toward the dictionary and the folder's own words, underlined in the reader with what was
+  read; both forms searched; set in Settings › OCR. Word accuracy 0.392 → 0.456 on the OCR evaluation.
 - The folder read survives a reload: kept in this browser's IndexedDB, shown again at once with the view as it was;
   read again (by the picker's handle, or opened again), only changed files are read. Settings shows the storage used
   and forgets the folder.

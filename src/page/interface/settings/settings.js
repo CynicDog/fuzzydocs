@@ -24,6 +24,9 @@ export function mountSettings(app, values) {
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset><legend>OCR</legend>` +
+      row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
+      "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
       row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
       "</fieldset>" +
@@ -58,7 +61,7 @@ export function mountSettings(app, values) {
     const name = b.dataset.group, v = b.dataset.v;
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
-    set(name, name === "trace" ? v === "1" : v);
+    set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
     const now = name === "trace" ? (values.trace ? "1" : "0") : String(values[name]);
     for (const x of body.querySelectorAll(`button.choice[data-group="${name}"]`)) x.setAttribute("aria-checked", String(x.dataset.v === now));
   });
