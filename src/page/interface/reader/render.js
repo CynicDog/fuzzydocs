@@ -35,7 +35,7 @@ export function blockRenderer(app) {
        its rule; where the table is decides which entry, and strictly whether at all */
     const at = { tables: [...(ctx.tables || []), b.title].filter(Boolean) };
     const rules = b.header && rows.length ? rows[0].map((h) => app.cellRule(h, at)) : [];
-    const masked = rules.map((x) => !!x && !x.granted);
+    const masked = rules.map((x) => !!x);
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
       const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;

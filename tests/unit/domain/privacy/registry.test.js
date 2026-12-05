@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// The company's sensitive and permission files read as metchurial reads them (#120): JSON or CSV, a dotted column
+// The company's sensitive file read as metchurial reads it (#120): JSON or CSV, a dotted column
 // filling the empty parts; a column matched by its name, a near name, every column of a table, or strictly; the entry
-// agreeing best with the table; permissions by employee, table and column; masked by rule or by type.
+// agreeing best with the table; masked by rule or by type.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { granted, maskByRule, matchColumn, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
+import { maskByRule, matchColumn, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
 
 const JSON_FILE = `[
   {"server": "bronze", "schema": "MYSCHEMA", "table": "TBACCT", "column": "ACCT_NO", "enc_type": "계좌번호"},
@@ -16,15 +16,13 @@ const JSON_FILE = `[
   {"enc_type": "no column"}
 ]`;
 
-test("read as JSON or CSV; a dotted column fills the empty parts; an entry with no column skipped; a file of the other kind refused", () => {
+test("read as JSON or CSV; a dotted column fills the empty parts; an entry with no column skipped", () => {
   const s = readSensitive(JSON_FILE);
   assert.equal(s.entries.length, 6);
   assert.equal(s.skipped, 1);
   assert.deepEqual(s.entries[3], { server: "", catalog: "", schema: "MYSCHEMA", table: "TBACCT", column: "EMAIL", encType: "이메일", rule: "" });
   const csv = readSensitive("﻿server,catalog,schema,table,column,enc_type,rule\nbronze,,MYSCHEMA,TBACCT,RRNO,주민번호,BACK7\n,,,,\"ADDR\",주소,\n");
   assert.deepEqual(csv.entries.map((e) => [e.table, e.column, e.encType, e.rule]), [["TBACCT", "RRNO", "주민번호", "BACK7"], ["", "ADDR", "주소", ""]]);
-  assert.throws(() => readSensitive('[{"employee_id": "1", "table": "T"}]'), /permission file/);
-  assert.throws(() => readPermissions('[{"column": "A", "enc_type": "이름"}]'), /sensitive file/);
 });
 
 test("matched by name (case, _ and - aside), a near name, every column of a table; the entry agreeing best with the table; strictly, only there", () => {
@@ -44,16 +42,6 @@ test("matched by name (case, _ and - aside), a near name, every column of a tabl
   assert.equal(m("rrno", { tables: ["TBNOTE"] }, { strict: true }), null, "strictly, not in another table");
   assert.deepEqual(m("rrno", { tables: ["TBACCT"] }, { strict: true }), ["name", "주민번호"]);
   assert.deepEqual(m("addr", { tables: ["ANY"] }, { strict: true }), ["name", "주소"], "an entry naming no table matches anywhere");
-});
-
-test("permissions: the employee, the table exactly (case and backticks aside), the column or every one; nothing for a table missing", () => {
-  const p = readPermissions('[{"employee_id": "20120206", "server": "BRONZE", "schema": "MYSCHEMA", "table": "TBACCT", "column": "EMAIL"}, {"employee_id": "77009999", "schema": "MYSCHEMA", "table": "`tbacct`", "column": ""}, {"employee_id": "1", "table": "*"}]');
-  assert.equal(granted(p, "20120206", "EMAIL", { tables: ["TBACCT"], schema: "MYSCHEMA" }), true);
-  assert.equal(granted(p, "20120206", "RRNO", { tables: ["TBACCT"] }), false);
-  assert.equal(granted(p, "77009999", "RRNO", { tables: ["TBACCT"] }), true);
-  assert.equal(granted(p, "77009999", "RRNO", { tables: ["TBACCT"], schema: "OTHER" }), false);
-  assert.equal(granted(p, "1", "RRNO", { tables: ["TBACCT"] }), false, "* grants nothing");
-  assert.equal(granted(p, "", "EMAIL", { tables: ["TBACCT"] }), false);
 });
 
 test("masked by rule, else by type; length and separators kept", () => {

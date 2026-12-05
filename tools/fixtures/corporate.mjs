@@ -11,7 +11,7 @@
 // - it-meta.csv: the standard columns (physical name, logical name, type, length, domain, sensitivity, masking);
 // - standard-words.csv: the standard words and their abbreviations (고객 = CUST, 번호 = NO);
 // - schema-syscat.csv: SYSCAT.COLUMNS of three Db2 servers, with a few columns that stray from the standard;
-// - sensitive.json and permission.csv, as metchurial reads them.
+// - sensitive.json, as metchurial reads it.
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -239,7 +239,7 @@ const FILES = [
     "| 고객명, 사원명 | CUST_NM, EMP_NM | 첫 글자만 보임 |", "| 휴대전화번호 | MBL_TEL_NO | 끝 4자리 가림 |",
     "| 이메일주소 | EMAIL_ADDR | 아이디 가림 |", "| 주민등록번호 | RRN | 뒤 7자리 가림 |", "| 계좌번호 | ACCT_NO | 끝 6자리 가림 |", "| 급여금액 | SAL_AMT | 모두 가림 |", "",
     "## 예외", "",
-    "인사팀 급여 담당자는 급여 대장에서 급여금액과 계좌번호를 볼 수 있다. 권한은 데이터관리팀이 permission 파일로 관리한다.", "",
+    "급여 대장의 급여금액과 계좌번호는 인사팀 급여 담당자 외에는 볼 수 없다.", "",
     "문의: 데이터관리팀 (data-office@example.kr)", "",
   ].join("\n"))],
   ["가온유통/고객/상담 기록 2026-03.txt", () => Buffer.from("3월 고객 상담 기록 요약\n\n- 3/4 한서윤 고객(010-2381-4471)이 배송 지연을 문의함. 주문번호 O2026030500143, 배송상태 확인 후 안내.\n- 3/12 윤하린 고객이 포인트 결제 취소를 요청함.\n- 3/25 이메일 seoyun.han@example.kr로 VIP 등급 유지 안내를 보냄.\n\n상담 기록에 개인정보가 들어가므로 외부로 공유하지 않는다.\n")],
@@ -282,7 +282,6 @@ const FILES = [
   ["registry/standard-words.csv", () => Buffer.from(csv([["표준단어", "영문약어"], ...WORDS]))],
   ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE"], ...SCHEMA]))],
   ["registry/sensitive.json", () => Buffer.from(JSON.stringify(META.filter((m) => m[6] === "Y").map((m) => ({ column: m[0], enc_type: m[7], ...(m[8] ? { rule: m[8] } : {}) })), null, 1) + "\n")],
-  ["registry/permission.csv", () => Buffer.from(csv([["employee_id", "server", "schema", "table", "column"], ["E2021040", "PRDHR", "HR", "TB_EMP", "SAL_AMT"], ["E2021040", "PRDHR", "HR", "TB_EMP", "ACCT_NO"], ["E2019072", "PRDOLTP", "SALES", "TB_CUST", ""]]))],
   ["README.md", () => Buffer.from([
     "# 가온유통 예제 코퍼스", "",
     "fuzzydocs를 시험하려고 지어낸 회사 자료입니다. 이름, 연락처, 주민등록번호, 계좌번호, 금액은 모두 지어낸 것입니다.", "",
@@ -292,7 +291,7 @@ const FILES = [
     "  - `it-meta.csv`: IT 메타, 표준 컬럼 (물리명, 논리명, 타입, 개인정보, 마스킹)",
     "  - `standard-words.csv`: 표준 단어와 영문 약어",
     "  - `schema-syscat.csv`: Db2 서버 세 대(PRDOLTP, PRDDW, PRDHR)의 SYSCAT.COLUMNS",
-    "  - `sensitive.json`, `permission.csv`: 개인정보 컬럼과 권한 (설정 › 개인정보)", "",
+    "  - `sensitive.json`: 개인정보 컬럼 (설정 › 개인정보)", "",
   ].join("\n"))],
 ];
 

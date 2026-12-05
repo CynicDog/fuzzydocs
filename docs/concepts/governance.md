@@ -1,4 +1,7 @@
-# Corporate data governance: sensitive columns, permissions, the schema
+# Corporate data governance: sensitive columns, the IT meta, the schema
+
+Masking is off when the page opens: values are shown as they are until it is turned on in Settings › Masking, or for a
+session handed to an AI. What is personal data, and how it would be masked, is shown either way.
 
 fuzzydocs reads the same registry files the company's SQL masking (metchurial) does, so what is hidden in a database
 query is hidden in the page too, and by the same rules. Each is opened in Settings › Personal data, read as JSON (text
@@ -84,22 +87,6 @@ amounts are never taken for one.
 **Suspects.** A column no entry names, whose values mostly have one of these forms (three values at least, four in
 five of them), is a suspect: what the sensitive file may be missing. Suspects are proposed as entries to add, each by
 its table (its database table when the sheet is an extract of one) and its kind.
-
-## permission
-
-Who may see a sensitive column unmasked: `employee_id, server, catalog, schema, table, column`.
-
-```csv
-employee_id,server,schema,table,column
-20120206,BRONZE,MYSCHEMA,TBACCT,EMAIL
-77009999,BRONZE,MYSCHEMA,TBACCT,
-```
-
-The employee id set in Settings is whose permissions apply, to the sensitive file's columns and to the dictionary's
-개인정보 alike; a column granted is shown as it is, its values' forms included. A permission grants the column it names, or every
-sensitive column of its table when its `column` is empty, where its table is the column's table exactly (case and
-backticks aside), and its schema the query's where a query names one. A `*` grants nothing. The folder's files have no
-servers or catalogs, so those are not compared for a file's table; for a query's table they are what the query says.
 
 ## schema
 

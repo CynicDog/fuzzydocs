@@ -5,6 +5,14 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Removed
+
+- The permission file and the employee id: the page reads the sensitive file and the schema (with the IT meta) only.
+
+### Changed
+
+- Masking is off when the page opens; it is turned on in Settings.
+
 ### Added
 
 - The business term as the source of the company's data: its page shows the IT meta's standard column it defines, its
