@@ -91,6 +91,18 @@ export const tests = [
     await page.click('#termsview [data-move="levels:1:-1"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "제품군");
     assert.match(await page.textContent("#termsview .shprev pre"), /"제품군": \{\s*"모델"/);
+    /* 모델 written as an array; a custom attribute of 제품군, typed a number; a definition on 모델, by the add-to toggle */
+    await page.click('#termsview [data-ltype="1:array"]');
+    assert.match(await page.textContent("#termsview .shprev pre"), /"모델": \[/);
+    await page.dragAndDrop('#termsview .shchip[data-kind="custom"]', '#termsview .shlist[data-drop="attrs-0"]');
+    await page.fill('#termsview [data-name="attrs-0:0"]', "제품군 설명");
+    await page.click('#termsview [data-type="attrs-0:0:number"]');
+    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군 설명": 0/);
+    await page.click('#termsview [data-target="attrs-1"]');
+    await page.click('#termsview .shchip[data-kind="about"]');
+    assert.equal(await page.locator('#termsview .shlist[data-drop="attrs-1"] .shrow').count(), 1);
+    /* a field the page reads keeps the type its meaning needs */
+    assert.ok(await page.isDisabled('#termsview [data-type="fields:0:number"]'), "synonyms stay a list");
     await page.click("#termsview [data-save]");
     assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
     /* kept in this browser */
@@ -102,6 +114,9 @@ export const tests = [
     await page.click('#termsview button[data-tab="shape"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:1"]'), "모델");
     assert.match(await page.textContent('#termsview .shlist[data-drop="fields"]'), /Owner|담당자/);
+    assert.equal(await page.inputValue('#termsview [data-name="attrs-0:0"]'), "제품군 설명");
+    assert.equal(await page.getAttribute('#termsview [data-type="attrs-0:0:number"]', "aria-pressed"), "true");
+    assert.equal(await page.getAttribute('#termsview [data-ltype="1:array"]', "aria-pressed"), "true");
     assert.deepEqual(errors, []);
     await context.close();
   }],

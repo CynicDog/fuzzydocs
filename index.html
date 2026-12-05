@@ -183,6 +183,22 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .shchip:hover{border-color:var(--accent);color:var(--accent)}
 .shprev pre{margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font:11.5px/1.5 var(--mono);color:var(--dim);max-height:340px;overflow:auto;white-space:pre}
 .shacts{display:flex;gap:8px}
+.shrow{align-items:flex-start}
+.shmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.shline{display:flex;align-items:center;gap:6px}
+.shtypes{display:flex;flex-wrap:wrap;gap:2px;padding-left:2px}
+.shtypes button{border:1px solid transparent;background:none;color:var(--faint);border-radius:5px;padding:1px 6px;font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.shtypes button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.shtypes button:disabled{cursor:default;opacity:.35}
+.shkind.own{color:var(--dim);background:var(--line2)}
+.shchip.own{border-style:dashed;color:var(--accent)}
+.shattrs{margin:2px 0 2px 4px;padding-left:10px;border-left:2px solid var(--line2)}
+.shsub{font:11px var(--mono);color:var(--faint)}
+.shlist.sub{margin:4px 0;min-height:28px}
+.shlist.target{outline:1.5px dashed var(--accent);outline-offset:3px}
+.shto{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;font-size:12px;color:var(--dim)}
+.shto button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:12px;padding:2px 9px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.shto button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 #termsview .tacts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
 #termsview .tacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 #termsview .tacts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -310,13 +326,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .homesearch .srchbox::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
 .homesearch .srchres{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.homeopen{max-width:var(--homew);margin:24px auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;
-  border:2px dashed var(--line);border-radius:12px;color:var(--dim);text-align:center}
-body.dragging .homeopen,body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
-.homeopen button.primary{font-size:15px;padding:10px 22px;border-radius:8px}
-.homeopen .hint{font-size:12px;max-width:44em;color:var(--faint)}
-.homekinds{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:11px var(--mono);color:var(--dim)}
-.homekinds span{display:inline-flex;align-items:center;gap:5px}
+body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
 .homecards{max-width:var(--homew);margin:22px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;white-space:normal;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .card h3{margin:0;font:600 13px var(--mono)}
@@ -607,11 +617,6 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
         <p class="herosub" data-t="home.sub">Find anything in your documents, and see which ones belong together.</p>
       </div>
       <div class="homesearch" id="homesearch"></div>
-      <div class="homeopen" id="homeopen">
-        <div data-t="open.how">Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another.</div>
-        <div class="homekinds" id="homekinds"></div>
-        <div class="hint" data-t="open.private">Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.</div>
-      </div>
       <div class="homecards" id="homecards"></div>
       <div id="listview" hidden></div>
     </section>
@@ -4172,42 +4177,67 @@ function allRecords(roots) {
 // A dictionary made in the page: a shape, then records filled into it.
 //
 // The shape:
-// - **Levels:** the groups a term sits under, outermost first (대분류 → 중분류 → 소분류), as many as the person
-//   wants, each named by them.
-// - **Term label:** what a term itself is called (용어).
-// - **Fields:** what a term carries, each with a kind that says what it means to the page.
+// - **Levels:** the groups a term sits under, outermost first (대분류 → 중분류 → 소분류 → …), as many as the person
+//   wants, each named by them. A level is written in JSON as an object keyed by its groups' names, or as an array of
+//   groups each naming itself (`type`). A level can carry its own **attributes** (fields of the group itself: a 소분류's
+//   owner, its description), beside the level under it.
+// - **Term label:** what a term, the last level, is called (용어).
+// - **Fields** of a term.
+//
+// A field has a JSON **type** (string, number, boolean, date, array, object) and may have a **role** that tells the
+// page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive. A field with no role is
+// the person's own (a custom field): kept, shown and exported, but not read for meaning.
 //
 // A record is one term: its place under the levels (a name a level, "" where it has none), its name, and its fields'
-// values. The rest of the page (usage, Ask, the space of meaning, the pivot) reads a dictionary as terms
-// (`dictionaryTerms`), the field kinds saying which value is the synonyms, the formula, and so on.
+// values. A group's attributes are kept apart, by the level and the names above it (`groups`). The rest of the page
+// (usage, Ask, the space of meaning, the pivot, Ossie) reads a dictionary as terms (`dictionaryTerms`), each role
+// saying which value is the synonyms, the formula, and so on.
 
-/** The kinds of field, and what the page takes each for. */
-const FIELD_KINDS = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "text", "list"]);
-const LIST_KINDS = new Set(["synonyms", "list"]);
+/** What a field can mean to the page. */
+const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive"]);
+/** The JSON types of a field's values. */
+const FIELD_TYPES = Object.freeze(["string", "number", "boolean", "date", "array", "object"]);
+/** The type a role's values have. */
+const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean" });
+/* the kinds of the first version, as role and type */
+const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"], formula: ["formula", "string"], type: ["type", "string"], about: ["about", "string"], owner: ["owner", "string"], sensitive: ["sensitive", "boolean"], text: ["", "string"], list: ["", "array"] };
 
 /**
- * @typedef {{ key: string, name: string }} Level
- * @typedef {{ key: string, name: string, kind: string }} Field
- * @typedef {{ id: number, path: string[], name: string, values: Record<string, string | string[] | boolean> }} DictRecord
- * @typedef {{ id: string, name: string, version: 1, levels: Level[], termLabel: string, fields: Field[], records: DictRecord[],
- *   created: number, changed: number }} Dictionary
+ * @typedef {{ key: string, name: string, type: string, role: string }} Field
+ * @typedef {{ key: string, name: string, type: "object" | "array", fields: Field[] }} Level
+ * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
+ * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
+ * @typedef {{ id: string, name: string, version: 2, levels: Level[], termLabel: string, fields: Field[], records: DictRecord[],
+ *   groups: Group[], created: number, changed: number }} Dictionary
  */
 
 let keySeq = 0;
 /** A key for a new level or field, unique within the page's run. */
 const newKey = (prefix) => prefix + Date.now().toString(36) + (keySeq++).toString(36);
 
+/** A field as this version keeps it: one of the first version (a `kind`) given its role and type. */
+function fieldOf(f) {
+  if (f.type && FIELD_TYPES.includes(f.type)) return { key: f.key, name: f.name, type: f.type, role: FIELD_ROLES.includes(f.role) ? f.role : "" };
+  const [role, type] = V1_KIND[f.kind] || ["", "string"];
+  return { key: f.key, name: f.name, type, role };
+}
+/** A level as this version keeps it. */
+function levelOf(l) {
+  return { key: l.key, name: l.name, type: l.type === "array" ? "array" : "object", fields: (l.fields || []).map(fieldOf) };
+}
+
 /** The shape a company's dictionary of terms usually has, to start from. */
 function defaultShape() {
+  const lv = (key, name) => ({ key, name, type: "object", fields: [] });
   return {
-    levels: [{ key: "l1", name: "대분류" }, { key: "l2", name: "중분류" }, { key: "l3", name: "소분류" }],
+    levels: [lv("l1", "대분류"), lv("l2", "중분류"), lv("l3", "소분류")],
     termLabel: "용어",
     fields: [
-      { key: "synonyms", name: "유사어", kind: "synonyms" },
-      { key: "formula", name: "계산식", kind: "formula" },
-      { key: "korean", name: "한글명", kind: "korean" },
-      { key: "type", name: "데이터타입", kind: "type" },
-      { key: "about", name: "정의", kind: "about" },
+      { key: "synonyms", name: "유사어", type: "array", role: "synonyms" },
+      { key: "formula", name: "계산식", type: "string", role: "formula" },
+      { key: "korean", name: "한글명", type: "string", role: "korean" },
+      { key: "type", name: "데이터타입", type: "string", role: "type" },
+      { key: "about", name: "정의", type: "string", role: "about" },
     ],
   };
 }
@@ -4215,37 +4245,68 @@ function defaultShape() {
 /**
  * A new, empty dictionary.
  * @param {string} name
- * @param {{ levels: Level[], termLabel: string, fields: Field[] }} [shape]
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} [shape]
  * @returns {Dictionary}
  */
 function newDictionary(name, shape = defaultShape(), now = Date.now()) {
-  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 1, levels: shape.levels.map((l) => ({ ...l })), termLabel: shape.termLabel || "용어", fields: shape.fields.map((f) => ({ ...f })), records: [], created: now, changed: now };
+  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 2, levels: shape.levels.map(levelOf), termLabel: shape.termLabel || "용어", fields: shape.fields.map(fieldOf), records: [], groups: [], created: now, changed: now };
+}
+
+/** A dictionary kept by an earlier version, as this one keeps it. */
+function upgrade(dict) {
+  if (dict.version === 2) return dict;
+  return { ...dict, version: 2, levels: dict.levels.map(levelOf), fields: dict.fields.map(fieldOf), groups: dict.groups || [] };
 }
 
 /**
- * A dictionary with a new shape, its records kept: each record keeps its place at the levels that stay (by key), a
- * new level is empty, and a field taken away takes its values with it.
+ * A value as a field of `type` keeps it: a list for arrays, true or false for booleans, a number or null for numbers,
+ * YYYY-MM-DD for a date it can read, an object for objects (read from JSON when it is text), else text.
+ * @param {any} v
+ * @param {string} type
+ */
+function valueAs(v, type) {
+  if (type === "array") return (Array.isArray(v) ? v : String(v ?? "").split(/[,;/、·\n]/)).map((s) => String(s).trim()).filter(Boolean);
+  if (type === "boolean") return v === true || /^(y|yes|true|1|o|예|네|민감|있음)$/i.test(String(v ?? "").trim());
+  if (type === "number") {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    const t = String(v ?? "").replace(/[,\s₩$]/g, "");
+    return t === "" || Number.isNaN(Number(t)) ? null : Number(t);
+  }
+  if (type === "date") {
+    const t = String(v ?? "").trim(), m = /^(\d{4})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})/.exec(t);
+    return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : t;
+  }
+  if (type === "object") {
+    if (v && typeof v === "object" && !Array.isArray(v)) return v;
+    try { const o = JSON.parse(String(v ?? "")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (_e) { return {}; }
+  }
+  return Array.isArray(v) ? v.join(", ") : String(v ?? "").trim();
+}
+const valuesFor = (fields, values) => {
+  const typeOf = new Map(fields.map((f) => [f.key, f.type]));
+  return Object.fromEntries(Object.entries(values || {}).filter(([k]) => typeOf.has(k)).map(([k, v]) => [k, valueAs(v, typeOf.get(k))]));
+};
+
+/**
+ * A dictionary with a new shape, its records and groups kept: each record keeps its place at the levels that stay (by
+ * key), a new level is empty, a field taken away takes its values with it, and a value whose field changed type is
+ * read again as the new type.
  * @param {Dictionary} dict
- * @param {{ levels: Level[], termLabel: string, fields: Field[] }} shape
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} shape
  * @returns {Dictionary}
  */
 function reshape(dict, shape, now = Date.now()) {
+  dict = upgrade(dict);
+  const levels = shape.levels.map(levelOf), fields = shape.fields.map(fieldOf);
   const at = new Map(dict.levels.map((l, i) => [l.key, i]));
-  const keep = new Set(shape.fields.map((f) => f.key));
-  const kindOf = new Map(shape.fields.map((f) => [f.key, f.kind]));
-  const records = dict.records.map((r) => ({
-    ...r,
-    path: shape.levels.map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")),
-    values: Object.fromEntries(Object.entries(r.values).filter(([k]) => keep.has(k)).map(([k, v]) => [k, valueAs(v, kindOf.get(k))])),
-  }));
-  return { ...dict, levels: shape.levels.map((l) => ({ ...l })), termLabel: shape.termLabel || dict.termLabel, fields: shape.fields.map((f) => ({ ...f })), records, changed: now };
-}
-
-/** A value as a field of `kind` keeps it: a list for synonyms and lists, true or false for sensitive, else text. */
-function valueAs(v, kind) {
-  if (LIST_KINDS.has(kind)) return (Array.isArray(v) ? v : String(v ?? "").split(/[,;/、·\n]/)).map((s) => String(s).trim()).filter(Boolean);
-  if (kind === "sensitive") return v === true || /^(y|yes|true|1|o|예|네|민감)$/i.test(String(v ?? "").trim());
-  return Array.isArray(v) ? v.join(", ") : String(v ?? "").trim();
+  const records = dict.records.map((r) => ({ ...r, path: levels.map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")), values: valuesFor(fields, r.values) }));
+  const byKey = new Map(levels.map((l) => [l.key, l]));
+  const groups = dict.groups.filter((g) => byKey.has(g.level)).map((g) => {
+    const old = new Map(dict.levels.map((l, i) => [l.key, g.at[i] || ""]));
+    const depth = levels.findIndex((l) => l.key === g.level);
+    return { level: g.level, at: levels.slice(0, depth + 1).map((l) => old.get(l.key) || ""), values: valuesFor(byKey.get(g.level).fields, g.values) };
+  });
+  return { ...dict, levels, termLabel: shape.termLabel || dict.termLabel, fields, records, groups, changed: now };
 }
 
 /**
@@ -4255,12 +4316,12 @@ function valueAs(v, kind) {
  * @returns {Dictionary}
  */
 function putRecord(dict, rec, now = Date.now()) {
-  const kindOf = new Map(dict.fields.map((f) => [f.key, f.kind]));
+  dict = upgrade(dict);
   const clean = {
     id: rec.id !== undefined && rec.id >= 0 ? rec.id : dict.records.reduce((m, r) => Math.max(m, r.id + 1), 0),
     path: dict.levels.map((_l, i) => String((rec.path || [])[i] || "").trim()),
     name: String(rec.name || "").trim(),
-    values: Object.fromEntries(Object.entries(rec.values || {}).filter(([k]) => kindOf.has(k)).map(([k, v]) => [k, valueAs(v, kindOf.get(k))])),
+    values: valuesFor(dict.fields, rec.values),
   };
   if (!clean.name) throw new Error("no-name");
   const records = dict.records.some((r) => r.id === clean.id) ? dict.records.map((r) => (r.id === clean.id ? clean : r)) : [...dict.records, clean];
@@ -4269,18 +4330,42 @@ function putRecord(dict, rec, now = Date.now()) {
 
 /** The dictionary without a record. */
 function removeRecord(dict, id, now = Date.now()) {
-  return { ...dict, records: dict.records.filter((r) => r.id !== id), changed: now };
+  return { ...upgrade(dict), records: dict.records.filter((r) => r.id !== id), changed: now };
 }
 
 /**
- * The dictionary's records as the page's terms (domain/glossary's Term): the first field of each kind gives the term's
- * synonyms, 한글명, formula, type and definition; the record's path is the term's categories.
+ * Sets a group's attributes: the group of `level` named by `at` (its name and those above it, outermost first).
+ * @param {Dictionary} dict
+ * @param {string} level a level's key
+ * @param {string[]} at
+ * @param {Record<string, any>} values
+ */
+function putGroup(dict, level, at, values, now = Date.now()) {
+  dict = upgrade(dict);
+  const l = dict.levels.find((x) => x.key === level);
+  if (!l) throw new Error("no-level");
+  const key = at.join("\u0000"), clean = { level, at: at.map((s) => String(s || "").trim()), values: valuesFor(l.fields, values) };
+  const groups = dict.groups.filter((g) => !(g.level === level && g.at.join("\u0000") === key)).concat([clean]);
+  return { ...dict, groups, changed: now };
+}
+/** A group's attributes, or {}. */
+function groupValues(dict, level, at) {
+  const key = at.join("\u0000"), g = (dict.groups || []).find((x) => x.level === level && x.at.join("\u0000") === key);
+  return g ? g.values : {};
+}
+
+/**
+ * The dictionary's records as the page's terms (domain/glossary's Term): the first field of each role gives the term's
+ * synonyms, 한글명, formula, type and definition; the record's path is the term's categories; its custom fields ride
+ * along as `extra`.
  * @param {Dictionary} dict
  * @returns {import("./glossary.js").Term[]}
  */
 function dictionaryTerms(dict) {
-  const byKind = (kind) => dict.fields.find((f) => f.kind === kind);
-  const get = (r, kind) => { const f = byKind(kind); return f ? r.values[f.key] : undefined; };
+  dict = upgrade(dict);
+  const byRole = (role) => dict.fields.find((f) => f.role === role);
+  const get = (r, role) => { const f = byRole(role); return f ? r.values[f.key] : undefined; };
+  const custom = dict.fields.filter((f) => !f.role);
   return dict.records.map((r, i) => {
     const syn = get(r, "synonyms");
     return {
@@ -4288,6 +4373,7 @@ function dictionaryTerms(dict) {
       synonyms: [...new Set(Array.isArray(syn) ? syn : [])].filter((s) => s !== r.name),
       formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
       owner: String(get(r, "owner") || ""), sensitive: get(r, "sensitive") === true, record: r.id,
+      extra: Object.fromEntries(custom.filter((f) => r.values[f.key] !== undefined).map((f) => [f.name, r.values[f.key]])),
     };
   });
 }
@@ -4311,6 +4397,7 @@ function dictionaryFromTerms(name, terms, now = Date.now()) {
  * @returns {{ dict: Dictionary, added: number, unknown: string[] }}
  */
 function recordsFromPaste(dict, pasted, now = Date.now()) {
+  dict = upgrade(dict);
   const lines = String(pasted || "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return { dict, added: 0, unknown: [] };
   const sep = lines[0].includes("\t") ? "\t" : ",";
@@ -4343,13 +4430,34 @@ function recordsFromPaste(dict, pasted, now = Date.now()) {
   return { dict, added, unknown };
 }
 
+/** A sample value of a type, for previews. */
+function sampleOf(type) {
+  return { string: "…", number: 0, boolean: false, date: "2025-01-01", array: ["…"], object: {} }[type] ?? "…";
+}
+
 /**
- * The dictionary as JSON to save or move: the shape and the records. Read back by `dictionaryFromJson`, which also
- * reads any file `parseGlossary` reads.
+ * The JSON a dictionary's shape makes, nested by its levels (an object level keyed by its groups' names, an array level
+ * a list of groups naming themselves), each group with its attributes beside the level under it.
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} shape
+ */
+function shapeJson(shape) {
+  const fields = (fs) => Object.fromEntries(fs.map(fieldOf).map((f) => [f.name || "…", sampleOf(f.type)]));
+  let inner = { [shape.termLabel || "용어"]: fields(shape.fields) };
+  for (let i = shape.levels.length - 1; i >= 0; i--) {
+    const l = levelOf(shape.levels[i]), body = { ...fields(l.fields), ...inner };
+    inner = l.type === "array" ? { [l.name || "…"]: [{ name: "…", ...body }] } : { [l.name || "…"]: body };
+  }
+  return inner;
+}
+
+/**
+ * The dictionary as JSON to save or move: the shape, the records and the groups. Read back by `dictionaryFromJson`,
+ * which also reads any file `parseGlossary` reads.
  * @param {Dictionary} dict
  */
 function dictionaryJson(dict) {
-  return { fuzzydocs: "dictionary", version: 1, name: dict.name, levels: dict.levels, termLabel: dict.termLabel, fields: dict.fields, records: dict.records };
+  dict = upgrade(dict);
+  return { fuzzydocs: "dictionary", version: 2, name: dict.name, levels: dict.levels, termLabel: dict.termLabel, fields: dict.fields, records: dict.records, groups: dict.groups };
 }
 
 /**
@@ -4358,8 +4466,9 @@ function dictionaryJson(dict) {
  */
 function dictionaryFromJson(json, now = Date.now()) {
   if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || !Array.isArray(json.fields)) return null;
-  let dict = newDictionary(json.name, { levels: json.levels, termLabel: json.termLabel, fields: json.fields.filter((f) => FIELD_KINDS.includes(f.kind)) }, now);
+  let dict = newDictionary(json.name, { levels: json.levels, termLabel: json.termLabel, fields: json.fields }, now);
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
+  for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
   return dict;
 }
 
@@ -5585,7 +5694,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.termLabel": "A term is called", "shape.fields": "Fields", "shape.fields.why": "What each term carries. Drag a kind in from below, or click it.", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.termLabel": "A term is called", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -5637,7 +5746,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.termLabel": "용어의 이름표", "shape.fields": "필드", "shape.fields.why": "각 용어가 담는 값. 아래 종류를 끌어다 놓거나 누르세요.", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.termLabel": "용어의 이름표", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -8589,11 +8698,9 @@ function mountSearch(host, app, o) {
 
 // The search box and its results. Other modules import from here only.
 
-// Home: the page's name and what it does, the search, the way to open a folder (with the kinds of file it reads and
-// those it lists but does not read yet), and, once a folder is read, what is in it.
+// Home: the page's name and what it does, the search, and, once a folder is read, what is in it. Folders are opened
+// from the bar (or dropped anywhere).
 
-
-const KIND_FAMILY = { ".docx": Family.WORD, ".xlsx": Family.EXCEL, ".pptx": Family.POWERPOINT, ".txt": Family.TEXT, ".md": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -8605,13 +8712,7 @@ function mountHome(app) {
       app.select(d);
     },
   });
-  const kinds = document.getElementById("homekinds"), cards = document.getElementById("homecards");
-  const renderKinds = () => {
-    const shown = Object.keys(KIND_FAMILY).map((ext) => `<span><span class="dot ${familyClass(KIND_FAMILY[ext])}"></span>${esc(ext)}</span>`).join("");
-    const more = LISTED_EXTENSIONS.read.filter((e) => !KIND_FAMILY[e]).join(" ");
-    kinds.innerHTML = `<span>${esc(app.t("open.reads"))}:</span>${shown}<span title="${esc(more)}">+${LISTED_EXTENSIONS.read.length - Object.keys(KIND_FAMILY).length}</span>` +
-      `<span style="flex-basis:100%;justify-content:center">${esc(app.t("open.notYet", { list: LISTED_EXTENSIONS.legacy.join(" ") }))}</span>`;
-  };
+  const cards = document.getElementById("homecards");
   const renderCards = () => {
     const c = app.corpus;
     if (!c || !c.docs.length) { cards.innerHTML = ""; return; }
@@ -8638,8 +8739,7 @@ function mountHome(app) {
   });
   app.on("corpus", renderCards);
   app.on("edges", renderCards);
-  app.on("lang", () => { renderKinds(); renderCards(); });
-  renderKinds();
+  app.on("lang", renderCards);
   return { search };
 }
 
@@ -10050,109 +10150,141 @@ const SAMPLE_GLOSSARY = {
 };
 
 // A dictionary's shape, drawn by the person:
-// - **Levels:** the groups a term sits under, outermost first. Each has a name typed in place; rows are dragged to
-//   reorder, and a level is added or removed.
+// - **Levels:** the groups a term sits under, outermost first. Each has a name typed in place and a JSON form (an object
+//   keyed by its groups' names, or an array of groups), is dragged to reorder, added or removed, and can carry
+//   **attributes** of its own (a 소분류's description, its owner), beside the level under it.
 // - **The term's label.**
-// - **Fields:** dragged in from a palette of kinds (or a kind clicked), then reordered, renamed or removed.
-// Every drag has a keyboard way: ↑ and ↓ on a row, its × to remove, a palette kind as a button. A preview shows the
+// - **Fields** of a term.
+// A field is dragged in from the palette, onto the term or onto any level, or a chip clicked adds it where the "add
+// to" toggles say. The palette holds the fields the page understands (synonyms, Korean name, formula, data type,
+// definition, owner, sensitive) and **+ Custom**, a field of the person's own. Every field has a JSON type (string,
+// number, boolean, date, array, object); a field the page understands keeps the type its meaning needs.
+// Every drag has a keyboard way: ↑ and ↓ on a row, its × to remove, a palette chip as a button. A preview shows the
 // JSON the shape makes. Nothing is changed until the person saves.
 
 
 /**
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ levels: { key: string, name: string }[], termLabel: string, fields: { key: string, name: string, kind: string }[] }} start
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} start
  * @param {{ onSave: (shape: any) => void, onCancel?: () => void, saveLabel?: string }} o
  */
 function mountShapeEditor(host, app, start, o) {
-  const shape = { levels: start.levels.map((l) => ({ ...l })), termLabel: start.termLabel, fields: start.fields.map((f) => ({ ...f })) };
-  let drag = null;
+  const shape = { levels: start.levels.map(levelOf), termLabel: start.termLabel, fields: start.fields.map(fieldOf) };
+  /* where a clicked chip adds a field: "fields" (the term) or "attrs-<i>" (level i's attributes) */
+  let target = "fields", drag = null;
+  const listOf = (id) => (id === "levels" ? shape.levels : id === "fields" ? shape.fields : shape.levels[Number(id.slice(6))].fields);
 
-  const row = (list, item, i, n) => `<li class="shrow" draggable="true" data-list="${list}" data-i="${i}">` +
-    `<span class="shgrip" aria-hidden="true">⠿</span>` +
-    (list === "levels" ? `<span class="shdepth" aria-hidden="true">${i + 1}</span>` : "") +
-    `<input type="text" value="${esc(item.name)}" data-name="${list}:${i}" aria-label="${esc(app.t(list === "levels" ? "shape.levelName" : "shape.fieldName", { n: i + 1 }))}">` +
-    (list === "fields" ? `<span class="shkind">${esc(app.t("shape.kind." + item.kind))}</span>` : "") +
-    `<button type="button" class="shbtn" data-move="${list}:${i}:-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(app.t("shape.up"))}">↑</button>` +
+  const btns = (list, i, n) => `<button type="button" class="shbtn" data-move="${list}:${i}:-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(app.t("shape.up"))}">↑</button>` +
     `<button type="button" class="shbtn" data-move="${list}:${i}:1" ${i === n - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button>` +
-    `<button type="button" class="shbtn" data-remove="${list}:${i}" aria-label="${esc(app.t("shape.remove"))}">×</button></li>`;
-
-  /* the JSON a record of this shape makes, nested by its levels */
-  const preview = () => {
-    const leaf = Object.fromEntries(shape.fields.map((f) => [f.name || "…", f.kind === "synonyms" || f.kind === "list" ? ["…"] : f.kind === "sensitive" ? false : "…"]));
-    let v = { [shape.termLabel || "용어"]: leaf };
-    for (let i = shape.levels.length - 1; i >= 0; i--) v = { [shape.levels[i].name || "…"]: v };
-    return JSON.stringify(v, null, 2);
+    `<button type="button" class="shbtn" data-remove="${list}:${i}" aria-label="${esc(app.t("shape.remove"))}">×</button>`;
+  const fieldRow = (list, f, i, n) => `<li class="shrow shfield" draggable="true" data-list="${list}" data-i="${i}">` +
+    `<span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
+    `<input type="text" value="${esc(f.name)}" data-name="${list}:${i}" aria-label="${esc(app.t("shape.fieldName", { n: i + 1 }))}">` +
+    (f.role ? `<span class="shkind" title="${esc(app.t("shape.kind." + f.role + ".why"))}">${esc(app.t("shape.kind." + f.role))}</span>` : `<span class="shkind own">${esc(app.t("shape.kind.custom"))}</span>`) + btns(list, i, n) + "</div>" +
+    `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.type"))}">${FIELD_TYPES.map((t) => `<button type="button" data-type="${list}:${i}:${t}" aria-pressed="${f.type === t}" ${f.role && ROLE_TYPE[f.role] !== t ? "disabled" : ""}>${esc(app.t("type." + t))}</button>`).join("")}</div></div></li>`;
+  const levelRow = (l, i, n) => {
+    const attrs = "attrs-" + i;
+    return `<li class="shrow shlevel" draggable="true" data-list="levels" data-i="${i}"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
+      `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + btns("levels", i, n) + "</div>" +
+      `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.levelType"))}">${["object", "array"].map((t) => `<button type="button" data-ltype="${i}:${t}" aria-pressed="${l.type === t}" title="${esc(app.t("shape.level." + t + ".why"))}">${esc(app.t("shape.level." + t))}</button>`).join("")}</div>` +
+      `<div class="shattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: l.name || "…" }))}</span><ol class="shlist sub${target === attrs ? " target" : ""}" data-drop="${attrs}">${l.fields.map((f, j) => fieldRow(attrs, f, j, l.fields.length)).join("") || `<li class="shempty">${esc(app.t("shape.noAttrs"))}</li>`}</ol></div></div></li>`;
   };
+  const targets = () => [...shape.levels.map((l, i) => ["attrs-" + i, l.name || "…"]), ["fields", shape.termLabel || "용어"]];
 
   const render = () => {
     host.innerHTML = `<div class="shape">` +
       `<div class="shcol"><h3>${esc(app.t("shape.levels"))}</h3><p class="thint">${esc(app.t("shape.levels.why"))}</p>` +
-      `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => row("levels", l, i, shape.levels.length)).join("")}</ol>` +
+      `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => levelRow(l, i, shape.levels.length)).join("")}</ol>` +
       `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button>` +
       `<label class="shterm"><span>${esc(app.t("shape.termLabel"))}</span><input type="text" value="${esc(shape.termLabel)}" data-term-label></label></div>` +
-      `<div class="shcol"><h3>${esc(app.t("shape.fields"))}</h3><p class="thint">${esc(app.t("shape.fields.why"))}</p>` +
-      `<ol class="shlist" data-drop="fields">${shape.fields.map((f, i) => row("fields", f, i, shape.fields.length)).join("") || `<li class="shempty">${esc(app.t("shape.noFields"))}</li>`}</ol>` +
-      `<div class="shpalette" role="group" aria-label="${esc(app.t("shape.palette"))}">${FIELD_KINDS.map((k) => `<button type="button" class="shchip" draggable="true" data-kind="${k}" title="${esc(app.t("shape.kind." + k + ".why"))}">+ ${esc(app.t("shape.kind." + k))}</button>`).join("")}</div></div>` +
-      `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre>${esc(preview())}</pre>` +
+      `<div class="shcol"><h3>${esc(app.t("shape.fields", { name: shape.termLabel || "용어" }))}</h3><p class="thint">${esc(app.t("shape.fields.why"))}</p>` +
+      `<ol class="shlist${target === "fields" ? " target" : ""}" data-drop="fields">${shape.fields.map((f, i) => fieldRow("fields", f, i, shape.fields.length)).join("") || `<li class="shempty">${esc(app.t("shape.noFields"))}</li>`}</ol>` +
+      `<div class="shto" role="group" aria-label="${esc(app.t("shape.addTo"))}"><span>${esc(app.t("shape.addTo"))}</span>${targets().map(([id, name]) => `<button type="button" data-target="${id}" aria-pressed="${target === id}">${esc(name)}</button>`).join("")}</div>` +
+      `<div class="shpalette" role="group" aria-label="${esc(app.t("shape.palette"))}">${FIELD_ROLES.map((k) => `<button type="button" class="shchip" draggable="true" data-kind="${k}" title="${esc(app.t("shape.kind." + k + ".why"))}">+ ${esc(app.t("shape.kind." + k))}</button>`).join("")}` +
+      `<button type="button" class="shchip own" draggable="true" data-kind="custom" title="${esc(app.t("shape.kind.custom.why"))}">+ ${esc(app.t("shape.kind.custom"))}</button></div></div>` +
+      `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre>${esc(JSON.stringify(shapeJson(shape), null, 2))}</pre>` +
       `<div class="shacts"><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
   };
-  const refreshPreview = () => { const pre = host.querySelector(".shprev pre"); if (pre) pre.textContent = preview(); };
+  const refreshPreview = () => { const pre = host.querySelector(".shprev pre"); if (pre) pre.textContent = JSON.stringify(shapeJson(shape), null, 2); };
   const move = (list, i, by) => {
-    const a = shape[list], j = i + by;
+    const a = listOf(list), j = i + by;
     if (j < 0 || j >= a.length) return;
     [a[i], a[j]] = [a[j], a[i]];
   };
-  const addField = (kind, at = shape.fields.length) => {
-    shape.fields.splice(at, 0, { key: newKey("f"), name: app.t("shape.kind." + kind), kind });
+  const addField = (kind, list = target, at = listOf(list).length) => {
+    const f = kind === "custom" ? { key: newKey("f"), name: app.t("shape.newField"), type: "string", role: "" } : { key: newKey("f"), name: app.t("shape.kind." + kind), type: ROLE_TYPE[kind], role: kind };
+    listOf(list).splice(at, 0, f);
+    return list + ":" + at;
   };
+  const focusName = (name) => { const el = host.querySelector(`[data-name="${name}"]`); if (el) { el.focus(); el.select(); } };
 
   host.addEventListener("input", (e) => {
     const n = e.target.closest("[data-name]");
-    if (n) { const [list, i] = n.dataset.name.split(":"); shape[list][Number(i)].name = n.value; refreshPreview(); return; }
+    if (n) {
+      const [list, i] = n.dataset.name.split(":");
+      listOf(list)[Number(i)].name = n.value;
+      refreshPreview();
+      if (list === "levels") for (const b of host.querySelectorAll(`[data-target="attrs-${i}"]`)) b.textContent = n.value || "…";
+      return;
+    }
     if (e.target.closest("[data-term-label]")) { shape.termLabel = e.target.value; refreshPreview(); }
   });
   host.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.move) { const [list, i, by] = b.dataset.move.split(":"); move(list, Number(i), Number(by)); render(); host.querySelector(`[data-name="${list}:${Number(i) + Number(by)}"]`)?.focus(); return; }
-    if (b.dataset.remove) { const [list, i] = b.dataset.remove.split(":"); shape[list].splice(Number(i), 1); render(); return; }
-    if (b.dataset.add === "level") { shape.levels.push({ key: newKey("l"), name: app.t("shape.newLevel", { n: shape.levels.length + 1 }) }); render(); host.querySelector(`[data-name="levels:${shape.levels.length - 1}"]`)?.select(); return; }
-    if (b.dataset.kind) { addField(b.dataset.kind); render(); host.querySelector(`[data-name="fields:${shape.fields.length - 1}"]`)?.select(); return; }
+    if (!b || b.disabled) return;
+    if (b.dataset.move) { const [list, i, by] = b.dataset.move.split(":"); move(list, Number(i), Number(by)); if (list === "levels") target = "fields"; render(); host.querySelector(`[data-name="${list}:${Number(i) + Number(by)}"]`)?.focus(); return; }
+    if (b.dataset.remove) { const [list, i] = b.dataset.remove.split(":"); listOf(list).splice(Number(i), 1); if (list === "levels") target = "fields"; render(); return; }
+    if (b.dataset.type) { const [list, i, t] = b.dataset.type.split(":"); listOf(list)[Number(i)].type = t; render(); return; }
+    if (b.dataset.ltype) { const [i, t] = b.dataset.ltype.split(":"); shape.levels[Number(i)].type = t; render(); return; }
+    if (b.dataset.target) { target = b.dataset.target; render(); return; }
+    if (b.dataset.add === "level") { shape.levels.push({ key: newKey("l"), name: app.t("shape.newLevel", { n: shape.levels.length + 1 }), type: "object", fields: [] }); render(); focusName(`levels:${shape.levels.length - 1}`); return; }
+    if (b.dataset.kind) { const at = addField(b.dataset.kind); render(); focusName(at); return; }
     if (b.hasAttribute("data-cancel")) { o.onCancel(); return; }
     if (b.hasAttribute("data-save")) {
       const p = host.querySelector(".problem");
-      const names = [...shape.levels.map((l) => l.name.trim()), shape.termLabel.trim(), ...shape.fields.map((f) => f.name.trim())];
-      if (names.some((x) => !x)) { p.hidden = false; p.textContent = app.t("shape.err.empty"); return; }
-      if (new Set(names).size !== names.length) { p.hidden = false; p.textContent = app.t("shape.err.same"); return; }
-      o.onSave({ levels: shape.levels.map((l) => ({ ...l, name: l.name.trim() })), termLabel: shape.termLabel.trim(), fields: shape.fields.map((f) => ({ ...f, name: f.name.trim() })) });
+      const all = [...shape.levels.map((l) => l.name), shape.termLabel, ...shape.fields.map((f) => f.name), ...shape.levels.flatMap((l) => l.fields.map((f) => f.name))].map((x) => x.trim());
+      if (all.some((x) => !x)) { p.hidden = false; p.textContent = app.t("shape.err.empty"); return; }
+      /* names meet in one JSON object: a level's attributes beside the level under it, a term's fields together */
+      const clash = shape.levels.some((l, i) => { const here = [...l.fields.map((f) => f.name.trim()), (shape.levels[i + 1] ? shape.levels[i + 1].name : shape.termLabel).trim()]; return new Set(here).size !== here.length; }) ||
+        new Set(shape.levels.map((l) => l.name.trim())).size !== shape.levels.length || new Set(shape.fields.map((f) => f.name.trim())).size !== shape.fields.length;
+      if (clash) { p.hidden = false; p.textContent = app.t("shape.err.same"); return; }
+      const trim = (f) => ({ ...f, name: f.name.trim() });
+      o.onSave({ levels: shape.levels.map((l) => ({ ...l, name: l.name.trim(), fields: l.fields.map(trim) })), termLabel: shape.termLabel.trim(), fields: shape.fields.map(trim) });
     }
   });
-  /* drag and drop: a row onto another row of its list moves it there; a palette kind onto the fields adds one there */
+  /* drag and drop: a row onto another row of its list moves it there; a palette chip onto the term's fields or a
+     level's attributes adds one there */
   host.addEventListener("dragstart", (e) => {
     const r = e.target.closest(".shrow"), k = e.target.closest(".shchip");
-    if (r) drag = { list: r.dataset.list, i: Number(r.dataset.i) };
-    else if (k) drag = { kind: k.dataset.kind };
+    if (k) drag = { kind: k.dataset.kind };
+    else if (r) drag = { list: r.dataset.list, i: Number(r.dataset.i) };
     else return;
+    e.stopPropagation();
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", drag.kind || drag.list);
   });
+  const dropList = (e) => {
+    const lists = [...e.composedPath()].filter((n) => n.dataset && n.dataset.drop);
+    if (!drag) return null;
+    return lists.find((l) => (drag.kind ? l.dataset.drop !== "levels" : l.dataset.drop === drag.list)) || null;
+  };
   host.addEventListener("dragover", (e) => {
-    if (!drag) return;
-    const list = e.target.closest("[data-drop]");
-    if (!list || (drag.list && drag.list !== list.dataset.drop) || (drag.kind && list.dataset.drop !== "fields")) return;
-    e.preventDefault();
-    for (const x of host.querySelectorAll(".shrow.over")) x.classList.remove("over");
-    e.target.closest(".shrow")?.classList.add("over");
-  });
-  host.addEventListener("drop", (e) => {
-    if (!drag) return;
-    const list = e.target.closest("[data-drop]");
+    const list = dropList(e);
     if (!list) return;
     e.preventDefault();
-    const over = e.target.closest(".shrow"), to = over ? Number(over.dataset.i) : shape[list.dataset.drop].length;
-    if (drag.kind && list.dataset.drop === "fields") addField(drag.kind, to);
-    else if (drag.list === list.dataset.drop) { const a = shape[drag.list], [it] = a.splice(drag.i, 1); a.splice(Math.min(to, a.length), 0, it); }
+    for (const x of host.querySelectorAll(".shrow.over")) x.classList.remove("over");
+    const row = e.target.closest(".shrow");
+    if (row && row.parentElement === list) row.classList.add("over");
+  });
+  host.addEventListener("drop", (e) => {
+    const list = dropList(e);
+    if (!list) return;
+    e.preventDefault();
+    const row = e.target.closest(".shrow"), id = list.dataset.drop;
+    const to = row && row.parentElement === list ? Number(row.dataset.i) : listOf(id).length;
+    if (drag.kind) addField(drag.kind, id, to);
+    else { const a = listOf(id), [it] = a.splice(drag.i, 1); a.splice(Math.min(to, a.length), 0, it); }
     drag = null;
     render();
   });
@@ -10523,7 +10655,7 @@ function mountTerms(app, store, dicts) {
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
      text) becomes a dictionary of the list */
   const ready = (async () => {
-    list = await dicts.list();
+    list = (await dicts.list()).map(upgrade);
     const old = store.remembered(OLD_KEY, "");
     if (old) {
       try { list.push(fromText(old, app.t("dict.sampleName"))); await dicts.put(list[list.length - 1]); } catch (_e) { /* not a dictionary */ }

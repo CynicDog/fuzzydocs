@@ -182,6 +182,22 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .shchip:hover{border-color:var(--accent);color:var(--accent)}
 .shprev pre{margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font:11.5px/1.5 var(--mono);color:var(--dim);max-height:340px;overflow:auto;white-space:pre}
 .shacts{display:flex;gap:8px}
+.shrow{align-items:flex-start}
+.shmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.shline{display:flex;align-items:center;gap:6px}
+.shtypes{display:flex;flex-wrap:wrap;gap:2px;padding-left:2px}
+.shtypes button{border:1px solid transparent;background:none;color:var(--faint);border-radius:5px;padding:1px 6px;font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.shtypes button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.shtypes button:disabled{cursor:default;opacity:.35}
+.shkind.own{color:var(--dim);background:var(--line2)}
+.shchip.own{border-style:dashed;color:var(--accent)}
+.shattrs{margin:2px 0 2px 4px;padding-left:10px;border-left:2px solid var(--line2)}
+.shsub{font:11px var(--mono);color:var(--faint)}
+.shlist.sub{margin:4px 0;min-height:28px}
+.shlist.target{outline:1.5px dashed var(--accent);outline-offset:3px}
+.shto{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;font-size:12px;color:var(--dim)}
+.shto button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:12px;padding:2px 9px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.shto button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 #termsview .tacts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
 #termsview .tacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 #termsview .tacts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -309,13 +325,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .homesearch .srchbox::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
 .homesearch .srchres{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.homeopen{max-width:var(--homew);margin:24px auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;
-  border:2px dashed var(--line);border-radius:12px;color:var(--dim);text-align:center}
-body.dragging .homeopen,body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
-.homeopen button.primary{font-size:15px;padding:10px 22px;border-radius:8px}
-.homeopen .hint{font-size:12px;max-width:44em;color:var(--faint)}
-.homekinds{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:11px var(--mono);color:var(--dim)}
-.homekinds span{display:inline-flex;align-items:center;gap:5px}
+body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
 .homecards{max-width:var(--homew);margin:22px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;white-space:normal;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .card h3{margin:0;font:600 13px var(--mono)}
@@ -606,11 +616,6 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
         <p class="herosub" data-t="home.sub">Find anything in your documents, and see which ones belong together.</p>
       </div>
       <div class="homesearch" id="homesearch"></div>
-      <div class="homeopen" id="homeopen">
-        <div data-t="open.how">Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another.</div>
-        <div class="homekinds" id="homekinds"></div>
-        <div class="hint" data-t="open.private">Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.</div>
-      </div>
       <div class="homecards" id="homecards"></div>
       <div id="listview" hidden></div>
     </section>

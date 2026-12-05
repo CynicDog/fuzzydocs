@@ -4,7 +4,7 @@
 // and read back.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, parseGlossary, putRecord, recordsFromPaste, removeRecord, reshape } from "../../../../src/page/domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
 
 test("records are put into the shape and read as the page's terms, by their fields' kinds", () => {
   let d = newDictionary("영업 사전", defaultShape(), 1);
@@ -15,7 +15,7 @@ test("records are put into the shape and read as the page's terms, by their fiel
   assert.deepEqual(d.records[0].values.synonyms, ["매출", "sales", "revenue"]);
   assert.equal(d.records[0].values.nothing, undefined, "a value of no field is dropped");
   const terms = dictionaryTerms(d);
-  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "NUMBER(18,2)", about: "", owner: "", sensitive: false, record: 0 });
+  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "NUMBER(18,2)", about: "", owner: "", sensitive: false, record: 0, extra: {} });
   /* replaced by id; removed */
   d = putRecord(d, { id: 0, path: ["영업", "매출"], name: "매출 금액", values: {} }, 4);
   assert.equal(d.records.find((r) => r.id === 0).name, "매출 금액");
@@ -28,7 +28,7 @@ test("reshaped: a level moved keeps each record's place, a new level is empty, a
   d = putRecord(d, { path: ["영업", "매출", "실적"], name: "매출액", values: { synonyms: ["sales"], formula: "a+b" } });
   const s = defaultShape();
   /* 소분류 first, 대분류 gone, a new level named 부서 at the end; 계산식 gone; a sensitivity flag added */
-  const shape = { levels: [s.levels[2], s.levels[1], { key: "dept", name: "부서" }], termLabel: "항목", fields: [...s.fields.filter((f) => f.key !== "formula"), { key: "pii", name: "개인정보", kind: "sensitive" }] };
+  const shape = { levels: [s.levels[2], s.levels[1], { key: "dept", name: "부서" }], termLabel: "항목", fields: [...s.fields.filter((f) => f.key !== "formula"), { key: "pii", name: "개인정보", type: "boolean", role: "sensitive" }] };
   const r = reshape(d, shape, 2);
   assert.deepEqual(r.records[0].path, ["실적", "매출", ""]);
   assert.equal(r.records[0].values.formula, undefined);
@@ -52,4 +52,36 @@ test("made from a file's terms, filled from a sheet's rows, saved and read back"
   assert.deepEqual(back.records.map((x) => x.name), d.records.map((x) => x.name));
   assert.deepEqual(back.levels, d.levels);
   assert.equal(dictionaryFromJson({ 영업: {} }), null);
+});
+
+test("fields typed, with a role or the person's own; levels as objects or arrays, with attributes of their own", () => {
+  const s = defaultShape();
+  /* 소분류 an array of groups, with two attributes of its own; a custom number field on the term */
+  s.levels[2] = { ...s.levels[2], type: "array", fields: [{ key: "a1", name: "소분류 특성 1", type: "string", role: "" }, { key: "a2", name: "담당 부서", type: "string", role: "owner" }] };
+  s.levels.push({ key: "l4", name: "4단계", type: "object", fields: [] });
+  s.fields.push({ key: "w", name: "가중치", type: "number", role: "" }, { key: "d", name: "시작일", type: "date", role: "" }, { key: "o", name: "메타", type: "object", role: "" });
+  assert.deepEqual(shapeJson(s), { 대분류: { 중분류: { 소분류: [{ name: "…", "소분류 특성 1": "…", "담당 부서": "…", "4단계": { 용어: { 유사어: ["…"], 계산식: "…", 한글명: "…", 데이터타입: "…", 정의: "…", 가중치: 0, 시작일: "2025-01-01", 메타: {} } } }] } } });
+  let d = newDictionary("x", s, 1);
+  d = putRecord(d, { path: ["영업", "매출", "실적", "월별"], name: "매출액", values: { w: "1,200", d: "2025.3.7", o: '{"a":1}', synonyms: "sales" } });
+  assert.deepEqual(d.records[0].values, { w: 1200, d: "2025-03-07", o: { a: 1 }, synonyms: ["sales"] });
+  assert.deepEqual(dictionaryTerms(d)[0].extra, { 가중치: 1200, 시작일: "2025-03-07", 메타: { a: 1 } });
+  d = putGroup(d, "l3", ["영업", "매출", "실적"], { a1: "분기 집계", a2: "재무팀" });
+  assert.deepEqual(groupValues(d, "l3", ["영업", "매출", "실적"]), { a1: "분기 집계", a2: "재무팀" });
+  /* reshaped: 중분류 gone, the group keeps its attributes at its new place */
+  const r = reshape(d, { ...s, levels: s.levels.filter((l) => l.key !== "l2") });
+  assert.deepEqual(r.groups[0].at, ["영업", "실적"]);
+  assert.deepEqual(groupValues(r, "l3", ["영업", "실적"]), { a1: "분기 집계", a2: "재무팀" });
+  /* written and read back with its groups */
+  const back = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))));
+  assert.deepEqual(groupValues(back, "l3", ["영업", "매출", "실적"]), { a1: "분기 집계", a2: "재무팀" });
+  assert.equal(back.levels[2].type, "array");
+});
+
+test("a dictionary kept by the first version is read as this one keeps it", () => {
+  const v1 = { id: "d1", name: "old", version: 1, levels: [{ key: "l1", name: "대분류" }], termLabel: "용어", fields: [{ key: "s", name: "유사어", kind: "synonyms" }, { key: "p", name: "민감", kind: "sensitive" }, { key: "t", name: "메모", kind: "text" }], records: [{ id: 0, path: ["영업"], name: "매출", values: { s: ["sales"] } }] };
+  const d = upgrade(v1);
+  assert.equal(d.version, 2);
+  assert.deepEqual(d.fields, [{ key: "s", name: "유사어", type: "array", role: "synonyms" }, { key: "p", name: "민감", type: "boolean", role: "sensitive" }, { key: "t", name: "메모", type: "string", role: "" }]);
+  assert.deepEqual(d.levels, [{ key: "l1", name: "대분류", type: "object", fields: [] }]);
+  assert.deepEqual(dictionaryTerms(d)[0].synonyms, ["sales"]);
 });

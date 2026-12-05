@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// Home: the page's name and what it does, the search, the way to open a folder (with the kinds of file it reads and
-// those it lists but does not read yet), and, once a folder is read, what is in it.
+// Home: the page's name and what it does, the search, and, once a folder is read, what is in it. Folders are opened
+// from the bar (or dropped anywhere).
 
-import { LISTED_EXTENSIONS } from "../../domain/document/index.js";
-import { FAMILIES, Family } from "../../domain/vocabulary/index.js";
+import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass } from "../app/index.js";
 import { mountSearch } from "../search/index.js";
-
-const KIND_FAMILY = { ".docx": Family.WORD, ".xlsx": Family.EXCEL, ".pptx": Family.POWERPOINT, ".txt": Family.TEXT, ".md": Family.TEXT, ".csv": Family.DATA, ".tsv": Family.DATA };
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -19,13 +16,7 @@ export function mountHome(app) {
       app.select(d);
     },
   });
-  const kinds = document.getElementById("homekinds"), cards = document.getElementById("homecards");
-  const renderKinds = () => {
-    const shown = Object.keys(KIND_FAMILY).map((ext) => `<span><span class="dot ${familyClass(KIND_FAMILY[ext])}"></span>${esc(ext)}</span>`).join("");
-    const more = LISTED_EXTENSIONS.read.filter((e) => !KIND_FAMILY[e]).join(" ");
-    kinds.innerHTML = `<span>${esc(app.t("open.reads"))}:</span>${shown}<span title="${esc(more)}">+${LISTED_EXTENSIONS.read.length - Object.keys(KIND_FAMILY).length}</span>` +
-      `<span style="flex-basis:100%;justify-content:center">${esc(app.t("open.notYet", { list: LISTED_EXTENSIONS.legacy.join(" ") }))}</span>`;
-  };
+  const cards = document.getElementById("homecards");
   const renderCards = () => {
     const c = app.corpus;
     if (!c || !c.docs.length) { cards.innerHTML = ""; return; }
@@ -52,7 +43,6 @@ export function mountHome(app) {
   });
   app.on("corpus", renderCards);
   app.on("edges", renderCards);
-  app.on("lang", () => { renderKinds(); renderCards(); });
-  renderKinds();
+  app.on("lang", renderCards);
   return { search };
 }
