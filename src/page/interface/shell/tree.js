@@ -207,6 +207,10 @@ export function mountTree(host, tools, app, store) {
   });
   document.addEventListener("mousedown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
   document.addEventListener("keydown", (e) => { if (!menu.hidden && e.key === "Escape") closeMenu(); });
+  /* it floats where its row was: a scroll of the list (or the page, or a resize) leaves it nowhere, so it closes */
+  scroll.addEventListener("scroll", () => { if (!menu.hidden) closeMenu(); }, { passive: true });
+  window.addEventListener("resize", () => { if (!menu.hidden) closeMenu(); });
+  document.addEventListener("wheel", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, { passive: true });
   scroll.addEventListener("contextmenu", (e) => {
     const li = e.target.closest("li[role=treeitem]");
     if (!li || !app.corpus) return;

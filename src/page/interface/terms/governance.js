@@ -11,13 +11,17 @@
 // - 파일: the registry files (IT meta, standard words, schema, sensitive), opened or replaced here.
 // A term and its standard are joined by ./semantic.js; the joining is chosen or confirmed on the term's own page.
 
-import { queryExposures, staleEntries, suspectEntries } from "../../application/glossary/index.js";
+import { queryExposures, staleEntries, suspectEntries, toYaml } from "../../application/glossary/index.js";
+import { semanticModel } from "../../application/semantic/index.js";
 import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
+import { codeBlock } from "./code.js";
 import { termChoices } from "./standard.js";
 
 const GOV_TABS = ["meta", "catalog", "privacy", "files"];
+/* the semantic model is read from them, by a button: not a section of its own */
+const GOV_VIEWS = [...GOV_TABS, "model"];
 const META_FILTERS = ["all", "ask", "sensitive", "noTerm", "unused", "off"];
 
 /**
@@ -27,6 +31,28 @@ const META_FILTERS = ["all", "ask", "sensitive", "noTerm", "unused", "off"];
 export function governanceView(app, o) {
   let tab = "meta", filter = "all", pickedStd = "", pickedTable = "", colFind = "", colFilter = "all";
   const sem = o.semantic;
+  /* the semantic model (Ossie), made again when the schema, the meta, the terms' choices or the folder change */
+  let modelMade = null;
+  const model = () => {
+    if (!app.schema || !app.schema.size) return null;
+    const rows = sem.standards(), g = o.glossary();
+    if (modelMade && modelMade.schema === app.schema && modelMade.rows === rows && modelMade.corpus === app.corpus) return modelMade.value;
+    const value = semanticModel({ name: app.state.folderName || "company", schema: app.schema, standards: rows, conformance: sem.conformance(), terms: g ? g.terms : [], docs: app.corpus ? app.corpus.docs : [] });
+    modelMade = { schema: app.schema, rows, corpus: app.corpus, value };
+    return value;
+  };
+  const yamlOf = (m) => "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml({ semantic_model: m.semantic_model }) + "\n";
+  const readModel = () => `<button type="button" class="gread" data-govsub="model">${esc(app.t("gov.readModel"))}</button>`;
+  /* the semantic model: what it holds in one sentence, its relationships, and the YAML */
+  const modelHtml = () => {
+    const m = model();
+    if (!m) return `<div class="govempty"><p>${esc(app.t("gov.model.none"))}</p>${openFile("schema")}</div>`;
+    const s = m.stats, rels = m.semantic_model[0].relationships || [];
+    const ext = (x) => JSON.parse(x.custom_extensions[0].data);
+    return `<p>${esc(app.t("gov.model.sum", s))}</p>` +
+      (rels.length ? `<section><h3>${esc(app.t("gov.model.rels"))}</h3><div class="ttable"><table><tbody>${rels.map((r) => { const e = ext(r); return `<tr><td><b>${esc(r.from)}</b>.${esc(r.from_columns.join(", "))}</td><td aria-hidden="true">→</td><td><b>${esc(r.to)}</b>.${esc(r.to_columns.join(", "))}</td><td class="tsub">${esc(app.t(e.how === "key" ? "gov.model.byKey" : "gov.model.byQuery"))}${e.confirmed_by.length ? " · " + esc(app.t("gov.model.confirmed", { n: e.confirmed_by.length })) : ""}</td></tr>`; }).join("")}</tbody></table></div></section>` : "") +
+      codeBlock(app, { text: yamlOf(m), lang: "yaml", file: (app.state.folderName || "company") + ".ossie.yaml" });
+  };
   const docLink = (i) => { const d = app.corpus.docs[i]; return `<button type="button" class="tdoc" data-doc="${i}" title="${esc(d.path)}"><span class="dot ${familyClass(d.family)}"></span>${esc(d.name)}</button>`; };
   const typeText = (c) => (c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "—");
   const rule = (encType, r) => esc([encType, r].filter(Boolean).join(" · ") || app.t("gov.dictionary"));
@@ -115,6 +141,16 @@ export function governanceView(app, o) {
     };
     const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span><span class="gitem-bar">${strip(t)}</span></button>`; };
     const legend = `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i class="none"></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
+    /* the table's joins, from the semantic model: to the home of a key it holds, from the tables that hold its key */
+    const joinsHtml = (t) => {
+      const m = model();
+      if (!m) return "";
+      const ds = m.semantic_model[0].datasets.find((d) => d.source === [t.server, t.schema, t.table].filter(Boolean).join("."));
+      const rels = (m.semantic_model[0].relationships || []).filter((r) => ds && (r.from === ds.name || r.to === ds.name));
+      if (!rels.length) return "";
+      const ext = (x) => JSON.parse(x.custom_extensions[0].data);
+      return `<h4 class="gsrvh">${esc(app.t("gov.joins"))}</h4><div class="gjoins">${rels.map((r) => { const e = ext(r), out = r.from === ds.name; return `<div class="gjoin"><code>${esc(out ? r.from_columns.join(", ") : r.to_columns.join(", "))}</code><span aria-hidden="true">${out ? "→" : "←"}</span><b>${esc(out ? r.to : r.from)}</b><span class="tsub">${esc(app.t(e.how === "key" ? "gov.model.byKey" : "gov.model.byQuery"))}${e.confirmed_by.length ? " · " + esc(app.t("gov.model.confirmed", { n: e.confirmed_by.length })) : ""}</span></div>`; }).join("")}</div>`;
+    };
     const pane = (t) => {
       const u = usesOf(t);
       /* a wide table's columns found by name and filtered by standing */
@@ -128,7 +164,7 @@ export function governanceView(app, o) {
       }).join("");
       return `<div class="gpane-head"><span class="tsub">${esc(t.server || t.catalog || "")}</span><span class="mphys big">${esc(tableName(t))}</span></div>` +
         tools + `<div class="ttable gcols"><table><thead><tr><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("gov.meta.term"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-        (u.extracts.length || u.queries.length ? `<h4 class="gsrvh">${esc(app.t("gov.usedBy"))}</h4><div class="tmentions">${[...u.extracts, ...u.queries].map(docLink).join("")}</div>` : `<p class="tsub">${esc(app.t("gov.notUsed"))}</p>`);
+        joinsHtml(t) + (u.extracts.length || u.queries.length ? `<h4 class="gsrvh">${esc(app.t("gov.usedBy"))}</h4><div class="tmentions">${[...u.extracts, ...u.queries].map(docLink).join("")}</div>` : `<p class="tsub">${esc(app.t("gov.notUsed"))}</p>`);
     };
     return cards + legend + `<div class="gsplit"><div class="glist" role="list">${[...servers].map(([server, tables]) => `<div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>` + tables.map(item).join("")).join("")}</div><div class="gpane">${pane(sel)}</div></div>`;
   };
@@ -161,10 +197,13 @@ export function governanceView(app, o) {
 
   return {
     main() {
-      const body = tab === "meta" ? metaHtml() : tab === "catalog" ? schemaHtml() : tab === "privacy" ? privacyHtml() : filesHtml();
-      return `<div class="tbar1"><h2>${esc(app.t("gov.tab." + tab))}</h2></div>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
+      const body = tab === "meta" ? metaHtml() : tab === "catalog" ? schemaHtml() : tab === "privacy" ? privacyHtml() : tab === "model" ? modelHtml() : filesHtml();
+      return `<div class="tbar1"><h2>${esc(app.t("gov.tab." + tab))}</h2><span class="grow"></span>${(tab === "meta" || tab === "catalog") && app.schema && app.schema.size ? readModel() : ""}</div>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
     },
-    setTab(t) { if (GOV_TABS.includes(t)) tab = t; },
+    setTab(t) { if (GOV_VIEWS.includes(t)) tab = t; },
+    /** The code shown (the model's YAML), for Copy and Save. */
+    code() { const m = tab === "model" ? model() : null; return m ? { text: yamlOf(m), lang: "yaml", file: (app.state.folderName || "company") + ".ossie.yaml", type: "application/yaml" } : null; },
+    forgetModel() { modelMade = null; },
     sections: GOV_TABS,
     setFilter(f) { if (META_FILTERS.includes(f)) filter = f; },
     pickStandard(p) { pickedStd = p; },

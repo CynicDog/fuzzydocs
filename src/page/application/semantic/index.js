@@ -4,3 +4,4 @@
 
 export { assignStandards, bridgeIssues, cutWords, proposeBridge, roleOf } from "./bridge.js";
 export { conformance } from "./conformance.js";
+export { semanticModel } from "./model.js";

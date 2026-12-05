@@ -11,6 +11,11 @@ Semantic Versioning.
 
 ### Changed
 
+- Ossie is read from the IT meta: the schema's tables as datasets, their columns named by the business terms through
+  their standards, relationships from key standards to their home tables (KEYSEQ), confirmed by the folder's SQL. It is
+  a view of 스키마 (*시맨틱 모델로 보기*), no longer a page of its own; the relationships proposed from values, and their
+  drawing, are gone. A table's joins are listed in 카탈로그.
+- The file tree's menu closes when the tree scrolls.
 - The data type is the IT meta's too: a term's type is its key standard's, and a new dictionary has no 데이터타입
   field; the entry form asks for neither type nor 개인정보.
 - A column's DDL description (REMARKS, its Korean name) is read from the schema, shown in 카탈로그, and puts a

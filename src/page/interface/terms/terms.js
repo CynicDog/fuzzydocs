@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 // 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
-// - Left: the list of dictionaries:
-//   - **Ossie**, first and always there: the folder's own semantic model (datasets and fields from its tables, named
-//     by the dictionary in use), exported as YAML;
-//   - the person's dictionaries, each kept in this browser;
-//   - **+ 사전 추가**: a new dictionary, from a shape drawn by drag and drop (interface/terms/shape.js), the usual
-//     shape, a JSON file, or the example.
+// - Left: two menus, each with its items under it:
+//   - **스키마** (./governance.js): the IT meta, the catalog, personal data, and their files; the semantic model (Ossie)
+//     is read from them;
+//   - **용어 사전**: the person's dictionaries, each kept in this browser, and **+ 사전 추가**: a new dictionary, from a
+//     shape drawn by drag and drop (interface/terms/shape.js), the usual shape, a JSON file, or the example.
 //   Under the list, the picked dictionary's tree (its levels as folding rows, its terms under them), found by a box.
 // - Right, a dictionary picked, on toggles:
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
 //     and its use.
 //   - **Shape:** its levels and fields, redrawn; the records keep their places.
-//   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
+//   Its actions: export as JSON, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, formulaRuns, isCopy, ossieModel, placeOfTable, proposeRelationships, relationGroups, relationState, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, formulaRuns, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
@@ -25,7 +24,6 @@ import { codeBlock } from "./code.js";
 import { governanceView } from "./governance.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
-import { relationsCards } from "./relations.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
@@ -44,14 +42,14 @@ export function mountTerms(app, store, dicts) {
   const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /** @type {any[]} */
   let list = [];
-  /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
-  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
+  /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
+  let current = "governance", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
-  /* the code shown (JSON or Ossie's YAML), for Copy and Save */
+  /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
   let codeNow = null;
   let usesCache = null;
   const dictOf = (id) => list.find((d) => d.id === id) || null;
@@ -278,46 +276,7 @@ export function mountTerms(app, store, dicts) {
   };
 
 
-  /* Ossie: the folder's semantic model, its datasets and fields, named by the dictionary in use */
-  /* relationships proposed from the dictionary, made again when the folder or the dictionary changes; what a person
-     decided of each is kept with the dictionary in use */
-  let relCache = null;
-  const candidates = () => {
-    if (!app.corpus || !glossary) return [];
-    if (!relCache || relCache.corpus !== app.corpus || relCache.glossary !== glossary) relCache = { corpus: app.corpus, glossary, list: proposeRelationships(app.corpus.docs, glossary.terms) };
-    return relCache.list;
-  };
   const inUse = () => dictOf(store.remembered(ACTIVE_KEY, ""));
-  const decisions = () => (inUse() && inUse().relations) || {};
-  const accepted = () => { const dec = decisions(); return candidates().filter((c) => relationState(c, dec) === "accepted"); };
-  const model = () => ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName, accepted(), { sensitive: (col, at) => app.cellRule(col, at, true) });
-  const ossie = () => (app.corpus ? model().semantic_model[0] : null);
-  const relationsHtml = () => {
-    if (!glossary) return "";
-    const list = candidates(), dec = decisions(), live = relationGroups(list).flatMap((g) => g.live), on = live.filter((c) => relationState(c, dec) === "accepted").length;
-    return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: live.length, a: on }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>${relationsCards(app, list, dec)}</section>`;
-  };
-  /* a whole group written or not, or one line of it left out or put back */
-  const decideGroup = (term, to) => {
-    const d = inUse();
-    if (!d) return;
-    const relations = { ...(d.relations || {}) };
-    const g = relationGroups(candidates()).find((x) => x.term === term);
-    for (const c of g ? g.live : []) relations[c.key] = to;
-    save({ ...d, relations, changed: Date.now() });
-  };
-  const toggleOne = (key) => {
-    const d = inUse(), c = candidates().find((x) => x.key === key);
-    if (!d || !c || isCopy(c)) return;
-    /* (a line left out of a written relationship, or put back) */
-    const relations = { ...(d.relations || {}) };
-    relations[key] = relationState(c, relations) === "accepted" ? "rejected" : "accepted";
-    save({ ...d, relations, changed: Date.now() });
-  };
-  const exportOssie = () => {
-    const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(model()) + "\n";
-    download(yaml, "application/yaml", (app.state.folderName || "folder") + ".ossie.yaml");
-  };
   const download = (text, type, name) => {
     const url = URL.createObjectURL(new Blob([text], { type })), link = document.createElement("a");
     link.href = url;
@@ -327,31 +286,6 @@ export function mountTerms(app, store, dicts) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
-  const renderOssieTree = (m) => {
-    tree.innerHTML = m ? m.datasets.filter((ds) => !filter || normalName(ds.name + ds.fields.map((f) => f.label).join(" ")).includes(normalName(filter))).map((ds, i) => `<div class="tcat" role="treeitem" aria-level="1" aria-expanded="true" style="padding-left:10px"><span class="tchev">▾</span>${esc(ds.name)}</div>` +
-      ds.fields.map((f, j) => `<div class="tterm${f.description ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="2" aria-selected="${ossiePicked === i + ":" + j}" data-field="${i}:${j}" style="padding-left:24px"><span class="tname">${esc(f.label)}</span>${f.description ? `<span class="tko">${esc(f.description || "")}</span>` : ""}</div>`).join("")).join("") : "";
-  };
-  const renderOssie = () => {
-    const m = ossie();
-    renderOssieTree(m);
-    if (!m) { main.innerHTML = `<div class="tempty"><h2>Ossie</h2><p>${esc(app.t("ossie.why"))}</p><p class="thint">${esc(app.t("terms.openFolder"))}</p></div>`; return; }
-    const fields = m.datasets.reduce((n, ds) => n + ds.fields.length, 0), named = m.datasets.reduce((n, ds) => n + ds.fields.filter((f) => f.description).length, 0);
-    let html = `<div class="tbar1"><h2>Ossie <span class="tko">${esc(app.t("ossie.sub"))}</span></h2><span class="grow"></span><button type="button" class="primary" data-act="ossie">${esc(app.t("terms.ossie"))}</button></div><p class="thint">${esc(app.t("ossie.why"))}</p>` +
-      `<div class="tcards"><div class="tcard"><b>${m.datasets.length}</b><span>${esc(app.t("ossie.datasets"))}</span></div><div class="tcard"><b>${fields}</b><span>${esc(app.t("ossie.fields"))}</span></div><div class="tcard"><b>${named}</b><span>${esc(app.t("ossie.named"))}</span></div><div class="tcard"><b>${(m.metrics || []).length}</b><span>${esc(app.t("ossie.metrics"))}</span></div><div class="tcard"><b>${(m.relationships || []).length}</b><span>${esc(app.t("ossie.relationships"))}</span></div></div>`;
-    const [i, j] = (ossiePicked || "").split(":").map(Number), ds = m.datasets[i], f = ds && ds.fields[j];
-    if (f) {
-      const ext = f.custom_extensions ? JSON.parse(f.custom_extensions[0].data) : null;
-      html += `<section><h3>${esc(f.label)}</h3><dl class="tdef"><dt>${esc(app.t("ossie.dataset"))}</dt><dd>${esc(ds.name)} <span class="tsub">${esc(ds.source)}</span></dd><dt>${esc(app.t("ossie.expression"))}</dt><dd><code>${esc(f.expression.dialects[0].expression)}</code></dd>` +
-        (ext && ext.sensitive ? `<dt>${esc(app.t("ossie.sensitive"))}</dt><dd><span class="tkind bad">${esc([ext.sensitive.enc_type, ext.sensitive.rule].filter(Boolean).join(" · ") || app.t("gov.dictionary"))}</span> <span class="tsub">${esc(ext.sensitive.from)}</span></dd>` : "") +
-        (ext && ext.database_type ? `<dt>${esc(app.t("schema.type"))}</dt><dd><code>${esc(ext.database_type)}</code></dd>` : "") +
-        (ext && ext.term ? `<dt>${esc(app.t("ossie.term"))}</dt><dd><b>${esc(ext.term)}</b>${ext.declared_type ? ` · <code>${esc(ext.declared_type)}</code>` : ""} · ${esc(app.t(ext.agrees ? "ossie.agrees" : "ossie.disagrees", { kind: app.t("terms.kind." + (ext.values_seen || "unknown")) }))}</dd><dt>${esc(app.t("terms.f.synonyms"))}</dt><dd><span class="tchips">${f.ai_context.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span></dd>` : `<dt>${esc(app.t("ossie.term"))}</dt><dd>${esc(app.t("ossie.noTerm"))}</dd>`) + "</dl></section>";
-    } else {
-      html += relationsHtml();
-      html += `<section><h3>${esc(app.t("ossie.datasets"))}</h3><div class="tbars">${m.datasets.slice(0, 40).map((d) => `<div class="tbar"><span class="k">${esc(d.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round((d.fields.filter((x) => x.description).length / Math.max(1, d.fields.length)) * 100))}%"></i></span><span class="v">${d.fields.filter((x) => x.description).length}/${d.fields.length}</span></div>`).join("")}</div></section>`;
-    }
-    main.innerHTML = html;
-  };
-
   /* + 사전 추가: a name, then where to start; the usual or an empty shape opens the shape editor */
   let start = "default", draftName = "";
   /* the shape editor of a dictionary being made, whose definition shows its name as typed */
@@ -375,10 +309,10 @@ export function mountTerms(app, store, dicts) {
   /* a dictionary picked: its name, the toggles, its actions, then the overview or the shape */
   const renderDict = (d) => {
     renderTree();
-    /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON or as Ossie's YAML; the
+    /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json", "ossie"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
     if (tab === "entry") {
       main.innerHTML = bar + '<div class="tentry-host"></div>';
@@ -386,10 +320,9 @@ export function mountTerms(app, store, dicts) {
       mountRecords(main.querySelector(".tentry-host"), app, { dict: d, terms: glossary ? glossary.terms : [], index: cols(), state: entryStates.get(d.id), onSave: (next) => { save(next); use(next); render(); } });
       return;
     }
-    if (tab === "json" || tab === "ossie") {
+    if (tab === "json") {
       if (tab === "json") codeNow = { text: JSON.stringify(dictionaryJson(d), null, 2), lang: "json", file: d.name + ".dictionary.json", type: "application/json" };
-      else codeNow = app.corpus ? { text: "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(model()) + "\n", lang: "yaml", file: (app.state.folderName || "folder") + ".ossie.yaml", type: "application/yaml" } : null;
-      main.innerHTML = bar + `<p class="thint">${esc(app.t(tab === "json" ? "dict.json.why" : "dict.ossie.why"))}</p>` + (codeNow ? codeBlock(app, codeNow) : `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`);
+      main.innerHTML = bar + `<p class="thint">${esc(app.t("dict.json.why"))}</p>` + (codeNow ? codeBlock(app, codeNow) : `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`);
       return;
     }
     if (tab === "shape") {
@@ -405,8 +338,7 @@ export function mountTerms(app, store, dicts) {
   };
 
   const renderList = () => {
-    listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
-      `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
+    listEl.innerHTML =       `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
       /* its sections, indented under it */
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
       /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
@@ -420,13 +352,12 @@ export function mountTerms(app, store, dicts) {
     const d = dictOf(current);
     side.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
     if (current === "schema") current = "governance";
-    find.placeholder = app.t(current === "ossie" ? "ossie.find" : "terms.find");
+    find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || current === "governance" || (current !== "ossie" && !d);
+    find.hidden = current === "new" || current === "governance" || !d;
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
-    if (current === "ossie") renderOssie();
-    else if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); }
+    if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); codeNow = governancePage.code(); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
   };
@@ -441,7 +372,6 @@ export function mountTerms(app, store, dicts) {
     if (dd) {
       current = dd.dataset.dict;
       picked = -1;
-      ossiePicked = null;
       tab = "overview";
       confirmDelete = false;
       const d = dictOf(current);
@@ -452,8 +382,6 @@ export function mountTerms(app, store, dicts) {
     /* a group folds and unfolds by its arrow only (and Enter or Space on it), not by its name */
     const cat = e.target.closest("[data-cat]");
     if (cat) { if (e.target.closest(".tchev") || e.detail === 0) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
-    const fld = e.target.closest("[data-field]");
-    if (fld) { ossiePicked = fld.dataset.field; render(); return; }
     const term = e.target.closest("[data-term]");
     if (!term) return;
     picked = Number(term.dataset.term);
@@ -480,10 +408,6 @@ export function mountTerms(app, store, dicts) {
       else { try { await navigator.clipboard.writeText(codeNow.text); code.textContent = app.t("code.copied"); } catch (_e) { code.textContent = app.t("code.copyFailed"); } }
       return;
     }
-    const grp = e.target.closest("button[data-relgroup]");
-    if (grp) { const y = main.scrollTop; decideGroup(grp.dataset.relgroup, grp.dataset.to); render(); main.scrollTop = y; return; }
-    const spoke = e.target.closest("g[data-rel][role=button]");
-    if (spoke) { const y = main.scrollTop; toggleOne(spoke.dataset.rel); render(); main.scrollTop = y; return; }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
@@ -494,7 +418,6 @@ export function mountTerms(app, store, dicts) {
       const d = dictOf(current);
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") await add(dictionaryFromTerms(app.t("dict.sampleName"), parseGlossary(SAMPLE_GLOSSARY).terms));
-      else if (a.dataset.act === "ossie") exportOssie();
       else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
       else if (a.dataset.act === "rename" && d) {
         const h = main.querySelector(".tbar1 h2");
@@ -510,7 +433,7 @@ export function mountTerms(app, store, dicts) {
         list = list.filter((x) => x.id !== d.id);
         write(() => dicts.remove(d.id));
         const next = list[list.length - 1] || null;
-        current = next ? next.id : "ossie";
+        current = next ? next.id : "governance";
         use(next);
         render();
       }
@@ -539,26 +462,17 @@ export function mountTerms(app, store, dicts) {
     e.stopPropagation();
     await importText(await f.text(), f.name.replace(/\.json$/i, ""));
   });
-  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
+  find.addEventListener("input", () => { filter = find.value.trim(); renderTree(); });
   app.on("schema", () => render());
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
-  /* the governance page's tabs and fixes: a term's standard column chosen, a term or a standard marked as personal data */
-  main.addEventListener("keydown", (e) => {
-    const g = e.key === "Enter" || e.key === " " ? e.target.closest && e.target.closest("g[data-rel][role=button]") : null;
-    if (!g) return;
-    e.preventDefault();
-    const key = g.dataset.rel, y = main.scrollTop;
-    toggleOne(key);
-    render();
-    main.scrollTop = y;
-    main.querySelector(`g[data-rel="${CSS.escape(key)}"]`)?.focus();
-  });
   main.addEventListener("click", (e) => {
-    /* a term's standard column chosen (a physical name, "" for none, "?" to choose again), or its 개인정보 set */
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
     const as = e.target.closest("button[data-assign]");
     if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;
+    /* the semantic model read from 스키마's pages, and back */
+    const sub = e.target.closest("button[data-govsub]");
+    if (sub) { e.stopPropagation(); governancePage.setTab(sub.dataset.govsub); render(); main.scrollTop = 0; return; }
     const mf = e.target.closest("button[data-metafilter]");
     if (mf) { governancePage.setFilter(mf.dataset.metafilter); render(); return; }
     const gs = e.target.closest("button[data-gstd]");

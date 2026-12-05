@@ -17,41 +17,22 @@ different answers to the same question. This is the gap a **semantic layer** fil
 business terms (datasets, fields, metrics, relationships), which every tool and every AI reads instead of guessing.
 
 **Ossie** (Apache Ossie, formerly Open Semantic Interchange, core spec 0.1.1) is a vendor-neutral YAML format for such
-a description. fuzzydocs writes the folder you opened, named by your dictionary, as an Ossie model: Terms › Ossie ›
-*Export as Ossie* gives `<folder>.ossie.yaml`.
-
-## What fuzzydocs puts in it, and where each part comes from
+a description. fuzzydocs reads the company's data as an Ossie model from the IT meta, the source of truth: Terms › 스키마 › IT 메타
+(or 카탈로그) › *시맨틱 모델로 보기 (Ossie)* show## What fuzzydocs puts in it, and where each part comes from
 
 | Part of the model | What it says | Where fuzzydocs gets it |
 |---|---|---|
-| `datasets` | one per table found | the tables found in sheets, CSVs, Word and PowerPoint tables (`docs/concepts/tables.md`); the tables SQL files read and write (`sql.md`) |
-| `source`, `provenance` | which file and where in it (sheet and range), when it changed, who changed it | the file's path and metadata |
-| `fields` | each column, its name as written, a time dimension for dates | the table's header row and the kinds of value under it |
-| a field's `ai_context.synonyms`, `description`, `instructions` | the term the column is, all its names, its place in the dictionary, its declared type and definition | the dictionary: a header matched to a term by its name or a synonym |
-| a field's COMMON extension | the term, the declared type, the kind of values seen, whether they agree | the dictionary against the column's values |
-| `metrics` | named calculations | the dictionary's 계산식 (marked `checked` where the page ran it on a table, `docs/concepts/terms.md`), and the aggregates the folder's SQL computes (`SUM("amount")`) |
-| `relationships` | how datasets join, on which columns | joins written in the folder's SQL files; relationships proposed from the dictionary that a person wrote on the Ossie page |
-| `ai_context` (model) | how the model was made | fuzzydocs |
+| `datasets` | one per table of the schema, by server, schema and name, with its primary key | the schema (SYSCAT.COLUMNS, KEYSEQ) |
+| `fields` | each column; its label the DDL description (REMARKS) or the standard's logical name; a date a time dimension | the schema and the IT meta |
+| a field's `ai_context` | the business term it is (through its standard, as named or near), the term's names as synonyms, its definition, its role (key, label, value), and personal data with its masking rule | the IT meta, and the business dictionary left-joined to it |
+| a field's COMMON extension | its type, standard, conformance (standard, deviates, near), role, term, sensitivity | the same |
+| `relationships` | a table holding a key standard points to the table whose primary key is that standard alone, on the same server; a join in the folder's SQL confirms one, or adds one | the IT meta's key standards, KEYSEQ, and the folder's SQL (metchurial-js) |
+| `metrics` | the terms' formulas, and the aggregates the folder's SQL computes | the dictionary, the SQL |
 
-An excerpt, for the sample folder:
+Nothing is proposed from values and nothing is accepted by hand: the relationships follow from the standards. A table's
+joins are also listed in its 카탈로그 pane.
 
-```yaml
-semantic_model:
-  - name: sample
-    datasets:
-      - name: customers
-        source: 고객/customers.csv
-        fields:
-          - name: 고객번호
-            expression: { dialects: [{ dialect: ANSI_SQL, expression: '"고객번호"' }] }
-            label: 고객번호
-            description: 고객 식별번호
-            ai_context:
-              instructions: "Term 고객번호 (고객 > 고객 정보 > 기본); declared VARCHAR(10)"
-              synonyms: [고객번호, 고객 식별번호, 고객 ID, Customer ID, ID]
-    metrics:
-      - name: 집행률
-        expression: { dialects: [{ dialect: ANSI_SQL, expression: "집행 ÷ 예산 × 100" }] }
+t: ANSI_SQL, expression: "집행 ÷ 예산 × 100" }] }
 ```
 
 ## What it is worth

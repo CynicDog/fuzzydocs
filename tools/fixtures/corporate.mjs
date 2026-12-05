@@ -61,7 +61,9 @@ const WORDS = [["고객", "CUST"], ["번호", "NO"], ["명", "NM"], ["생년월�
 
 /* the schema: three Db2 servers; DW.D_CUST strays (MBL_TELNO, ADDR of 100) */
 /* a column's REMARKS: its Korean name, by the company's convention for DDL (COMMENT ON COLUMN) */
-const T = (server, schema, table, cols) => cols.map(([c, type, len, scale, remarks]) => [server, schema, table, c, type, len ?? "", scale ?? "", remarks ?? (META.find((x) => x[0] === c) || [])[1] ?? ""]);
+/* and its place in the table's primary key (KEYSEQ) */
+const PK = { TB_CUST: ["CUST_NO"], TB_ORD: ["ORD_NO"], TB_ORD_DTL: ["ORD_NO", "PRD_CD"], TB_PRD: ["PRD_CD"], F_SALES_DAY: ["SALE_DT", "PRD_CD", "CUST_GRD_CD"], D_CUST: ["CUST_NO"], MART_CUST_MON: ["CUST_NO", "YM"], TB_EMP: ["EMP_NO"], TB_DEPT: ["DEPT_CD"] };
+const T = (server, schema, table, cols) => cols.map(([c, type, len, scale, remarks]) => [server, schema, table, c, type, len ?? "", scale ?? "", remarks ?? (META.find((x) => x[0] === c) || [])[1] ?? "", (PK[table] || []).indexOf(c) + 1 || ""]);
 const std = (c) => { const m = META.find((x) => x[0] === c); return [c, m[2], m[3] === "" ? null : m[3], m[4] === "" ? null : m[4]]; };
 const SCHEMA = [
   ...T("PRDOLTP", "SALES", "TB_CUST", ["CUST_NO", "CUST_NM", "BRTH_DT", "MBL_TEL_NO", "EMAIL_ADDR", "ADDR", "CUST_GRD_CD", "JOIN_DT"].map(std)),
@@ -282,7 +284,7 @@ const FILES = [
   ["registry/business-dictionary.json", () => Buffer.from(JSON.stringify(DICTIONARY, null, 1) + "\n")],
   ["registry/it-meta.csv", () => Buffer.from(csv([["표준컬럼명", "논리명", "데이터타입", "길이", "소수점", "도메인", "개인정보여부", "암호화유형", "마스킹규칙", "설명"], ...META]))],
   ["registry/standard-words.csv", () => Buffer.from(csv([["표준단어", "영문약어"], ...WORDS]))],
-  ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE", "REMARKS"], ...SCHEMA]))],
+  ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE", "REMARKS", "KEYSEQ"], ...SCHEMA]))],
   ["registry/sensitive.json", () => Buffer.from(JSON.stringify(META.filter((m) => m[6] === "Y").map((m) => ({ column: m[0], enc_type: m[7], ...(m[8] ? { rule: m[8] } : {}) })), null, 1) + "\n")],
   ["README.md", () => Buffer.from([
     "# 가온유통 예제 코퍼스", "",

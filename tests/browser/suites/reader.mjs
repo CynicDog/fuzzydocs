@@ -244,7 +244,7 @@ export const tests = [
     for (const [x, y] of r.at) assert.ok(x > 0 && x < r.left && y > 0, "on the screen, left of the popup: " + JSON.stringify(r));
     await context.close();
   }],
-  ["a SQL file read by metchurial-js: its dialect, what it reads and writes, its lineage; joined to the table it reads; into Ossie", async ({ browser }) => {
+  ["a SQL file read by metchurial-js: its dialect, what it reads and writes, its lineage; joined to the table it reads", async ({ browser }) => {
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-sql-")), "queries");
     const { mkdirSync } = await import("node:fs");
     mkdirSync(dir);
@@ -276,9 +276,6 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     assert.match(body, /spark|db2|postgres/);
     assert.match(body, /mart\.monthly/);
     assert.match(body, /total ← sales\.orders\.amount/);
-    /* in the Ossie model: the table it reads, its aggregate as a metric, its join as a relationship */
-    const yaml = await page.evaluate(() => FUZZYDOCS.terms && true);
-    void yaml;
     assert.deepEqual(errors, []);
     await context.close();
   }],
