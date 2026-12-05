@@ -29,16 +29,17 @@ function tokens(src) {
   while (i < src.length) {
     const c = src[i];
     if (/\s/.test(c)) { i++; continue; }
-    const at = i;
-    let m;
+    const at = i, rest = src.slice(i);
     /* Σ is a letter too: taken as the sum before names */
     if (c === "Σ" || c === "∑") { out.push({ t: "op", v: "Σ", at }); i++; continue; }
     /* a number; a comma only as a thousands separator (1,200), so IF(a > 400, …) keeps its comma */
-    if ((m = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?(?![\p{L}\d_])/u.exec(src.slice(i)))) { out.push({ t: "num", v: Number(m[0].replace(/,/g, "")), at }); i += m[0].length; continue; }
-    if ((m = /^[\p{L}\d_][\p{L}\p{N}_]*/u.exec(src.slice(i)))) {
-      const up = m[0].toUpperCase();
-      out.push(KEYWORDS.has(up) ? { t: "op", v: up, at } : { t: "name", v: m[0], at });
-      i += m[0].length;
+    const num = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?(?![\p{L}\d_])/u.exec(rest);
+    if (num) { out.push({ t: "num", v: Number(num[0].replace(/,/g, "")), at }); i += num[0].length; continue; }
+    const name = /^[\p{L}\d_][\p{L}\p{N}_]*/u.exec(rest);
+    if (name) {
+      const up = name[0].toUpperCase();
+      out.push(KEYWORDS.has(up) ? { t: "op", v: up, at } : { t: "name", v: name[0], at });
+      i += name[0].length;
       continue;
     }
     if (c === "[") {
@@ -55,10 +56,11 @@ function tokens(src) {
       i = end + 1;
       continue;
     }
-    if ((m = /^(<=|>=|<>|!=|[-+*/×÷=<>(),%])/.exec(src.slice(i)))) {
-      const v = { "×": "*", "÷": "/" }[m[0]] || m[0];
+    const op = /^(<=|>=|<>|!=|[-+*/×÷=<>(),%])/.exec(rest);
+    if (op) {
+      const v = { "×": "*", "÷": "/" }[op[0]] || op[0];
       out.push({ t: "op", v, at });
-      i += m[0].length;
+      i += op[0].length;
       continue;
     }
     throw new FormulaError("formula.err.char", { char: c }, at);

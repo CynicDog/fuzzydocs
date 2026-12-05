@@ -76,7 +76,8 @@ export async function evaluateKorean(o = {}) {
     const ranked = corpus.search(x.q, 1000).map((r) => r.doc);
     const top = ranked.slice(0, 10).filter((d) => relevant.has(d)).length;
     const first = ranked.findIndex((d) => relevant.has(d));
-    const k = out[x.kind] || (out[x.kind] = { n: 0, recall: 0, mrr: 0, precision: 0 });
+    if (!out[x.kind]) out[x.kind] = { n: 0, recall: 0, mrr: 0, precision: 0 };
+    const k = out[x.kind];
     k.n++;
     /* of every document the search lists, the share that is right: what a person reads past */
     k.precision += ranked.length ? ranked.filter((d) => relevant.has(d)).length / ranked.length : 0;
