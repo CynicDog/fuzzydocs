@@ -63,4 +63,24 @@ servers or catalogs, so those are not compared for a file's table; for a query's
 
 ## schema
 
-The company's database tables and columns (#125, coming): what ties the folder's sheets and queries to real tables.
+The company's database tables and columns, in every form metchurial reads (`src/page/domain/schema/`):
+`{"SCHEMA.TABLE": {"server", "columns": [name | {"name"} | {NAME: {type, length, scale}}]}}` (the key may be
+`CATALOG.SCHEMA.TABLE`), a list of such objects, table objects (`{server, catalog, schema, table, columns}`) with
+`{tables, defaults}`, and the managed CSV or TSV (`SERVER,SCHEMA,TABLE,COLNAME,TYPENAME,LENGTH,SCALE`) or its rows as
+JSON (SYSCAT's `TABSCHEMA`, `TABNAME` too).
+
+It ties the folder to the company's data (`src/page/application/schema/`):
+
+- **Extracts.** A table found in a sheet, a CSV or a document is an extract of the database table holding most of its
+  columns (names compared with case, `_` and `-` aside; two columns at least, and three in five of the table's).
+- **Ossie.** An extract's dataset has its database table as its `source` (the file stays its provenance), and its
+  fields carry the database's types (`database_type`).
+- **Queries.** A column a query names without its table is the one table it reads whose schema has it
+  (`?.amount` becomes `sales.orders.amount`); a `*` in the output is its table's columns, each its own lineage.
+- **Sensitive columns.** An extract goes by its database table's name and schema too, so an entry naming `TBCUST`
+  masks `TBCUST`'s columns in a sheet extracted from it, strictly as well.
+- **The dictionary.** A term's page lists the database columns its names head, with their types, flagging a type that
+  disagrees with the one declared.
+- **The Schema view** (Terms, beside Ossie): the tables, how many the folder uses, how many columns a term names and
+  how many are masked; for a table, its columns with their types, terms and masking, the sheets that are extracts of
+  it and the queries that read or write it.

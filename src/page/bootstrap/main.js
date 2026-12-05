@@ -8,10 +8,12 @@ import { allRecords, placeFolder, rootLabels } from "../application/folders/inde
 import { sensitiveOf } from "../application/glossary/index.js";
 import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
+import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
+import { readSchema, schemaIndex } from "../domain/schema/index.js";
 import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { aiGate, anthropicProvider, openaiProvider } from "../infrastructure/ai/index.js";
@@ -91,7 +93,21 @@ const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
   if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; r.index = sensitiveIndex(got.entries); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
   else if (kind === "permission") { r.permissions = rec ? readPermissions(rec.text) : []; r.files.permission = rec ? { name: rec.name, at: rec.at, entries: r.permissions.length } : null; }
+  else if (kind === "schema") {
+    const got = rec ? readSchema(rec.text) : { tables: [] };
+    if (rec && !got.tables.length) throw new Error(app.t("schema.err.empty"));
+    app.schema = got.tables.length ? schemaIndex(got.tables) : null;
+    r.files.schema = rec ? { name: rec.name, at: rec.at, entries: got.tables.length } : null;
+    layOutSchema();
+  }
 };
+/* the schema laid over the folder: its sheets tied to the tables they are extracts of, its queries' columns resolved */
+function layOutSchema() {
+  if (!app.corpus) return;
+  const r = applySchema(app.corpus.docs, app.schema);
+  indexTrace.on && indexTrace.info("schema:", r.extracts, "extracts of database tables,", r.resolved, "query columns resolved");
+  app.emit("schema");
+}
 app.actions.loadRegistry = async (kind, name, text) => {
   try { applyRegistry(kind, { name, text, at: Date.now() }); } catch (e) { return app.t("registry.err", { name, why: String((e && e.message) || e) }); }
   await registry.put(kind, name, text);
@@ -108,7 +124,7 @@ app.actions.setPrivacy = (o) => {
 app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
 app.privacy.registry.employeeId = remembered("employee-id", "");
 (async () => {
-  for (const kind of ["sensitive", "permission"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  for (const kind of ["sensitive", "permission", "schema"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */
@@ -120,7 +136,7 @@ const recorrect = async () => {
   app.emit("corpus", c);
 };
 app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); recorrect(); });
-app.on("corpus", refreshPrivacy);
+app.on("corpus", () => { layOutSchema(); refreshPrivacy(); });
 /* masking is on unless turned off, for this session only */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
 

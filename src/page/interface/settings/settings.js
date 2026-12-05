@@ -39,7 +39,7 @@ export function mountSettings(app, values) {
       const f = r.files[kind];
       return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button><span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
     };
-    return file("sensitive") + file("permission") +
+    return file("sensitive") + file("permission") + file("schema") +
       `<label class="dlgrow"><span class="lbl">${esc(app.t("registry.employee"))}</span><input type="text" data-employee value="${esc(r.employeeId)}" autocomplete="off" spellcheck="false"><span class="dlgwhy">${esc(app.t("registry.employee.why"))}</span></label>` +
       row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
       (registryProblem ? `<p class="problem">${esc(registryProblem)}</p>` : "") +
