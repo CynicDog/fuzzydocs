@@ -121,10 +121,19 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .askthead{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2)}
 .askthead .asknote{font:11px var(--mono);color:var(--faint);flex:1;min-width:0}
 .askbody{flex:1;min-height:0;display:flex}
+.askmain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.askslot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line2)}
+.askslot .srchbox{margin:0}
+.homesearch.chat .askthread{top:0;margin-top:0}
+.askturn{display:flex;flex-direction:column;gap:2px;max-width:92%}
+.askturn.me{align-self:flex-end;align-items:flex-end}
+.askturn.bot{align-self:flex-start;align-items:flex-start}
+.askturn time{font:10.5px var(--mono);color:var(--faint);padding:0 4px}
+.askturn .askmsg{max-width:100%}
 /* the newest at the bottom, the older scrolled up to: the first message pushed down when there is room */
 .asklog{flex:1;min-width:0;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .asklog>:first-child{margin-top:auto}
-.askhist{flex:none;width:240px;border-left:1px solid var(--line2);overflow:auto;padding:10px 8px}
+.askhist{flex:none;width:240px;border-right:1px solid var(--line2);overflow:auto;padding:10px 8px}
 .askhist h4{margin:2px 6px 8px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
 .askhist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .askhist li{display:flex;align-items:flex-start;border-radius:8px}
@@ -242,8 +251,8 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .pvbar > button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:7px;padding:4px 9px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 #termsview .pvbar .tseg button{border:0;background:none;color:var(--dim);border-radius:7px;padding:4px 10px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 #termsview .pvbar .tseg button[aria-pressed="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-#termsview .pvwrap{overflow:auto;max-height:70vh;width:fit-content;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-#termsview .pvt{border-collapse:separate;border-spacing:0;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;width:auto}
+#termsview .pvwrap{overflow:auto;max-height:70vh;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#termsview .pvt{border-collapse:separate;border-spacing:0;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;width:100%}
 #termsview .pvt th,#termsview .pvt td{padding:3px 8px;border-bottom:1px solid var(--line2);white-space:nowrap;text-align:right}
 #termsview .pvt thead{position:sticky;top:0;z-index:2}
 #termsview .pvt thead th{position:static;background:var(--panel);font-weight:600;color:var(--dim);vertical-align:bottom;border-bottom:1px solid var(--line)}
@@ -6624,7 +6633,7 @@ function choiceOf(e) {
 // word (초안은 빼고, except drafts), keeping kinds of file (엑셀만, only PDFs).
 
 
-const ASKING = new Set(("어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
+const ASKING = new Set(("만 뿐 어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
   "관련 관련된 대한 대해 문서 문서들 파일 파일들 자료 내용 좀 해줘 해 줄래 줄 수 있을까 최근 최신 몇 몇개 몇개야 개수 누가 누구 작성자 만든 쓴 " +
   "what where which who whom how many much find show me list the a an about is are was were of in on for to with any all files file documents document docs doc latest recent newest count please").split(" "));
 const PARTICLES = ["에서는", "에서", "으로", "부터", "까지", "이랑", "에게", "한테", "은", "는", "이", "가", "을", "를", "에", "의", "로", "와", "과", "도", "만", "랑"];
@@ -6848,9 +6857,9 @@ function askerOf(app) {
     ask(text) {
       const t = String(text || "").trim();
       if (!t) return "";
-      log.push({ who: "me", html: esc(t), text: t });
+      log.push({ who: "me", html: esc(t), text: t, at: Date.now() });
       const html = answer(t);
-      log.push({ who: "bot", html });
+      log.push({ who: "bot", html, at: Date.now() });
       remember();
       app.emit("asked");
       return html;
@@ -6868,7 +6877,7 @@ function askerOf(app) {
       log = [];
       last = null;
       currentId = h.id;
-      for (const q of h.questions) { log.push({ who: "me", html: esc(q), text: q }); log.push({ who: "bot", html: answer(q) }); }
+      for (const q of h.questions) { log.push({ who: "me", html: esc(q), text: q, at: Date.now() }); log.push({ who: "bot", html: answer(q), at: Date.now() }); }
       app.emit("asked");
     },
     /** A past conversation forgotten. */
@@ -8961,7 +8970,7 @@ let searchIds = 0;
 function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
   host.innerHTML = `<div class="srchbox"><div class="srchmode" role="group"><button type="button" data-mode="search" aria-pressed="true">Search</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
-    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="askbody"><div class="asklog" role="log" aria-live="polite"></div><aside class="askhist"><h4></h4><ul></ul></aside></div></div><div class="sr" aria-live="polite"></div>`;
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="askbody"><aside class="askhist"><h4></h4><ul></ul></aside><div class="askmain"><div class="asklog" role="log" aria-live="polite"></div><div class="askslot"></div></div></div></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
   /* the box's own clear button, at its end: the browser's own sits where the padding begins */
   const clearX = host.querySelector(".srchx");
@@ -8995,8 +9004,11 @@ function mountSearch(host, app, o) {
     const msgs = asker.log();
     thread.hidden = !asking() || !threadOpen;
     tellActive();
+    placeBox();
     if (thread.hidden) return;
-    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    /* the questions at the right, the answers at the left, each with its time; the newest at the bottom */
+    const time = (at) => (at ? `<time>${esc(new Date(at).toLocaleTimeString(app.lang, { hour: "2-digit", minute: "2-digit" }))}</time>` : "");
+    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askturn ${m.who}"><div class="askmsg ${m.who}">${m.html}</div>${time(m.at)}</div>`).join("");
     /* the past conversations, beside: the one shown marked; each opened again, or forgotten */
     const hist = asker.history(), cur = asker.current();
     histHead.textContent = app.t("ask.history");
@@ -9015,6 +9027,21 @@ function mountSearch(host, app, o) {
     if (list.childElementCount) list.style.maxHeight = Math.max(200, window.innerHeight - list.getBoundingClientRect().top - 24) + "px";
   };
   window.addEventListener("resize", fitThread);
+  /* in Ask, once there is a conversation, the box goes to its bottom, where a reply is typed; back at the top in
+     Search. It moves there smoothly: from where it stood to where it goes (FLIP), unless motion is to be reduced */
+  const box = host.querySelector(".srchbox"), slot = host.querySelector(".askslot");
+  const placeBox = () => {
+    const chat = asking() && threadOpen;
+    if ((box.parentElement === slot) === chat) return;
+    const first = box.getBoundingClientRect();
+    if (chat) slot.appendChild(box);
+    else host.insertBefore(box, host.firstChild);
+    host.classList.toggle("chat", chat);
+    fitThread();
+    const last = box.getBoundingClientRect();
+    if (box.animate && first.height && !matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ transform: `translateY(${first.top - last.top}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
+    if (chat) input.focus();
+  };
   const setMode = (m) => {
     for (const b of modeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
     host.classList.toggle("asking", m === "ask");

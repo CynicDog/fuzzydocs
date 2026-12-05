@@ -30,3 +30,8 @@ test("a turn builds on the one before: narrowing, dropping a word, keeping kinds
   assert.deepEqual(readTurn("hiring files except drafts"), { words: ["hiring"], intent: "find", narrow: false, exclude: ["drafts"], families: [] });
   assert.deepEqual(readTurn("3분기 매출 목표"), { words: ["3분기", "매출", "목표"], intent: "find", narrow: false, exclude: [], families: [] });
 });
+
+test("a lone 만 (only), spaced from its word, is not a word to search", () => {
+  assert.deepEqual(readTurn("엑셀 만"), { words: [], intent: "find", narrow: false, exclude: [], families: ["excel"] });
+  assert.deepEqual(readTurn("그 중 pdf 만"), { words: [], intent: "find", narrow: true, exclude: [], families: ["pdf"] });
+});

@@ -8,7 +8,7 @@
 
 import { normalName, termNames } from "../glossary/index.js";
 
-const ASKING = new Set(("어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
+const ASKING = new Set(("만 뿐 어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
   "관련 관련된 대한 대해 문서 문서들 파일 파일들 자료 내용 좀 해줘 해 줄래 줄 수 있을까 최근 최신 몇 몇개 몇개야 개수 누가 누구 작성자 만든 쓴 " +
   "what where which who whom how many much find show me list the a an about is are was were of in on for to with any all files file documents document docs doc latest recent newest count please").split(" "));
 const PARTICLES = ["에서는", "에서", "으로", "부터", "까지", "이랑", "에게", "한테", "은", "는", "이", "가", "을", "를", "에", "의", "로", "와", "과", "도", "만", "랑"];

@@ -157,6 +157,16 @@ export const tests = [
     assert.equal(await page.locator(`${box} .askmsg.me`).count(), 0, "nothing asked while composing");
     assert.equal(await page.inputValue(`${box} .srchq`), "담당");
     let a = await ask("Where are the interview notes?");
+    /* once there is a conversation, the box is at its bottom; the question at the right with its time, the answer left */
+    assert.ok(await page.evaluate((b) => document.querySelector(b + " .srchbox").parentElement.classList.contains("askslot"), box), "the box moved into the conversation");
+    await page.waitForTimeout(350);
+    const boxAt = await page.locator(`${box} .srchq`).boundingBox(), logAt = await page.locator(`${box} .asklog`).boundingBox();
+    assert.ok(boxAt.y > logAt.y + logAt.height - 4, "the box under the conversation");
+    assert.ok(await page.locator(`${box} .askturn.me time`).count() >= 1);
+    const me = await page.locator(`${box} .askturn.me >> nth=0`).boundingBox(), bot = await page.locator(`${box} .askturn.bot >> nth=0`).boundingBox();
+    assert.ok(me.x + me.width > bot.x + bot.width, "the question at the right");
+    /* the conversations at the left */
+    assert.ok((await page.locator(`${box} .askhist`).boundingBox()).x < logAt.x);
     /* the conversation reaches down to near the window's bottom */
     const th = await page.locator(`${box} .askthread`).boundingBox(), vh = page.viewportSize().height;
     assert.ok(th.y + th.height <= vh && th.y + th.height >= vh - 40, `to the window's bottom: ${th.y + th.height} of ${vh}`);
@@ -196,6 +206,8 @@ export const tests = [
     await page.evaluate(() => FUZZYDOCS.app.setView("home"));
     await page.click(`${box} .srchmode button[data-mode="search"]`);
     assert.ok(await page.isHidden(`${box} .askthread`));
+    /* back in Search, the box is back at the top */
+    assert.equal(await page.evaluate((b) => document.querySelector(b + " .srchbox").parentElement === document.querySelector(b), box), true);
     await page.fill(`${box} .srchq`, "interview");
     assert.ok((await page.locator(`${box} .srcho`).count()) > 0);
     assert.deepEqual(errors, []);

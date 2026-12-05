@@ -25,7 +25,7 @@ let searchIds = 0;
 export function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
   host.innerHTML = `<div class="srchbox"><div class="srchmode" role="group"><button type="button" data-mode="search" aria-pressed="true">Search</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
-    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="askbody"><div class="asklog" role="log" aria-live="polite"></div><aside class="askhist"><h4></h4><ul></ul></aside></div></div><div class="sr" aria-live="polite"></div>`;
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="askbody"><aside class="askhist"><h4></h4><ul></ul></aside><div class="askmain"><div class="asklog" role="log" aria-live="polite"></div><div class="askslot"></div></div></div></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
   /* the box's own clear button, at its end: the browser's own sits where the padding begins */
   const clearX = host.querySelector(".srchx");
@@ -59,8 +59,11 @@ export function mountSearch(host, app, o) {
     const msgs = asker.log();
     thread.hidden = !asking() || !threadOpen;
     tellActive();
+    placeBox();
     if (thread.hidden) return;
-    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    /* the questions at the right, the answers at the left, each with its time; the newest at the bottom */
+    const time = (at) => (at ? `<time>${esc(new Date(at).toLocaleTimeString(app.lang, { hour: "2-digit", minute: "2-digit" }))}</time>` : "");
+    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askturn ${m.who}"><div class="askmsg ${m.who}">${m.html}</div>${time(m.at)}</div>`).join("");
     /* the past conversations, beside: the one shown marked; each opened again, or forgotten */
     const hist = asker.history(), cur = asker.current();
     histHead.textContent = app.t("ask.history");
@@ -79,6 +82,21 @@ export function mountSearch(host, app, o) {
     if (list.childElementCount) list.style.maxHeight = Math.max(200, window.innerHeight - list.getBoundingClientRect().top - 24) + "px";
   };
   window.addEventListener("resize", fitThread);
+  /* in Ask, once there is a conversation, the box goes to its bottom, where a reply is typed; back at the top in
+     Search. It moves there smoothly: from where it stood to where it goes (FLIP), unless motion is to be reduced */
+  const box = host.querySelector(".srchbox"), slot = host.querySelector(".askslot");
+  const placeBox = () => {
+    const chat = asking() && threadOpen;
+    if ((box.parentElement === slot) === chat) return;
+    const first = box.getBoundingClientRect();
+    if (chat) slot.appendChild(box);
+    else host.insertBefore(box, host.firstChild);
+    host.classList.toggle("chat", chat);
+    fitThread();
+    const last = box.getBoundingClientRect();
+    if (box.animate && first.height && !matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ transform: `translateY(${first.top - last.top}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
+    if (chat) input.focus();
+  };
   const setMode = (m) => {
     for (const b of modeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
     host.classList.toggle("asking", m === "ask");
