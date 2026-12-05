@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The semantic bridge between the business dictionary and the IT meta, proposed by names, standard words, spelling,
+  meaning and context; the schema measured against the IT meta (standard, deviating, non-standard columns across
+  servers).
 - The IT meta (standard columns with logical names, types, personal data and masking rules) and the standard words,
   opened in Settings; personal data and masking from the meta by physical and logical name; columns marked as personal
   data in the page, kept in this browser.
