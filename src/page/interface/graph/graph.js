@@ -17,7 +17,7 @@
 // With the graph focused, the arrow keys go from the selected document to its neighbours, Esc clears, + and - zoom, 0
 // fits.
 
-import { basisPath, bundlePoints, communities, createLayout, groupCircles, layoutReheat, layoutRun, layoutStep, radialLayout, railArc, setGroups, TREE_INDENT, TREE_LEFT, TREE_RAIL, TREE_ROW, treeLayout } from "../../domain/graph/index.js";
+import { basisPath, bundlePoints, communities, createLayout, groupCircles, layoutReheat, layoutRun, layoutStep, radialLayout, railArc, setCompact, setGroups, TREE_INDENT, TREE_LEFT, TREE_RAIL, TREE_ROW, treeLayout } from "../../domain/graph/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { drawRoundHull } from "./hulls.js";
@@ -71,7 +71,7 @@ export function mountGraph(app, values) {
   const mctx = mini.getContext("2d");
   const tip = document.getElementById("gtip"), note = document.getElementById("gnote"), empty = document.getElementById("gempty");
   const legend = document.getElementById("glegend"), clearBtn = document.getElementById("gclear");
-  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), shapeSeg = document.getElementById("gshape");
+  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape");
   const live = document.createElement("div");
   live.className = "sr";
   live.setAttribute("aria-live", "polite");
@@ -87,7 +87,7 @@ export function mountGraph(app, values) {
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
   const groupBy = { topics: true, folders: false };
-  let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true;
+  let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true, compact = false;
   let shape = "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
   const folded = new Set();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -954,6 +954,7 @@ export function mountGraph(app, values) {
     renderChrome();
     regroup();
     retarget();
+    if (compact) setCompact(L, vis.slice());
     if (reduced() && shape === "network") layoutRun(L, 400);
     reshape(!!old);
     if (follow) fit(false);
@@ -966,6 +967,8 @@ export function mountGraph(app, values) {
     groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
+    compactBtn.setAttribute("aria-pressed", String(compact));
+    compactBtn.hidden = shape !== "network";
     if (!c) {
       empty.hidden = false;
       empty.textContent = app.t("graph.empty");
@@ -1233,6 +1236,20 @@ export function mountGraph(app, values) {
     if (b) setShape(b.dataset.shape);
   });
   labelsBtn.addEventListener("click", () => { showLabels = !showLabels; renderChrome(); request(); });
+  /* Compact: the documents shown (of a folder, of some types) laid out again among themselves, nearer each other */
+  const applyCompact = () => {
+    if (!L) return;
+    setCompact(L, compact ? vis.slice() : null);
+    if (reduced()) layoutRun(L, 400);
+  };
+  compactBtn.addEventListener("click", () => {
+    compact = !compact;
+    applyCompact();
+    renderChrome();
+    follow = true;
+    if (reduced()) fit(false);
+    request();
+  });
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
@@ -1305,7 +1322,7 @@ export function mountGraph(app, values) {
   });
   app.on("corpus", () => rebuild(false));
   app.on("edges", () => { rebuild(true); renderTune(); });
-  app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
+  app.on("filter", () => { refreshVisible(); if (compact) { applyCompact(); follow = true; } reshapes(); reshape(true); if (!(follow && fit())) request(); });
   app.on("query", (_q, m, o) => { retarget(); if (o && o.reveal) revealLit(m); });
   /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
   app.on("folders", (how) => {

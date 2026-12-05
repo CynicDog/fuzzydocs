@@ -56,7 +56,7 @@ export function familyClass(family) {
 
 /**
  * Fills the elements under `root` that name a message: `data-t` sets the text, `data-t-label` the label (aria-label
- * and title), `data-t-placeholder` the placeholder.
+ * and title), `data-t-title` the title alone (a hint beside a visible name), `data-t-placeholder` the placeholder.
  * @param {ParentNode} root
  * @param {(key: string) => string} t
  */
@@ -67,5 +67,6 @@ export function applyMessages(root, t) {
     el.setAttribute("aria-label", text);
     if (!el.matches("dialog,aside,section,[role=group]")) el.title = text;
   }
+  for (const el of root.querySelectorAll("[data-t-title]")) el.title = t(el.getAttribute("data-t-title"));
   for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
 }

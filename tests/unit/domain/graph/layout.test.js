@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLayout, groupCircles, layoutRun, setGroups } from "../../../../src/page/domain/graph/index.js";
+import { createLayout, groupCircles, layoutRun, setCompact, setGroups } from "../../../../src/page/domain/graph/index.js";
 
 const dist = (L, a, b) => Math.hypot(L.x[a] - L.x[b], L.y[a] - L.y[b]);
 
@@ -57,4 +57,29 @@ test("groups are kept together and apart: no two groups' circles overlap, and a 
   }
   setGroups(L, null);
   assert.ok(L.links.every((k) => k.strength === k.base), "without groups every edge pulls as it did");
+});
+
+test("compact: the few nodes shown out of many sit nearer each other, and the others stay where they were", () => {
+  const n = 400, edges = [];
+  for (let i = 0; i + 1 < n; i++) edges.push({ a: i, b: i + 1, weight: 0.3 });
+  const L = layoutRun(createLayout(n, edges), 300);
+  /* every tenth node shown, as a folder's few documents are */
+  const active = Uint8Array.from({ length: n }, (_v, i) => (i % 10 === 0 ? 1 : 0));
+  const spread = () => {
+    const ids = [...active.keys()].filter((i) => active[i]);
+    const cx = ids.reduce((s, i) => s + L.x[i], 0) / ids.length, cy = ids.reduce((s, i) => s + L.y[i], 0) / ids.length;
+    return Math.max(...ids.map((i) => Math.hypot(L.x[i] - cx, L.y[i] - cy)));
+  };
+  const before = spread(), still = [L.x[5], L.y[5]];
+  setCompact(L, active);
+  layoutRun(L, 300);
+  assert.ok(spread() < before * 0.6, `spread ${spread()} from ${before}`);
+  assert.deepEqual([L.x[5], L.y[5]], still, "a node not shown does not move");
+  /* not on top of each other: the nearest two shown are still apart */
+  const ids = [...active.keys()].filter((i) => active[i]);
+  let near = Infinity;
+  for (const a of ids) for (const b of ids) if (a < b) near = Math.min(near, Math.hypot(L.x[a] - L.x[b], L.y[a] - L.y[b]));
+  assert.ok(near > 8, "nearest two " + near);
+  setCompact(L, null);
+  assert.equal(L.active, null);
 });
