@@ -326,12 +326,26 @@ export function mountTerms(app, store, dicts) {
       render();
       return;
     }
+    /* a group folds and unfolds by its arrow only (and Enter or Space on it), not by its name */
     const cat = e.target.closest("[data-cat]");
-    if (cat) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); return; }
+    if (cat) { if (e.target.closest(".tchev") || e.detail === 0) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
     const fld = e.target.closest("[data-field]");
     if (fld) { ossiePicked = fld.dataset.field; render(); return; }
     const term = e.target.closest("[data-term]");
-    if (term) { picked = Number(term.dataset.term); tab = "overview"; render(); main.scrollTop = 0; }
+    if (!term) return;
+    picked = Number(term.dataset.term);
+    /* in 용어 입력, a term picked is the one being edited: put in the form, marked in the list */
+    const d = dictOf(current), t = glossary && glossary.terms[picked], r = d && t ? d.records.find((x) => x.id === t.record) : null;
+    if (tab === "entry" && r) {
+      entryStates.set(d.id, { draft: { path: [...r.path], name: r.name, values: JSON.parse(JSON.stringify(r.values)), groups: {} }, editing: r.id, pasted: "", said: "" });
+      render();
+      main.querySelector(".enlist tr.on")?.scrollIntoView({ block: "nearest" });
+      main.querySelector(".enform [data-name]")?.focus();
+      return;
+    }
+    tab = "overview";
+    render();
+    main.scrollTop = 0;
   });
   side.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }

@@ -27,17 +27,24 @@ export function mountPivot(host, app, o) {
     if (c.key === ".") return app.t("pivot.root");
     return c.label;
   };
-  /* every group of the dictionary's layers, and every column with something under it: for opening a whole axis */
-  const allRows = () => {
-    const keys = new Set();
-    for (const t of o.terms) for (let d = 1; d <= t.path.length; d++) keys.add(t.path.slice(0, d).join("\u0000"));
-    return keys;
-  };
   const render = () => {
     table = pivotTable({ levels: o.levels, terms: o.terms, uses: o.uses, docs, measure: st.measure, dim: st.dim, rowsOpen: st.rowsOpen, colsOpen: st.colsOpen });
     const n = (v) => (v ? v.toLocaleString(app.lang) : "");
     const heat = (v) => (v && table.max ? ` style="--h:${(v / table.max).toFixed(3)}"` : "");
-    const head = table.cols.map((c, j) => `<th scope="col" class="pvcol" data-j="${j}" style="--d:${c.depth}">${c.kids ? `<button type="button" class="pvtog" data-col="${esc(c.key)}" aria-expanded="${c.open}" aria-label="${esc(app.t(c.open ? "pivot.fold" : "pivot.open", { name: colLabel(c) }))}">${c.open ? "▾" : "▸"}</button>` : ""}<span>${esc(colLabel(c))}</span></th>`).join("");
+    /* the columns' header in tiers, as rows are: an open column spans its subtotal and what is under it, a closed one
+       reaches down to the last tier */
+    const deepest = Math.max(0, ...table.cols.map((c) => c.depth + (c.open ? 1 : 0)));
+    const tiers = Array.from({ length: deepest + 1 }, () => []);
+    const toggle = (c) => (c.kids ? `<button type="button" class="pvtog" data-col="${esc(c.key)}" aria-expanded="${c.open}" aria-label="${esc(app.t(c.open ? "pivot.fold" : "pivot.open", { name: colLabel(c) }))}">${c.open ? "▾" : "▸"}</button>` : "");
+    table.cols.forEach((c, j) => {
+      let under = 0;
+      for (let k = j + 1; k < table.cols.length && table.cols[k].depth > c.depth; k++) under++;
+      if (c.open) {
+        tiers[c.depth].push(`<th scope="colgroup" class="pvcol pvparent" colspan="${1 + under}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`);
+        tiers[c.depth + 1].push(`<th scope="col" class="pvcol pvsub" rowspan="${deepest - c.depth}"><span>${esc(app.t("pivot.subtotal"))}</span></th>`);
+      } else tiers[c.depth].push(`<th scope="col" class="pvcol" rowspan="${deepest - c.depth + 1}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`);
+    });
+    const span = deepest + 1;
     const body = table.rows.map((r, i) => `<tr class="${r.kids ? "pvgroup" : "pvterm"}"><th scope="row" style="--d:${r.depth}">${r.kids ? `<button type="button" class="pvtog" data-row="${esc(r.key)}" aria-expanded="${r.open}" aria-label="${esc(app.t(r.open ? "pivot.fold" : "pivot.open", { name: r.label }))}">${r.open ? "▾" : "▸"}</button>` : `<span class="pvleaf" aria-hidden="true">·</span>`}<span class="pvname">${esc(r.label)}</span>${r.level ? `<small>${esc(r.level)}</small>` : ""}</th>` +
       table.cols.map((c, j) => { const v = r.values.get(c.key) || 0; return `<td${heat(v)}${v ? ` data-cell="${i}:${j}" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === c.key)}"` : ""}>${n(v)}</td>`; }).join("") +
       `<td class="pvtot"${r.total ? ` data-cell="${i}:-1" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === "")}"` : ""}>${n(r.total)}</td></tr>`).join("");
@@ -55,7 +62,7 @@ export function mountPivot(host, app, o) {
       `<div class="pvbar">${toggles("dim", DIMS, st.dim)}<span class="grow"></span>` +
       `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.rows"))}"><span class="pvlab">${esc(app.t("pivot.rows"))}</span><button type="button" data-drill="rows-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="rows-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div>` +
       `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.cols"))}"><span class="pvlab">${esc(app.t("pivot.cols"))}</span><button type="button" data-drill="cols-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="cols-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div></div>` +
-      (table.rows.length ? `<div class="pvwrap"><table class="pvt"><thead><tr><th class="pvcorner" scope="col">${esc(o.levels.map((l) => l.name).join(" › ") || app.t("terms.stat.terms"))}</th>${head}<th scope="col" class="pvtot">${esc(app.t("pivot.total"))}</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
+      (table.rows.length ? `<div class="pvwrap"><table class="pvt"><thead>${tiers.map((tier, t) => `<tr>${t === 0 ? `<th class="pvcorner" scope="col" rowspan="${span}">${esc(o.levels.map((l) => l.name).join(" › ") || app.t("terms.stat.terms"))}</th>` : ""}${tier.join("")}${t === 0 ? `<th scope="col" class="pvtot" rowspan="${span}">${esc(app.t("pivot.total"))}</th>` : ""}</tr>`).join("")}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
       cellHtml + "</section>";
   };
   /* drill a whole axis one level: down opens every shown row (or column) of the shallowest level that has more under it;

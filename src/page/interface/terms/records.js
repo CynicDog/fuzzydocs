@@ -98,7 +98,7 @@ export function mountRecords(host, app, o) {
     const rows = d.records.slice().reverse().slice(0, 200).map((r) => `<tr class="${r.id === st.editing ? "on" : ""}"><td>${esc(r.path.filter(Boolean).join(" › "))}</td><td><b>${esc(r.name)}</b></td><td>${esc(d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · "))}</td><td class="enacts"><button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button></td></tr>`).join("");
     host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
-      `<div class="shacts"><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<span class="ensaid" aria-live="polite">${esc(st.said)}</span></div></div>` +
+      `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
       `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${rows ? `<div class="ttable"><table><thead><tr><th>${esc(d.levels.map((l) => l.name).join(" › "))}</th><th>${esc(d.termLabel)}</th><th>${esc(app.t("entry.values"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}` +
       `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...d.levels.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
@@ -170,6 +170,8 @@ export function mountRecords(host, app, o) {
       return;
     }
     if (b.dataset.removeRec) { o.onSave(removeRecord(d, Number(b.dataset.removeRec))); return; }
+    /* 초기화: the form emptied, its place too */
+    if (b.hasAttribute("data-reset-rec")) { st.editing = -1; st.draft = null; st.said = ""; mountRecords(host, app, o); host.querySelector('[data-level="0"], [data-name]')?.focus(); return; }
     if (b.hasAttribute("data-cancel-rec")) { st.editing = -1; st.draft = null; st.said = ""; mountRecords(host, app, o); return; }
     if (b.hasAttribute("data-paste-add")) {
       const r = recordsFromPaste(d, st.pasted);
