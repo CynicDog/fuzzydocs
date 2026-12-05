@@ -21,8 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+      # the build check needs only node: no packages installed
       - run: npm run check:build
       - run: mkdir -p site && cp index.html site/
       - uses: actions/configure-pages@v5
