@@ -56,41 +56,32 @@ test("the schema against the meta: standard, deviates, non-standard near a stand
   assert.deepEqual(c.uses.get("CUST_NO").map((u) => u.server).sort(), ["PRDDW", "PRDDW", "PRDOLTP", "PRDOLTP"]);
 });
 
-test("a linked term and its standard column disagreeing: personal data on one side, types", () => {
-  const rrn = meta.columns.find((c) => c.physical === "RRN");
-  assert.deepEqual(bridgeIssues({ type: "CHAR(13)", sensitive: false }, rrn, typeKind), [{ what: "sensitive-term", column: "RRN", encType: "주민번호" }]);
-  assert.deepEqual(bridgeIssues({ type: "INTEGER", sensitive: true }, meta.columns.find((c) => c.physical === "CUST_NO"), typeKind).map((x) => x.what), ["sensitive-meta", "type"]);
+test("a term and its standard disagreeing on the type", () => {
+  assert.deepEqual(bridgeIssues({ type: "INTEGER" }, meta.columns.find((c) => c.physical === "CUST_NO"), typeKind).map((x) => x.what), ["type"]);
+  assert.deepEqual(bridgeIssues({ type: "VARCHAR(10)" }, meta.columns.find((c) => c.physical === "CUST_NO"), typeKind), []);
 });
 
-test("personal data through the bridge: every name of a term whose standard is personal data, with the standard's rule; a choice of none carries nothing", async () => {
-  const { bridgeEntries, bridgeLink } = await import("../../../../src/page/application/semantic/index.js");
-  const { metaIndex } = await import("../../../../src/page/domain/meta/index.js");
-  const { matchColumn, sensitiveIndex } = await import("../../../../src/page/domain/privacy/index.js");
-  const ix = metaIndex(meta.columns, meta.words), br = proposeBridge(terms, meta);
-  const phone = br.find((b) => b.term.name === "휴대전화번호");
-  assert.equal(bridgeLink(phone, {}, ix.physical).physical, "MBL_TEL_NO");
-  assert.equal(bridgeLink(phone, { [String(phone.term.record ?? phone.term.name)]: "" }, ix.physical), null, "none chosen");
-  const entries = bridgeEntries(br, {}, ix.physical);
-  const m = matchColumn(sensitiveIndex(entries), "휴대폰 번호");
-  assert.deepEqual([m.entry.encType, m.entry.rule, m.entry.from], ["전화번호", "BACK4", "bridge"]);
-  assert.ok(!entries.some((e) => e.column === "고객번호"), "not personal data: nothing carried");
-  /* the meta's standard columns are known names: CUST_NO is no near name of CUST_NM */
-  const sens = sensitiveIndex(ix.sensitiveEntries(), { known: meta.columns.map((c) => c.physical) });
-  assert.equal(matchColumn(sens, "CUST_NO"), null);
-  assert.equal(matchColumn(sensitiveIndex(ix.sensitiveEntries()), "CUST_NO").how, "near", "without the meta's names, it would be");
+test("the IT meta as the source of truth: every standard with at most one term, a term its key and its label; a choice by the standard, none included", async () => {
+  const { assignStandards, roleOf } = await import("../../../../src/page/application/semantic/index.js");
+  const br = proposeBridge(terms, meta);
+  const rows = assignStandards(br, meta.columns);
+  assert.equal(rows.length, meta.columns.length, "every standard, the terms left-joined");
+  const of = (p) => rows.find((r) => r.column.physical === p);
+  assert.equal(of("MBL_TEL_NO").term.name, "휴대전화번호");
+  assert.equal(of("MBL_TEL_NO").how, "sure");
+  assert.deepEqual([roleOf({ physical: "DEPT_CD" }), roleOf({ physical: "DEPT_NM" }), roleOf({ physical: "SAL_AMT" })], ["key", "label", "value"]);
+  /* a choice by the standard: none, or another term */
+  const key = (t) => String(t.record ?? t.name);
+  assert.equal(assignStandards(br, meta.columns, { MBL_TEL_NO: "" }).find((r) => r.column.physical === "MBL_TEL_NO").term, null);
+  const other = terms.find((t) => t.name === "고객번호");
+  const chosen = assignStandards(br, meta.columns, { MBL_TEL_NO: key(other) }, key, (k) => terms.find((t) => key(t) === k)).find((r) => r.column.physical === "MBL_TEL_NO");
+  assert.deepEqual([chosen.term.name, chosen.how], ["고객번호", "chosen"]);
 });
 
-test("a term marked 개인정보 makes its standard sensitive by its physical and logical names; a term answers to its standard's names, which the matching ignores", async () => {
-  const { bridgeEntries } = await import("../../../../src/page/application/semantic/index.js");
+test("a term answers to its standard's names, which the matching ignores", async () => {
   const { termNames } = await import("../../../../src/page/domain/glossary/index.js");
-  const { metaIndex } = await import("../../../../src/page/domain/meta/index.js");
-  const ix = metaIndex(meta.columns, meta.words);
-  const marked = terms.map((t) => (t.name === "고객번호" ? { ...t, sensitive: true } : t));
-  const entries = bridgeEntries(proposeBridge(marked, meta), {}, ix.physical);
-  assert.deepEqual(entries.filter((e) => e.from === "term").map((e) => e.column).sort(), ["CUST_NO", "고객번호"].sort());
   const t = { ...terms.find((x) => x.name === "고객번호"), standard: ["CUST_NO", "고객번호"] };
   assert.ok(termNames(t).includes("CUST_NO"));
-  /* the standard given to a term does not make its own link: the same links with it as without */
   const a = proposeBridge([t], meta)[0], b = proposeBridge([{ ...t, standard: [] }], meta)[0];
   assert.deepEqual(a.links.map((l) => [l.column.physical, l.score]), b.links.map((l) => [l.column.physical, l.score]));
 });

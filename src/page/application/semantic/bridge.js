@@ -102,49 +102,60 @@ export function proposeBridge(terms, meta, ctx = {}) {
 }
 
 /**
- * Where the term and its standard column disagree, once linked: personal data on one side only, types that differ.
+ * The role a standard column plays for its business term: the key (a code, a number, an identifier), the label (a
+ * name), or a value. 부서 is DEPT_CD as its key and DEPT_NM as its label.
+ * @param {{ physical: string, domain?: string }} c
+ * @returns {"key" | "label" | "value"}
+ */
+export function roleOf(c) {
+  const p = String(c.physical || "").toUpperCase(), d = String(c.domain || "");
+  if (/(_CD|_NO|_ID|_KEY|_SN|_SEQ)$/.test(p) || /코드|번호|식별/.test(d)) return "key";
+  if (/(_NM|_NAME)$/.test(p) || /^명$|이름|명칭/.test(d)) return "label";
+  return "value";
+}
+
+/**
+ * The IT meta as the source of truth, the business terms left-joined to it: every standard column, with at most one
+ * term. A term may be several standards (its key and its label). Each standard's candidates are the terms that proposed
+ * it (proposeBridge), best first; its term is the person's choice (kept by the standard's physical name: a term's key,
+ * or "" for none), else the best candidate where it is sure (SURE_LINK or more, the next well below), else none: to be
+ * chosen when it has candidates.
+ * @param {ReturnType<typeof proposeBridge>} bridge
+ * @param {import("../../domain/meta/meta.js").StandardColumn[]} columns
+ * @param {Record<string, string>} [choices] by physical name
+ * @param {(t: any) => string} [keyOf] a term's key in the choices
+ * @param {(key: string) => any} [termOf] a term by its key, for a choice no proposal made
+ */
+export function assignStandards(bridge, columns, choices = {}, keyOf = (t) => String(t.record ?? t.name), termOf = () => null) {
+  const cands = new Map();
+  for (const b of bridge) for (const l of b.links) {
+    const k = l.column.physical.toUpperCase();
+    if (!cands.has(k)) cands.set(k, []);
+    cands.get(k).push({ term: b.term, score: l.score, signals: l.signals });
+  }
+  return columns.map((column) => {
+    const candidates = (cands.get(column.physical.toUpperCase()) || []).sort((a, b) => b.score - a.score), role = roleOf(column);
+    const chosen = choices[column.physical];
+    if (chosen === "") return { column, term: null, how: "none", declined: true, candidates, role };
+    if (chosen) {
+      const c = candidates.find((x) => keyOf(x.term) === chosen), t = c ? c.term : termOf(chosen);
+      if (t) return { column, term: t, how: "chosen", link: c || null, candidates, role };
+    }
+    const [top, next] = candidates;
+    if (top && top.score >= SURE_LINK && (!next || next.score < top.score - 0.15)) return { column, term: top.term, how: "sure", link: top, candidates, role };
+    return { column, term: null, how: candidates.length ? "ask" : "none", candidates, role };
+  });
+}
+
+/**
+ * Where a term and its standard disagree on the type.
  * @param {any} term
  * @param {import("../../domain/meta/meta.js").StandardColumn} column
  * @param {(t: string) => string} kindOf a type's kind (domain/glossary's typeKind)
  */
 export function bridgeIssues(term, column, kindOf) {
   const out = [];
-  if (column.sensitive && !term.sensitive) out.push({ what: "sensitive-term", column: column.physical, encType: column.encType });
-  if (term.sensitive && !column.sensitive) out.push({ what: "sensitive-meta", column: column.physical });
   const tk = kindOf(term.type), ck = kindOf(column.type);
-  if (tk && ck && tk !== ck) out.push({ what: "type", term: term.type, column: column.type + (column.length !== null ? `(${column.length}${column.scale !== null ? "," + column.scale : ""})` : "") });
-  return out;
-}
-
-/**
- * A term's standard column through the bridge: the person's choice (kept with the dictionary: a physical name, or ""
- * for none), else its sure link; null when neither.
- * @param {ReturnType<typeof proposeBridge>[number]} b
- * @param {Record<string, string>} [choices] by the term's record (or name)
- * @param {(physical: string) => any} [byPhysical]
- */
-export function bridgeLink(b, choices = {}, byPhysical = () => null) {
-  const chosen = choices[String(b.term.record ?? b.term.name)];
-  if (chosen === "") return null;
-  if (chosen) { const l = b.links.find((x) => x.column.physical === chosen); return l ? l.column : byPhysical(chosen); }
-  return b.sure ? b.links[0].column : null;
-}
-
-/**
- * Personal data both ways between a term and its standard column:
- * - a standard that is personal data makes every name of its term (its name, 한글명, synonyms) sensitive, with the
- *   standard's type and rule: a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as MBL_TEL_NO is;
- * - a term marked 개인정보 makes its standard sensitive, by its physical and logical names, in every table of every
- *   server that has it: the term defines the column.
- */
-export function bridgeEntries(bridge, choices, byPhysical) {
-  const out = [];
-  const entry = (column, encType, rule, from) => ({ server: "", catalog: "", schema: "", table: "", column, encType: encType || "", rule: rule || "", from });
-  for (const b of bridge) {
-    const c = bridgeLink(b, choices, byPhysical);
-    if (!c) continue;
-    if (c.sensitive) for (const column of termNames(b.term)) out.push(entry(column, c.encType, c.rule, "bridge"));
-    else if (b.term.sensitive) for (const column of [c.physical, c.logical].filter(Boolean)) out.push(entry(column, c.encType, c.rule, "term"));
-  }
+  if (tk && ck && tk !== ck) out.push({ what: "type", term: term.type, column: column.type + (column.length !== null && column.length !== undefined ? `(${column.length}${column.scale !== null && column.scale !== undefined ? "," + column.scale : ""})` : "") });
   return out;
 }

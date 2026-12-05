@@ -112,34 +112,40 @@ It ties the folder to the company's data (`src/page/application/schema/`):
   how many are masked; for a table, its columns with their types, terms and masking, the sheets that are extracts of
   it and the queries that read or write it.
 
-## Terms and the company's data
+## The IT meta, and the business terms joined to it
 
-It all starts from the business dictionary. A business term defines a standard column of the IT meta: its physical and
-logical names, its type, and whether it is personal data under which masking rule. The servers' tables use the
-standards (the schema, from SYSCAT). fuzzydocs joins a term to its standard by its names, their spelling, the standard
-words, their meaning in the folder and the values of the folder's columns (see `semantic.md`); a link that is sure
-applies by itself, and an uncertain one is chosen on the dictionary's front page or the term's page, kept with the
-dictionary.
+The IT meta is the source of truth: it defines the company's standard columns (physical and logical names, types)
+and which of them are personal data under which masking rule. The business dictionary is left-joined to it: every
+standard column has at most one business term, and a term may be several standards, each in a role: its key (a code,
+a number: `DEPT_CD`), its label (a name: `DEPT_NM`) or a value. The servers' tables use the standards (the schema,
+from SYSCAT).
 
-Once joined, the term is the source everywhere:
+fuzzydocs proposes each standard's term by the term's names, their spelling, the standard words, their meaning in the
+folder and the values of the folder's columns (see `semantic.md`). A standard whose best term is sure takes it by
+itself; one with candidates but none sure is *to choose*. The term of a standard is chosen in its card on the term's
+page, or in 스키마 › IT 메타, and kept with the dictionary by the standard's physical name.
 
-- **its page** shows its standard column (with what made the match), whether it is personal data, and the tables of
-  every server that have its column, as named, deviating, or under a near, non-standard name;
-- **a column named by the standard is the term's:** a sheet's `CUST_NO`, a query's, a server table's, are 고객번호 in
-  the term's use, in Ossie and in the relationships; the dictionary no longer lists them as names it lacks;
-- **personal data both ways:** a standard that is personal data makes the term so, shown as a fact with its rule, and
-  masks every name of the term (a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as `MBL_TEL_NO` is);
-  a term marked 개인정보 on its page masks its standard in every table of every server that has it.
+Once joined:
 
-## The 거버넌스 page
+- **a term's page** shows the standards it is, with what made each match, the standards it may be that have no term
+  yet, whether it is personal data as the IT meta says, and the tables of every server that have its standards (as
+  named, deviating, or under a near, non-standard name);
+- **a column named by a standard is its term's:** a sheet's `CUST_NO`, a query's, a server table's, are 고객번호 in the
+  term's use, in Ossie and in the relationships;
+- **personal data is the IT meta's to say.** The business dictionary does not mark it. A standard that is personal
+  data makes every name of its term sensitive by its type and rule: a sheet headed 휴대폰 번호, a synonym of
+  휴대전화번호, is masked as `MBL_TEL_NO` is.
 
-Terms › 거버넌스, in four tabs:
+## The 스키마 page
 
-- **IT 메타:** every standard column in a list (filtered by personal data, no business term, unused, off-standard),
-  the one picked in full: its term, its masking, and the tables of each server that use it.
-- **스키마:** every table by server in a list, each with a square for each column (standard, off-standard, masked, no
+Terms › 스키마, its four sections listed under it in the side panel:
+
+- **IT 메타:** every standard column in a list (filtered by to choose, personal data, no business term, unused,
+  off-standard), the one picked in full: its business term and role, the choice of its term, its masking, and the
+  tables of each server that use it.
+- **카탈로그:** every table by server in a list, each with a square for each column (standard, off-standard, masked, no
   standard); the one picked with its columns' standards, terms and masking, and the folder's files that use it.
-- **개인정보:** the folder's sensitive columns and how each was matched and from where, the near names, the suspects,
+- **개인정보 현황:** the folder's sensitive columns and how each was matched and from where, the near names, the suspects,
   what the folder's queries expose, and entries the schema does not know.
 - **파일:** the dictionary in use and the registry files, opened or replaced.
 

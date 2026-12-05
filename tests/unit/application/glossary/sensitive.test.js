@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the dictionary marks sensitive, in the sample folder (#53): 고객명 (개인정보: true) names customers.csv's 이름
-// column; its values are masked in the passages export, and no masked value reaches it. Each Ossie dataset says where it
-// came from.
+// What is sensitive in the sample folder, as the company's registry says (the IT meta through a term's names, the
+// sensitive file); its values are masked in the passages export, and no masked value reaches it. Each Ossie dataset
+// says where it came from.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
-import { dictionaryFromTerms, dictionaryTerms, parseGlossary } from "../../../../src/page/domain/glossary/index.js";
+import { parseGlossary, termNames } from "../../../../src/page/domain/glossary/index.js";
 import { formMasker, maskByRule, masker, matchColumn, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
 import { termsOf } from "../../../../src/page/domain/text/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
@@ -20,20 +20,22 @@ const corpus = new Corpus();
 for (const d of docs) corpus.add(d, termsOf(d.text));
 await corpus.build({});
 
-test("the dictionary's 개인정보 is read, kept through a dictionary, and names the sensitive columns and their values", () => {
-  assert.equal(g.terms.find((t) => t.name === "고객명").sensitive, true);
-  assert.equal(g.terms.filter((t) => t.sensitive).length, 1);
-  assert.equal(dictionaryTerms(dictionaryFromTerms("d", g.terms)).find((t) => t.name === "고객명").sensitive, true);
-  const s = sensitiveOf(corpus.docs, g.terms);
-  assert.ok(s.names.has("이름"));
-  /* 이름 in customers.csv, and name in candidates.tsv: 고객명's synonym Name names both */
+/* 고객명's standard (CUST_NM) is personal data in the IT meta: the terms view gives 고객명 its mask, and every one of
+   its own names is an entry of the registry */
+const byStandard = (t, mask) => termNames(t).map((column) => ({ server: "", catalog: "", schema: "", table: "", column, encType: mask.encType, rule: mask.rule, from: "bridge" }));
+const customerName = sensitiveIndex(byStandard(g.terms.find((t) => t.name === "고객명"), { encType: "이름", rule: "" }));
+
+test("personal data as the IT meta says, through a term's names: 이름 in customers.csv and Name in candidates.tsv, both 고객명's", () => {
+  const s = sensitiveOf(corpus.docs, { index: customerName });
   assert.equal(s.columns, 2);
   assert.ok(s.values.has("Candidate A"));
   assert.ok(s.values.has("김민수") && s.values.has("박영희"), [...s.values].join());
+  /* the dictionary does not say what is sensitive: no registry, nothing */
+  assert.equal(sensitiveOf(corpus.docs, {}).columns, 0);
 });
 
 test("no masked value reaches the passages export; without masking they are there", () => {
-  const s = sensitiveOf(corpus.docs, g.terms), m = masker(s.values);
+  const s = sensitiveOf(corpus.docs, { index: customerName }), m = masker(s.values, maskByRule);
   const plain = passagesJsonl(corpus, g.terms), masked = passagesJsonl(corpus, g.terms, m.text);
   for (const v of s.values.keys()) {
     assert.ok(plain.includes(v), "unmasked, " + v + " is exported");
@@ -54,10 +56,10 @@ test("each Ossie dataset says where it came from: file, place, when changed and 
 
 test("the company's sensitive file over the folder: columns matched with their type and rule; none of their values in the export", () => {
   const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"table": "customers", "column": "고객번호", "enc_type": "계좌번호", "rule": "BACK2"}, {"table": "other", "column": "지역", "enc_type": "주소"}]').entries);
-  const loose = sensitiveOf(corpus.docs, [], { index });
+  const loose = sensitiveOf(corpus.docs, { index });
   assert.deepEqual(loose.matches.filter((m) => m.from === "file").map((m) => [corpus.docs[m.doc].name, m.header, m.encType, m.how]).sort(), [["customers.csv", "고객번호", "계좌번호", "name"], ["customers.csv", "이름", "이름", "name"], ["customers.csv", "지역", "주소", "name"], ["분기 매출 시트.xlsx", "지역", "주소", "name"]]);
   /* strictly, 지역 is sensitive only in a table named other */
-  assert.ok(!sensitiveOf(corpus.docs, [], { index, strict: true }).matches.some((m) => m.header === "지역"));
+  assert.ok(!sensitiveOf(corpus.docs, { index, strict: true }).matches.some((m) => m.header === "지역"));
   /* masked by type and rule, in the export */
   const m = masker(loose.values, maskByRule), out = passagesJsonl(corpus, [], m.text);
   assert.ok(!out.includes("김민수") && out.includes("김••"));
@@ -72,7 +74,7 @@ test("suspects: a column no entry names whose values have a sensitive form, prop
     { name: "staff.csv", tables: [{ ...t(["id", "rrn_x"], [["1", "800101-2345678"], ["2", "990505-1234567"], ["3", "010101-3456789"]]), db: { table: "TBSTAFF", schema: "HR" } }] },
   ];
   const index = sensitiveIndex(readSensitive('[{"column": "name", "enc_type": "이름"}]').entries);
-  const s = sensitiveOf(folder, [], { index });
+  const s = sensitiveOf(folder, { index });
   assert.deepEqual(s.suspects.map((x) => [x.header, x.kind]), [["contact", "이메일"], ["rrn_x", "주민번호"]]);
   assert.ok(!s.suspects.some((x) => x.header === "name"), "named by an entry: not a suspect");
   assert.deepEqual(suspectEntries(s.suspects), [{ table: "members", column: "contact", enc_type: "이메일" }, { schema: "HR", table: "TBSTAFF", column: "rrn_x", enc_type: "주민번호" }]);
@@ -104,7 +106,7 @@ test("Ossie marks a sensitive field with its type, rule and source, in one exten
   const extra = new Corpus();
   for (const d of corpus.docs) extra.add(d, termsOf(d.text));
   extra.add({ path: "memo.txt", name: "memo.txt", family: "text", meta: {}, blocks: [{ type: "paragraph", text: "담당 김민수, 주민번호 900101-1234567" }], text: "담당 김민수, 주민번호 900101-1234567", tables: [], unreadable: null }, []);
-  const s = sensitiveOf(extra.docs, [], { index }), mv = masker(s.values, maskByRule), fm = formMasker(["주민등록번호", "이름"]);
+  const s = sensitiveOf(extra.docs, { index }), mv = masker(s.values, maskByRule), fm = formMasker(["주민등록번호", "이름"]);
   const out = passagesJsonl(extra, [], (t) => fm.text(mv.text(t)));
   assert.ok(!out.includes("900101-1234567") && out.includes("900101-•••••••"));
   assert.ok(!out.includes("김민수"));

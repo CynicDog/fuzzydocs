@@ -11,6 +11,10 @@ Semantic Versioning.
 
 ### Changed
 
+- The IT meta is the source of truth, the business dictionary left-joined to it: each standard column has at most one
+  term, a term may be several standards (its key, its label, its values), and a standard's term is chosen by the
+  standard. Personal data is the IT meta's to say: the dictionary's 개인정보 no longer masks, and is gone from a new
+  dictionary's fields.
 - 거버넌스 is now 스키마, its sections (IT 메타, 카탈로그, 개인정보, 파일) listed under it in the side panel; no stat
   cards on it, on the dictionary's front page against the IT meta, or on a term's page, where the columns table comes
   last; a term's standard is chosen inside its card. Korean wording: 리니지, SQL, 민감정보.

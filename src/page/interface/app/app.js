@@ -4,9 +4,8 @@
 // (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
 // "query" (what the search matches), "searchmode" and "asked" (the search boxes' mode and conversation), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
 
-import { normalName } from "../../domain/glossary/index.js";
 import { messageOf } from "../../domain/messages/index.js";
-import { formFor, maskByRule, matchColumn } from "../../domain/privacy/index.js";
+import { maskByRule, matchColumn } from "../../domain/privacy/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 
 /**
@@ -27,7 +26,7 @@ export function createApp() {
     /** the AI turned on (bootstrap sets it, docs/concepts/ai.md): its kind, provider, where it runs, its settings */
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
-    privacy: { on: false, names: new Set(), masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },
+    privacy: { on: false, masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },
     /** Text with the sensitive values in it masked, while masking is on. */
     mask(s) {
       const p = app.privacy;
@@ -36,19 +35,15 @@ export function createApp() {
       return p.forms && p.forms.kinds.length ? p.forms.text(v) : v;
     },
     /**
-     * How a column is masked, while masking is on: by the dictionary (a term marked 개인정보) or by the company's
-     * sensitive file (its entry's type and rule, matched as the file says); null when it is not. `at` is where the column is (the names its table goes by).
+     * How a column is masked, while masking is on (or `always`): as the company's registry says (the sensitive file,
+     * the IT meta's standards and their terms' names, the columns marked in the page), by the entry's type and rule;
+     * null when it is not. `at` is where the column is (the names its table goes by).
      */
     cellRule(header, at = {}, always = false) {
       const p = app.privacy, r = p.registry;
       if (!p.on && !always) return null;
-      let rule = null;
-      /* the registry first (it carries a rule), then the dictionary's 개인정보: by the type its name says, else all but
-         its first letter */
       const m = r.index && r.index.size ? matchColumn(r.index, header, at, { strict: r.strict }) : null;
-      if (m) rule = { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" };
-      else if (p.names.has(normalName(header))) { const f = formFor(header); rule = { encType: f ? f.kind : "", rule: "", from: "dictionary" }; }
-      return rule;
+      return m ? { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" } : null;
     },
     /** A cell, masked whole by its column's rule when its column is sensitive, else as text. */
     maskCell(header, v, at) { const r = app.cellRule(header, at); return r ? maskByRule(v, r.encType, r.rule) : app.mask(v); },

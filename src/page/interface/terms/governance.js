@@ -15,9 +15,10 @@ import { queryExposures, staleEntries, suspectEntries } from "../../application/
 import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
+import { termChoices } from "./standard.js";
 
 const GOV_TABS = ["meta", "catalog", "privacy", "files"];
-const META_FILTERS = ["all", "sensitive", "noTerm", "unused", "off"];
+const META_FILTERS = ["all", "ask", "sensitive", "noTerm", "unused", "off"];
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -40,29 +41,32 @@ export function governanceView(app, o) {
   const metaHtml = () => {
     const meta = app.meta;
     if (!meta) return `<div class="govempty"><p>${esc(app.t("gov.meta.none"))}</p>${openFile("meta")}</div>`;
-    const terms = sem.termByPhysical(), conf = sem.conformance(), g = o.glossary();
+    const conf = sem.conformance(), g = o.glossary();
+    /* every standard, the business term left-joined to it */
+    const joined = new Map(sem.standards().map((r) => [r.column.physical, r]));
     const rows = meta.columns.map((c) => {
-      const uses = sem.usesOf(c.physical);
-      return { c, term: terms.get(c.physical.toUpperCase()) || null, uses, off: uses.filter((u) => u.status !== "standard").length };
+      const uses = sem.usesOf(c.physical), row = joined.get(c.physical) || null;
+      return { c, row, term: row ? row.term : null, uses, off: uses.filter((u) => u.status !== "standard").length };
     });
-    const pass = { all: () => true, sensitive: (r) => r.c.sensitive, noTerm: (r) => !r.term, unused: (r) => conf && !r.uses.length, off: (r) => r.off > 0 };
+    const pass = { all: () => true, ask: (r) => r.row && r.row.how === "ask", sensitive: (r) => r.c.sensitive, noTerm: (r) => !r.term, unused: (r) => conf && !r.uses.length, off: (r) => r.off > 0 };
     const n = Object.fromEntries(META_FILTERS.map((k) => [k, rows.filter(pass[k]).length]));
     const shown = rows.filter(pass[filter]);
     const sel = shown.find((r) => r.c.physical === pickedStd) || shown[0];
     let html = "";
     if (!g) html += `<p class="thint">${esc(app.t("gov.meta.needDict"))}</p>`;
     if (!conf) html += `<p class="thint">${esc(app.t("gov.meta.needSchema"))} ${openFile("schema")}</p>`;
-    html += `<div class="tseg gfilter" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${META_FILTERS.filter((k) => k === "all" || k === filter || n[k]).filter((k) => (k !== "unused" && k !== "off") || conf).filter((k) => k !== "noTerm" || g).map((k) => `<button type="button" data-metafilter="${k}" aria-pressed="${filter === k}">${esc(app.t("gov.meta.f." + k))} <small>${n[k]}</small></button>`).join("")}</div>`;
-    const item = ({ c, term, uses, off }) => `<button type="button" class="gitem${sel && sel.c === c ? " on" : ""}" data-gstd="${esc(c.physical)}" aria-pressed="${!!(sel && sel.c === c)}"><span class="gitem-top"><span class="mphys">${esc(c.physical)}</span>${c.sensitive ? `<span class="gdot bad" title="${esc(app.t("ossie.sensitive"))}"></span>` : ""}<span class="grow"></span>${conf ? `<span class="tsub">${uses.length ? esc(app.t("gov.meta.inTables", { n: uses.length })) : esc(app.t("gov.meta.unusedOne"))}</span>${off ? `<span class="gdot warn" title="${esc(app.t("gov.meta.offN", { n: off }))}"></span>` : ""}` : ""}</span><span class="gitem-sub">${esc(c.logical)}${term ? ` · <b>${esc(term.name)}</b>` : ""}</span></button>`;
+    html += `<div class="tseg gfilter" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${META_FILTERS.filter((k) => k === "all" || k === filter || n[k]).filter((k) => (k !== "unused" && k !== "off") || conf).filter((k) => (k !== "noTerm" && k !== "ask") || g).map((k) => `<button type="button" data-metafilter="${k}" aria-pressed="${filter === k}">${esc(app.t("gov.meta.f." + k))} <small>${n[k]}</small></button>`).join("")}</div>`;
+    const item = ({ c, row, term, uses, off }) => `<button type="button" class="gitem${sel && sel.c === c ? " on" : ""}" data-gstd="${esc(c.physical)}" aria-pressed="${!!(sel && sel.c === c)}"><span class="gitem-top"><span class="mphys">${esc(c.physical)}</span>${row && row.how === "ask" ? `<span class="tstdtag ask" title="${esc(app.t("gov.meta.f.ask"))}">?</span>` : ""}${c.sensitive ? `<span class="gdot bad" title="${esc(app.t("ossie.sensitive"))}"></span>` : ""}<span class="grow"></span>${conf ? `<span class="tsub">${uses.length ? esc(app.t("gov.meta.inTables", { n: uses.length })) : esc(app.t("gov.meta.unusedOne"))}</span>${off ? `<span class="gdot warn" title="${esc(app.t("gov.meta.offN", { n: off }))}"></span>` : ""}` : ""}</span><span class="gitem-sub">${esc(c.logical)}${term ? ` · <b>${esc(term.name)}</b>` : ""}</span></button>`;
     const pane = (r) => {
       if (!r) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
-      const { c, term, uses } = r;
+      const { c, row, term, uses } = r;
       const by = new Map();
       for (const u of uses) { const k = u.server || "—"; if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
       return `<div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div>` +
         (c.about ? `<p>${esc(c.about)}</p>` : "") +
-        `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${term ? `${termChip(term)}${term.about ? ` <span class="tsub">${esc(term.about)}</span>` : ""}` : `<span class="tsub">${esc(app.t(g ? "gov.meta.noTerm" : "gov.meta.needDict"))}</span>`}</dd>` +
-        `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : term && term.sensitive ? `<span class="tkind bad">${esc(app.t("gov.meta.byTerm", { term: term.name }))}</span>` : "—"}</dd></dl>` +
+        `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${term ? `${termChip(term)} <span class="tchip">${esc(app.t("std.role." + row.role))}</span>${term.about ? ` <span class="tsub">${esc(term.about)}</span>` : ""}` : `<span class="tsub">${esc(app.t(g ? (row && row.how === "ask" ? "gov.meta.toChoose" : "gov.meta.noTerm") : "gov.meta.needDict"))}</span>`}` +
+        (row && (row.candidates.length || term) ? `<div class="gpick">${termChoices(app, sem, row)}</div>` : "") + `</dd>` +
+        `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : "—"}</dd></dl>` +
         (conf ? (uses.length ? [...by].map(([server, us]) => `<h4 class="gsrvh">${esc(server)} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: us.length }))}</span></h4><div class="ttable"><table><tbody>${us.map((u) => `<tr><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(typeText(u))}</code></td><td>${statusOf(u)}</td></tr>`).join("")}</tbody></table></div>`).join("") : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
     };
     html += `<div class="gsplit"><div class="glist" role="list">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}</div><div class="gpane">${pane(sel)}</div></div>`;
@@ -126,7 +130,7 @@ export function governanceView(app, o) {
     const stale = r.index ? staleEntries([...r.index.byName.values()].flat(), app.schema, keyOfName) : [];
     let html = "";
     html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("gov.type"))}</th><th>${esc(app.t("gov.how"))}</th><th>${esc(app.t("gov.sample"))}</th></tr></thead><tbody>` +
-      matches.slice(0, 300).map((m) => `<tr><td>${docLink(m.doc)}</td><td>${esc(tableOf(m))}</td><td><b>${esc(m.header)}</b></td><td>${rule(m.encType, m.rule)}</td><td>${esc(app.t("gov.how." + (m.from === "dictionary" ? "dictionary" : m.how)))}${m.entry && m.entry.from ? " · " + esc(app.t("gov.from." + m.entry.from)) : ""}</td><td><code>${esc(sampleOf(m))}</code></td></tr>`).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t(r.index || p.names.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
+      matches.slice(0, 300).map((m) => `<tr><td>${docLink(m.doc)}</td><td>${esc(tableOf(m))}</td><td><b>${esc(m.header)}</b></td><td>${rule(m.encType, m.rule)}</td><td>${esc(app.t("gov.how." + (m.from === "dictionary" ? "dictionary" : m.how)))}${m.entry && m.entry.from ? " · " + esc(app.t("gov.from." + m.entry.from)) : ""}</td><td><code>${esc(sampleOf(m))}</code></td></tr>`).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
     if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`).join("")}</section>`;
     html += `<section><h3>${esc(app.t("gov.suspectsTitle"))}</h3><p class="thint">${esc(app.t("gov.suspectsWhy"))}</p>` + (p.suspects.length ? p.suspects.map((s, i) => `<div class="trel">${docLink(s.doc)}<b>${esc(s.header)}</b><span class="tchip">${esc(s.kind)}</span><span class="trel-ev">${esc(app.t("gov.share", { p: Math.round(s.share * 100) }))} · <code>${esc(maskByRule(s.sample, s.kind, ""))}</code></span><span class="grow"></span><button type="button" data-gov-mark="${i}">${esc(app.t("gov.mark"))}</button></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     html += `<section><h3>${esc(app.t("gov.exposedTitle"))}</h3><p class="thint">${esc(app.t("gov.exposedWhy"))}</p>` + (exposures.length ? exposures.slice(0, 200).map((x) => `<div class="trel">${docLink(x.doc)}<b>${esc(x.target || app.t("reader.sql.result", { n: x.statement + 1 }))}.${esc(x.output)}</b><span class="trel-arrow">←</span><code>${esc(x.from)}</code><span class="trel-ev">${rule(x.encType, x.rule)}</span></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";

@@ -9,8 +9,8 @@ import { sensitiveOf } from "../application/glossary/index.js";
 import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { applySchema } from "../application/schema/index.js";
-import { bridgeEntries, proposeBridge } from "../application/semantic/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
+import { termNames } from "../domain/glossary/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { metaIndex, readMeta, readWords } from "../domain/meta/index.js";
 import { formMasker, maskByRule, masker, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
@@ -81,19 +81,20 @@ const terms = mountTerms(app, { remembered, remember }, dictionaryStore({ rememb
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
-/* personal data through the semantic bridge: a term whose standard column is personal data, by every name it has */
+/* personal data as the IT meta says, through the business terms: a term whose standard column is personal data (the
+   terms view gives it the standard's mask) makes every one of its own names sensitive, by the standard's type and rule */
 const bridgeSensitive = () => {
   const g = app.state.glossary;
-  sensitiveFrom.bridge = g && app.meta ? bridgeEntries(proposeBridge(g.terms, { columns: app.meta.columns, words: app.meta.words }), g.bridge || {}, (p) => app.meta.physical(p)) : [];
+  sensitiveFrom.bridge = g ? g.terms.filter((t) => t.standardMask).flatMap((t) => termNames({ ...t, standard: [] }).map((column) => ({ server: "", catalog: "", schema: "", table: "", column, encType: t.standardMask.encType || "", rule: t.standardMask.rule || "", from: "bridge" }))) : [];
   reindexSensitive();
 };
 const refreshPrivacy = () => {
-  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : [], app.privacy.registry);
+  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.privacy.registry);
   /* the kinds the sensitive file lists, found by their form in running text too */
   const kinds = new Set();
   const r = app.privacy.registry;
   if (r.index) for (const list of [...r.index.byName.values(), ...r.index.anyOf.values()]) for (const e of list) if (e.encType) kinds.add(e.encType);
-  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), forms: formMasker(kinds), columns: s.columns, matches: s.matches, suspects: s.suspects });
+  Object.assign(app.privacy, { masker: masker(s.values, maskByRule), forms: formMasker(kinds), columns: s.columns, matches: s.matches, suspects: s.suspects });
   app.emit("privacy");
 };
 /*

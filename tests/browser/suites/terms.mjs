@@ -323,7 +323,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: with masking on, a term marked 개인정보 masks its column's values in the reader, the search's snippets and the passages export; masking turned off shows them", async ({ browser }) => {
+  ["Privacy: with masking on, a column marked personal data masks its values in the reader, the search's snippets and the passages export; masking turned off shows them", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -331,7 +331,9 @@ export const tests = [
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
-    await page.waitForFunction(() => FUZZYDOCS.app.privacy.names.size > 0);
+    /* 이름 marked personal data (as a suspect is, in 스키마 › 개인정보 현황) */
+    await page.evaluate(() => FUZZYDOCS.app.actions.markSensitive({ column: "이름", encType: "이름" }));
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.matches.some((m) => m.header === "이름"));
     /* masking is off when the page opens: turned on for the session */
     await page.evaluate(() => FUZZYDOCS.app.actions.setMasking(true));
     /* the reader: customers.csv's 이름 column masked whole, its other columns as they are */
@@ -492,37 +494,43 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', path.join(out, "registry", "business-dictionary.json"));
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     const text = () => page.textContent("#termsview .tmain");
-    /* the tree names each term's standard, and marks the one to choose */
+    /* the tree names each term's standard: 부서 is two, its key and its label */
     assert.match(await page.textContent("#termsview .ttree"), /고객번호[\s\S]*CUST_NO/);
-    assert.equal(await page.locator("#termsview .ttree .tstdtag.ask").count(), 1);
+    assert.match(await page.textContent("#termsview .ttree"), /부서[\s\S]*DEPT_CD \+1/);
     /* a column named by its standard is the term's: CUST_NO is no column the dictionary lacks */
     assert.doesNotMatch(await page.textContent("#termsview .tmain"), /Column names no term names[\s\S]*\bCUST_NO\b[\s\S]*Terms no column names/);
-    /* 부서 asks on its page: DEPT_CD chosen, kept with the dictionary */
+    /* 부서's page: DEPT_CD its key, DEPT_NM its label */
     const termId = (n) => page.evaluate((x) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === x).id, n);
     await page.click(`#termsview .ttree [data-term="${await termId("부서")}"]`);
-    await page.click('#termsview button[data-std="DEPT_CD"]');
-    assert.equal(await page.locator("#termsview .ttree .tstdtag.ask").count(), 0);
-    assert.match(await page.textContent("#termsview .tstd"), /DEPT_CD/);
-    assert.equal(await page.evaluate(() => Object.values(FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").bridge)[0]), "DEPT_CD");
+    assert.match(await text(), /DEPT_CD[\s\S]*key[\s\S]*DEPT_NM[\s\S]*label/);
+    /* DEPT_NM given no term, in its card; kept with the dictionary by the standard */
+    await page.click('#termsview button[data-assign="DEPT_NM"][data-assign-term="?"]');
+    await page.click('#termsview button[data-assign="DEPT_NM"][data-assign-term=""]');
+    assert.doesNotMatch(await page.textContent("#termsview .tstdsec"), /DEPT_NM/);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").standards.DEPT_NM), "");
+    assert.match(await page.textContent("#termsview .ttree"), /부서[\s\S]*DEPT_CD(?! \+)/);
     /* 휴대전화번호: its standard, personal data by it, and the servers' tables that have it */
     await page.click(`#termsview .ttree [data-term="${await termId("휴대전화번호")}"]`);
-    assert.match(await text(), /Personal data[\s\S]*by the IT meta: its standard MBL_TEL_NO is personal data/);
-    assert.match(await text(), /MBL_TEL_NO on the servers[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
+    assert.match(await text(), /Personal data[\s\S]*by the IT meta: MBL_TEL_NO is personal data/);
+    assert.match(await text(), /On the servers: MBL_TEL_NO[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
     /* a sheet headed by a synonym (휴대폰 번호) masked as MBL_TEL_NO is; no suspect left */
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.privacy.matches.some((m) => m.header === "휴대폰 번호" && m.rule === "BACK4")));
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.privacy.suspects.length), 0);
-    /* 고객번호 marked 개인정보 on its page: CUST_NO masked in the servers' tables */
-    assert.equal(await page.evaluate(() => FUZZYDOCS.app.cellRule("CUST_NO", { tables: ["TB_ORD"], schema: "SALES" }, true)), null);
+    /* 고객번호: not personal data, as the IT meta says; nothing to set on the term */
     await page.click(`#termsview .ttree [data-term="${await termId("고객번호")}"]`);
-    await page.click('#termsview button[data-term-sens="1"]');
-    await page.waitForFunction(() => FUZZYDOCS.app.cellRule("CUST_NO", { tables: ["TB_ORD"], schema: "SALES" }, true));
-    assert.match(await text(), /Masks CUST_NO in 4 tables on 2 servers/);
+    assert.match(await text(), /Personal data\s*No[\s\S]*by the IT meta \(CUST_NO\)/);
+    assert.equal(await page.locator("#termsview [data-term-sens]").count(), 0);
     /* 거버넌스 › IT meta: a standard picked shows its term and where it is used */
     await page.click('#termsview .tdict[data-dict="governance"]');
     assert.equal(await page.locator("#termsview button[data-gstd]").count(), 30);
     await page.click('#termsview button[data-metafilter="sensitive"]');
     await page.click('#termsview button[data-gstd="MBL_TEL_NO"]');
     assert.match(await page.textContent("#termsview .gpane"), /휴대전화번호[\s\S]*PRDOLTP[\s\S]*SALES\.TB_CUST/);
+    /* DEPT_NM's term chosen again there: 부서 */
+    await page.click('#termsview button[data-metafilter="all"]');
+    await page.click('#termsview button[data-gstd="DEPT_NM"]');
+    await page.click('#termsview .gpane button[data-assign="DEPT_NM"] >> text=부서');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").standards.DEPT_NM), await page.evaluate(() => String(FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "부서").record)));
     /* 거버넌스 › Schema: one deviation, two non-standard, one near its standard */
     await page.click('#termsview button[data-govsub="catalog"]');
     await page.click('#termsview button[data-gtable*="D_CUST"]');
