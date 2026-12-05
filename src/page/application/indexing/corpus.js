@@ -2,8 +2,12 @@
 // The documents of one opened folder and what the page knows of them: the index, each document's keywords, the edges
 // between related documents, and the search. Documents are added as the workers read them; `build` makes the rest once
 // they are all in, a slice at a time, handing the page back between slices so it stays responsive.
+//
+// The dictionary leads the latent space (LSA): `setDictionary` folds each term's names and synonyms into one concept,
+// and the space is made again. `semantic` finds documents by meaning, `searchFused` joins that to the words' search.
 
-import { buildIndex, keywordsOf, linkEdges, similarEdges } from "../../domain/relevance/index.js";
+import { termNames } from "../../domain/glossary/index.js";
+import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup } from "../../domain/search/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
 
@@ -35,6 +39,65 @@ export class Corpus {
     this.edges = [];
     /** @type {Map<number, { doc: number, edge: import("../../domain/relevance/similar.js").Edge }[]>} */
     this.adjacent = new Map();
+    /** @type {import("../../domain/relevance/lsa.js").Lsa | null} */
+    this.lsa = null;
+    /** the dictionary's fold: an index term to its concept */
+    this.fold = new Map();
+    /** a concept to its term's name, for saying why something matched */
+    this.conceptNames = new Map();
+  }
+
+  /**
+   * The dictionary's terms: each term whose name or synonym is one index term is folded into its concept. The latent
+   * space is made again when there is an index.
+   * @param {{ id: number, name: string }[]} terms
+   */
+  setDictionary(terms) {
+    this.fold = new Map();
+    this.conceptNames = new Map();
+    for (const t of terms || []) {
+      const concept = "\u2237" + t.id;
+      this.conceptNames.set(concept, t.name);
+      for (const name of termNames(t)) {
+        const ws = termsOf(name);
+        if (ws.length === 1 && !this.fold.has(ws[0])) this.fold.set(ws[0], concept);
+      }
+    }
+    if (this.index) this.buildSemantic();
+  }
+
+  /** The latent space of the documents, the dictionary's concepts folded in. */
+  buildSemantic() {
+    this.lsa = this.index ? buildLsa(this.index, { fold: this.fold }) : null;
+  }
+
+  /**
+   * The documents nearest a query by meaning.
+   * @param {string} query
+   */
+  semantic(query, limit = 50) {
+    if (!this.lsa) return [];
+    const q = lsaQuery(this.lsa, queryWords(query), this.index.df, this.index.n);
+    return q ? lsaNearest(this.lsa, q, limit, 0.2) : [];
+  }
+
+  /** Words near a word in the space: the folder's candidates for a term's synonyms. */
+  nearWords(word, limit = 10) {
+    if (!this.lsa) return [];
+    const [w] = queryWords(word);
+    return lsaNearTerms(this.lsa, w || word, limit).map(([t, s]) => [this.conceptNames.get(t) || t, s]);
+  }
+
+  /**
+   * The words' search and the search by meaning made one (reciprocal rank fusion). A result found only by meaning is
+   * marked `semantic`.
+   * @param {string} query
+   */
+  searchFused(query, limit = 50) {
+    const words = this.search(query, Math.max(limit, 100)), meaning = this.semantic(query, Math.max(limit, 100));
+    if (!meaning.length) return words.slice(0, limit);
+    const byDoc = new Map(words.map((r) => [r.doc, r]));
+    return fuseRanks([words, meaning]).slice(0, limit).map((r) => byDoc.get(r.doc) || { doc: r.doc, score: r.score, semantic: true, terms: [] });
   }
 
   /**
@@ -60,6 +123,8 @@ export class Corpus {
     this.searcher = searchSetup(this.docs.map((d) => ({ name: d.name, path: d.path, title: d.meta.title || "" })), this.index, this.terms, bigramsOfTerm);
     if (o.pause) await o.pause();
     await this.relate(o);
+    if (o.pause) await o.pause();
+    this.buildSemantic();
   }
 
   /**

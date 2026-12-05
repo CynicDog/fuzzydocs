@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+// Latent semantic analysis: the randomized decomposition's singular values against a direct one; documents that share
+// no word but whose words keep company come out near; the dictionary's synonyms folded into one concept; a query
+// placed in the space; rank fusion.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildIndex, buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearTerms, lsaQuery } from "../../../../src/page/domain/relevance/index.js";
+
+const cos = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+
+test("the randomized decomposition finds the singular values a direct one does", () => {
+  /* a small matrix of rank 3 with a little noise, as TF-IDF rows */
+  const words = "a b c d e f g h i j k l".split(" ");
+  const docs = Array.from({ length: 30 }, (_v, d) => words.filter((_w, j) => (j % 3 === d % 3) || (j + d) % 11 === 0));
+  const index = buildIndex(docs);
+  const lsa = buildLsa(index, { k: 3, minDf: 1, maxShare: 1 });
+  /* direct: the eigenvalues of AᵀA by power iteration with deflation */
+  const terms = [...lsa.terms.keys()], m = terms.length;
+  const A = index.vectors.map((v) => terms.map((t) => v.get(t) || 0));
+  const AtA = Array.from({ length: m }, (_r, i) => Array.from({ length: m }, (_c, j) => A.reduce((s, row) => s + row[i] * row[j], 0)));
+  const direct = [];
+  for (let e = 0; e < 3; e++) {
+    let v = Array.from({ length: m }, (_x, i) => 1 + i * 0.01);
+    for (let it = 0; it < 500; it++) { const w = AtA.map((row) => row.reduce((s, x, j) => s + x * v[j], 0)); const nrm = Math.hypot(...w); v = w.map((x) => x / nrm); }
+    const lam = AtA.map((row) => row.reduce((s, x, j) => s + x * v[j], 0)).reduce((s, x, i) => s + x * v[i], 0);
+    direct.push(Math.sqrt(lam));
+    for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) AtA[i][j] -= lam * v[i] * v[j];
+  }
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(lsa.sigma[i] - direct[i]) < 1e-6, `σ${i} ${lsa.sigma[i]} vs ${direct[i]}`);
+  /* the same folder gives the same space */
+  assert.deepEqual([...buildLsa(index, { k: 3, minDf: 1, maxShare: 1 }).docs], [...lsa.docs]);
+});
+
+test("words that keep company: two documents sharing no word come out near; a query finds what does not hold its word", () => {
+  /* budget and 예산 are written together in many documents; one document says only budget, another only 예산 */
+  const docs = [];
+  for (let i = 0; i < 20; i++) docs.push(["budget", "예산", "cost", "plan" + (i % 3)]);
+  for (let i = 0; i < 20; i++) docs.push(["hiring", "채용", "interview", "plan" + (i % 3)]);
+  docs.push(["budget", "cost", "x1"], ["예산", "cost", "x1"], ["채용", "interview", "x1"]);
+  const index = buildIndex(docs);
+  const lsa = buildLsa(index, { k: 4, maxShare: 0.6 });
+  const [a, b, c] = [40, 41, 42];
+  assert.ok(cos(lsaDoc(lsa, a), lsaDoc(lsa, b)) > 0.9, "budget near 예산");
+  assert.ok(cos(lsaDoc(lsa, a), lsaDoc(lsa, c)) < 0.3, "budget far from 채용");
+  const q = lsaQuery(lsa, ["예산"], index.df, index.n);
+  const found = lsaNearest(lsa, q, 25).map((r) => r.doc);
+  assert.ok(found.includes(a), "a query for 예산 finds the document that says only budget");
+  assert.ok(!found.slice(0, 20).includes(c));
+  assert.equal(lsaNearTerms(lsa, "budget", 3).map(([t]) => t).includes("예산"), true);
+  assert.equal(lsaQuery(lsa, ["nothing"], index.df, index.n), null);
+});
+
+test("the dictionary leads: a term's synonyms folded into one concept before the decomposition", () => {
+  /* 매출 and revenue never meet in a document; only the dictionary says they are one */
+  const docs = [];
+  for (let i = 0; i < 15; i++) docs.push(["매출", "목표", "분기", "n" + (i % 4)]);
+  for (let i = 0; i < 15; i++) docs.push(["revenue", "target", "quarter", "n" + (i % 4)]);
+  for (let i = 0; i < 15; i++) docs.push(["채용", "면접", "후보", "n" + (i % 4)]);
+  const index = buildIndex(docs);
+  const plain = buildLsa(index, { k: 3, maxShare: 0.6 });
+  const fold = new Map([["매출", "∷sales"], ["revenue", "∷sales"]]);
+  const led = buildLsa(index, { k: 3, maxShare: 0.6, fold });
+  const near = (lsa) => { const q = lsaQuery(lsa, ["매출"], index.df, index.n); return lsaNearest(lsa, q, 30).map((r) => r.doc); };
+  const revenueDocs = [...Array(15).keys()].map((i) => 15 + i);
+  const hits = (list) => revenueDocs.filter((d) => list.includes(d)).length;
+  assert.ok(hits(near(led)) >= 12, "with the dictionary, 매출 finds the revenue documents: " + hits(near(led)));
+  assert.ok(hits(near(plain)) < hits(near(led)), "without it, fewer");
+});
+
+test("rank fusion: a document high in both rankings first, one in a single ranking after", () => {
+  const fused = fuseRanks([[{ doc: 1 }, { doc: 2 }, { doc: 3 }], [{ doc: 2 }, { doc: 4 }, { doc: 1 }]]);
+  assert.deepEqual(fused.map((r) => r.doc), [2, 1, 4, 3]);
+});

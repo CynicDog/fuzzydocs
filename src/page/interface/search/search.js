@@ -77,7 +77,7 @@ export function mountSearch(host, app, o) {
       return;
     }
     input.setAttribute("aria-expanded", "true");
-    if (!results.length) {
+    if (!results.length && !(app.corpus.semantic && app.corpus.semantic(q, 1).length)) {
       list.innerHTML = `<div class="srchnone">${esc(app.t("search.none", { q }))}</div>`;
       live.textContent = app.t("search.none", { q });
       return;
@@ -98,6 +98,18 @@ export function mountSearch(host, app, o) {
         const snip = r.snippet ? marked(r.snippet.text, { ranges: r.snippet.marks, tag: "mark" }) : "";
         html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
           `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${snip}</span>` : ""}</span></div>`;
+        order.push(r);
+        i++;
+      }
+    }
+    /* documents near in meaning that the words did not find (LSA, the dictionary folded in) */
+    const near = app.corpus.semantic ? app.corpus.semantic(input.value.trim(), 20).filter((r) => !order.some((o) => o.doc === r.doc)).slice(0, 5) : [];
+    if (near.length) {
+      html += `<div class="srchg" role="presentation">${esc(app.t("search.meaning"))}</div>`;
+      for (const r of near) {
+        const d = docs[r.doc];
+        html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
+          `<span class="sc"><span class="sl">${esc(d.name)}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span></span></div>`;
         order.push(r);
         i++;
       }

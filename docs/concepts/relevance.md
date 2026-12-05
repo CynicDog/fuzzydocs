@@ -61,3 +61,37 @@ Every word of the search must match, in the name or in the content.
 | fuzzy matching, BM25, snippets | `src/page/domain/search/` |
 | the folder's index, edges and search, built in slices | `src/page/application/indexing/corpus.js` |
 | the graph's layout | `src/page/domain/graph/layout.js` |
+
+## Meaning: latent semantic analysis, the dictionary leading
+
+Besides the words, the page places every document in a space of meaning made from the folder itself
+(`domain/relevance/lsa.js`). The documents' TF-IDF vectors are cut to their 128 strongest directions by a randomized
+truncated SVD (Halko, Martinsson and Tropp). Documents whose words keep company come out near each other, even when they
+share few words.
+
+The dictionary leads. Before the decomposition, each term's name, 한글명 and 유사어 are folded into one concept: 매출,
+매출액, revenue and sales become one column. Every word that keeps company with any of them is pulled toward all of
+them. A concept is kept however common it is.
+
+The space is used by:
+- **Search:** documents near in meaning that the words did not find, under their own heading.
+- **Ask:** the words' search and the meaning's, joined by reciprocal rank fusion. A document found only by meaning
+  says so.
+- **용어:** the words near a term in the space, offered as candidates for its synonyms.
+
+**Measured on the evaluation set** (`tests/eval`, `node tests/eval/semantic.mjs`): 480 documents on 12 topics, each
+topic written in Korean in some documents and in English in others; 48 questions; the right answers are every document
+of the topic asked about. The score is R-precision: the share of the right answers in the first R results, R being how
+many there are.
+
+| | R-precision |
+|---|---|
+| The words (BM25) | 0.486 |
+| Meaning (LSA) alone | 0.541 |
+| The words, the dictionary's synonyms tried in their place (Ask before) | 0.713 |
+| **Meaning, the dictionary folded in** | **0.780** |
+
+A unit test holds these to floors.
+
+**Time:** making the space takes about 0.5 s for 1,000 documents and 0.85 s for 3,000 (Node, one thread). A query takes
+under 1 ms.

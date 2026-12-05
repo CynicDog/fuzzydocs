@@ -176,4 +176,18 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["the space of meaning is made when a folder is read, and made again with the dictionary's terms folded in", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page);
+    assert.ok(await page.evaluate(() => !!FUZZYDOCS.app.corpus.lsa), "made");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0);
+    await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="sample"]');
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size > 0), "the dictionary folded in");
+    assert.ok(await page.evaluate(() => Array.isArray(FUZZYDOCS.app.corpus.searchFused("interview", 10))));
+    await page.click('#termsview button[data-act="clear"]');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0, "cleared, unfolded");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

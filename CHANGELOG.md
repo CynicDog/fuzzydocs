@@ -7,6 +7,13 @@ Semantic Versioning.
 
 ### Added
 
+- Meaning, led by the dictionary: a latent semantic space of the folder (a randomized truncated SVD, our own code), with
+  each term's names and synonyms folded into one concept. It is used by:
+  - Search: documents near in meaning;
+  - Ask: the words and the meaning fused;
+  - 용어: the folder's own candidates for a term's synonyms.
+
+  On the new evaluation set (`tests/eval`), R-precision goes from 0.486 for the words to 0.780.
 - Images (`.png .jpg .jpeg .webp .gif .bmp`), their text read by the page's own OCR (no model, no library): Otsu's
   threshold, lines and atoms by profiles, glyphs drawn from the computer's fonts (Hangul syllables of KS X 1001, ASCII),
   matched by zoning, each word read as Latin and as Hangul, characters joined by dynamic programming; PNG by its own
