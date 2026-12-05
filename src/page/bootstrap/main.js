@@ -61,6 +61,8 @@ mountReader(app);
 mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember });
 const ask = askerOf(app);
+/* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); });
 
 let pool = null;
 const getPool = () => {
@@ -125,6 +127,7 @@ async function load(list) {
   await Promise.all(Array.from({ length: p.size * 2 }, lane));
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents in", Math.round(performance.now() - t0), "ms");
+  corpus.setDictionary(app.state.glossary ? app.state.glossary.terms : []);
   await corpus.build({
     k: settings.k,
     min: settings.min,

@@ -32,6 +32,7 @@ export function mountTerms(app, store) {
     try {
       glossary = parseGlossary(text);
       app.state.glossary = glossary;
+      app.emit("glossary", glossary);
       problem = "";
       picked = -1;
       open.clear();
@@ -138,6 +139,10 @@ export function mountTerms(app, store) {
       html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
         u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
     }
+    /* the folder's own candidates for synonyms: words near the term in the space of meaning (LSA) */
+    const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
+    const near = (app.corpus.nearWords ? app.corpus.nearWords(t.name, 24) : []).filter(([w, s]) => s > 0.3 && !names.has(normalName(w)) && w.length > 1).slice(0, 12);
+    if (near.length) html += `<section><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="tchips">${near.map(([w, s]) => `<span class="tchip" title="${s.toFixed(2)}">${esc(w)}</span>`).join("")}</div></section>`;
     html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     main.innerHTML = html;
   };
@@ -183,7 +188,7 @@ export function mountTerms(app, store) {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; picked = -1; store.remember(KEY, ""); render(); }
+      } else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; app.emit("glossary", null); picked = -1; store.remember(KEY, ""); render(); }
       return;
     }
     const cat = e.target.closest("[data-cat]");

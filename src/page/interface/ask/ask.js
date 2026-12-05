@@ -30,7 +30,8 @@ export function askerOf(app) {
   const docRow = (r) => {
     const d = app.corpus.docs[r.doc];
     const snip = r.snippet ? markSnippet(r.snippet) : "";
-    return `<button type="button" class="askdoc" data-doc="${r.doc}"><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${snip}</span>` : ""}</button>`;
+    const why = r.semantic ? `<span class="s asksem">${esc(app.t("ask.byMeaning"))}</span>` : "";
+    return `<button type="button" class="askdoc" data-doc="${r.doc}"><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${snip}</span>` : why}</button>`;
   };
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
@@ -38,7 +39,8 @@ export function askerOf(app) {
   const searchFor = (c, words, terms) => {
     const best = new Map();
     const take = (list) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score > had.score) best.set(r.doc, r); } };
-    take(c.search(words.join(" "), 300));
+    /* the words' search joined to the search by meaning, the dictionary folded in (LSA) */
+    take(c.searchFused ? c.searchFused(words.join(" "), 300) : c.search(words.join(" "), 300));
     for (const t of terms) {
       const names = [t.name, t.korean, ...t.synonyms].filter(Boolean);
       const at = words.findIndex((w) => names.some((n) => n.replace(/\s+/g, "").toLowerCase() === w.replace(/\s+/g, "").toLowerCase()));
