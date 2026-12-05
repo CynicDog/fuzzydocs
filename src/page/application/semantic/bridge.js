@@ -22,6 +22,8 @@ const MIN_LINK = 0.5, SURE_LINK = 0.9;
 
 /* the parts a name is cut into, by the standard words, longest first; a part no word is stays a part of its own */
 export function cutWords(name, words) {
+  /* the longest word first, however the list came */
+  if (words.some((w, i) => i && normalName(w.word).length > normalName(words[i - 1].word).length)) words = [...words].sort((a, b) => normalName(b.word).length - normalName(a.word).length);
   const s = normalName(name), parts = [];
   let i = 0;
   while (i < s.length) {

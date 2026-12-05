@@ -251,6 +251,9 @@ export const tests = [
     await page.keyboard.press("Enter");
     assert.equal(await page.locator('#termsview [data-f-chips="synonyms"] .tchip').count(), 2);
     await page.click("#termsview [data-save-rec]");
+    /* added: the term's own page, not the form */
+    assert.equal((await page.textContent("#termsview .tname1")).trim().split(/\s/)[0], "Revenue");
+    await page.click('#termsview button[data-tab="entry"]');
     assert.match(await page.textContent("#termsview .ensaid"), /Revenue/);
     assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업", "the place kept for the next");
     assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 1);
@@ -473,7 +476,7 @@ export const tests = [
     const { page, context, errors } = await openPage(browser);
     await page.setInputFiles("#picker", path.join(out, "가온유통"));
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.filter((d) => d.sql).length === 6, null, { timeout: 120000 });
-    for (const [k, f] of [["meta", "it-meta.csv"], ["words", "standard-words.csv"], ["schema", "schema-syscat.csv"]]) assert.equal(await page.evaluate(([a, b, c]) => FUZZYDOCS.app.actions.loadRegistry(a, b, c), [k, f, readFileSync(path.join(out, "registry", f), "utf8")]), "");
+    for (const [k, f] of [["schema", "schema-syscat.csv"], ["sensitive", "sensitive.json"]]) assert.equal(await page.evaluate(([a, b, c]) => FUZZYDOCS.app.actions.loadRegistry(a, b, c), [k, f, readFileSync(path.join(out, "registry", f), "utf8")]), "");
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
@@ -496,18 +499,20 @@ export const tests = [
     assert.match(await page.textContent("#termsview .ttree"), /부서[\s\S]*DEPT_CD(?! \+)/);
     /* 휴대전화번호: its standard, personal data by it, and the servers' tables that have it */
     await page.click(`#termsview .ttree [data-term="${await termId("휴대전화번호")}"]`);
-    assert.match(await text(), /Personal data[\s\S]*by the IT meta: MBL_TEL_NO is personal data/);
+    assert.match(await text(), /Personal data\s*Yes · 전화번호 · BACK4\s*\(MBL_TEL_NO\)/);
     assert.match(await text(), /On the servers: MBL_TEL_NO[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
     /* a sheet headed by a synonym (휴대폰 번호) masked as MBL_TEL_NO is; no suspect left */
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.privacy.matches.some((m) => m.header === "휴대폰 번호" && m.rule === "BACK4")));
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.privacy.suspects.length), 0);
     /* 고객번호: not personal data, as the IT meta says; nothing to set on the term */
     await page.click(`#termsview .ttree [data-term="${await termId("고객번호")}"]`);
-    assert.match(await text(), /Personal data\s*No[\s\S]*by the IT meta \(CUST_NO\)/);
+    assert.match(await text(), /Personal data\s*No\s*\(CUST_NO\)/);
     assert.equal(await page.locator("#termsview [data-term-sens]").count(), 0);
     /* 거버넌스 › IT meta: a standard picked shows its term and where it is used */
     await page.click('#termsview .tdict[data-dict="governance"]');
-    assert.equal(await page.locator("#termsview button[data-gstd]").count(), 30);
+    /* made from the schema and the sensitive file: 31 standards, MBL_TELNO and CUST_EMAIL near theirs */
+    assert.equal(await page.locator("#termsview button[data-gstd]").count(), 31);
+    assert.equal(await page.locator('#termsview button[data-gstd="MBL_TELNO"]').count(), 0);
     await page.click('#termsview button[data-metafilter="sensitive"]');
     await page.click('#termsview button[data-gstd="MBL_TEL_NO"]');
     assert.match(await page.textContent("#termsview .gpane"), /휴대전화번호[\s\S]*PRDOLTP[\s\S]*SALES\.TB_CUST/);
@@ -515,8 +520,10 @@ export const tests = [
     await page.click('#termsview button[data-metafilter="all"]');
     await page.click('#termsview button[data-gstd="DEPT_NM"]');
     /* no term: + opens the picker, the term found by name */
-    await page.click('#termsview .gpane button.gplus[data-assign="DEPT_NM"]');
-    await page.fill("#termsview .gpane input[data-termfind]", "부서");
+    await page.click('#termsview .gpane button.gtext[data-assign="DEPT_NM"][data-assign-term="?"]');
+    /* typed a key at a time, as an IME would: the box is kept, only the results drawn again */
+    await page.locator("#termsview .gpane input[data-termfind]").pressSequentially("부서");
+    assert.equal(await page.inputValue("#termsview .gpane input[data-termfind]"), "부서");
     await page.click('#termsview .gpane button.gopt[data-assign="DEPT_NM"] >> text=부서');
     assert.equal(await page.evaluate(() => FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").standards.DEPT_NM), await page.evaluate(() => String(FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "부서").record)));
     /* 거버넌스 › Schema: one deviation, two non-standard, one near its standard */
@@ -529,7 +536,7 @@ export const tests = [
     await page.click('#termsview button[data-gtable*="MART_CUST_MON"]');
     assert.match(await page.textContent("#termsview .gpane"), /Joins[\s\S]*cust_no[\s\S]*→[\s\S]*dw_d_cust/);
     /* the semantic model (Ossie), read from the IT meta: its relationships and its YAML */
-    await page.click('#termsview button.gread[data-govsub="model"]');
+    await page.click('#termsview .tdsub[data-govsub="model"]');
     assert.match(await text(), /9 tables, \d+ columns, \d+ of them named by a business term; \d+ relationships/);
     assert.match(await text(), /sales_tb_ord[\s\S]*→[\s\S]*sales_tb_cust/);
     const [yamlFile] = await Promise.all([page.waitForEvent("download"), page.click('#termsview .tcode [data-code="save"]')]);
@@ -548,6 +555,16 @@ export const tests = [
     await page.click('#termsview button[data-colfilter="bad"]');
     const shown = await page.$$eval("#termsview .gcols tbody tr", (rs) => rs.map((r) => r.querySelector("td:last-child").textContent.trim()));
     assert.ok(shown.length > 0 && shown.length < 6 && shown.every((x) => x !== "—"), shown.join());
+    /* 용어 사전 › 표준 단어: learned from the schema; one given, winning */
+    await page.click('#termsview .tdsub[data-dict="words"]');
+    assert.match(await text(), /CUST[\s\S]*고객[\s\S]*learned/);
+    await page.fill('#termsview form[data-words-add] input[name="word"]', "고객사");
+    await page.fill('#termsview form[data-words-add] input[name="abbr"]', "cust");
+    await page.click('#termsview form[data-words-add] button[type="submit"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.metaWords.find((w) => w.abbr === "CUST").word === "고객사");
+    assert.match(await text(), /고객사[\s\S]*CUST[\s\S]*given/);
+    await page.click('#termsview button[data-words-remove="CUST"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.metaWords.find((w) => w.abbr === "CUST").word === "고객");
     assert.deepEqual(errors, []);
     await context.close();
   }],

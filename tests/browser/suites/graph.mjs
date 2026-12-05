@@ -303,7 +303,7 @@ export const tests = [
     }
     await context.close();
   }],
-  ["the legend is the types' filter: a type clicked hides its documents, again shows them", async ({ browser }) => {
+  ["the legend is the types' filter: a type clicked hides its documents, again shows them; 전체 all of them at once", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
     assert.equal(await page.locator("#sidetypes").count(), 0, "not in the side panel");
@@ -313,6 +313,24 @@ export const tests = [
     assert.equal(await page.getAttribute('#glegend button[data-family="word"]', "aria-pressed"), "false");
     await page.click('#glegend button[data-family="word"]');
     assert.equal(await shown(), 14);
+    /* 전체: every type off at once, then on */
+    await page.click("#glegend button[data-family-all]");
+    assert.equal(await shown(), 0);
+    assert.equal(await page.getAttribute("#glegend button[data-family-all]", "aria-pressed"), "false");
+    await page.click("#glegend button[data-family-all]");
+    assert.equal(await shown(), 14);
+    await context.close();
+  }],
+  ["the Tree's keywords: a slider from 1 to 10, only in the Tree", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    assert.equal(await page.locator("input[data-tree-words]").count(), 0, "not in the Network");
+    await page.click('#gshape button[data-shape="tree"]');
+    const s = page.locator("input[data-tree-words]");
+    assert.deepEqual([await s.getAttribute("min"), await s.getAttribute("max"), await s.inputValue()], ["1", "10", "3"]);
+    await s.fill("7");
+    assert.equal(await page.textContent("input[data-tree-words] + output"), "7");
+    assert.deepEqual(errors, []);
     await context.close();
   }],
   ["the Tree stops at its first and last rows when scrolled", async ({ browser }) => {

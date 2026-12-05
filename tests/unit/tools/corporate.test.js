@@ -25,5 +25,5 @@ test("the corporate corpus: documents, SQL on the schema's tables, and a registr
   }
   assert.ok(readSensitive(reg("sensitive.json")).entries.some((e) => e.column === "RRN" && e.rule === "BACK7"));
   assert.ok(parseGlossary(reg("business-dictionary.json")).terms.length >= 25);
-  assert.match(reg("it-meta.csv"), /^표준컬럼명,논리명,데이터타입/);
+  assert.match(reg("standard-words.csv"), /^표준단어,영문약어/);
 });

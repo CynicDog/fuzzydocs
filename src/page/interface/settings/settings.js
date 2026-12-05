@@ -39,7 +39,7 @@ export function mountSettings(app, values) {
       const f = r.files[kind];
       return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button><span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
     };
-    return file("meta") + file("words") + file("schema") + file("sensitive") +
+    return file("schema") + file("sensitive") +
       row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
       (registryProblem ? `<p class="problem">${esc(registryProblem)}</p>` : "") +
       `<input type="file" data-reg-file accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>`;

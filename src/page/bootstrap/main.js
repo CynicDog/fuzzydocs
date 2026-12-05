@@ -12,7 +12,7 @@ import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { termNames } from "../domain/glossary/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
-import { metaIndex, readMeta, readWords } from "../domain/meta/index.js";
+import { deriveMeta, learnWords, metaIndex, readWords } from "../domain/meta/index.js";
 import { formMasker, maskByRule, masker, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { readSchema, schemaIndex } from "../domain/schema/index.js";
@@ -111,23 +111,26 @@ const reindexSensitive = () => {
   app.privacy.registry.index = sensitiveIndex([...sensitiveFrom.file, ...sensitiveFrom.meta, ...sensitiveFrom.bridge, ...sensitiveFrom.ui], { known });
   app.privacy.registry.uiEntries = sensitiveFrom.ui;
 };
+/* the IT meta, made from the schema and the sensitive file (domain/meta's deriveMeta), its standard words learned from
+   the standards' names and descriptions, the words given winning */
+let givenWords = [];
+const rebuildMeta = () => {
+  const columns = app.schema ? deriveMeta(app.schema.tables, sensitiveFrom.file) : [];
+  app.metaColumns = columns;
+  app.metaWords = learnWords(columns, givenWords);
+  app.meta = columns.length ? metaIndex(columns, app.metaWords) : null;
+  sensitiveFrom.meta = app.meta ? app.meta.sensitiveEntries() : [];
+  bridgeSensitive();
+  app.emit("meta");
+};
 const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
-  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
-  else if (kind === "meta" || kind === "words") {
-    if (kind === "meta") {
-      const got = rec ? readMeta(rec.text) : { columns: [], skipped: 0 };
-      if (rec && !got.columns.length) throw new Error(app.t("meta.err.empty"));
-      app.metaColumns = got.columns;
-      r.files.meta = rec ? { name: rec.name, at: rec.at, entries: got.columns.length, skipped: got.skipped } : null;
-    } else {
-      app.metaWords = rec ? readWords(rec.text) : [];
-      r.files.words = rec ? { name: rec.name, at: rec.at, entries: app.metaWords.length } : null;
-    }
-    app.meta = app.metaColumns && app.metaColumns.length ? metaIndex(app.metaColumns, app.metaWords || []) : null;
-    sensitiveFrom.meta = app.meta ? app.meta.sensitiveEntries() : [];
-    bridgeSensitive();
-    app.emit("meta");
+  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; rebuildMeta(); }
+  else if (kind === "words") {
+    /* the standard words given (용어 사전 › 표준 단어): they win over the learned */
+    givenWords = rec ? readWords(rec.text) : [];
+    r.files.words = rec ? { name: rec.name, at: rec.at, entries: givenWords.length } : null;
+    rebuildMeta();
   } else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
   else if (kind === "schema") {
     const got = rec ? readSchema(rec.text) : { tables: [] };
@@ -135,6 +138,7 @@ const applyRegistry = (kind, rec) => {
     app.schema = got.tables.length ? schemaIndex(got.tables) : null;
     r.files.schema = rec ? { name: rec.name, at: rec.at, entries: got.tables.length } : null;
     layOutSchema();
+    rebuildMeta();
   }
 };
 /* the schema laid over the folder: its sheets tied to the tables they are extracts of, its queries' columns resolved */
@@ -170,7 +174,7 @@ app.actions.setPrivacy = (o) => {
 };
 app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
 (async () => {
-  for (const kind of ["sensitive", "schema", "meta", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  for (const kind of ["sensitive", "schema", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */

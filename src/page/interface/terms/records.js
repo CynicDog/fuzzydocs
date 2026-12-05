@@ -184,7 +184,8 @@ export function mountRecords(host, app, o) {
       /* the place is kept, so a group's terms go in one after another */
       st.draft = { path: [...draft.path], name: "", values: {}, groups: {} };
       st.editing = -1;
-      o.onSave(next);
+      /* the term saved is shown next, on its own page */
+      o.onSave(next, { saved: { name: draft.name.trim(), path: [...draft.path] } });
     }
   });
   render();
