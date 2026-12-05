@@ -13,7 +13,11 @@ export const tests = [
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
     assert.ok(await page.isHidden("#side"), "no side panel here");
-    assert.match(await page.textContent("#termsview .tmain"), /JSON/);
+    /* Ossie first, the folder's own semantic model; then a dictionary added from a JSON file */
+    assert.match(await page.textContent("#termsview .tdicts .tdict >> nth=0"), /Ossie/);
+    assert.match(await page.textContent("#termsview .tmain"), /datasets/);
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
@@ -42,22 +46,63 @@ export const tests = [
     assert.match(yaml, /semantic_model:\n {2}- name: sample/);
     assert.match(yaml, /Customer ID/);
     /* kept in this browser */
+    await page.evaluate(() => FUZZYDOCS.terms.saved());
     await page.reload();
     await page.click('#navbar button[data-view="terms"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: a file with no term is refused by name; Clear forgets the dictionary", async ({ browser }) => {
+  ["Terms: a file with no term is refused by name; a dictionary is deleted when asked twice", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
     await page.setInputFiles('#termsview input[type="file"]', { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a": {"b": 1}}') });
     await page.waitForSelector("#termsview .problem");
     assert.match(await page.textContent("#termsview .problem"), /No term was found/);
+    await page.click('#termsview button[data-start="sample"]');
     await page.click('#termsview button[data-act="sample"]');
     assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
-    await page.click('#termsview button[data-act="clear"]');
+    await page.click('#termsview button[data-act="delete"]');
+    assert.match(await page.textContent('#termsview button[data-act="delete"]'), /sure/);
+    await page.click('#termsview button[data-act="delete"]');
     assert.equal(await page.textContent("#termsview .tcount"), "");
+    assert.equal(await page.locator("#termsview .tdict[data-dict]").count(), 1, "Ossie left");
+    await context.close();
+  }],
+  ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.fill("#termsview .tname-in", "제품 사전");
+    await page.click('#termsview button[data-start="empty"]');
+    assert.equal(await page.inputValue("#termsview .tname-in"), "제품 사전", "the name kept");
+    /* two levels added and named; a field by clicking a kind, another by dragging one in */
+    await page.click("#termsview .shadd");
+    await page.fill('#termsview [data-name="levels:0"]', "제품군");
+    await page.click("#termsview .shadd");
+    await page.fill('#termsview [data-name="levels:1"]', "모델");
+    await page.click('#termsview .shchip[data-kind="synonyms"]');
+    await page.dragAndDrop('#termsview .shchip[data-kind="owner"]', '#termsview .shlist[data-drop="fields"]');
+    assert.equal(await page.locator('#termsview .shlist[data-drop="fields"] .shrow').count(), 2);
+    /* the levels reordered by dragging, then back by the keyboard's way */
+    await page.dragAndDrop('#termsview .shrow[data-list="levels"][data-i="1"]', '#termsview .shrow[data-list="levels"][data-i="0"]');
+    assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "모델");
+    await page.click('#termsview [data-move="levels:1:-1"]');
+    assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "제품군");
+    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군": \{\s*"모델"/);
+    await page.click("#termsview [data-save]");
+    assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
+    /* kept in this browser */
+    await page.evaluate(() => FUZZYDOCS.terms.saved());
+    await page.reload();
+    await page.click('#navbar button[data-view="terms"]');
+    await page.waitForSelector('#termsview .tdict:has-text("제품 사전")');
+    await page.click('#termsview .tdict:has-text("제품 사전")');
+    await page.click('#termsview button[data-tab="shape"]');
+    assert.equal(await page.inputValue('#termsview [data-name="levels:1"]'), "모델");
+    assert.match(await page.textContent('#termsview .shlist[data-drop="fields"]'), /Owner|담당자/);
+    assert.deepEqual(errors, []);
     await context.close();
   }],
 ];

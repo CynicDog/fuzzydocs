@@ -1,51 +1,92 @@
 // SPDX-License-Identifier: Apache-2.0
-// 용어 (Terms): the company's dictionary and how its terms are used in the folder read.
-// - Left: the dictionary as its tree, 대분류 › 중분류 › 소분류 › 용어, found by a box; each term with how many columns
-//   it names, a term no column names faded.
-// - Right, with no term picked: an overview: how many terms, how many name a column, how many columns hold a kind of
-//   value other than the term declares, the terms used most, how much of each 대분류 is used, and the column names in
-//   the data that no term names.
-// - Right, a term picked: its definition (names, 한글명, 데이터타입, 계산식, 설명) and its use: the columns it names, by
-//   which of its names, with the kind of values each holds against the declared type; the documents mentioning it; and
-//   the spread over folders, kinds of file and its names. A file opens in the graph's reader.
-// The dictionary is opened from a JSON file (or dropped on the view), kept in this browser, and can be cleared.
+// 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
+// the one picked here is the one search, Ask, the space of meaning and the pivot go by.
+// - Left: the list of dictionaries:
+//   - **Ossie**, first and always there: the folder's own semantic model (datasets and fields from its tables, named
+//     by the dictionary in use), exported as YAML;
+//   - the person's dictionaries, each kept in this browser;
+//   - **+ 사전 추가**: a new dictionary, from a shape drawn by drag and drop (interface/terms/shape.js), the usual
+//     shape, a JSON file, or the example.
+//   Under the list, the picked dictionary's tree (its levels as folding rows, its terms under them), found by a box.
+// - Right, a dictionary picked, on toggles:
+//   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
+//     used most; the use of each first-level group; column names no term names. A term picked shows its definition
+//     and its use.
+//   - **Shape:** its levels and fields, redrawn; the records keep their places.
+//   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
+// A file opens in the graph's reader.
 
 import { columnIndex, ossieModel, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { normalName, parseGlossary, typeKind } from "../../domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
+import { mountShapeEditor } from "./shape.js";
 
-const KEY = "glossary";
+const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
+ * @param {{ list: () => Promise<any[]>, put: (d: any) => Promise<void>, remove: (id: string) => Promise<void>, where: () => string }} dicts
  */
-export function mountTerms(app, store) {
+export function mountTerms(app, store, dicts) {
   const host = document.getElementById("termsview");
-  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tacts"><button type="button" class="primary" data-act="open"></button><button type="button" data-act="sample"></button><button type="button" data-act="clear"></button><button type="button" data-act="ossie"></button><input type="file" accept=".json,application/json" hidden></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></aside><section class="tmain" tabindex="-1"></section>';
-  const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]");
-  let glossary = null, picked = -1, filter = "", index = null, problem = "";
+  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tdicts" role="list"></div><input class="tfind" type="search"><div class="ttree" role="tree"></div><input type="file" accept=".json,application/json" hidden></aside><section class="tmain" tabindex="-1"></section>';
+  const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
+  /** @type {any[]} */
+  let list = [];
+  /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
+  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
   const open = new Set();
+  const dictOf = (id) => list.find((d) => d.id === id) || null;
 
-  const load = (text, keep) => {
-    try {
-      glossary = parseGlossary(text);
-      app.state.glossary = glossary;
-      app.emit("glossary", glossary);
-      problem = "";
-      picked = -1;
-      open.clear();
-      /* a dictionary of a few hundred terms opens whole; a larger one, at its 대분류 */
+  /** Makes a dictionary the one in use: its terms are the page's terms. */
+  const use = (d) => {
+    glossary = d ? { terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    app.state.glossary = glossary;
+    app.emit("glossary", glossary);
+    store.remember(ACTIVE_KEY, d ? d.id : "");
+    open.clear();
+    if (glossary) {
+      /* a dictionary of a few hundred terms opens whole; a larger one, at its first level */
       const whole = glossary.terms.length <= 300;
-      for (const t of glossary.terms) for (let d = 1; d <= (whole ? t.path.length : 1); d++) open.add(t.path.slice(0, d).join("\u0000"));
-      if (keep) store.remember(KEY, text);
+      for (const t of glossary.terms) for (let k = 1; k <= (whole ? t.path.length : 1); k++) open.add(t.path.slice(0, k).join("\u0000"));
+    }
+  };
+  /* the list changes at once; the browser's storage is written after, so the page never waits on it */
+  let writing = Promise.resolve();
+  const write = (job) => { writing = writing.then(job).catch((e) => app.actions.error && app.actions.error(String(e && e.message ? e.message : e))); return writing; };
+  const save = (d) => {
+    const at = list.findIndex((x) => x.id === d.id);
+    if (at >= 0) list[at] = d;
+    else list.push(d);
+    return write(() => dicts.put(d));
+  };
+  /** Adds a dictionary, shows it and puts it in use. */
+  const add = (d) => {
+    const kept = save(d);
+    current = d.id;
+    tab = "overview";
+    picked = -1;
+    problem = "";
+    use(d);
+    render();
+    return kept;
+  };
+  /** A dictionary from a file's text: one written by this page, or any shape parseGlossary reads. */
+  const fromText = (text, name) => {
+    const json = JSON.parse(text);
+    return dictionaryFromJson(json) || dictionaryFromTerms(name, parseGlossary(json).terms);
+  };
+  const importText = async (text, name) => {
+    try {
+      await add(fromText(text, name));
     } catch (e) {
       problem = app.t(String(e.message) === "no-terms" ? "terms.err.empty" : "terms.err.json");
+      current = "new";
+      render();
     }
-    render();
   };
-  try { const kept = store.remembered(KEY, ""); if (kept) load(kept, false); } catch (_e) { /* nothing kept */ }
 
   const cols = () => {
     if (!app.corpus) return null;
@@ -147,83 +188,195 @@ export function mountTerms(app, store) {
     main.innerHTML = html;
   };
 
-  const render = () => {
-    side.querySelector("h2").textContent = app.t("terms.title");
-    side.querySelector(".tcount").textContent = glossary ? app.t("terms.count", { n: glossary.terms.length.toLocaleString(app.lang) }) : "";
-    const [o, sm, cl, os] = side.querySelectorAll(".tacts button");
-    os.textContent = app.t("terms.ossie");
-    os.title = app.t("terms.ossie.why");
-    os.hidden = !app.corpus;
-    o.textContent = app.t(glossary ? "terms.replace" : "terms.open");
-    sm.textContent = app.t("terms.sample");
-    cl.textContent = app.t("terms.clear");
-    cl.hidden = !glossary;
-    sm.hidden = !!glossary;
-    find.placeholder = app.t("terms.find");
-    find.setAttribute("aria-label", app.t("terms.find"));
-    find.hidden = !glossary;
-    tree.setAttribute("aria-label", app.t("terms.title"));
+
+  /* Ossie: the folder's semantic model, its datasets and fields, named by the dictionary in use */
+  const ossie = () => (app.corpus ? ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName).semantic_model[0] : null);
+  const exportOssie = () => {
+    const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n";
+    download(yaml, "application/yaml", (app.state.folderName || "folder") + ".ossie.yaml");
+  };
+  const download = (text, type, name) => {
+    const url = URL.createObjectURL(new Blob([text], { type })), link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  const renderOssieTree = (m) => {
+    tree.innerHTML = m ? m.datasets.filter((ds) => !filter || normalName(ds.name + ds.fields.map((f) => f.label).join(" ")).includes(normalName(filter))).map((ds, i) => `<div class="tcat" role="treeitem" aria-level="1" aria-expanded="true" style="padding-left:10px"><span class="tchev">▾</span>${esc(ds.name)}</div>` +
+      ds.fields.map((f, j) => `<div class="tterm${f.ai_context ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="2" aria-selected="${ossiePicked === i + ":" + j}" data-field="${i}:${j}" style="padding-left:24px"><span class="tname">${esc(f.label)}</span>${f.ai_context ? `<span class="tko">${esc(f.description || "")}</span>` : ""}</div>`).join("")).join("") : "";
+  };
+  const renderOssie = () => {
+    const m = ossie();
+    renderOssieTree(m);
+    if (!m) { main.innerHTML = `<div class="tempty"><h2>Ossie</h2><p>${esc(app.t("ossie.why"))}</p><p class="thint">${esc(app.t("terms.openFolder"))}</p></div>`; return; }
+    const fields = m.datasets.reduce((n, ds) => n + ds.fields.length, 0), named = m.datasets.reduce((n, ds) => n + ds.fields.filter((f) => f.ai_context).length, 0);
+    let html = `<div class="tbar1"><h2>Ossie <span class="tko">${esc(app.t("ossie.sub"))}</span></h2><span class="grow"></span><button type="button" class="primary" data-act="ossie">${esc(app.t("terms.ossie"))}</button></div><p class="thint">${esc(app.t("ossie.why"))}</p>` +
+      `<div class="tcards"><div class="tcard"><b>${m.datasets.length}</b><span>${esc(app.t("ossie.datasets"))}</span></div><div class="tcard"><b>${fields}</b><span>${esc(app.t("ossie.fields"))}</span></div><div class="tcard"><b>${named}</b><span>${esc(app.t("ossie.named"))}</span></div><div class="tcard"><b>${(m.metrics || []).length}</b><span>${esc(app.t("ossie.metrics"))}</span></div></div>`;
+    const [i, j] = (ossiePicked || "").split(":").map(Number), ds = m.datasets[i], f = ds && ds.fields[j];
+    if (f) {
+      const ext = f.custom_extensions ? JSON.parse(f.custom_extensions[0].data) : null;
+      html += `<section><h3>${esc(f.label)}</h3><dl class="tdef"><dt>${esc(app.t("ossie.dataset"))}</dt><dd>${esc(ds.name)} <span class="tsub">${esc(ds.source)}</span></dd><dt>${esc(app.t("ossie.expression"))}</dt><dd><code>${esc(f.expression.dialects[0].expression)}</code></dd>` +
+        (ext ? `<dt>${esc(app.t("ossie.term"))}</dt><dd><b>${esc(ext.term)}</b>${ext.declared_type ? ` · <code>${esc(ext.declared_type)}</code>` : ""} · ${esc(app.t(ext.agrees ? "ossie.agrees" : "ossie.disagrees", { kind: app.t("terms.kind." + (ext.values_seen || "unknown")) }))}</dd><dt>${esc(app.t("terms.f.synonyms"))}</dt><dd><span class="tchips">${f.ai_context.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span></dd>` : `<dt>${esc(app.t("ossie.term"))}</dt><dd>${esc(app.t("ossie.noTerm"))}</dd>`) + "</dl></section>";
+    } else {
+      html += `<section><h3>${esc(app.t("ossie.datasets"))}</h3><div class="tbars">${m.datasets.slice(0, 40).map((d) => `<div class="tbar"><span class="k">${esc(d.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round((d.fields.filter((x) => x.ai_context).length / Math.max(1, d.fields.length)) * 100))}%"></i></span><span class="v">${d.fields.filter((x) => x.ai_context).length}/${d.fields.length}</span></div>`).join("")}</div></section>`;
+    }
+    main.innerHTML = html;
+  };
+
+  /* + 사전 추가: a name, then where to start; the usual or an empty shape opens the shape editor */
+  let start = "default", draftName = "";
+  const renderNew = () => {
+    tree.innerHTML = "";
+    main.innerHTML = `<div class="tnew"><h2>${esc(app.t("dict.new"))}</h2><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
+      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "sample"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
+      `<p class="thint">${esc(app.t("dict.start." + start + ".why"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
+    const shapeHost = main.querySelector(".tshape-host");
+    if (start === "default" || start === "empty") {
+      const shape = start === "default" ? defaultShape() : { levels: [], termLabel: "용어", fields: [] };
+      mountShapeEditor(shapeHost, app, shape, { saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
+    } else if (start === "file") {
+      shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
+    } else {
+      shapeHost.innerHTML = `<button type="button" class="primary" data-act="sample">${esc(app.t("dict.start.sample"))}</button>`;
+    }
+  };
+
+  /* a dictionary picked: its name, the toggles, its actions, then the overview or the shape */
+  const renderDict = (d) => {
     renderTree();
-    if (!glossary) {
-      main.innerHTML = `<div class="tempty"><h2>${esc(app.t("terms.empty.title"))}</h2><p>${esc(app.t("terms.empty.body"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<pre class="tshape">${esc('{\n  "대분류": {\n    "중분류": {\n      "소분류": {\n        "용어": {\n          "유사어": ["…"],\n          "계산식": "…",\n          "한글명": "…",\n          "데이터타입": "NUMBER(18,2)"\n        }\n      }\n    }\n  }\n}')}</pre><p class="thint">${esc(app.t("terms.empty.shapes"))}</p></div>`;
+    const bar = `<div class="tbar1"><h2>${esc(d.name)}</h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "shape"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+      `<button type="button" data-act="json">${esc(app.t("dict.exportJson"))}</button>${app.corpus ? `<button type="button" data-act="ossie">${esc(app.t("terms.ossie"))}</button>` : ""}<button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
+    if (tab === "shape") {
+      main.innerHTML = bar + `<p class="thint">${esc(app.t("dict.shape.why", { n: d.records.length }))}</p><div class="tshape-host"></div>`;
+      mountShapeEditor(main.querySelector(".tshape-host"), app, d, { onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
       return;
     }
-    const t = glossary.terms[picked];
+    const t = glossary && glossary.terms[picked];
     if (t) renderTerm(t);
-    else renderOverview();
+    else if (glossary && glossary.terms.length) renderOverview();
+    else main.innerHTML = `<p class="thint">${esc(app.t("dict.noRecords"))}</p>`;
+    main.insertAdjacentHTML("afterbegin", bar);
+  };
+
+  const renderList = () => {
+    listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
+      list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
+      `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
+  };
+
+  const render = () => {
+    side.querySelector("h2").textContent = app.t("dict.title");
+    const d = dictOf(current);
+    side.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
+    find.placeholder = app.t(current === "ossie" ? "ossie.find" : "terms.find");
+    find.setAttribute("aria-label", find.placeholder);
+    find.hidden = current === "new" || (current !== "ossie" && !d);
+    tree.setAttribute("aria-label", app.t("terms.title"));
+    renderList();
+    if (current === "ossie") renderOssie();
+    else if (current === "new" || !d) renderNew();
+    else renderDict(d);
   };
 
   side.addEventListener("click", (e) => {
     const a = e.target.closest("button[data-act]");
-    if (a) {
-      if (a.dataset.act === "open") file.click();
-      else if (a.dataset.act === "sample") load(JSON.stringify(SAMPLE_GLOSSARY), true);
-      else if (a.dataset.act === "ossie") {
-        /* the folder's tables and the dictionary as an Ossie semantic model, saved as YAML */
-        const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n";
-        const url = URL.createObjectURL(new Blob([yaml], { type: "application/yaml" })), link = document.createElement("a");
-        link.href = url;
-        link.download = (app.state.folderName || "folder") + ".ossie.yaml";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } else if (a.dataset.act === "clear") { glossary = null; app.state.glossary = null; app.emit("glossary", null); picked = -1; store.remember(KEY, ""); render(); }
+    if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
+    const dd = e.target.closest("[data-dict]");
+    if (dd) {
+      current = dd.dataset.dict;
+      picked = -1;
+      ossiePicked = null;
+      tab = "overview";
+      confirmDelete = false;
+      const d = dictOf(current);
+      if (d) use(d);
+      render();
       return;
     }
     const cat = e.target.closest("[data-cat]");
     if (cat) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); return; }
+    const fld = e.target.closest("[data-field]");
+    if (fld) { ossiePicked = fld.dataset.field; render(); return; }
     const term = e.target.closest("[data-term]");
-    if (term) { picked = Number(term.dataset.term); render(); main.scrollTop = 0; }
+    if (term) { picked = Number(term.dataset.term); tab = "overview"; render(); main.scrollTop = 0; }
   });
   side.addEventListener("keydown", (e) => {
-    if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term]")) { e.preventDefault(); e.target.click(); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
   });
-  main.addEventListener("click", (e) => {
-    const d = e.target.closest("[data-doc]");
-    if (d) { app.setView("graph"); app.select(Number(d.dataset.doc)); return; }
+  main.addEventListener("click", async (e) => {
+    const st = e.target.closest("[data-start]");
+    if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
+    const tb = e.target.closest("[data-tab]");
+    if (tb) { tab = tb.dataset.tab; confirmDelete = false; render(); return; }
+    const a = e.target.closest("button[data-act]");
+    if (a) {
+      const d = dictOf(current);
+      if (a.dataset.act === "open") file.click();
+      else if (a.dataset.act === "sample") await add(dictionaryFromTerms(app.t("dict.sampleName"), parseGlossary(SAMPLE_GLOSSARY).terms));
+      else if (a.dataset.act === "ossie") exportOssie();
+      else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
+      else if (a.dataset.act === "rename" && d) {
+        const h = main.querySelector(".tbar1 h2");
+        h.innerHTML = `<input type="text" class="tname-in" value="${esc(d.name)}" aria-label="${esc(app.t("dict.name"))}">`;
+        const inp = h.querySelector("input");
+        inp.select();
+        const done = () => { const name = inp.value.trim(); if (name && name !== d.name) save({ ...d, name, changed: Date.now() }); render(); };
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") done(); if (ev.key === "Escape") render(); });
+        inp.addEventListener("blur", done, { once: true });
+      } else if (a.dataset.act === "delete" && d) {
+        if (!confirmDelete) { confirmDelete = true; render(); return; }
+        confirmDelete = false;
+        list = list.filter((x) => x.id !== d.id);
+        write(() => dicts.remove(d.id));
+        const next = list[list.length - 1] || null;
+        current = next ? next.id : "ossie";
+        use(next);
+        render();
+      }
+      return;
+    }
+    const doc = e.target.closest("[data-doc]");
+    if (doc) { app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
     const term = e.target.closest("[data-term]");
     if (term) { picked = Number(term.dataset.term); render(); }
   });
+  main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") draftName = e.target.value; });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
-    if (f) load(await f.text(), true);
+    if (f) await importText(await f.text(), f.name.replace(/\.json$/i, "").replace(/\.dictionary$/i, ""));
     file.value = "";
   });
-  /* a dictionary dropped on the view */
+  /* a dictionary dropped on the view: a new one */
   host.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === "file")) { e.preventDefault(); e.stopPropagation(); } });
   host.addEventListener("drop", async (e) => {
     const f = [...(e.dataTransfer?.files || [])].find((x) => /\.json$/i.test(x.name));
     if (!f) return;
     e.preventDefault();
     e.stopPropagation();
-    load(await f.text(), true);
+    await importText(await f.text(), f.name.replace(/\.json$/i, ""));
   });
-  find.addEventListener("input", () => { filter = find.value.trim(); renderTree(); });
+  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
   app.on("view", (v) => { if (v === "terms") render(); });
+
+  /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
+     text) becomes a dictionary of the list */
+  const ready = (async () => {
+    list = await dicts.list();
+    const old = store.remembered(OLD_KEY, "");
+    if (old) {
+      try { list.push(fromText(old, app.t("dict.sampleName"))); await dicts.put(list[list.length - 1]); } catch (_e) { /* not a dictionary */ }
+      store.remember(OLD_KEY, "");
+    }
+    const kept = dictOf(store.remembered(ACTIVE_KEY, "")) || list[list.length - 1] || null;
+    if (kept) { current = kept.id; use(kept); }
+    render();
+  })();
   render();
-  app.actions.openTerm = (id) => { picked = id; render(); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; render(); } };
+  app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
+  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };
 }
