@@ -9,6 +9,7 @@ import { sensitiveOf } from "../application/glossary/index.js";
 import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { applySchema } from "../application/schema/index.js";
+import { bridgeEntries, proposeBridge } from "../application/semantic/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { metaIndex, readMeta, readWords } from "../domain/meta/index.js";
@@ -80,6 +81,12 @@ const terms = mountTerms(app, { remembered, remember }, dictionaryStore({ rememb
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
+/* personal data through the semantic bridge: a term whose standard column is personal data, by every name it has */
+const bridgeSensitive = () => {
+  const g = app.state.glossary;
+  sensitiveFrom.bridge = g && app.meta ? bridgeEntries(proposeBridge(g.terms, { columns: app.meta.columns, words: app.meta.words }), g.bridge || {}, (p) => app.meta.physical(p)) : [];
+  reindexSensitive();
+};
 const refreshPrivacy = () => {
   const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : [], app.privacy.registry);
   /* the kinds the sensitive file lists, found by their form in running text too */
@@ -96,8 +103,13 @@ const refreshPrivacy = () => {
  */
 const registry = registryStore();
 /* the sensitive columns from every source: the sensitive file, the IT meta's personal data, those marked in the page */
-const sensitiveFrom = { file: [], meta: [], ui: [] };
-const reindexSensitive = () => { app.privacy.registry.index = sensitiveIndex([...sensitiveFrom.file, ...sensitiveFrom.meta, ...sensitiveFrom.ui]); app.privacy.registry.uiEntries = sensitiveFrom.ui; };
+const sensitiveFrom = { file: [], meta: [], ui: [], bridge: [] };
+const reindexSensitive = () => {
+  /* the IT meta's standard columns are columns in their own right: never a near name of a sensitive one */
+  const known = app.metaColumns ? app.metaColumns.flatMap((c) => [c.physical, c.logical].filter(Boolean)) : [];
+  app.privacy.registry.index = sensitiveIndex([...sensitiveFrom.file, ...sensitiveFrom.meta, ...sensitiveFrom.bridge, ...sensitiveFrom.ui], { known });
+  app.privacy.registry.uiEntries = sensitiveFrom.ui;
+};
 const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
   if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
@@ -113,7 +125,7 @@ const applyRegistry = (kind, rec) => {
     }
     app.meta = app.metaColumns && app.metaColumns.length ? metaIndex(app.metaColumns, app.metaWords || []) : null;
     sensitiveFrom.meta = app.meta ? app.meta.sensitiveEntries() : [];
-    reindexSensitive();
+    bridgeSensitive();
     app.emit("meta");
   } else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
   else if (kind === "permission") { r.permissions = rec ? readPermissions(rec.text) : []; r.files.permission = rec ? { name: rec.name, at: rec.at, entries: r.permissions.length } : null; }
@@ -171,7 +183,7 @@ const recorrect = async () => {
   await c.build({ k: settings.k, min: settings.min, pause });
   app.emit("corpus", c);
 };
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); recorrect(); });
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); bridgeSensitive(); refreshPrivacy(); recorrect(); });
 app.on("corpus", () => { layOutSchema(); refreshPrivacy(); });
 /* masking is on unless turned off, for this session only */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };

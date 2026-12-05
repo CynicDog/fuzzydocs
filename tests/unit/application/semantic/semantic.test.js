@@ -61,3 +61,21 @@ test("a linked term and its standard column disagreeing: personal data on one si
   assert.deepEqual(bridgeIssues({ type: "CHAR(13)", sensitive: false }, rrn, typeKind), [{ what: "sensitive-term", column: "RRN", encType: "주민번호" }]);
   assert.deepEqual(bridgeIssues({ type: "INTEGER", sensitive: true }, meta.columns.find((c) => c.physical === "CUST_NO"), typeKind).map((x) => x.what), ["sensitive-meta", "type"]);
 });
+
+test("personal data through the bridge: every name of a term whose standard is personal data, with the standard's rule; a choice of none carries nothing", async () => {
+  const { bridgeEntries, bridgeLink } = await import("../../../../src/page/application/semantic/index.js");
+  const { metaIndex } = await import("../../../../src/page/domain/meta/index.js");
+  const { matchColumn, sensitiveIndex } = await import("../../../../src/page/domain/privacy/index.js");
+  const ix = metaIndex(meta.columns, meta.words), br = proposeBridge(terms, meta);
+  const phone = br.find((b) => b.term.name === "휴대전화번호");
+  assert.equal(bridgeLink(phone, {}, ix.physical).physical, "MBL_TEL_NO");
+  assert.equal(bridgeLink(phone, { [String(phone.term.record ?? phone.term.name)]: "" }, ix.physical), null, "none chosen");
+  const entries = bridgeEntries(br, {}, ix.physical);
+  const m = matchColumn(sensitiveIndex(entries), "휴대폰 번호");
+  assert.deepEqual([m.entry.encType, m.entry.rule, m.entry.from], ["전화번호", "BACK4", "bridge"]);
+  assert.ok(!entries.some((e) => e.column === "고객번호"), "not personal data: nothing carried");
+  /* the meta's standard columns are known names: CUST_NO is no near name of CUST_NM */
+  const sens = sensitiveIndex(ix.sensitiveEntries(), { known: meta.columns.map((c) => c.physical) });
+  assert.equal(matchColumn(sens, "CUST_NO"), null);
+  assert.equal(matchColumn(sensitiveIndex(ix.sensitiveEntries()), "CUST_NO").how, "near", "without the meta's names, it would be");
+});

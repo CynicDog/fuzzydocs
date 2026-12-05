@@ -35,9 +35,11 @@ export function sensitiveOf(docs, terms, registry = {}) {
     (d.tables || []).forEach((t, k) => {
       const at = placeOfTable(d, t);
       t.columns.forEach((c, j) => {
+        /* the registry first (the sensitive file, the IT meta, the bridge: they carry a rule), then the dictionary */
         let m = null;
-        if (names.has(normalName(c.name))) { const f = formFor(c.name); m = { encType: f ? f.kind : "", rule: "", how: "name", from: "dictionary" }; }
-        else if (ix) { const r = matchColumn(ix, c.name, at, { strict: registry.strict }); if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry }; }
+        const r = ix ? matchColumn(ix, c.name, at, { strict: registry.strict }) : null;
+        if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry };
+        else if (names.has(normalName(c.name))) { const f = formFor(c.name); m = { encType: f ? f.kind : "", rule: "", how: "name", from: "dictionary" }; }
         if (!m) {
           /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
           const f = formOf((t.rows || []).slice(0, 200).map((r) => r[j]));

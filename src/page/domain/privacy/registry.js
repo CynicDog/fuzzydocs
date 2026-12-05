@@ -89,9 +89,12 @@ const deletions = (k) => { const out = [k]; for (let i = 0; i < k.length; i++) o
 /**
  * The entries indexed for matching columns.
  * @param {SensitiveEntry[]} entries
+ * @param {{ known?: Iterable<string> }} [o] names known as columns of their own (CUST_NO is not a typo of CUST_NM)
  */
-export function sensitiveIndex(entries) {
+export function sensitiveIndex(entries, o = {}) {
   const byName = new Map(), byDeletion = new Map(), anyOf = new Map();
+  /* names known as columns of their own (the IT meta's standards): never a typo of a sensitive one */
+  const known = new Set([...(o.known || [])].map(keyOfName));
   for (const e of entries) {
     if (e.column === "*") { const t = keyOfName(e.table); if (!anyOf.has(t)) anyOf.set(t, []); anyOf.get(t).push(e); continue; }
     const k = keyOfName(e.column);
@@ -102,7 +105,7 @@ export function sensitiveIndex(entries) {
     }
     byName.get(k).push(e);
   }
-  return { size: entries.length, byName, byDeletion, anyOf };
+  return { size: entries.length, byName, byDeletion, anyOf, known };
 }
 
 /* how well an entry agrees with where a column is: its table most, then its schema, catalog and server */
@@ -143,7 +146,7 @@ export function matchColumn(index, column, at = {}, o = {}) {
   for (const t of at.tables || []) { const any = index.anyOf.get(keyOfName(t)); if (any) return { entry: any[0], how: "table" }; }
   /* near names are for identifiers written in Latin letters (rrmo for rrno): a Hangul syllable apart is another word
      (주문번호 is not 주민번호) */
-  if (k.length >= 4 && /^[a-z0-9]+$/.test(k)) {
+  if (k.length >= 4 && /^[a-z0-9]+$/.test(k) && !(index.known && index.known.has(k))) {
     const near = new Set();
     for (const d of deletions(k)) for (const n of index.byDeletion.get(d) || []) if (n !== k && editDistance(n, k, 1) <= 1) near.add(n);
     const list = [...near].flatMap((n) => index.byName.get(n));

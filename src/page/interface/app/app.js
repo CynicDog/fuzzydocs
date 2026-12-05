@@ -44,9 +44,11 @@ export function createApp() {
       const p = app.privacy, r = p.registry;
       if (!p.on && !always) return null;
       let rule = null;
-      /* the dictionary's 개인정보: masked by the type its name says (이메일, 연락처), else all but its first letter */
-      if (p.names.has(normalName(header))) { const f = formFor(header); rule = { encType: f ? f.kind : "", rule: "", from: "dictionary" }; }
-      else if (r.index && r.index.size) { const m = matchColumn(r.index, header, at, { strict: r.strict }); if (m) rule = { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" }; }
+      /* the registry first (it carries a rule), then the dictionary's 개인정보: by the type its name says, else all but
+         its first letter */
+      const m = r.index && r.index.size ? matchColumn(r.index, header, at, { strict: r.strict }) : null;
+      if (m) rule = { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" };
+      else if (p.names.has(normalName(header))) { const f = formFor(header); rule = { encType: f ? f.kind : "", rule: "", from: "dictionary" }; }
       if (!rule) return null;
       /* a permission for the employee set: shown as it is */
       return granted(r.permissions, r.employeeId, header, at) ? { ...rule, granted: true } : rule;
