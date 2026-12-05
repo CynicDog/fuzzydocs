@@ -19,7 +19,9 @@
 import { columnIndex, ossieModel, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
+import { codeBlock } from "./code.js";
 import { mountPivot } from "./pivot.js";
+import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { mountShapeEditor } from "./shape.js";
 
@@ -40,7 +42,9 @@ export function mountTerms(app, store, dicts) {
   let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
-  const pivotStates = new Map();
+  const pivotStates = new Map(), entryStates = new Map();
+  /* the code shown (JSON or Ossie's YAML), for Copy and Save */
+  let codeNow = null;
   let usesCache = null;
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
@@ -162,8 +166,8 @@ export function mountTerms(app, store, dicts) {
     const d = dictOf(current);
     if (d) {
       if (!usesCache || usesCache.corpus !== app.corpus || usesCache.glossary !== glossary) usesCache = { corpus: app.corpus, glossary, uses: termUses(terms, app.corpus, ix) };
-      if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "docs", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
-      main.querySelector(".tcards").insertAdjacentHTML("afterend", '<div class="tpivot-host"></div>');
+      if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "mentions", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
+      main.insertAdjacentHTML("beforeend", '<div class="tpivot-host"></div>');
       mountPivot(main.querySelector(".tpivot-host"), app, { levels: d.levels, terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
     }
   };
@@ -259,8 +263,22 @@ export function mountTerms(app, store, dicts) {
   /* a dictionary picked: its name, the toggles, its actions, then the overview or the shape */
   const renderDict = (d) => {
     renderTree();
-    const bar = `<div class="tbar1"><h2>${esc(d.name)}</h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "shape"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
-      `<button type="button" data-act="json">${esc(app.t("dict.exportJson"))}</button>${app.corpus ? `<button type="button" data-act="ossie">${esc(app.t("terms.ossie"))}</button>` : ""}<button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
+    /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON or as Ossie's YAML; the
+       shape is the dictionary's settings, beside renaming and deleting */
+    const bar = `<div class="tbar1"><h2>${esc(d.name)}</h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json", "ossie"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+      `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
+    if (tab === "entry") {
+      main.innerHTML = bar + '<div class="tentry-host"></div>';
+      if (!entryStates.has(d.id)) entryStates.set(d.id, { draft: null, editing: -1, pasted: "", said: "" });
+      mountRecords(main.querySelector(".tentry-host"), app, { dict: d, terms: glossary ? glossary.terms : [], index: cols(), state: entryStates.get(d.id), onSave: (next) => { save(next); use(next); render(); } });
+      return;
+    }
+    if (tab === "json" || tab === "ossie") {
+      if (tab === "json") codeNow = { text: JSON.stringify(dictionaryJson(d), null, 2), lang: "json", file: d.name + ".dictionary.json", type: "application/json" };
+      else codeNow = app.corpus ? { text: "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n", lang: "yaml", file: (app.state.folderName || "folder") + ".ossie.yaml", type: "application/yaml" } : null;
+      main.innerHTML = bar + `<p class="thint">${esc(app.t(tab === "json" ? "dict.json.why" : "dict.ossie.why"))}</p>` + (codeNow ? codeBlock(app, codeNow) : `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`);
+      return;
+    }
     if (tab === "shape") {
       main.innerHTML = bar + `<p class="thint">${esc(app.t("dict.shape.why", { n: d.records.length }))}</p><div class="tshape-host"></div>`;
       mountShapeEditor(main.querySelector(".tshape-host"), app, d, { onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
@@ -319,6 +337,12 @@ export function mountTerms(app, store, dicts) {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
   });
   main.addEventListener("click", async (e) => {
+    const code = e.target.closest("[data-code]");
+    if (code && codeNow) {
+      if (code.dataset.code === "save") download(codeNow.text, codeNow.type, codeNow.file);
+      else { try { await navigator.clipboard.writeText(codeNow.text); code.textContent = app.t("code.copied"); } catch (_e) { code.textContent = app.t("code.copyFailed"); } }
+      return;
+    }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     const tb = e.target.closest("[data-tab]");
