@@ -31,6 +31,11 @@ export const tests = [
     assert.equal(await page.locator("#termsview .ttable tbody tr").count(), 4);
     assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 1, "Budget holds text: flagged");
     assert.match(await page.textContent("#termsview .tdef"), /NUMBER\(18,0\)/);
+    /* the dictionary's name leads back to its front page */
+    await page.click("#termsview .tdhome");
+    assert.equal(await page.locator("#termsview .tdef").count(), 0);
+    assert.ok((await page.locator("#termsview .tcards").count()) > 0);
+    await page.click('#termsview .tterm[data-term] >> text=예산');
     await page.fill("#termsview .tfind", "revenue");
     assert.deepEqual(await page.$$eval("#termsview .tterm .tname", (els) => els.map((e) => e.textContent)), ["매출"], "found by a synonym");
     /* a file opens in the graph's reader */
