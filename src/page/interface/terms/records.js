@@ -15,7 +15,7 @@
 // Saving keeps the place, so a group's terms are put in one after another.
 
 import { columnsOf, nearColumnsOf, unknownColumns } from "../../application/glossary/index.js";
-import { groupValues, putGroup, putRecord, recordsFromPaste, removeRecord } from "../../domain/glossary/index.js";
+import { groupValues, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 
 const TYPE_OF_KIND = { number: "NUMBER", date: "DATE", text: "VARCHAR", bool: "BOOLEAN" };
@@ -27,8 +27,8 @@ const TYPE_OF_KIND = { number: "NUMBER", date: "DATE", text: "VARCHAR", bool: "B
  *   onSave: (dict: any) => void }} o
  */
 export function mountRecords(host, app, o) {
-  const d = o.dict, st = o.state;
-  if (!st.draft) st.draft = { path: d.levels.map(() => ""), name: "", values: {}, groups: {} };
+  const d = o.dict, st = o.state, layers = termLevels(o.dict);
+  if (!st.draft) st.draft = { path: layers.map(() => ""), name: "", values: {}, groups: {} };
   const draft = st.draft;
   const roleField = (role) => d.fields.find((f) => f.role === role);
   const groupsAt = (depth) => [...new Set(d.records.filter((r) => r.path.slice(0, depth).join("\u0000") === draft.path.slice(0, depth).join("\u0000")).map((r) => r.path[depth]).filter(Boolean))].sort();
@@ -76,7 +76,7 @@ export function mountRecords(host, app, o) {
           (samples.length ? `<div class="tsamples">${samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div>` : "") + "</section>");
       }
       /* the groups it sits nearest, by meaning */
-      if (app.corpus.closeness && d.levels.length) {
+      if (app.corpus.closeness && layers.length) {
         const groups = new Map();
         for (const r of d.records) { const key = r.path.filter(Boolean).join("\u0000"); if (!key) continue; if (!groups.has(key)) groups.set(key, { path: r.path, names: [] }); groups.get(key).names.push(r.name); }
         const ranked = [...groups.values()].map((g) => [g, app.corpus.closeness(name, g.names)]).filter(([, s]) => s > 0.2).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -88,31 +88,31 @@ export function mountRecords(host, app, o) {
 
   /* one layer's input, with the groups already there to pick from and, once named, the group's own attributes */
   const levelBlock = (i) => {
-    const l = d.levels[i], groups = groupsAt(i), at = draft.path.slice(0, i + 1);
+    const l = layers[i], groups = groupsAt(i), at = draft.path.slice(0, i + 1);
     const attrs = l.fields.length && draft.path[i] ? `<div class="enattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: draft.path[i] }))}</span>${l.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}</span>${input(f, (draft.groups[l.key + "\u0001" + at.join("\u0000")] || groupValues(d, l.key, at))[f.key], "data-g")}</label>`).join("")}</div>` : "";
     return `<label class="enrow"><span>${esc(l.name)}</span><input type="text" data-level="${i}" value="${esc(draft.path[i])}" list="enl${i}" autocomplete="off"><datalist id="enl${i}">${groups.map((g) => `<option value="${esc(g)}"></option>`).join("")}</datalist></label>${attrs}`;
   };
   const render = () => {
-    const levels = d.levels.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
+    const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
     const fields = d.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
     const rows = d.records.slice().reverse().slice(0, 200).map((r) => `<tr class="${r.id === st.editing ? "on" : ""}"><td>${esc(r.path.filter(Boolean).join(" › "))}</td><td><b>${esc(r.name)}</b></td><td>${esc(d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · "))}</td><td class="enacts"><button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button></td></tr>`).join("");
     host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
-      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${rows ? `<div class="ttable"><table><thead><tr><th>${esc(d.levels.map((l) => l.name).join(" › "))}</th><th>${esc(d.termLabel)}</th><th>${esc(app.t("entry.values"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}` +
-      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...d.levels.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
+      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${rows ? `<div class="ttable"><table><thead><tr><th>${esc(layers.map((l) => l.name).join(" › "))}</th><th>${esc(d.termLabel)}</th><th>${esc(app.t("entry.values"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}` +
+      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
   };
   const refreshHelp = () => { const h = host.querySelector(".enhelpbody"); if (h) h.innerHTML = help(); };
   const fieldOf = (key) => d.fields.find((f) => f.key === key);
-  const levelField = (key) => { for (const l of d.levels) { const f = l.fields.find((x) => x.key === key); if (f) return [l, f]; } return [null, null]; };
-  const groupKey = (l) => { const i = d.levels.indexOf(l); return l.key + "\u0001" + draft.path.slice(0, i + 1).join("\u0000"); };
-  const setGroupValue = (key, v) => { const [l] = levelField(key); const gk = groupKey(l); draft.groups[gk] = { ...groupValues(d, l.key, draft.path.slice(0, d.levels.indexOf(l) + 1)), ...(draft.groups[gk] || {}), [key]: v }; };
+  const levelField = (key) => { for (const l of layers) { const f = l.fields.find((x) => x.key === key); if (f) return [l, f]; } return [null, null]; };
+  const groupKey = (l) => { const i = layers.indexOf(l); return l.key + "\u0001" + draft.path.slice(0, i + 1).join("\u0000"); };
+  const setGroupValue = (key, v) => { const [l] = levelField(key); const gk = groupKey(l); draft.groups[gk] = { ...groupValues(d, l.key, draft.path.slice(0, layers.indexOf(l) + 1)), ...(draft.groups[gk] || {}), [key]: v }; };
   const addToList = (key, word, group) => {
     const w = String(word || "").trim();
     if (!w) return;
     const words = w.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
-    if (group) { const [l] = levelField(key), gk = groupKey(l), cur = (draft.groups[gk] || groupValues(d, l.key, draft.path.slice(0, d.levels.indexOf(l) + 1)))[key] || []; setGroupValue(key, [...new Set([...cur, ...words])]); }
+    if (group) { const [l] = levelField(key), gk = groupKey(l), cur = (draft.groups[gk] || groupValues(d, l.key, draft.path.slice(0, layers.indexOf(l) + 1)))[key] || []; setGroupValue(key, [...new Set([...cur, ...words])]); }
     else draft.values[key] = [...new Set([...(draft.values[key] || []), ...words])];
   };
   let helpTimer = 0;
@@ -160,7 +160,7 @@ export function mountRecords(host, app, o) {
     if (b.dataset.take) { draft.name = b.dataset.take; render(); refreshHelp(); host.querySelector("[data-name]").focus(); return; }
     if (b.dataset.syn) { const f = roleField("synonyms"); if (f) addToList(f.key, b.dataset.syn, false); render(); return; }
     if (b.dataset.typeSuggest) { const f = roleField("type"); if (f) draft.values[f.key] = b.dataset.typeSuggest; render(); return; }
-    if (b.dataset.place) { const p = JSON.parse(b.dataset.place); draft.path = d.levels.map((_l, i) => p[i] || ""); render(); return; }
+    if (b.dataset.place) { const p = JSON.parse(b.dataset.place); draft.path = layers.map((_l, i) => p[i] || ""); render(); return; }
     if (b.dataset.edit) {
       const r = d.records.find((x) => x.id === Number(b.dataset.edit));
       st.editing = r.id;

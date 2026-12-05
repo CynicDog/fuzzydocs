@@ -85,37 +85,48 @@ export const tests = [
     await page.fill("#termsview .tname-in", "제품 사전");
     await page.click('#termsview button[data-start="empty"]');
     assert.equal(await page.inputValue("#termsview .tname-in"), "제품 사전", "the name kept");
-    /* two levels added and named; library fields dragged onto the term, and one added there by its + */
+    /* two levels; the term (an object) dropped on the second, a synonym dragged into it, an owner added by its + */
     await page.click('#termsview [data-add="level"]');
     await page.fill('#termsview [data-name="levels:0"]', "제품군");
     await page.click('#termsview [data-add="level"]');
     await page.fill('#termsview [data-name="levels:1"]', "모델");
-    await page.dragAndDrop('#termsview .shlib[data-lib="synonyms"]', '#termsview .shlist[data-drop="fields"]');
+    await page.dragAndDrop('#termsview .shlib[data-lib="term"]', '#termsview .shlist[data-drop="L1"]');
+    assert.equal(await page.inputValue('#termsview [data-name="L1:0"]'), "용어");
+    await page.dragAndDrop('#termsview .shlib[data-lib="synonyms"]', '#termsview .shlist[data-drop="L1/0"]');
     await page.click('#termsview [data-pick="owner"]');
-    await page.click('#termsview .shpick [data-into="fields"]');
-    assert.equal(await page.locator('#termsview .shlist[data-drop="fields"] .shrow').count(), 2);
+    await page.click('#termsview .shpick [data-into="L1/0"]');
+    assert.equal(await page.locator('#termsview .shlist[data-drop="L1/0"] > .shrow').count(), 2, "the term's own fields");
     /* the levels reordered by dragging, then back by the keyboard's way */
-    await page.dragAndDrop('#termsview .shrow[data-list="levels"][data-i="1"]', '#termsview .shrow[data-list="levels"][data-i="0"]');
+    /* a layer dragged by its grip (inside it, the term would be what is dragged) */
+    await page.dragAndDrop('#termsview .shrow[data-list="levels"][data-i="1"] > .shgrip', '#termsview .shrow[data-list="levels"][data-i="0"] > .shgrip');
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "모델");
     await page.click('#termsview [data-move="levels:1:-1"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "제품군");
-    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군": \{\s*"모델"/);
-    /* 모델 written as an array; a field of my own, a number, made in the library and dropped onto 제품군 */
+    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군": \{\s*"모델": \{\s*"용어": \{/);
+    /* 모델 written as an array; a field of my own, a number, dropped onto 제품군 */
     await page.click('#termsview [data-ltype="1:array"]');
     assert.match(await page.textContent("#termsview .shprev pre"), /"모델": \[/);
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:0"]', "제품군 설명");
     await page.click('#termsview [data-libtype="c:0:number"]');
-    await page.dragAndDrop('#termsview .shlib[data-lib="c:0"]', '#termsview .shlist[data-drop="attrs-0"]');
-    assert.equal(await page.inputValue('#termsview [data-name="attrs-0:0"]'), "제품군 설명");
+    await page.dragAndDrop('#termsview .shlib[data-lib="c:0"]', '#termsview .shlist[data-drop="L0"]');
+    assert.equal(await page.inputValue('#termsview [data-name="L0:0"]'), "제품군 설명");
     assert.match(await page.textContent("#termsview .shprev pre"), /"제품군 설명": 0/);
-    /* a field moved from the term to 모델 by dragging */
-    await page.dragAndDrop('#termsview .shrow[data-list="fields"][data-i="1"]', '#termsview .shlist[data-drop="attrs-1"]');
-    assert.equal(await page.locator('#termsview .shlist[data-drop="attrs-1"] .shrow').count(), 1);
-    assert.equal(await page.locator('#termsview .shlist[data-drop="fields"] .shrow').count(), 1);
-    /* a field the page reads keeps the type its meaning needs; the term is the last layer, named in place */
-    assert.ok(await page.isDisabled('#termsview [data-type="fields:0:number"]'), "synonyms stay a list");
-    await page.fill("#termsview [data-term-label]", "제품");
+    /* an object of my own in the term, holding a field of its own */
+    await page.click('#termsview [data-add="custom"]');
+    await page.fill('#termsview [data-libname="c:1"]', "출처");
+    await page.click('#termsview [data-libtype="c:1:object"]');
+    await page.dragAndDrop('#termsview .shlib[data-lib="c:1"]', '#termsview .shlist[data-drop="L1/0"]');
+    await page.click('#termsview [data-add="custom"]');
+    await page.fill('#termsview [data-libname="c:2"]', "시스템");
+    await page.dragAndDrop('#termsview .shlib[data-lib="c:2"]', '#termsview .shlist[data-drop="L1/0/2"]');
+    assert.match(await page.textContent("#termsview .shprev pre"), /"출처": \{\s*"시스템": "…"/);
+    /* a field moved from the term onto 모델 itself */
+    await page.dragAndDrop('#termsview .shrow[data-list="L1/0"][data-i="1"] > .shgrip', '#termsview .shrow[data-list="L1"][data-i="0"] > .shgrip');
+    assert.equal(await page.locator('#termsview .shlist[data-drop="L1"] > .shrow').count(), 2);
+    /* a field the page reads keeps the type its meaning needs; the term renamed in place */
+    assert.ok(await page.isDisabled('#termsview [data-type="L1/1:0:number"]'), "synonyms stay a list");
+    await page.fill('#termsview [data-name="L1:1"]', "제품");
     assert.match(await page.textContent("#termsview .shprev pre"), /"제품": \{/);
     await page.click("#termsview [data-save]");
     assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
@@ -127,9 +138,10 @@ export const tests = [
     await page.click('#termsview .tdict:has-text("제품 사전")');
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:1"]'), "모델");
-    assert.match(await page.textContent('#termsview .shlist[data-drop="attrs-1"]'), /Owner|담당자/);
-    assert.equal(await page.inputValue('#termsview [data-name="attrs-0:0"]'), "제품군 설명");
-    assert.equal(await page.getAttribute('#termsview [data-type="attrs-0:0:number"]', "aria-pressed"), "true");
+    assert.match(await page.textContent('#termsview .shlist[data-drop="L1"]'), /Owner|담당자/);
+    assert.equal(await page.inputValue('#termsview [data-name="L0:0"]'), "제품군 설명");
+    assert.equal(await page.getAttribute('#termsview [data-type="L0:0:number"]', "aria-pressed"), "true");
+    assert.match(await page.textContent("#termsview .shprev pre"), /"출처": \{\s*"시스템"/);
     assert.equal(await page.getAttribute('#termsview [data-ltype="1:array"]', "aria-pressed"), "true");
     assert.deepEqual(errors, []);
     await context.close();
