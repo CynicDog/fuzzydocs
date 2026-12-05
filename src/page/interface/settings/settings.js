@@ -11,8 +11,28 @@ import { choiceOf, choicesHtml, esc } from "../app/index.js";
 export function mountSettings(app, values) {
   const dlg = document.getElementById("setdlg"), body = document.getElementById("setbody");
   const PALETTES = [["", "#2a66d0"], ["autumn", "#b04a12"], ["crimson", "#c01f35"], ["ocean", "#0b6d8c"], ["forest", "#2d7a3a"]];
+  const row = (name, html, why = "") => `<div class="dlgrow"><span class="lbl">${esc(app.t("settings." + name))}</span>${html}${why ? `<span class="dlgwhy">${esc(app.t(why))}</span>` : ""}</div>`;
+  /* Settings › AI: a draft of the provider's settings, turned on by Apply; the key never drawn back into the page */
+  const AI_BASES = { pc: "http://localhost:11434", openai: "https://api.openai.com", anthropic: "https://api.anthropic.com" };
+  let aiDraft = null;
+  const aiNow = () => { if (!aiDraft) aiDraft = { ...(app.ai.conf || { kind: "off", api: "openai", base: "", model: "", embedModel: "", keepKey: false }), key: "" }; return aiDraft; };
+  const aiHtml = () => {
+    const d = aiNow(), field = (name, label, type = "text", hint = "") => `<label class="dlgrow"><span class="lbl">${esc(app.t(label))}</span><input type="${type}" data-ai-field="${name}" value="${type === "password" ? "" : esc(d[name] || "")}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
+    let html = row("ai", choicesHtml("aikind", ["off", "handoff", "pc", "api"].map((v) => ({ value: v, label: app.t("ai.kind." + v) })), d.kind, { label: app.t("settings.ai") }), "ai.kind." + d.kind + ".why");
+    if (d.kind === "pc" || d.kind === "api") {
+      if (d.kind === "api") html += row("ai.api", choicesHtml("aiapi", [{ value: "openai", label: app.t("ai.api.openai") }, { value: "anthropic", label: "Anthropic" }], d.api || "openai", { label: app.t("settings.ai.api") }));
+      html += field("base", "settings.ai.base", "text", d.kind === "pc" ? AI_BASES.pc : AI_BASES[d.api || "openai"]);
+      html += field("model", "settings.ai.model", "text", d.kind === "api" && d.api === "anthropic" ? "claude-opus-5-5" : "llama3.2");
+      if (!(d.kind === "api" && d.api === "anthropic")) html += field("embedModel", "settings.ai.embed", "text", "nomic-embed-text");
+      if (d.kind === "api") {
+        html += field("key", "settings.ai.key", "password", app.ai.hasKey ? app.t("settings.ai.keySet") : "");
+        html += row("ai.keep", choicesHtml("aikeep", [{ value: "0", label: app.t("settings.ai.keep.session") }, { value: "1", label: app.t("settings.ai.keep.browser") }], d.keepKey ? "1" : "0", { label: app.t("settings.ai.keep") }));
+      }
+    }
+    html += `<div class="dlgrow"><span class="lbl"></span><button type="button" class="primary" data-ai-apply="1">${esc(app.t("settings.ai.apply"))}</button><span class="dlgwhy aistate">${esc(app.ai.kind === "off" ? app.t("ai.state.off") : app.t("ai.state.on", { where: app.ai.label }))}</span></div>`;
+    return html;
+  };
   const render = () => {
-    const row = (name, html, why = "") => `<div class="dlgrow"><span class="lbl">${esc(app.t("settings." + name))}</span>${html}${why ? `<span class="dlgwhy">${esc(app.t(why))}</span>` : ""}</div>`;
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
       row("language", choicesHtml("lang", [{ value: "", label: app.t("lang.auto") }, { value: "ko", label: "한국어" }, { value: "en", label: "English" }], values.lang, { label: app.t("settings.language") })) +
@@ -24,6 +44,7 @@ export function mountSettings(app, values) {
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset class="aiset"><legend>AI</legend>${aiHtml()}</fieldset>` +
       `<fieldset><legend>OCR</legend>` +
       row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
       "</fieldset>" +
@@ -53,12 +74,30 @@ export function mountSettings(app, values) {
   /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
      drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
+    if (e.target.closest("button[data-ai-apply]")) {
+      const d = aiNow();
+      for (const el of body.querySelectorAll("[data-ai-field]")) d[el.dataset.aiField] = el.value.trim();
+      const why = app.actions.setAi({ kind: d.kind, api: d.api || "openai", base: d.base, model: d.model, embedModel: d.embedModel || "", keepKey: !!d.keepKey }, d.key);
+      aiDraft = null;
+      body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
+      if (why) body.querySelector(".aistate").textContent = why;
+      return;
+    }
     if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }
     const ex = e.target.closest("button[data-export]");
     if (ex) { app.actions.exportPassages(); return; }
     const b = choiceOf(e);
     if (!b) return;
     const name = b.dataset.group, v = b.dataset.v;
+    /* the AI draft: drawn again as its choices change; nothing turned on until Apply */
+    if (name === "aikind" || name === "aiapi" || name === "aikeep") {
+      const d = aiNow();
+      if (name === "aikind") d.kind = v;
+      else if (name === "aiapi") { d.api = v; d.base = ""; d.model = ""; }
+      else d.keepKey = v === "1";
+      body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
+      return;
+    }
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
     set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
@@ -79,7 +118,21 @@ export function mountSettings(app, values) {
     const v = el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value;
     set(el.dataset.set, el.dataset.set === "k" && v >= 13 ? 0 : v);
   });
-  document.getElementById("setbtn").addEventListener("click", () => { render(); dlg.showModal(); usage(); });
+  document.getElementById("setbtn").addEventListener("click", () => { aiDraft = null; render(); dlg.showModal(); usage(); });
+  /* the top bar says which AI is on, and where it runs; a click turns it off */
+  const badge = document.getElementById("aibadge");
+  const showBadge = () => {
+    const a = app.ai;
+    badge.hidden = !a || a.kind === "off";
+    if (badge.hidden) return;
+    badge.textContent = app.t("ai.badge." + a.kind);
+    badge.title = app.t("ai.badge.why", { where: a.label });
+    badge.classList.toggle("net", a.kind === "api");
+  };
+  badge.addEventListener("click", () => { app.actions.setAi({ ...app.ai.conf, kind: "off" }); });
+  app.on("ai", showBadge);
+  app.on("lang", showBadge);
+  showBadge();
   document.getElementById("setclose").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   app.on("lang", () => { if (dlg.open) render(); });

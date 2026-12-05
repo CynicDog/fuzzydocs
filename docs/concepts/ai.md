@@ -67,6 +67,36 @@ A page opened from a file has the origin `null`, so the server must allow it:
 - Ollama: `OLLAMA_ORIGINS=*`
 - LM Studio: Enable CORS
 
+## Setting up a model server on Windows
+
+The page is opened as a file, so its requests come from the origin `null`; a server on this PC must allow it (CORS).
+In Settings › AI choose **This PC's server**, put the address and the model's name, and press Apply.
+
+- **Ollama** (`http://localhost:11434`):
+  1. Install Ollama and pull a model: `ollama pull llama3.2`, and for embeddings `ollama pull nomic-embed-text`.
+  2. Allow the page: in *System Properties › Environment Variables*, add the user variable `OLLAMA_ORIGINS` with the
+     value `*`, then quit Ollama from the tray and start it again.
+- **LM Studio** (`http://localhost:1234`): load a model, open the *Developer* tab, start the server, and turn on
+  *Enable CORS*.
+- **Microsoft Foundry Local**: `foundry model run phi-4-mini` starts the service; `foundry service status` prints its
+  address (a port on `localhost`). Put that address in Settings. If the page's requests are refused, the service is
+  not allowing the `null` origin; start it with CORS allowed as its documentation says for your version.
+
+**API**: an OpenAI-compatible gateway's address and key, or Anthropic (`https://api.anthropic.com` and a key). A
+company gateway must allow the `null` origin too. The key is kept for the session unless *In this browser* is chosen.
+
+## In Ask
+
+When an answer provider is on, an Ask turn that found documents gets a block below the page's own answer:
+- **Hand off:** the prompt (the question and up to 6 passages, numbered, with their places, personal data masked),
+  to copy or save as `.md`; the AI's reply pasted back has its `[n]` turned into links to the passages.
+- **This PC's server or an API:** what will be sent is shown, and sent only on **Send**. With an embedding model, up
+  to 20 passages are embedded and the 6 nearest the question (blended with the search's order) go to the answer. The
+  answer's `[n]` open the reader at passage n; an answer citing none of the passages sent, or a number not sent, is
+  said so; a decline is said so.
+
+The top bar shows **AI: hand off**, **AI: this PC** or **AI: API ⚠** while one is on; a click turns it off.
+
 ## Network: off unless a provider is turned on
 
 The page makes no request to anything unless a provider that needs one is set up and turned on in Settings › AI.
