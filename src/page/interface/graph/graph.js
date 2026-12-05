@@ -762,7 +762,7 @@ export function mountGraph(app, values) {
           ctx.font = `500 12.5px ${SANS}`;
           let cx = x + screenR(i) + 5 + Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) + 20;
           ctx.font = `10.5px ${SANS}`;
-          for (const [t] of app.corpus.keywords(i, 3)) {
+          for (const [t] of app.keywords(i, 3)) {
             labels.push({ text: t, x: cx, y, chip: true, row: true, priority: 1, alpha: Math.max(alpha[i], 0.25) });
             cx += ctx.measureText(t).width + 18;
           }
@@ -934,7 +934,7 @@ export function mountGraph(app, values) {
     for (let i = 0; i < c.docs.length; i++) {
       const g = topicOf[i];
       if (!words.has(g)) words.set(g, new Map());
-      for (const [t, w] of c.keywords(i, 8)) words.get(g).set(t, (words.get(g).get(t) || 0) + w);
+      for (const [t, w] of app.keywords(i, 8)) words.get(g).set(t, (words.get(g).get(t) || 0) + w);
     }
     for (const [g, m] of words) topicNames[g] = [...m].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t).join(" · ");
     applyGroups();
@@ -1110,7 +1110,7 @@ export function mountGraph(app, values) {
   };
   const showTip = (i, sx, sy) => {
     const d = app.corpus.docs[i], related = app.corpus.neighbours(i).length;
-    const kw = d.unreadable ? "" : app.corpus.keywords(i, 4).map(([t]) => t).join(", ");
+    const kw = d.unreadable ? "" : app.keywords(i, 4).map(([t]) => t).join(", ");
     tip.innerHTML = `<div class="tn"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span><b>${esc(d.name)}</b></div><div class="tp">${esc(folderOf(d.path) || app.state.folderName)} · ${esc(app.t("family." + d.family))}</div>` +
       (d.unreadable ? `<div class="tp">${esc(app.t("why." + d.unreadable.why, { ext: d.ext, modern: d.ext + "x" }))}</div>` : `<div class="tp">${esc(app.t("graph.related", { n: related }))}${kw ? " · " + esc(kw) : ""}</div>`);
     placeTip(sx, sy);
@@ -1119,7 +1119,7 @@ export function mountGraph(app, values) {
     const docs = app.corpus.docs, p = Math.round(e.weight * 100);
     const why = e.kind === "same" ? app.t("graph.same", { p }) : e.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
     tip.innerHTML = `<div class="tn"><b>${esc(docs[e.a].name)}</b>&nbsp;↔&nbsp;<b>${esc(docs[e.b].name)}</b></div><div class="tp">${esc(why)}</div>` +
-      (e.why.length ? `<div class="tp">${esc(app.t("graph.shares", { terms: e.why.join(", ") }))}</div>` : "");
+      (e.why.length ? `<div class="tp">${esc(app.t("graph.shares", { terms: e.why.filter((t) => !app.hides(t)).join(", ") }))}</div>` : "");
     placeTip(sx, sy);
   };
 
@@ -1392,6 +1392,7 @@ export function mountGraph(app, values) {
   });
   app.on("look", () => { readColours(); request(); });
   app.on("lang", renderChrome);
+  app.on("privacy", request);
   app.on("resize", resize);
   app.on("view", (v) => { if (v === "graph") requestAnimationFrame(resize); });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); request(); });

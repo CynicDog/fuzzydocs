@@ -110,7 +110,7 @@ export function mountTree(host, tools, app, store) {
         for (const k of sorted(n)) item(k);
         for (const i of files(n)) {
           const d = c.docs[i], key = "#" + i;
-          const words = d.unreadable ? "" : c.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
+          const words = d.unreadable ? "" : app.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
           html.push(`<li role="treeitem" class="tfile${near.has(i) ? " near" : ""}" data-doc="${i}" data-path="${key}" aria-level="${n.depth + 2}" aria-selected="${i === doc}" tabindex="${key === focused ? 0 : -1}">` +
             `<div class="trow" style="padding-left:${PAD + (n.depth + 1) * INDENT}px"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}" aria-hidden="true"></span>` +
             `<span class="tname" title="${esc(d.path)}">${esc(d.name)}</span><span class="tkw" aria-hidden="true">${words}</span><button type="button" class="tmore" tabindex="-1" aria-label="${esc(app.t("tree.menu", { name: d.name }))}">⋯</button></div></li>`);
@@ -271,6 +271,7 @@ export function mountTree(host, tools, app, store) {
   });
   for (const ev of ["edges", "filter"]) app.on(ev, render);
   app.on("lang", () => { label(); render(); });
+  app.on("privacy", () => render());
   label();
   return { tree: () => root };
 }

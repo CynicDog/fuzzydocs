@@ -13,7 +13,7 @@ import { dateText, esc, familyClass, folderOf, sizeText } from "./html.js";
 export function docCardHtml(app, d) {
   const c = app.corpus, doc = c.docs[d];
   const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
-    : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
+    : `<div class="dkw">${app.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
   return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
     `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
     `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;

@@ -48,6 +48,8 @@ export function ossieModel(docs, terms, name, accepted = []) {
         name: dsName,
         source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
         description: t.sql ? `Used by the query ${d.path}` : [t.title, where].filter(Boolean).join(" · ") || d.name,
+        /* where the dataset came from: the file, the place in it, when it was changed and by whom */
+        custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ provenance: { file: d.path, place: where || (t.slide ? "slide " + t.slide : ""), modified: (d.meta && (d.meta.modified || d.meta.created)) || (d.modified ? new Date(d.modified).toISOString() : null), author: (d.meta && (d.meta.lastModifiedBy || d.meta.creator)) || null } }) }],
         fields: t.columns.map((c, j) => {
           let f = ident(c.name);
           while (fieldNames.has(f)) f += "_";

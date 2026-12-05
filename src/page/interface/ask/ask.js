@@ -10,7 +10,7 @@
 // conversation opened again is asked again, question by question).
 
 import { readTurn, widen } from "../../domain/ask/index.js";
-import { dateText, esc, familyClass, folderOf, placeText } from "../app/index.js";
+import { dateText, esc, familyClass, folderOf, placeText, sourceText } from "../app/index.js";
 
 const askers = new WeakMap();
 
@@ -41,7 +41,8 @@ export function askerOf(app) {
     keepHistory();
   };
 
-  const markSnippet = (s) => {
+  const markSnippet = (raw) => {
+    const s = { ...raw, text: app.mask(raw.text) };
     let out = "", at = 0;
     for (const [a, b] of s.marks) { out += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
     return out + esc(s.text.slice(at));
@@ -51,7 +52,7 @@ export function askerOf(app) {
     const snip = r.snippet ? markSnippet(r.snippet) : "";
     const why = r.semantic ? `<span class="s asksem">${esc(app.t("ask.byMeaning"))}</span>` : "";
     const at = r.passage ? ` data-at="${esc(r.passage.at)}"` : "", place = r.passage ? `<span class="splace">${esc(placeText(app, r.passage.place))}</span>` : "";
-    return `<button type="button" class="askdoc" data-doc="${r.doc}"${at}><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${place}${snip}</span>` : why}</button>`;
+    return `<button type="button" class="askdoc" data-doc="${r.doc}"${at}><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc([folderOf(d.path) || app.state.folderName, sourceText(app, d)].filter(Boolean).join(" · "))}</span>${snip ? `<span class="s">${place}${snip}</span>` : why}</button>`;
   };
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
