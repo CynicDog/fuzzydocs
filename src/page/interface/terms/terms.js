@@ -16,7 +16,7 @@
 //   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, ossieModel, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, ossieModel, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { codeBlock } from "./code.js";
@@ -206,9 +206,39 @@ export function mountTerms(app, store, dicts) {
 
 
   /* Ossie: the folder's semantic model, its datasets and fields, named by the dictionary in use */
-  const ossie = () => (app.corpus ? ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName).semantic_model[0] : null);
+  /* relationships proposed from the dictionary, made again when the folder or the dictionary changes; what a person
+     decided of each is kept with the dictionary in use */
+  let relCache = null;
+  const candidates = () => {
+    if (!app.corpus || !glossary) return [];
+    if (!relCache || relCache.corpus !== app.corpus || relCache.glossary !== glossary) relCache = { corpus: app.corpus, glossary, list: proposeRelationships(app.corpus.docs, glossary.terms) };
+    return relCache.list;
+  };
+  const inUse = () => dictOf(store.remembered(ACTIVE_KEY, ""));
+  const decisions = () => (inUse() && inUse().relations) || {};
+  const accepted = () => { const dec = decisions(); return candidates().filter((c) => dec[c.key] === "accepted"); };
+  const model = () => ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName, accepted());
+  const ossie = () => (app.corpus ? model().semantic_model[0] : null);
+  const decide = (key, how) => {
+    const d = inUse();
+    if (!d) return;
+    const relations = { ...(d.relations || {}) };
+    if (relations[key] === how) delete relations[key];
+    else relations[key] = how;
+    save({ ...d, relations, changed: Date.now() });
+  };
+  const relationsHtml = () => {
+    if (!glossary) return "";
+    const list = candidates(), dec = decisions(), docs = app.corpus.docs;
+    const side = (x) => `<span class="trel-t"><b>${esc(x.header)}</b> <span class="tsub">${esc(docs[x.doc].name)}${docs[x.doc].tables.length > 1 ? " #" + (x.table + 1) : ""}</span></span>`;
+    return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: list.length, a: list.filter((c) => dec[c.key] === "accepted").length }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>` +
+      (list.length ? list.slice(0, 60).map((c) => `<div class="trel" data-state="${esc(dec[c.key] || "")}">${side(c.from)}<span class="trel-arrow" aria-hidden="true">→</span>${side(c.to)}<span class="tchip">${esc(c.term)}</span>${c.oneToOne ? `<span class="tsub" title="${esc(app.t("ossie.rel.oneToOne.why"))}">1:1</span>` : ""}` +
+        `<span class="trel-ev" title="${esc(c.samples.join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
+        `<span class="tseg" role="group" aria-label="${esc(app.t("ossie.rel.decide"))}">${["accepted", "rejected"].map((k) => `<button type="button" data-rel="${esc(c.key)}" data-decide="${k}" aria-pressed="${dec[c.key] === k}">${esc(app.t("ossie.rel." + k))}</button>`).join("")}</span></div>`).join("")
+        : `<p class="tnone">${esc(app.t("ossie.rel.none"))}</p>`) + "</section>";
+  };
   const exportOssie = () => {
-    const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n";
+    const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(model()) + "\n";
     download(yaml, "application/yaml", (app.state.folderName || "folder") + ".ossie.yaml");
   };
   const download = (text, type, name) => {
@@ -230,13 +260,14 @@ export function mountTerms(app, store, dicts) {
     if (!m) { main.innerHTML = `<div class="tempty"><h2>Ossie</h2><p>${esc(app.t("ossie.why"))}</p><p class="thint">${esc(app.t("terms.openFolder"))}</p></div>`; return; }
     const fields = m.datasets.reduce((n, ds) => n + ds.fields.length, 0), named = m.datasets.reduce((n, ds) => n + ds.fields.filter((f) => f.ai_context).length, 0);
     let html = `<div class="tbar1"><h2>Ossie <span class="tko">${esc(app.t("ossie.sub"))}</span></h2><span class="grow"></span><button type="button" class="primary" data-act="ossie">${esc(app.t("terms.ossie"))}</button></div><p class="thint">${esc(app.t("ossie.why"))}</p>` +
-      `<div class="tcards"><div class="tcard"><b>${m.datasets.length}</b><span>${esc(app.t("ossie.datasets"))}</span></div><div class="tcard"><b>${fields}</b><span>${esc(app.t("ossie.fields"))}</span></div><div class="tcard"><b>${named}</b><span>${esc(app.t("ossie.named"))}</span></div><div class="tcard"><b>${(m.metrics || []).length}</b><span>${esc(app.t("ossie.metrics"))}</span></div></div>`;
+      `<div class="tcards"><div class="tcard"><b>${m.datasets.length}</b><span>${esc(app.t("ossie.datasets"))}</span></div><div class="tcard"><b>${fields}</b><span>${esc(app.t("ossie.fields"))}</span></div><div class="tcard"><b>${named}</b><span>${esc(app.t("ossie.named"))}</span></div><div class="tcard"><b>${(m.metrics || []).length}</b><span>${esc(app.t("ossie.metrics"))}</span></div><div class="tcard"><b>${(m.relationships || []).length}</b><span>${esc(app.t("ossie.relationships"))}</span></div></div>`;
     const [i, j] = (ossiePicked || "").split(":").map(Number), ds = m.datasets[i], f = ds && ds.fields[j];
     if (f) {
       const ext = f.custom_extensions ? JSON.parse(f.custom_extensions[0].data) : null;
       html += `<section><h3>${esc(f.label)}</h3><dl class="tdef"><dt>${esc(app.t("ossie.dataset"))}</dt><dd>${esc(ds.name)} <span class="tsub">${esc(ds.source)}</span></dd><dt>${esc(app.t("ossie.expression"))}</dt><dd><code>${esc(f.expression.dialects[0].expression)}</code></dd>` +
         (ext ? `<dt>${esc(app.t("ossie.term"))}</dt><dd><b>${esc(ext.term)}</b>${ext.declared_type ? ` · <code>${esc(ext.declared_type)}</code>` : ""} · ${esc(app.t(ext.agrees ? "ossie.agrees" : "ossie.disagrees", { kind: app.t("terms.kind." + (ext.values_seen || "unknown")) }))}</dd><dt>${esc(app.t("terms.f.synonyms"))}</dt><dd><span class="tchips">${f.ai_context.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span></dd>` : `<dt>${esc(app.t("ossie.term"))}</dt><dd>${esc(app.t("ossie.noTerm"))}</dd>`) + "</dl></section>";
     } else {
+      html += relationsHtml();
       html += `<section><h3>${esc(app.t("ossie.datasets"))}</h3><div class="tbars">${m.datasets.slice(0, 40).map((d) => `<div class="tbar"><span class="k">${esc(d.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round((d.fields.filter((x) => x.ai_context).length / Math.max(1, d.fields.length)) * 100))}%"></i></span><span class="v">${d.fields.filter((x) => x.ai_context).length}/${d.fields.length}</span></div>`).join("")}</div></section>`;
     }
     main.innerHTML = html;
@@ -276,7 +307,7 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "json" || tab === "ossie") {
       if (tab === "json") codeNow = { text: JSON.stringify(dictionaryJson(d), null, 2), lang: "json", file: d.name + ".dictionary.json", type: "application/json" };
-      else codeNow = app.corpus ? { text: "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName)) + "\n", lang: "yaml", file: (app.state.folderName || "folder") + ".ossie.yaml", type: "application/yaml" } : null;
+      else codeNow = app.corpus ? { text: "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(model()) + "\n", lang: "yaml", file: (app.state.folderName || "folder") + ".ossie.yaml", type: "application/yaml" } : null;
       main.innerHTML = bar + `<p class="thint">${esc(app.t(tab === "json" ? "dict.json.why" : "dict.ossie.why"))}</p>` + (codeNow ? codeBlock(app, codeNow) : `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`);
       return;
     }
@@ -358,6 +389,8 @@ export function mountTerms(app, store, dicts) {
       else { try { await navigator.clipboard.writeText(codeNow.text); code.textContent = app.t("code.copied"); } catch (_e) { code.textContent = app.t("code.copyFailed"); } }
       return;
     }
+    const rel = e.target.closest("button[data-rel]");
+    if (rel) { const y = main.scrollTop; decide(rel.dataset.rel, rel.dataset.decide); render(); main.scrollTop = y; return; }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }

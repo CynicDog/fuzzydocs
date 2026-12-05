@@ -3,4 +3,5 @@
 
 export { ossieModel, toYaml } from "./ossie.js";
 export { columnPath, pivotCell, pivotTable, termUses } from "./pivot.js";
+export { proposeRelationships } from "./relationships.js";
 export { columnIndex, columnsOf, nearColumnsOf, nearestTerm, unknownColumns, usageOf } from "./usage.js";

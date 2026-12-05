@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- Relationships proposed from the dictionary on the Ossie page: columns of two tables named by one term, one of them
+  a key holding the other's values, with the share found as evidence. A person accepts or rejects each one, and only
+  accepted ones are written to Ossie.
 - Korean compounds are one whether spaced or not (매출보고서, 매출 보고서), each listing only the documents that hold
   it; a word typed in English mode with a Shift letter (dptks for 예산) is found; a Korean evaluation set measures
   each way Korean is typed.

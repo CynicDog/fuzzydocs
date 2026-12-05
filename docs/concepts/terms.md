@@ -60,3 +60,22 @@ layer, a BI tool or an AI agent can read.
 - `metrics`: each term with a formula, the formula as the dictionary writes it, marked as not checked SQL.
 
 Code: `application/glossary/ossie.js`.
+
+## Relationships proposed from the dictionary
+
+Two columns of different tables that the dictionary names by the same term (a name or a synonym) may join the tables.
+Whether they do is in their values (`src/page/application/glossary/relationships.js`):
+
+- One side must be a **key**: every row filled, each value once. That is the table the other points to.
+- The other side's distinct values are looked up in the key, case and spaces aside, and a whole number written as a
+  decimal read as the whole number. The share found is the evidence. Under half is not proposed, and neither is a pair
+  that shares no value.
+- A term the dictionary types as a number or a date (an amount, a deadline) is not a key, unless one of its names says
+  it identifies something (번호, 코드, ID, code, key).
+- A pair where both sides are keys (1:1) is marked so and listed after the pairs where many rows point to one: it is
+  often one table copied.
+
+The candidates are listed on the Ossie page with their evidence. A person accepts or rejects each one; the decisions
+are kept with the dictionary in use, and only accepted relationships are written to Ossie's `relationships`, from the
+pointing column to the key, with the evidence in `ai_context`. Joins the folder's SQL files make are written as well
+(see `sql.md`).

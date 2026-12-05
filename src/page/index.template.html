@@ -587,6 +587,12 @@ table.docs td .why{color:var(--warn)}
 .rtitle h2{margin:0;font:600 14px/1.35 var(--mono);overflow-wrap:anywhere;flex:1}
 .rpath{font:11px var(--mono);color:var(--faint);overflow-wrap:anywhere;margin-top:2px}
 .rmeta{display:flex;flex-wrap:wrap;gap:2px 12px;font:11px var(--mono);color:var(--dim);margin-top:6px}
+#termsview .trel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line2);font-size:13px}
+#termsview .trel[data-state="rejected"]{opacity:.55}
+#termsview .trel[data-state="accepted"] .trel-arrow{color:var(--accent)}
+#termsview .trel-arrow{color:var(--faint)}
+#termsview .trel-ev{color:var(--dim);font:12px var(--mono)}
+#termsview .trel .tseg{margin-left:auto}
 .sqlsum{font-size:13px}
 .sqldl{display:grid;grid-template-columns:7em 1fr;gap:6px 12px;margin:0 0 12px}
 .sqldl dt{color:var(--faint);font:11.5px var(--mono)}
