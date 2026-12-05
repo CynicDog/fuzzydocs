@@ -494,6 +494,18 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 #homecards .card.kept p{margin:4px 0 10px;color:var(--dim);font-size:13px}
 .doc .ocrfix{text-decoration:underline dotted var(--accent);text-underline-offset:3px;cursor:help}
 #termsview .tocr{font:600 10px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;margin-left:4px}
+.askai{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.askaihead{font:600 10.5px var(--mono);color:var(--accent);letter-spacing:.06em;margin-bottom:4px}
+.askprose{line-height:1.55}
+.askcite{border:0;background:none;color:var(--accent);font:600 11px var(--mono);padding:0 1px;cursor:pointer;vertical-align:super}
+.askwarn{color:#b5541a;font-size:12px;margin:6px 0 0}
+.aisent pre{max-height:220px;overflow:auto;white-space:pre-wrap;font:11px var(--mono);background:var(--line2);padding:8px;border-radius:6px}
+.aibtns{display:flex;gap:8px;margin:6px 0}
+.aipaste{display:flex;flex-direction:column;gap:4px;margin:6px 0;font-size:12px}
+.aipaste textarea{font:12px var(--sans);width:100%;box-sizing:border-box}
+#aibadge{font:600 11.5px var(--mono);border:1px solid var(--accent);color:var(--accent);background:none;border-radius:6px;padding:3px 9px}
+#aibadge.net{border-color:#b5541a;color:#b5541a}
+.aiset input[type=text],.aiset input[type=password]{min-width:260px;font:12px var(--mono)}
 .splace{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
 .doc .atpassage{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;transition:outline-color 1.2s}
 .srcho .sx{font-size:12px;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -762,6 +774,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <span class="grow"></span>
   <div class="roots"><button type="button" id="rootsbtn" aria-expanded="false" hidden></button><div id="rootspop" role="dialog" hidden></div></div>
   <button type="button" id="openbtn" class="primary" data-t="open.button">Open a folder</button>
+  <button type="button" id="aibadge" hidden></button>
   <button type="button" id="setbtn" data-t="settings.button">Settings</button>
 </header>
 <div id="err" role="alert" hidden><span id="errtext"></span><button type="button" class="dismiss" id="errclose" data-t-label="error.dismiss">×</button></div>

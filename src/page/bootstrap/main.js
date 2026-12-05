@@ -14,6 +14,7 @@ import { masker } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
+import { aiGate, anthropicProvider, openaiProvider } from "../infrastructure/ai/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { sqlAnalyzer } from "../infrastructure/sql/index.js";
 import { dictionaryStore, folderStore } from "../infrastructure/store/index.js";
@@ -362,6 +363,43 @@ app.actions.readPart = async (path, part) => {
   }
   return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
 };
+/*
+ * AI (docs/concepts/ai.md): off unless turned on in Settings › AI. Handed off, nothing is sent; this PC's server or an
+ * API opens the one gate (infrastructure/ai/http.js) to its address only. The settings are kept in this browser; an
+ * API key only when asked to, else for the session.
+ */
+const gate = aiGate();
+let aiKey = "";
+app.actions.setAi = (conf, key) => {
+  const c = { kind: "off", api: "openai", base: "", model: "", embedModel: "", keepKey: false, ...conf };
+  if (key) aiKey = key;
+  if (c.kind === "api" && !aiKey) aiKey = c.keepKey ? remembered("ai-key", "") : aiKey;
+  const off = () => { gate.close(); app.ai = { kind: "off", label: "", conf: c, provider: null, answers: false, hasKey: !!aiKey }; };
+  let why = "";
+  if (c.kind === "handoff") { gate.close(); app.ai = { kind: "handoff", label: app.t("ai.where.handoff"), conf: c, provider: null, answers: true, hasKey: !!aiKey }; }
+  else if (c.kind === "pc" || c.kind === "api") {
+    const base = (c.base || (c.kind === "pc" ? "http://localhost:11434" : c.api === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com")).replace(/\/+$/, "");
+    let host = "";
+    try { host = new URL(base).hostname; } catch (_e) { host = ""; }
+    if (!host) why = app.t("ai.err.base", { base });
+    else if (c.kind === "pc" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) why = app.t("ai.err.pc", { base });
+    else if (c.kind === "api" && !aiKey && c.api === "anthropic") why = app.t("ai.err.key");
+    else if (!c.model && !c.embedModel) why = app.t("ai.err.model");
+    if (why) off();
+    else {
+      gate.open(base);
+      const provider = c.kind === "api" && c.api === "anthropic" ? anthropicProvider({ gate, base, key: aiKey, model: c.model || undefined })
+        : openaiProvider({ gate, base, key: aiKey || undefined, model: c.model || undefined, embedModel: c.embedModel || undefined, where: c.kind === "pc" ? "pc" : "network", prefixes: /e5/i.test(c.embedModel || "") });
+      app.ai = { kind: c.kind, label: app.t(c.kind === "pc" ? "ai.where.pc" : "ai.where.api", { base }), conf: c, provider, answers: !!provider.answer, hasKey: !!aiKey };
+    }
+  } else off();
+  remember("ai", JSON.stringify(c));
+  remember("ai-key", c.keepKey ? aiKey : "");
+  app.emit("ai");
+  return why;
+};
+try { app.actions.setAi(JSON.parse(remembered("ai", "{}"))); } catch (_e) { app.actions.setAi({}); }
+
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {
   if (!app.corpus) return;

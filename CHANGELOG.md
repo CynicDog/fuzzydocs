@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- AI, off unless turned on in Settings › AI: hand a question and its passages off to any AI (Copilot too) and paste
+  the reply back with its citations linked; or send them, after seeing what is sent, to a model server on this PC or
+  an API (OpenAI-compatible or Anthropic), the answer citing the passages. One network gate; a badge while on.
 - OCR's misreads corrected toward the dictionary and the folder's own words, underlined in the reader with what was
   read; both forms searched; set in Settings › OCR. Word accuracy 0.392 → 0.456 on the OCR evaluation.
 - The folder read survives a reload: kept in this browser's IndexedDB, shown again at once with the view as it was;

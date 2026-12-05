@@ -234,8 +234,9 @@ export function mountSearch(host, app, o) {
   });
   thread.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
   thread.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term], [data-past], [data-forget]");
+    const b = e.target.closest("[data-ai-act], [data-ask], [data-doc], [data-light], [data-term], [data-past], [data-forget]");
     if (!b) return;
+    if (b.dataset.aiAct) { asker.aiAct(b.dataset.ai, b.dataset.aiAct, b.closest(".askai")); return; }
     if (b.dataset.ask === "reset") { asker.reset(); input.focus(); return; }
     if (b.dataset.past) { asker.open(b.dataset.past); input.focus(); return; }
     if (b.dataset.forget) { asker.forget(b.dataset.forget); return; }

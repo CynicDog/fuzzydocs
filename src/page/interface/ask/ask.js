@@ -11,6 +11,7 @@
 
 import { readTurn, widen } from "../../domain/ask/index.js";
 import { dateText, esc, familyClass, folderOf, placeText, sourceText } from "../app/index.js";
+import { aiTurnsOf } from "./aiturn.js";
 
 const askers = new WeakMap();
 
@@ -133,6 +134,11 @@ export function askerOf(app) {
     return html;
   };
 
+  /* a turn answered by an AI too, when one is on: its block drawn below the page's answer, and again as it changes */
+  const aiTurns = aiTurnsOf(app, (id) => {
+    const m = log.find((x) => x.ai === id);
+    if (m) { m.html = m.base + aiTurns.html(id); app.emit("asked"); }
+  });
   const asker = {
     /** The conversation so far. */
     log: () => log,
@@ -141,12 +147,17 @@ export function askerOf(app) {
       const t = String(text || "").trim();
       if (!t) return "";
       log.push({ who: "me", html: esc(t), text: t, at: Date.now() });
+      const before = last;
       const html = answer(t);
-      log.push({ who: "bot", html, at: Date.now() });
+      /* an answer that found documents this turn may be answered by an AI too */
+      const id = last && last !== before ? aiTurns.start(t, last.results) : "";
+      log.push({ who: "bot", html: html + (id ? aiTurns.html(id) : ""), base: html, ai: id, at: Date.now() });
       remember();
       app.emit("asked");
       return html;
     },
+    /** A button of an AI turn's block. */
+    aiAct: (id, act, box) => aiTurns.act(id, act, box),
     /** Starts over: no messages, no last answer; the conversation stays in the history. */
     reset() { log = []; last = null; currentId = ""; app.emit("asked"); },
     /** The past conversations, newest first. */
