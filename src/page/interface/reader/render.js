@@ -4,6 +4,7 @@
 // slide or sheet as a framed section with its notes. Words given are marked wherever they occur.
 
 import { maskByRule } from "../../domain/privacy/index.js";
+import { sqlTokens } from "../../domain/sql/index.js";
 import { Block } from "../../domain/vocabulary/index.js";
 import { esc, marked } from "../app/index.js";
 
@@ -65,7 +66,10 @@ export function blockRenderer(app) {
         html += `<p${at}>${inner}${mark(b.text.slice(from), terms)}</p>`;
       } else if (b.type === Block.PARAGRAPH) html += `<p${at}>${mark(b.text, terms)}</p>`;
       else if (b.type === Block.LIST) html += `<ul${at}>` + b.items.map((x) => `<li>${mark(x, terms)}</li>`).join("") + "</ul>";
-      else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;
+      else if (b.type === Block.CODE && b.lang === "sql") {
+        /* a statement in GitHub's colours: keywords, strings, names, numbers, functions, comments; the terms still marked */
+        html += `<pre class="sqlhl"${at}>${sqlTokens(b.text).map((t) => (t.kind === "text" ? mark(t.text, terms) : `<span class="sq-${t.kind}">${mark(t.text, terms)}</span>`)).join("")}</pre>`;
+      } else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;
       else if (b.type === Block.TABLE) html += `<div class="tblock"${at}>${table(b, terms, ctx)}</div>`;
       else if (b.type === Block.SECTION) {
         const label = b.role === "chat" ? b.title || app.t("reader.chat") : b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");

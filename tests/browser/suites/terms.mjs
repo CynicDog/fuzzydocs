@@ -28,9 +28,9 @@ export const tests = [
     const pointed = await page.$$eval("#termsview .tchip.near", (els) => els.map((e) => e.textContent));
     assert.ok(pointed.every((p) => p.includes("→")), pointed.join(" | "));
     await page.click('#termsview .tterm[data-term] >> text=예산');
-    assert.equal(await page.locator("#termsview .ttable tbody tr").count(), 4);
+    assert.equal(await page.locator("#termsview .tcolsof tbody tr").count(), 4);
     /* the type is the IT meta's: with none open, the dictionary declares none, and nothing is flagged */
-    assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 0);
+    assert.equal(await page.locator("#termsview .tcolsof tbody tr.off").count(), 0);
     assert.match(await page.textContent("#termsview .tdef"), /Data type\s*The IT meta says/);
     /* the dictionary's name leads back to its front page */
     await page.click("#termsview .tdhome");
@@ -91,6 +91,28 @@ export const tests = [
     /* a group: its terms' documents together */
     await page.locator("#sideterms [data-tsgroup]").first().click();
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches.size) >= n);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Terms: a term in the space of meaning: its nearest words on a plane with their cosines; one picked, the cosine worked out from the two vectors; the math folded", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "매출").id);
+    await page.click(`#termsview .ttree [data-term="${id}"]`);
+    assert.ok((await page.locator("#termsview .tspace .spmap .sppt").count()) >= 3);
+    /* the second word picked: its cosine is the one worked out, the same as in its row */
+    const second = page.locator("#termsview .spword").nth(1);
+    const name = (await second.locator(".spname").textContent()).trim(), cos = Number((await second.locator(".spcos").textContent()).trim());
+    await second.click();
+    assert.match(await page.textContent("#termsview .spcalc"), new RegExp(name));
+    assert.ok(Math.abs(Number(await page.textContent("#termsview .spcalc .spres")) - cos) < 0.006);
+    assert.equal(await page.locator("#termsview .spvec tbody tr").count(), 3, "a, b and their products");
+    assert.ok((await page.locator("#termsview .sphow math").count()) >= 3);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -518,6 +540,10 @@ export const tests = [
     await page.click('#termsview button[data-goto-std="MBL_TEL_NO"]');
     assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="meta"]', "aria-pressed"), "true");
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TEL_NO[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
+    /* a table named there leads to the catalog, that table picked */
+    await page.click('#termsview .gpane button[data-gtable-go="PRDDW|DW|D_CUST"]');
+    assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="catalog"]', "aria-pressed"), "true");
+    assert.match(await page.textContent("#termsview .gpane .gpane-head"), /PRDDW\.DW\.D_CUST/);
     await page.click(`#termsview .tdsub[data-dict]`);
     await page.click(`#termsview .ttree [data-term="${await termId("휴대전화번호")}"]`);
     /* a sheet headed by a synonym (휴대폰 번호) masked as MBL_TEL_NO is; no suspect left */
@@ -527,8 +553,8 @@ export const tests = [
     await page.click(`#termsview .ttree [data-term="${await termId("고객번호")}"]`);
     assert.match(await text(), /Personal data\s*No\s*\(CUST_NO\)/);
     assert.equal(await page.locator("#termsview [data-term-sens]").count(), 0);
-    /* 거버넌스 › IT meta: a standard picked shows its term and where it is used */
-    await page.click('#termsview .tdict[data-dict="governance"]');
+    /* 스키마 › 단어: a standard picked shows its term and where it is used */
+    await page.click('#termsview .tdsub[data-govsub="meta"]');
     /* made from the schema and the sensitive file: 31 standards, MBL_TELNO and CUST_EMAIL near theirs */
     assert.equal(await page.locator("#termsview button[data-gstd]").count(), 31);
     assert.equal(await page.locator('#termsview button[data-gstd="MBL_TELNO"]').count(), 0);

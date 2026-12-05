@@ -37,7 +37,8 @@ export const tests = [
     assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "분기 매출 시트.xlsx", "예산_집계.xlsx"]);
     assert.ok(await page.isVisible("#gclear"));
     const box = await page.locator("#graph").boundingBox();
-    await page.mouse.click(box.x + box.width - 12, box.y + 12);
+    /* empty space at the graph's left edge (the reader is at the top right corner) */
+    await page.mouse.click(box.x + 8, box.y + box.height / 2);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1);
     await context.close();
   }],
@@ -168,7 +169,7 @@ export const tests = [
       assert.equal(await page.locator("#rbody .linkcards .doccard").count(), 2, shape);
       await page.waitForTimeout(100);
       const r = await page.locator("#reader").boundingBox(), vw = page.viewportSize().width;
-      assert.ok(Math.abs(r.x + r.width - (vw - 24)) < 2 && r.y < 90, `${shape}: the reader at the top right (${Math.round(r.x)}, ${Math.round(r.y)})`);
+      assert.ok(Math.abs(r.x + r.width - (vw - 8)) < 2 && r.y <= 60, `${shape}: the reader at the top right corner (${Math.round(r.x)}, ${Math.round(r.y)})`);
       await page.keyboard.press("Escape");
       assert.ok(await page.isHidden("#reader"), "Esc closes it");
     }
@@ -268,27 +269,21 @@ export const tests = [
     assert.equal(await hiddenCount(), 11, "its folder opened, the other folders folded");
     await context.close();
   }],
-  ["the popup's Keywords, by its switch: the folder's keywords, found by a box; one clicked lights its documents", async ({ browser }) => {
+  ["the popup is the document's only: no Keywords switch; it opens at the top right corner, as far as it can be dragged", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
-    assert.ok(await page.isHidden("#reader"), "closed at first");
-    assert.equal(await page.locator("#gkeywords").count(), 0, "not on the toolbar");
     await page.evaluate(() => FUZZYDOCS.app.select(1));
-    await page.click('#rswitch button[data-pane="keywords"]');
-    assert.ok(await page.isVisible("#reader"));
-    assert.equal(await page.getAttribute('#rswitch button[data-pane="keywords"]', "aria-pressed"), "true");
-    assert.ok((await page.locator("#rbody .kwlist .kwrow").count()) > 10);
-    await page.fill("#rbody .kwfind", "interv");
-    assert.equal(await page.locator("#rbody .kwlist .kwrow").count(), 1);
-    await page.click('#rbody .kwlist button[data-term="interview"]');
-    const lit = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
-    assert.deepEqual(lit, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
-    await page.evaluate(() => FUZZYDOCS.app.select(0));
-    assert.equal(await page.getAttribute('#rswitch button[data-pane="doc"]', "aria-pressed"), "true");
-    await page.click('#rswitch button[data-pane="keywords"]');
-    assert.equal(await page.inputValue("#rbody .kwfind"), "interv", "the box keeps what was typed");
-    await page.click("#rswitchclose");
-    assert.ok(await page.isHidden("#reader"));
+    assert.equal(await page.locator('#rswitch button[data-pane="keywords"]').count(), 0);
+    const r0 = await page.locator("#reader").boundingBox(), w = page.viewportSize().width;
+    assert.ok(Math.abs(r0.x + r0.width - (w - 8)) < 2, "its right edge at the corner: " + (r0.x + r0.width));
+    /* dragged further up and right: it does not move */
+    const head = await page.locator("#rhead .rpath").boundingBox();
+    await page.mouse.move(head.x + 10, head.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 200, head.y - 100, { steps: 4 });
+    await page.mouse.up();
+    const r1 = await page.locator("#reader").boundingBox();
+    assert.ok(Math.abs(r1.x - r0.x) < 2 && Math.abs(r1.y - r0.y) < 2, `${r0.x},${r0.y} -> ${r1.x},${r1.y}`);
     await context.close();
   }],
   ["many lit at once with a document selected: its own links, and few for each other document", async ({ browser }) => {

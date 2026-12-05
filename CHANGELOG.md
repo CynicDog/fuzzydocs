@@ -12,6 +12,9 @@ Semantic Versioning.
 
 ### Changed
 
+- The dictionary's pivot finds a column's children from a map made once, not by scanning every document's path for
+  every column: drilled down on 3,000 documents, a table in 8 ms instead of 3 s. The popup has no keywords pane and
+  opens at the top right corner; the search dialog stays on the screen.
 - 스키마 › 관리 edits the schema and the sensitive file as rows (found, added, edited, copied, deleted, saved as CSV);
   the IT meta is made again from every change.
 - 스키마's IT 메타 is named 단어; 시맨틱 모델 (Ossie) is one of its sections. A term's page shows its standards, read
@@ -52,6 +55,12 @@ Semantic Versioning.
 
 ### Added
 
+- SQL statements in the reader in GitHub's colours (light and dark): keywords, strings, names, numbers, functions,
+  comments. A table named in 스키마 › 단어 leads to 카탈로그 with that table picked.
+- A term's words in the folder's space of meaning shown with their numbers: on a plane (the best flat view of their
+  vectors), each with its cosine; for the word picked, the two vectors, their products and the cosine worked out; and,
+  folded, how the space is made (TF-IDF, the truncated SVD, a word's vector), this folder's N, words and k in the
+  formulas. Codes and numbers are left out of the words.
 - The business term as the source of the company's data: its page shows the IT meta's standard column it defines, its
   personal data and the servers' tables that have the column; a column named by the standard is the term's
   everywhere; a term marked 개인정보 masks its standard on every server. 거버넌스 has an IT 메타 tab, and its IT meta
