@@ -96,7 +96,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: 컬럼으로 사용된 문서 a page at a time: 10 rows first, then 30, 50, 100 or all; the pages turned", async ({ browser }) => {
+  ["Terms: 컬럼으로 사용된 문서 a page at a time: page numbers, 10 rows first, 30, 50, 100 or all from a menu", async ({ browser }) => {
     const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-cols-")), "매출들");
@@ -114,18 +114,28 @@ export const tests = [
     await page.click(`#termsview .ttree [data-term="${id}"]`);
     const rows = () => page.locator("#termsview .tcolsof tbody tr").count();
     assert.equal(await rows(), 10);
-    assert.equal(await page.getAttribute('#termsview button[data-cols-per="10"]', "aria-pressed"), "true");
-    await page.click('#termsview button[data-cols-page="1"]');
-    assert.equal(await rows(), 10);
-    await page.click('#termsview button[data-cols-page="2"]');
+    /* page numbers: 1 2 3, the current one marked; the size from a menu */
+    assert.deepEqual(await page.locator("#termsview .tpages button[data-cols-page]:not([aria-label])").allTextContents(), ["1", "2", "3"]);
+    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "1");
+    await page.click('#termsview .tpages button:text-is("3")');
     assert.equal(await rows(), 3, "the last page holds the rest");
-    await page.click('#termsview button[data-cols-per="30"]');
+    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "3");
+    await page.click('#termsview .tpages button[aria-label]:first-child');
+    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "2");
+    const per = async (n) => { await page.click("#termsview .tdrop summary"); await page.click(`#termsview .tdrop-menu button[data-cols-per="${n}"]`); };
+    await per(30);
     assert.equal(await rows(), 23);
-    assert.equal(await page.locator("#termsview button[data-cols-page]").count(), 0, "one page, no turning");
-    await page.click('#termsview button[data-cols-per="0"]');
+    assert.equal(await page.locator("#termsview .tpages button").count(), 0, "one page, no numbers");
+    assert.match(await page.textContent("#termsview .tdrop summary"), /30/);
+    await per(0);
     assert.equal(await rows(), 23);
-    await page.click('#termsview button[data-cols-per="10"]');
+    await per(10);
     assert.equal(await rows(), 10);
+    /* the menu closes on a click elsewhere */
+    await page.click("#termsview .tdrop summary");
+    assert.equal(await page.locator("#termsview details.tdrop[open]").count(), 1);
+    await page.click("#termsview .tcolsof thead");
+    assert.equal(await page.locator("#termsview details.tdrop[open]").count(), 0);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -147,7 +157,14 @@ export const tests = [
     assert.match(await page.textContent("#termsview .spcalc"), new RegExp(name));
     assert.ok(Math.abs(Number(await page.textContent("#termsview .spcalc .spres")) - cos) < 0.006);
     assert.equal(await page.locator("#termsview .spvec tbody tr").count(), 3, "a, b and their products");
-    assert.equal(await page.locator("#termsview .sphow").count(), 0, "no folded explanation");
+    /* where the numbers come from, folded: four steps with this folder's counts, two formulas */
+    const how = page.locator("#termsview details.sphow");
+    assert.equal(await how.getAttribute("open"), null, "folded at first");
+    await how.locator("summary").click();
+    assert.equal(await how.locator("h4").count(), 4);
+    assert.equal(await how.locator("math").count(), 2);
+    const k = await page.evaluate(() => FUZZYDOCS.app.corpus.lsa.k);
+    assert.match(await how.textContent(), new RegExp(`\\b${k}\\b`), "the folder's own k");
     /* 2D and 3D: the words coloured by one more direction; 3D turned by a drag, the cosines unchanged */
     assert.equal(await page.locator('#termsview button[data-space-dims="2"]').getAttribute("aria-pressed"), "true");
     assert.ok(await page.locator("#termsview .spmap .sppt circle").first().evaluate((c) => /hsl/.test(c.getAttribute("style") || "")), "a word's colour is its third direction");

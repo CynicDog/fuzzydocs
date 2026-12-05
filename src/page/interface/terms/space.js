@@ -139,7 +139,7 @@ export function space3dInner(ex, pick, rot, layout = spaceLayout(ex)) {
 /* MathML, written small: an identifier, a number, an operator, a row, a fraction, a sub- or superscript */
 const mi = (x) => `<mi>${esc(x)}</mi>`, mn = (x) => `<mn>${esc(String(x))}</mn>`, mo = (x) => `<mo>${esc(x)}</mo>`;
 const mrow = (...xs) => `<mrow>${xs.join("")}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`;
-const sub = (a, b) => `<msub>${a}${b}</msub>`;
+const sub = (a, b) => `<msub>${a}${b}</msub>`, frow = (...xs) => `<mrow>${xs.join("")}</mrow>`;
 const math = (...xs) => `<math display="block">${mrow(...xs)}</math>`;
 
 /**
@@ -209,6 +209,20 @@ function calcHtml(app, ex, pick) {
     `<div class="ttable"><table class="spvec"><thead><tr><th></th>${Array.from({ length: n }, (_x, i) => `<th>${i + 1}</th>`).join("")}${ex.k > n ? `<th>…${ex.k}</th>` : ""}</tr></thead><tbody>` +
     `<tr><th>a · ${esc(ex.base.name)}</th>${cells(a)}</tr><tr><th>b · ${esc(pick.name)}</th>${cells(b)}</tr>` +
     `<tr class="spprod"><th>aᵢ × bᵢ</th>${cells(Array.from(a, (x, i) => x * b[i]))}</tr></tbody></table></div>` +
-    math(mi("cos"), mo("("), mi("a"), mo(","), mi("b"), mo(")"), mo("="), frac(mrow(mo("∑"), sub(mi("a"), mi("i")), sub(mi("b"), mi("i"))), mrow(mo("‖"), mi("a"), mo("‖"), mo("‖"), mi("b"), mo("‖"))), mo("="), frac(mn(f3(pick.dot)), mrow(mn(f3(ex.base.norm)), mo("×"), mn(f3(pick.norm)))), mo("="), `<mn class="spres">${f3(pick.cos)}</mn>`) + "</div>";
+    math(mi("cos"), mo("("), mi("a"), mo(","), mi("b"), mo(")"), mo("="), frac(mrow(mo("∑"), sub(mi("a"), mi("i")), sub(mi("b"), mi("i"))), mrow(mo("‖"), mi("a"), mo("‖"), mo("‖"), mi("b"), mo("‖"))), mo("="), frac(mn(f3(pick.dot)), mrow(mn(f3(ex.base.norm)), mo("×"), mn(f3(pick.norm)))), mo("="), `<mn class="spres">${f3(pick.cos)}</mn>`) + howHtml(app, ex, pick) + "</div>";
 
+}
+
+/**
+ * Where the numbers come from, folded: four steps in plain words, this folder's own counts in them, and the two formulas
+ * that do the work (a word's weight in a passage, a word's vector).
+ */
+function howHtml(app, ex, pick) {
+  const num = (n) => Number(n).toLocaleString(app.lang);
+  const v = { rows: num(ex.rows), terms: num(ex.terms), k: ex.k, s1: ex.sigma[0].toFixed(2), s2: (ex.sigma[1] ?? 0).toFixed(2), a: ex.base.name, b: pick.name };
+  const step = (i, formula = "") => `<h4>${esc(app.t(`space.how${i}.h`, v))}</h4>${app.t(`space.how${i}`, v).split("\n").map((t) => `<p>${esc(t)}</p>`).join("")}${formula}`;
+  const weight = math(sub(mi("w"), frow(mi("t"), mo(","), mi("p"))), mo("="), mo("("), mn(1), mo("+"), mi("ln"), '<mspace width="0.2em"/>', sub(mi("tf"), frow(mi("t"), mo(","), mi("p"))), mo(")"), mo("·"), mo("("), mi("ln"), '<mspace width="0.2em"/>', frac(frow(mn(v.rows), mo("+"), mn(1)), frow(sub(mi("df"), mi("t")), mo("+"), mn(1))), mo("+"), mn(1), mo(")"));
+  const vector = math(sub(mi("v"), mi("t")), mo("="), sub(frow(mo("("), sub(mi("V"), mn(v.k)), sub(mi("Σ"), mn(v.k)), mo(")")), mi("t")));
+  const f = (m) => `<div class="spf">${m}</div>`;
+  return `<details class="sphow"><summary>${esc(app.t("space.how"))}</summary>${step(1, f(weight))}${step(2)}${step(3, f(vector))}${step(4)}</details>`;
 }
