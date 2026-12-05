@@ -11,6 +11,7 @@ import { traceFor, traceInstall, traceSet } from "../application/ports/index.js"
 import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
+import { metaIndex, readMeta, readWords } from "../domain/meta/index.js";
 import { formMasker, maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { readSchema, schemaIndex } from "../domain/schema/index.js";
@@ -94,9 +95,27 @@ const refreshPrivacy = () => {
  * refused by name.
  */
 const registry = registryStore();
+/* the sensitive columns from every source: the sensitive file, the IT meta's personal data, those marked in the page */
+const sensitiveFrom = { file: [], meta: [], ui: [] };
+const reindexSensitive = () => { app.privacy.registry.index = sensitiveIndex([...sensitiveFrom.file, ...sensitiveFrom.meta, ...sensitiveFrom.ui]); app.privacy.registry.uiEntries = sensitiveFrom.ui; };
 const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
-  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; r.index = sensitiveIndex(got.entries); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
+  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
+  else if (kind === "meta" || kind === "words") {
+    if (kind === "meta") {
+      const got = rec ? readMeta(rec.text) : { columns: [], skipped: 0 };
+      if (rec && !got.columns.length) throw new Error(app.t("meta.err.empty"));
+      app.metaColumns = got.columns;
+      r.files.meta = rec ? { name: rec.name, at: rec.at, entries: got.columns.length, skipped: got.skipped } : null;
+    } else {
+      app.metaWords = rec ? readWords(rec.text) : [];
+      r.files.words = rec ? { name: rec.name, at: rec.at, entries: app.metaWords.length } : null;
+    }
+    app.meta = app.metaColumns && app.metaColumns.length ? metaIndex(app.metaColumns, app.metaWords || []) : null;
+    sensitiveFrom.meta = app.meta ? app.meta.sensitiveEntries() : [];
+    reindexSensitive();
+    app.emit("meta");
+  } else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
   else if (kind === "permission") { r.permissions = rec ? readPermissions(rec.text) : []; r.files.permission = rec ? { name: rec.name, at: rec.at, entries: r.permissions.length } : null; }
   else if (kind === "schema") {
     const got = rec ? readSchema(rec.text) : { tables: [] };
@@ -119,6 +138,18 @@ app.actions.loadRegistry = async (kind, name, text) => {
   refreshPrivacy();
   return "";
 };
+/**
+ * A column marked as personal data in the page (or unmarked): kept in this browser beside the registry files, as an
+ * entry of the sensitive file's kind, matched as they are.
+ */
+app.actions.markSensitive = async (entry, on = true) => {
+  const same = (e) => e.column === entry.column && (e.table || "") === (entry.table || "") && (e.schema || "") === (entry.schema || "");
+  sensitiveFrom.ui = sensitiveFrom.ui.filter((e) => !same(e));
+  if (on) sensitiveFrom.ui.push({ server: "", catalog: "", schema: entry.schema || "", table: entry.table || "", column: entry.column, encType: entry.encType || "", rule: entry.rule || "", from: "ui" });
+  reindexSensitive();
+  await registry.put("ui-sensitive", "page", JSON.stringify(sensitiveFrom.ui));
+  refreshPrivacy();
+};
 app.actions.clearRegistry = async (kind) => { applyRegistry(kind, null); await registry.remove(kind); refreshPrivacy(); };
 app.actions.setPrivacy = (o) => {
   const r = app.privacy.registry;
@@ -129,7 +160,7 @@ app.actions.setPrivacy = (o) => {
 app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
 app.privacy.registry.employeeId = remembered("employee-id", "");
 (async () => {
-  for (const kind of ["sensitive", "permission", "schema"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  for (const kind of ["sensitive", "permission", "schema", "meta", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */

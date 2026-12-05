@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The IT meta (standard columns with logical names, types, personal data and masking rules) and the standard words,
+  opened in Settings; personal data and masking from the meta by physical and logical name; columns marked as personal
+  data in the page, kept in this browser.
 - An embedding model from a folder on the PC (multilingual-e5-small), run by the page's own code in a worker:
   the folder embedded in the background and kept, Ask fusing words, LSA and the model (R-precision 0.780 → 0.871).
 - Ossie marks sensitive fields with their type, rule and source; the passages export and AI prompts are masked by

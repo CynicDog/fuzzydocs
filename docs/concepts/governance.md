@@ -5,6 +5,20 @@ query is hidden in the page too, and by the same rules. Each is opened in Settin
 opening with `[` or `{`) or as CSV with a header row, and kept in this browser (IndexedDB, `fuzzydocs-registry`),
 never sent anywhere.
 
+## IT meta
+
+The company's centralized standard columns (`src/page/domain/meta/`), one a row, read from JSON or CSV with the
+headings meta exports use, Korean or English: 표준컬럼명 (physical name), 논리명 (logical name), 데이터타입, 길이,
+소수점, 도메인, 개인정보여부 (Y, 예, true), 암호화유형 (the enc_type), 마스킹규칙 (the rule), 설명. The standard words
+(표준단어, 영문약어: 고객 = CUST, 번호 = NO) are a file of their own.
+
+Personal data and masking come from the meta as from the sensitive file: each sensitive standard column is an entry by
+its physical name and by its logical name, so `MBL_TEL_NO` in an extract and 휴대전화번호 in a sheet are both masked by
+the meta's rule.
+
+**Marked in the page.** A column can also be marked as personal data in the 거버넌스 page; the mark is an entry of the
+same kind, kept in this browser beside the files, and takes effect at once.
+
 ## sensitive
 
 The sensitive columns: `server, catalog, schema, table, column, enc_type, rule`.

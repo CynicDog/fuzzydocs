@@ -434,7 +434,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Governance: the sensitive file opened in the view; columns by name and near name, suspects saved as entries, what a query exposes", async ({ browser }) => {
+  ["Governance: the sensitive file opened in the view; columns by name and near name, suspects marked as personal data, what a query exposes", async ({ browser }) => {
     const { mkdirSync, mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const root = mkdtempSync(path.join(tmpdir(), "fuzzydocs-gov-")), dir = path.join(root, "hr");
@@ -458,10 +458,11 @@ export const tests = [
     assert.match(text, /rrmo[\s\S]*≈[\s\S]*RRNO/);
     assert.match(text, /900101-•••••••/);
     assert.match(text, /mart\.people\.jumin[\s\S]*myschema\.tbacct\.rrno/i);
-    const download = page.waitForEvent("download");
-    await page.click('#termsview button[data-gov-save]');
-    const saved = JSON.parse(await (await import("node:fs")).promises.readFile(await (await download).path(), "utf8"));
-    assert.deepEqual(saved, [{ table: "people", column: "contact", enc_type: "이메일" }]);
+    /* a suspect marked as personal data in the page: masked at once, no longer a suspect */
+    await page.click('#termsview button[data-gov-mark="0"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.suspects.length === 0);
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.privacy.registry.uiEntries.map((e) => [e.table, e.column, e.encType])), [["people", "contact", "이메일"]]);
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.privacy.matches.some((m) => m.header === "contact")));
     assert.deepEqual(errors, []);
     await context.close();
   }],
