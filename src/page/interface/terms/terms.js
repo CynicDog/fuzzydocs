@@ -265,7 +265,8 @@ export function mountTerms(app, store, dicts) {
     renderTree();
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON or as Ossie's YAML; the
        shape is the dictionary's settings, beside renaming and deleting */
-    const bar = `<div class="tbar1"><h2>${esc(d.name)}</h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json", "ossie"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    /* the dictionary's name leads back to its front page from any of its terms or views */
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json", "ossie"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
     if (tab === "entry") {
       main.innerHTML = bar + '<div class="tentry-host"></div>';
@@ -359,6 +360,7 @@ export function mountTerms(app, store, dicts) {
     }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
+    if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
     const tb = e.target.closest("[data-tab]");
     if (tb) { tab = tb.dataset.tab; confirmDelete = false; render(); return; }
     const a = e.target.closest("button[data-act]");
