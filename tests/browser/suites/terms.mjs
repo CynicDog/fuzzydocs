@@ -82,6 +82,8 @@ export const tests = [
     assert.equal(await page.locator("#sideterms [data-tsterm]").count(), 0);
     await page.click('#sidetermtools button[data-terms-all="open"]');
     assert.ok((await page.locator("#sideterms [data-tsterm]").count()) > 0);
+    /* each row with its files' kinds as a thin bar of their colours */
+    assert.ok((await page.locator("#sideterms [data-tsterm]:not(.none) .tsfam i").count()) > 0);
     const term = page.locator("#sideterms [data-tsterm]:not(.none)").first();
     const n = Number(await term.locator(".tsn").textContent());
     await term.click();
@@ -94,7 +96,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: a term in the space of meaning: its nearest words on a plane with their cosines; one picked, the cosine worked out from the two vectors; the math folded", async ({ browser }) => {
+  ["Terms: a term in the space of meaning: its nearest words on a plane with their cosines; one picked, the cosine worked out from the two vectors", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -112,7 +114,7 @@ export const tests = [
     assert.match(await page.textContent("#termsview .spcalc"), new RegExp(name));
     assert.ok(Math.abs(Number(await page.textContent("#termsview .spcalc .spres")) - cos) < 0.006);
     assert.equal(await page.locator("#termsview .spvec tbody tr").count(), 3, "a, b and their products");
-    assert.ok((await page.locator("#termsview .sphow math").count()) >= 3);
+    assert.equal(await page.locator("#termsview .sphow").count(), 0, "no folded explanation");
     assert.deepEqual(errors, []);
     await context.close();
   }],

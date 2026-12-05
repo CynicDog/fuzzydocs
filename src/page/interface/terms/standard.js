@@ -43,7 +43,7 @@ export function termPickerResults(app, sem, row, term, g, c) {
 /** What made a standard's term: chosen, or matched by its signals. */
 function basisHtml(app, row) {
   const signals = row.link ? row.link.signals : [];
-  return `<span class="gauto">${esc(app.t(row.how === "sure" ? "std.sure" : "std.chosen"))}</span>${signals.length ? `<span class="tsub">${esc(app.t("std.basis"))}</span>${signals.map((s) => `<span class="gsig" title="${esc(s.why)}">${esc(app.t("gov.sig." + s.name))} ${Math.round(s.score * 100)}</span>`).join("")}` : ""}`;
+  return `${signals.length ? `<span class="tsub">${esc(app.t("std.basis"))}</span>${signals.map((s) => `<span class="gsig" title="${esc(s.why)}">${esc(app.t("gov.sig." + s.name))} ${Math.round(s.score * 100)}</span>`).join("")}` : ""}`;
 }
 
 /**
