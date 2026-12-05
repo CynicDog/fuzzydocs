@@ -27,11 +27,21 @@ export function mountSettings(app, values) {
       `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
       row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
       "</fieldset>" +
+      `<fieldset><legend>${esc(app.t("settings.kept"))}</legend>` +
+      `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.kept.store"))}</span><span class="setused">…</span><button type="button" data-forget="1">${esc(app.t("settings.kept.forget"))}</button><span class="dlgwhy">${esc(app.t("settings.kept.why"))}</span></div></fieldset>` +
       `<fieldset><legend>${esc(app.t("settings.export"))}</legend>` +
       `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.passages"))}</span><button type="button" data-export="passages"${app.corpus ? "" : " disabled"}>${esc(app.t("settings.passages.save"))}</button><span class="dlgwhy">${esc(app.t("settings.passages.why"))}</span></div></fieldset>` +
       `<fieldset><legend>${esc(app.t("settings.developer"))}</legend>` +
       row("trace", choicesHtml("trace", [{ value: "0", label: app.t("settings.off") }, { value: "1", label: app.t("settings.on") }], values.trace ? "1" : "0", { label: app.t("settings.trace") }), "settings.trace.why") +
       "</fieldset>";
+  };
+  /* how much this browser keeps for the page, filled in when the settings open */
+  const usage = async () => {
+    const el = body.querySelector(".setused");
+    const u = app.actions.keptUsage ? await app.actions.keptUsage() : null;
+    if (!el) return;
+    const mb = (b) => (b / 1048576).toLocaleString(app.lang, { maximumFractionDigits: 1 }) + " MB";
+    el.textContent = u ? app.t("settings.kept.used", { used: mb(u.used), quota: mb(u.quota) }) + (u.persisted ? " · " + app.t("settings.kept.persisted") : "") : app.t("settings.kept.unknown");
   };
   const set = (name, value) => {
     values[name] = value;
@@ -40,6 +50,7 @@ export function mountSettings(app, values) {
   /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
      drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
+    if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }
     const ex = e.target.closest("button[data-export]");
     if (ex) { app.actions.exportPassages(); return; }
     const b = choiceOf(e);
@@ -65,7 +76,7 @@ export function mountSettings(app, values) {
     const v = el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value;
     set(el.dataset.set, el.dataset.set === "k" && v >= 13 ? 0 : v);
   });
-  document.getElementById("setbtn").addEventListener("click", () => { render(); dlg.showModal(); });
+  document.getElementById("setbtn").addEventListener("click", () => { render(); dlg.showModal(); usage(); });
   document.getElementById("setclose").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   app.on("lang", () => { if (dlg.open) render(); });
