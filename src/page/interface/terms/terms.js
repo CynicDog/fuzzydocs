@@ -512,7 +512,8 @@ export function mountTerms(app, store, dicts) {
   main.addEventListener("click", (e) => {
     const o = e.target.closest("button[data-gov-open]");
     if (o) { govKind = o.dataset.govOpen; main.querySelector("input[data-gov-file]").click(); return; }
-    if (e.target.closest("button[data-gov-save]")) download(governancePage.suspectsJson(), "application/json", "sensitive.suspects.json");
+    const mk = e.target.closest("button[data-gov-mark]");
+    if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
   });
   main.addEventListener("change", async (e) => {
     if (!e.target.matches("input[data-gov-file]")) return;
