@@ -28,7 +28,6 @@ import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
 import { termPickerResults, termSensitiveRow, termStandardHtml } from "./standard.js";
-import { wordsCsv, wordsHtml } from "./words.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
 
@@ -255,14 +254,14 @@ export function mountTerms(app, store, dicts) {
       `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName)}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
-    if (u.near.length) {
-      html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
-        u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
-    }
     /* the folder's own candidates for synonyms: words near the term in the space of meaning (LSA) */
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
     const near = (app.corpus.nearWords ? app.corpus.nearWords(t.name, 24) : []).filter(([w, s]) => s > 0.3 && !names.has(normalName(w)) && w.length > 1).slice(0, 12);
     if (near.length) html += `<section><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="tchips">${near.map(([w, s]) => `<span class="tchip" title="${s.toFixed(2)}">${esc(w)}</span>`).join("")}</div></section>`;
+    if (u.near.length) {
+      html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
+        u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
+    }
     html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
       u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
@@ -272,6 +271,7 @@ export function mountTerms(app, store, dicts) {
 
 
   const inUse = () => dictOf(store.remembered(ACTIVE_KEY, ""));
+  app.actions.download = (text, type, name) => download(text, type, name);
   const download = (text, type, name) => {
     const url = URL.createObjectURL(new Blob([text], { type })), link = document.createElement("a");
     link.href = url;
@@ -287,13 +287,15 @@ export function mountTerms(app, store, dicts) {
   let newShape = null;
   const renderNew = () => {
     tree.innerHTML = "";
-    main.innerHTML = `<div class="tnew"><h2>${esc(app.t("dict.new"))}</h2><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
+    /* 만들기 and 취소 at the top, beside the title, for a shape being drawn */
+    const acts = start === "default" || start === "empty" ? `<span class="grow"></span><button type="button" class="primary" data-act="new-create">${esc(app.t("dict.create"))}</button><button type="button" data-act="new-cancel">${esc(app.t("shape.cancel"))}</button>` : "";
+    main.innerHTML = `<div class="tnew"><div class="tbar1"><h2>${esc(app.t("dict.new"))}</h2>${acts}</div><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
       `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "sample"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
       `<p class="thint">${esc(app.t("dict.start." + start + ".why"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
       const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
-      newShape = mountShapeEditor(shapeHost, app, shape, { name: () => main.querySelector(".tname-in")?.value || app.t("dict.untitled"), saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
+      newShape = mountShapeEditor(shapeHost, app, shape, { hideSave: true, name: () => main.querySelector(".tname-in")?.value || app.t("dict.untitled"), saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
     } else {
@@ -308,7 +310,7 @@ export function mountTerms(app, store, dicts) {
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
     const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
-      `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button></div>`;
+      `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
     if (tab === "entry") {
       main.innerHTML = bar + '<div class="tentry-host"></div>';
       if (!entryStates.has(d.id)) entryStates.set(d.id, { draft: null, editing: -1, pasted: "", said: "" });
@@ -329,7 +331,7 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "shape") {
       main.innerHTML = bar + `<p class="thint">${esc(app.t("dict.shape.why", { n: d.records.length }))}</p><div class="tshape-host"></div>`;
-      mountShapeEditor(main.querySelector(".tshape-host"), app, d, { onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
+      mountShapeEditor(main.querySelector(".tshape-host"), app, d, { hideSave: true, onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
       return;
     }
     const t = glossary && glossary.terms[picked];
@@ -346,7 +348,6 @@ export function mountTerms(app, store, dicts) {
       /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
       `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
-      `<button type="button" class="tdsub${current === "words" ? " on" : ""}" data-dict="words" aria-pressed="${current === "words"}">${esc(app.t("words.title"))}<small>${esc(app.t("words.n", { n: (app.metaWords || []).length }))}</small></button>` +
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>`;
   };
 
@@ -357,11 +358,10 @@ export function mountTerms(app, store, dicts) {
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || current === "governance" || current === "words" || !d;
+    find.hidden = current === "new" || current === "governance" || !d;
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); codeNow = governancePage.code(); }
-    else if (current === "words") { tree.innerHTML = ""; main.innerHTML = wordsHtml(app); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
   };
@@ -405,25 +405,7 @@ export function mountTerms(app, store, dicts) {
   side.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
   });
-  /* 표준 단어: the words given, kept in the registry as CSV; a given word replaces a learned one of the same abbreviation */
-  const givenWords = () => (app.metaWords || []).filter((w) => w.from === "given").map((w) => ({ word: w.word, abbr: w.abbr }));
-  const keepWords = async (list) => { const why = await app.actions.loadRegistry("words", "standard-words.csv", wordsCsv(list)); if (why) app.actions.error(why); render(); };
-  main.addEventListener("submit", async (e) => {
-    if (!e.target.matches("form[data-words-add]")) return;
-    e.preventDefault();
-    const word = e.target.word.value.trim(), abbr = e.target.abbr.value.trim().toUpperCase();
-    if (!word || !abbr) return;
-    await keepWords([...givenWords().filter((w) => w.abbr !== abbr), { word, abbr }]);
-    main.querySelector('form[data-words-add] input[name="word"]')?.focus();
-  });
   main.addEventListener("click", async (e) => {
-    if (current === "words") {
-      const ed = e.target.closest("[data-words-edit]");
-      if (ed) { const w = (app.metaWords || []).find((x) => x.abbr === ed.dataset.wordsEdit), f = main.querySelector("form[data-words-add]"); if (w && f) { f.word.value = w.word; f.abbr.value = w.abbr; f.word.focus(); f.word.select(); } return; }
-      const rm = e.target.closest("[data-words-remove]");
-      if (rm) { await keepWords(givenWords().filter((w) => w.abbr !== rm.dataset.wordsRemove)); return; }
-      if (e.target.closest("[data-words-save]")) { download(wordsCsv((app.metaWords || []).map((w) => ({ word: w.word, abbr: w.abbr }))), "text/csv", "standard-words.csv"); return; }
-    }
     /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
     const reg = e.target.closest("[data-register]");
     if (reg) {
@@ -450,6 +432,8 @@ export function mountTerms(app, store, dicts) {
     const a = e.target.closest("button[data-act]");
     if (a) {
       const d = dictOf(current);
+      if (a.dataset.act === "shape-save" || a.dataset.act === "new-create") { main.querySelector(".tshape-host [data-save]")?.click(); return; }
+      if (a.dataset.act === "new-cancel") { main.querySelector(".tshape-host [data-cancel]")?.click(); return; }
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "sample") await add(dictionaryFromTerms(app.t("dict.sampleName"), parseGlossary(SAMPLE_GLOSSARY).terms));
       else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
@@ -481,7 +465,7 @@ export function mountTerms(app, store, dicts) {
     if (term) { picked = Number(term.dataset.term); render(); }
   });
   /* a new dictionary's name, typed, is in its definition at once */
-  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
@@ -502,9 +486,19 @@ export function mountTerms(app, store, dicts) {
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
+    const go = e.target.closest("button[data-goto-std]");
+    if (go) { e.stopPropagation(); current = "governance"; governancePage.setTab("meta"); governancePage.setFilter("all"); governancePage.pickStandard(go.dataset.gotoStd); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
     const as = e.target.closest("button[data-assign]");
     if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;
+    /* 관리: the schema and the sensitive file edited as rows */
+    const rb = e.target.closest("button");
+    if (governancePage.tab() === "files" && rb && Object.keys(rb.dataset).some((k) => k.startsWith("reg"))) {
+      const y = main.scrollTop;
+      e.stopPropagation();
+      governancePage.reg.click(e, () => { render(); main.scrollTop = y; });
+      return;
+    }
     /* a standard with no term: its logical name registered as a new term, in the dictionary in use */
     const rs = e.target.closest("button[data-register-std]");
     if (rs) {
@@ -540,6 +534,19 @@ export function mountTerms(app, store, dicts) {
   });
   /* a wide table's columns, or a term for a standard, found as the name is typed; the box keeps its focus and caret */
   main.addEventListener("input", (e) => {
+    /* 관리: a cell typed into is kept as it is; the box finding rows draws them again */
+    if (current === "governance" && governancePage.tab() === "files") {
+      const how = governancePage.reg.input(e);
+      if (how === "kept") return;
+      if (how === "find") {
+        const at = e.target.selectionStart, kind = e.target.dataset.regFind, y = main.scrollTop;
+        render();
+        main.scrollTop = y;
+        const box = main.querySelector(`input[data-reg-find="${kind}"]`);
+        if (box) { box.focus(); box.setSelectionRange(at, at); }
+        return;
+      }
+    }
     const which = e.target.matches && (e.target.matches("input[data-colfind]") ? "colfind" : e.target.matches("input[data-termfind]") ? "termfind" : "");
     if (!which) return;
     /* a term's picker: only its results drawn again, the box left as it is, composing Hangul or not */

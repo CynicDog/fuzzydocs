@@ -12,7 +12,7 @@ import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { termNames } from "../domain/glossary/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
-import { deriveMeta, learnWords, metaIndex, readWords } from "../domain/meta/index.js";
+import { deriveMeta, learnWords, metaIndex } from "../domain/meta/index.js";
 import { formMasker, maskByRule, masker, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { readSchema, schemaIndex } from "../domain/schema/index.js";
@@ -111,13 +111,12 @@ const reindexSensitive = () => {
   app.privacy.registry.index = sensitiveIndex([...sensitiveFrom.file, ...sensitiveFrom.meta, ...sensitiveFrom.bridge, ...sensitiveFrom.ui], { known });
   app.privacy.registry.uiEntries = sensitiveFrom.ui;
 };
-/* the IT meta, made from the schema and the sensitive file (domain/meta's deriveMeta), its standard words learned from
-   the standards' names and descriptions, the words given winning */
-let givenWords = [];
+/* the IT meta, made from the schema and the sensitive file (domain/meta's deriveMeta); the words its names are made of
+   learned from its names and descriptions, for matching the business terms to it (not shown, not edited) */
 const rebuildMeta = () => {
   const columns = app.schema ? deriveMeta(app.schema.tables, sensitiveFrom.file) : [];
   app.metaColumns = columns;
-  app.metaWords = learnWords(columns, givenWords);
+  app.metaWords = learnWords(columns);
   app.meta = columns.length ? metaIndex(columns, app.metaWords) : null;
   sensitiveFrom.meta = app.meta ? app.meta.sensitiveEntries() : [];
   bridgeSensitive();
@@ -126,12 +125,7 @@ const rebuildMeta = () => {
 const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
   if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; rebuildMeta(); }
-  else if (kind === "words") {
-    /* the standard words given (용어 사전 › 표준 단어): they win over the learned */
-    givenWords = rec ? readWords(rec.text) : [];
-    r.files.words = rec ? { name: rec.name, at: rec.at, entries: givenWords.length } : null;
-    rebuildMeta();
-  } else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
+  else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
   else if (kind === "schema") {
     const got = rec ? readSchema(rec.text) : { tables: [] };
     if (rec && !got.tables.length) throw new Error(app.t("schema.err.empty"));
@@ -148,6 +142,32 @@ function layOutSchema() {
   indexTrace.on && indexTrace.info("schema:", r.extracts, "extracts of database tables,", r.resolved, "query columns resolved");
   app.emit("schema");
 }
+/*
+ * The schema and the sensitive file as rows, to be edited in 스키마 › 관리, and written back as CSV: a row a column of
+ * a table (SYSCAT's), or an entry of the sensitive file.
+ */
+const REGISTRY_COLUMNS = {
+  schema: [["server", "SERVER"], ["schema", "SCHEMA"], ["table", "TABLE"], ["column", "COLNAME"], ["type", "TYPENAME"], ["length", "LENGTH"], ["scale", "SCALE"], ["remarks", "REMARKS"], ["key", "KEYSEQ"]],
+  sensitive: [["server", "server"], ["catalog", "catalog"], ["schema", "schema"], ["table", "table"], ["column", "column"], ["encType", "enc_type"], ["rule", "rule"]],
+};
+app.actions.registryColumns = (kind) => REGISTRY_COLUMNS[kind] || [];
+app.actions.registryRows = (kind) => {
+  const cell = (v) => (v === null || v === undefined ? "" : String(v));
+  if (kind === "schema") return app.schema ? app.schema.tables.flatMap((t) => t.columns.map((c) => ({ server: cell(t.server), schema: cell(t.schema), table: cell(t.table), column: cell(c.name), type: cell(c.type), length: cell(c.length), scale: cell(c.scale), remarks: cell(c.remarks), key: cell(c.key) }))) : [];
+  if (kind === "sensitive") return sensitiveFrom.file.map((e) => ({ server: cell(e.server), catalog: cell(e.catalog), schema: cell(e.schema), table: cell(e.table), column: cell(e.column), encType: cell(e.encType), rule: cell(e.rule) }));
+  return [];
+};
+const registryCsv = (kind, rows) => {
+  const cols = REGISTRY_COLUMNS[kind], q = (v) => (/[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+  return cols.map(([, h]) => h).join(",") + "\n" + rows.map((r) => cols.map(([k]) => q(r[k] ?? "")).join(",")).join("\n") + "\n";
+};
+app.actions.registryCsv = registryCsv;
+/** Rows edited in the page, written back as the file kept in this browser (its name kept, as CSV). */
+app.actions.saveRegistryRows = async (kind, rows) => {
+  const was = app.privacy.registry.files[kind], name = was ? was.name.replace(/\.(json|tsv|txt)$/i, ".csv") : kind + ".csv";
+  if (!rows.length) { await app.actions.clearRegistry(kind); return ""; }
+  return app.actions.loadRegistry(kind, name, registryCsv(kind, rows));
+};
 app.actions.loadRegistry = async (kind, name, text) => {
   try { applyRegistry(kind, { name, text, at: Date.now() }); } catch (e) { return app.t("registry.err", { name, why: String((e && e.message) || e) }); }
   await registry.put(kind, name, text);
@@ -174,7 +194,7 @@ app.actions.setPrivacy = (o) => {
 };
 app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
 (async () => {
-  for (const kind of ["sensitive", "schema", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  for (const kind of ["sensitive", "schema", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */

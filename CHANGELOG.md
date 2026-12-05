@@ -7,16 +7,20 @@ Semantic Versioning.
 
 ### Removed
 
+- 표준 단어 and its file: the IT meta's standards take the business terms, with no list of words beside them.
 - The permission file and the employee id: the page reads the sensitive file and the schema (with the IT meta) only.
 
 ### Changed
 
+- 스키마 › 관리 edits the schema and the sensitive file as rows (found, added, edited, copied, deleted, saved as CSV);
+  the IT meta is made again from every change.
+- 스키마's IT 메타 is named 단어; 시맨틱 모델 (Ossie) is one of its sections. A term's page shows its standards, read
+  only: a standard's term is set in 스키마 only. The pivot's 소계 ends each drilled column group. The reader opens at its
+  default place for every document. A dictionary's shape is saved by 저장 in its top bar.
 - The IT meta is made from the schema and the sensitive file: a standard by the most of a name's columns (type,
   length, the DDL's description as its logical name), names near another by description or spelling set aside,
   domains by the name's last part, personal data from the sensitive file. it-meta.csv is gone; 스키마 › 관리 holds the
   schema and the sensitive file only.
-- 표준 단어 is under 용어 사전: learned from the schema's names and descriptions (CUST_NO = 고객번호 with 번호 = NO gives
-  고객 = CUST), a word given winning; added, corrected and saved as CSV there.
 - The graph's legend has 전체, every type on or off at once; the Tree has a 키워드 수 slider, 1 to 10.
 - A standard's business term is shown as text with 바꾸기 and 해제; no chips or round icons.
 - The dictionary's overview has no stat cards; its sections are 가장 많이 쓰인 용어, 등록되지 않은 용어 (a name clicked

@@ -8,7 +8,6 @@
 // <dir>/가온유통/ is the folder to open: reports, policies, sheets, CSV extracts and SQL files.
 // <dir>/registry/ holds what the company's data office keeps, apart from the documents:
 // - business-dictionary.json: the business terms (대분류 > 중분류 > 소분류 > 용어), with Korean synonyms only;
-// - standard-words.csv: a few standard words the business gives (the page learns the rest from the schema);
 // - schema-syscat.csv: SYSCAT.COLUMNS of three Db2 servers, each column with its REMARKS (its Korean name), with a few
 //   columns that stray from the standard (CUST_EMAIL, described 이메일주소, is EMAIL_ADDR under another name);
 // - sensitive.json, as metchurial reads it.
@@ -54,9 +53,6 @@ const META = [
   ["ACCT_NO", "계좌번호", "VARCHAR", 20, "", "번호", "Y", "계좌번호", "BACK6", "급여 이체 계좌"],
   ["BANK_CD", "은행코드", "CHAR", 3, "", "코드", "N", "", "", ""],
 ];
-const WORDS = [["고객", "CUST"], ["번호", "NO"], ["명", "NM"], ["생년월일", "BRTH_DT"], ["휴대전화", "MBL_TEL"], ["전화", "TEL"], ["이메일", "EMAIL"], ["주소", "ADDR"], ["등급", "GRD"], ["코드", "CD"], ["가입", "JOIN"], ["일자", "DT"],
-  ["주문", "ORD"], ["금액", "AMT"], ["할인", "DSCNT"], ["결제", "PAY"], ["수단", "MTHD"], ["배송", "DLVR"], ["상태", "STAT"], ["수량", "QTY"], ["상품", "PRD"], ["단가", "UNIT_PRC"], ["재고", "STCK"], ["판매", "SALE"], ["건수", "CNT"],
-  ["사원", "EMP"], ["주민등록번호", "RRN"], ["부서", "DEPT"], ["입사", "HIRE"], ["급여", "SAL"], ["계좌", "ACCT"], ["은행", "BANK"]];
 
 /* the schema: three Db2 servers; DW.D_CUST strays (MBL_TELNO, ADDR of 100) */
 /* a column's REMARKS: its Korean name, by the company's convention for DDL (COMMENT ON COLUMN) */
@@ -281,7 +277,6 @@ const FILES = [
   ].join("\n"))],
   /* the data office's registry, apart from the documents */
   ["registry/business-dictionary.json", () => Buffer.from(JSON.stringify(DICTIONARY, null, 1) + "\n")],
-  ["registry/standard-words.csv", () => Buffer.from(csv([["표준단어", "영문약어"], ...WORDS]))],
   ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE", "REMARKS", "KEYSEQ"], ...SCHEMA]))],
   ["registry/sensitive.json", () => Buffer.from(JSON.stringify(META.filter((m) => m[6] === "Y").map((m) => ({ column: m[0], enc_type: m[7], ...(m[8] ? { rule: m[8] } : {}) })), null, 1) + "\n")],
   ["README.md", () => Buffer.from([
@@ -290,7 +285,6 @@ const FILES = [
     "- `가온유통/`: 폴더 열기로 여는 문서 폴더 (보고서, 정책, 시트, CSV 추출본, SQL)",
     "- `registry/`: 데이터관리팀이 관리하는 파일",
     "  - `business-dictionary.json`: 업무 용어 사전 (용어 › 사전 추가 › 파일에서)",
-    "  - `standard-words.csv`: 표준 단어와 영문 약어 (용어 사전 › 표준 단어; 나머지는 스키마에서 배움)",
     "  - `schema-syscat.csv`: Db2 서버 세 대(PRDOLTP, PRDDW, PRDHR)의 SYSCAT.COLUMNS",
     "  - `sensitive.json`: 개인정보 컬럼 (설정 › 개인정보)", "",
   ].join("\n"))],

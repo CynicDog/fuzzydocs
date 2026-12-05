@@ -10,10 +10,13 @@ never sent anywhere.
 
 ## IT meta
 
-The company's centralized standard columns (`src/page/domain/meta/`), one a row, read from JSON or CSV with the
-headings meta exports use, Korean or English: 표준컬럼명 (physical name), 논리명 (logical name), 데이터타입, 길이,
-소수점, 도메인, 개인정보여부 (Y, 예, true), 암호화유형 (the enc_type), 마스킹규칙 (the rule), 설명. The standard words
-(표준단어, 영문약어: 고객 = CUST, 번호 = NO) are a file of their own.
+The company's standard columns (`src/page/domain/meta/derive.js`), made from the schema and the sensitive file; there
+is no file of its own. A standard is a physical name used across the servers' tables: its type, length and scale the
+ones most of its columns have (the others deviate), its logical name the DDL description (REMARKS) most of them carry,
+its domain by the name's last part (`_CD` 코드, `_NO` 번호, …), and personal data and the masking rule as the sensitive
+file says. A name another standard is by its description or its spelling but for `_`, and used less, is no standard:
+it is near that one. The words the names are made of (고객 = CUST) are learned from the names and descriptions, for
+matching the business terms to the standards; they are not shown or edited.
 
 Personal data and masking come from the meta as from the sensitive file: each sensitive standard column is an entry by
 its physical name and by its logical name, so `MBL_TEL_NO` in an extract and 휴대전화번호 in a sheet are both masked by
@@ -120,7 +123,7 @@ standard column has at most one business term, and a term may be several standar
 a number: `DEPT_CD`), its label (a name: `DEPT_NM`) or a value. The servers' tables use the standards (the schema,
 from SYSCAT).
 
-fuzzydocs proposes each standard's term by the term's names, their spelling, the standard words, their meaning in the
+fuzzydocs proposes each standard's term by the term's names, their spelling, the words the standards' names are made of, their meaning in the
 folder and the values of the folder's columns (see `semantic.md`). A standard whose best term is sure takes it by
 itself; one with candidates but none sure is *to choose*. The term of a standard is chosen in its card on the term's
 page, or in 스키마 › IT 메타, and kept with the dictionary by the standard's physical name.

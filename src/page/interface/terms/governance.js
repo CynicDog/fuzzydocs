@@ -17,6 +17,7 @@ import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
 import { codeBlock } from "./code.js";
+import { registryEditor } from "./registryedit.js";
 import { termPicker } from "./standard.js";
 
 /* the sections under 스키마 in the side panel; the semantic model (Ossie) read from the rest */
@@ -30,7 +31,7 @@ const META_FILTERS = ["all", "ask", "sensitive", "noTerm", "unused", "off"];
  */
 export function governanceView(app, o) {
   let tab = "meta", filter = "all", pickedStd = "", pickedTable = "", colFind = "", colFilter = "all";
-  const sem = o.semantic;
+  const sem = o.semantic, reg = registryEditor(app);
   /* the semantic model (Ossie), made again when the schema, the meta, the terms' choices or the folder change */
   let modelMade = null;
   const model = () => {
@@ -204,13 +205,14 @@ export function governanceView(app, o) {
     return html;
   };
 
+  /* 관리: the schema and the sensitive file, each opened or replaced as a file, and edited here as rows */
   const filesHtml = () => {
     const r = app.privacy.registry;
-    const file = (kind) => { const f = r.files[kind]; return `<div class="trel"><b>${esc(app.t("registry." + kind))}</b><span class="trel-ev">${f ? esc(f.name) + " · " + esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) })) : "—"}</span><span class="grow"></span><button type="button" data-gov-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button></div><p class="thint">${esc(app.t("registry." + kind + ".why"))}</p>`; };
-    /* the schema and the sensitive file: the IT meta is made from them */
-    return `<section><p class="thint">${esc(app.t("gov.files.why"))}</p>${["schema", "sensitive"].map(file).join("")}<p class="thint">${esc(app.t("gov.matching", { how: app.t(r.strict ? "registry.strict" : "registry.loose") }))}</p></section>` +
-      `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>`;
+    const head = (kind) => { const f = r.files[kind]; return `<div class="trel"><b>${esc(app.t("registry." + kind))}</b><span class="trel-ev">${f ? esc(f.name) + " · " + esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) })) : "—"}</span><span class="grow"></span><button type="button" data-gov-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button></div><p class="thint">${esc(app.t("registry." + kind + ".why"))}</p>`; };
+    return `<p class="thint">${esc(app.t("gov.files.why"))}</p>` + ["schema", "sensitive"].map((kind) => `<section class="rsec" data-kind="${kind}">${head(kind)}${reg.html(kind)}</section>`).join("") +
+      `<p class="thint">${esc(app.t("gov.matching", { how: app.t(r.strict ? "registry.strict" : "registry.loose") }))}</p><input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>`;
   };
+
 
   return {
     main() {
@@ -227,6 +229,7 @@ export function governanceView(app, o) {
     pickTable(k) { if (k !== pickedTable) { colFind = ""; colFilter = "all"; } pickedTable = k; },
     setColumns(o) { if (o.find !== undefined) colFind = o.find; if (o.filter) colFilter = o.filter; },
     tab: () => tab,
+    reg,
     markSuspect(i) { const s = app.privacy.suspects[i]; if (!s) return; const [e] = suspectEntries([s]); app.actions.markSensitive({ ...e, encType: e.enc_type }); },
   };
 }

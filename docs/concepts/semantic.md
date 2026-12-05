@@ -28,7 +28,7 @@ For each term, its standard columns are proposed by signals, each from 0 to 1, f
 | name | a name of the term (name, 한글명, synonyms) is the logical name, spaces aside | 1 |
 | | a name begins the logical name (고객등급 of 고객등급코드) | 0.6 |
 | spelling | nearly the same by letters (jamo); in Hangul a syllable apart is another word, so never alone | 0.45 at most |
-| words | the name cut into standard words, joined by their abbreviations: the physical name (고객 + 번호 = `CUST_NO`) | 0.9 |
+| words | the name cut into the words the standards' names are made of (learned from the schema), joined by their abbreviations: the physical name (고객 + 번호 = `CUST_NO`) | 0.9 |
 | | the physical name but for a last part of its domain (고객 + 등급 = `CUST_GRD` of `CUST_GRD_CD`) | 0.75 |
 | | the share of the physical name's parts it has | 0.6 at most |
 | meaning | how near the names sit in the folder's space of meaning (LSA) | 0.5 at most |

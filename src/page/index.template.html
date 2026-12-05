@@ -205,7 +205,8 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .shpalette{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .shchip{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:14px;padding:3px 10px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:grab}
 .shchip:hover{border-color:var(--accent);color:var(--accent)}
-.shprev pre{margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font:11.5px/1.5 var(--mono);color:var(--dim);max-height:340px;overflow:auto;white-space:pre}
+.shprev{position:sticky;top:8px;align-self:start}
+.shprev pre{margin:8px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font:11.5px/1.5 var(--mono);color:var(--dim);max-height:calc(100vh - 200px);overflow:auto;white-space:pre}
 .shacts{display:flex;gap:8px}
 .shrow{align-items:flex-start}
 .shmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -709,13 +710,19 @@ table.docs td .why{color:var(--warn)}
 #termsview .gopt:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 #termsview .gopt small{color:var(--faint)}
 #termsview .gopt-s{margin-left:auto;font:11px var(--mono);color:var(--dim)}
-#termsview .wadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
-#termsview .wadd .gcolfind{max-width:200px;padding-left:12px;background-image:none}
 #termsview .gname{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
 #termsview .gname:hover{color:var(--accent);text-decoration:underline}
 #termsview .gtext{border:0;background:none;padding:2px 4px;font:inherit;font-size:12.5px;color:var(--accent);cursor:pointer;border-radius:4px}
 #termsview .gtext:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 #termsview .gtext[aria-expanded="true"]{font-weight:600}
+#termsview .rsec{margin:4px 0 22px}
+#termsview .rtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 8px}
+#termsview .rtable{max-height:60vh;overflow:auto}
+#termsview .rtable thead th{position:sticky;top:0;background:var(--panel);z-index:1;font:600 11px var(--mono)}
+#termsview .rtable td{font-size:12.5px;white-space:nowrap}
+#termsview .rtable .rcell{width:100%;min-width:5em;box-sizing:border-box;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font:12.5px var(--mono);color:var(--ink)}
+#termsview .rtable tr.redit td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#termsview .rpager{display:flex;align-items:center;gap:10px;margin-top:6px}
 #termsview .gjoins{display:flex;flex-direction:column;gap:4px}
 #termsview .gjoin{display:flex;align-items:baseline;gap:8px;font-size:13px}
 #termsview .govtabs{margin-left:auto}

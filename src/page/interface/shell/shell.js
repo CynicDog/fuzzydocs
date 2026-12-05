@@ -151,7 +151,7 @@ export function mountShell(app) {
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
   /* the folders, or the business terms: a switch at the head, folders first */
-  side.innerHTML = '<div class="sec" id="sidetreesec"><div class="sechead treehead"><span class="sideseg" role="group" id="sideseg"><button type="button" data-side="folders" aria-pressed="true"></button><button type="button" data-side="terms" aria-pressed="false"></button></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div><div id="sideterms" hidden></div></div>';
+  side.innerHTML = '<div class="sec" id="sidetreesec"><div class="sechead treehead"><span class="sideseg" role="group" id="sideseg"><button type="button" data-side="folders" aria-pressed="true"></button><button type="button" data-side="terms" aria-pressed="false"></button></span><span class="ttools" id="sidetreetools" role="group"></span><span class="ttools" id="sidetermtools" role="group" hidden><button type="button" data-terms-all="open"></button><button type="button" data-terms-all="fold"></button></span></div><div id="sidetree"></div><div id="sideterms" hidden></div></div>';
   const treeSec = $("sidetreesec");
   mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
   const termSide = mountTermSide($("sideterms"), app);
@@ -164,8 +164,11 @@ export function mountShell(app) {
     $("sidetree").hidden = sideShows !== "folders";
     $("sidetreetools").hidden = sideShows !== "folders";
     $("sideterms").hidden = sideShows !== "terms";
+    $("sidetermtools").hidden = sideShows !== "terms";
+    for (const b of $("sidetermtools").querySelectorAll("button")) b.textContent = app.t(b.dataset.termsAll === "open" ? "side.terms.expand" : "side.terms.collapse");
     if (sideShows === "terms") termSide.render();
   };
+  $("sidetermtools").addEventListener("click", (e) => { const b = e.target.closest("button[data-terms-all]"); if (b) termSide.all(b.dataset.termsAll === "open"); });
   $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); });
   app.on("glossary", () => { termSide.forget(); if (sideShows === "terms") renderSide(); });
 
@@ -212,13 +215,15 @@ export function mountShell(app) {
     reader.style.top = top + "px";
     return [left, top];
   };
-  let put = null;
+  let put = null, shownDoc = -1;
   app.on("select", (d) => {
     const open = d >= 0 || !!app.state.link || !!app.state.group || app.state.pane === "keywords";
     const was = !document.body.classList.contains("noreader");
     document.body.classList.toggle("noreader", !open);
-    /* opened anew: its default place and size, nothing of the last time */
-    if (open && !was) {
+    /* opened anew, or on another document: its default place (top right) and size, nothing of the last time */
+    const another = d >= 0 && d !== shownDoc;
+    shownDoc = d;
+    if (open && (!was || another)) {
       put = null;
       for (const p of ["left", "right", "top"]) reader.style.removeProperty(p);
       reader.style.removeProperty("--rw");
