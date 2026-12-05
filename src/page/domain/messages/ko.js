@@ -25,7 +25,7 @@ export const KO = Object.freeze({
   "why.legacy": "이 페이지가 아직 읽지 못하는 예전 Office 형식({ext})입니다. Office에서 {modern} 형식으로 저장하면 포함할 수 있습니다.",
   "why.too-large": "여기서 읽기에는 너무 큽니다.", "why.too-large.cells": "처음 {n}개의 셀만 읽었습니다.", "why.too-large.text": "글의 앞부분만 검색합니다.",
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
-  "list.title": "문서 목록", "list.sort": "정렬", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
+  "list.title": "문서 목록", "list.sort": "정렬", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
   "graph.compact": "촘촘히", "graph.compact.why": "보이는 문서만 서로 가깝게 다시 배치합니다", "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "그룹", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.typeToggle": "이 종류를 보이거나 숨깁니다", "reader.pane.doc": "문서", "reader.pane.keywords": "키워드", "reader.kw.title": "폴더의 키워드", "reader.kw.find": "키워드 찾기", "reader.kw.hint": "키워드를 누르면 그 단어가 있는 문서를 모두 밝힙니다. 한 번 더 누르면 끕니다.", "reader.kw.count": "문서 {n}개", "reader.pickDoc": "그래프에서 문서를 누르면 여기서 읽을 수 있습니다.", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.shape.tree": "트리", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",

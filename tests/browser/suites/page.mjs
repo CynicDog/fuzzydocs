@@ -148,7 +148,15 @@ export const tests = [
     assert.equal(await page.getAttribute(`${box} .srchmode button[data-mode="ask"]`, "aria-pressed"), "true");
     assert.ok(await page.isVisible(`${box} .askthread`), "the hello");
     const ask = async (q) => { await page.fill(`${box} .srchq`, q); await page.keyboard.press("Enter"); return page.locator(`${box} .askmsg.bot`).last(); };
+    /* an Enter while an input method composes (a Korean syllable half made) asks nothing */
+    await page.fill(`${box} .srchq`, "담당");
+    await page.evaluate((b) => document.querySelector(b + " .srchq").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, isComposing: true, bubbles: true })), box);
+    assert.equal(await page.locator(`${box} .askmsg.me`).count(), 0, "nothing asked while composing");
+    assert.equal(await page.inputValue(`${box} .srchq`), "담당");
     let a = await ask("Where are the interview notes?");
+    /* the conversation reaches down to near the window's bottom */
+    const th = await page.locator(`${box} .askthread`).boundingBox(), vh = page.viewportSize().height;
+    assert.ok(th.y + th.height <= vh, "inside the window");
     assert.match(await a.textContent(), /interview-notes\.txt/);
     a = await ask("채용 파일 몇 개야?");
     assert.match(await a.textContent(), /3/);

@@ -52,8 +52,16 @@ export function mountSearch(host, app, o) {
     thread.hidden = !asking() || !threadOpen;
     if (thread.hidden) return;
     log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    fitThread();
     log.scrollTop = log.scrollHeight;
   };
+  /* the conversation reaches down to the window's bottom, less a margin */
+  const fitThread = () => {
+    if (thread.hidden) return;
+    const top = thread.getBoundingClientRect().top;
+    thread.style.maxHeight = Math.max(240, window.innerHeight - top - 24) + "px";
+  };
+  window.addEventListener("resize", fitThread);
   const setMode = (m) => {
     for (const b of modeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
     host.classList.toggle("asking", m === "ask");
@@ -143,6 +151,9 @@ export function mountSearch(host, app, o) {
 
   input.addEventListener("input", run);
   input.addEventListener("keydown", (e) => {
+    /* while an input method is composing (Korean, Japanese, Chinese), Enter and the arrows belong to it: acting on them
+       would send the word half made, and then again when the composition ends */
+    if (e.isComposing || e.keyCode === 229) return;
     if (asking()) {
       if (e.key === "Enter") {
         e.preventDefault();

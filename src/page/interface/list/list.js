@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The documents of the folder, at the bottom of Home, a card each: its type and name, its folder, when it was changed
 // and how large it is, and its heaviest words (or, for a file that could not be read, why). The cards can be sorted by
-// name, date, size or type, and narrowed by a name; they follow the side panel's filters and the search. A card opens
+// name, date, size or type; they follow the side panel's filters and the search. A card opens
 // its document in the graph's reader, by click or by Enter. This is the way to everything the graph shows for a person
 // who uses the keyboard or a screen reader.
 
@@ -15,9 +15,9 @@ const PAGE = 120;
  */
 export function mountList(app) {
   const host = document.getElementById("listview");
-  let sort = "name", shown = PAGE, filter = "";
-  host.innerHTML = '<div class="lhead"><h2></h2><span class="lcount"></span><span class="grow"></span><span class="lsort"></span><input class="lfilter" type="search"></div><ul class="dcards"></ul><div class="lmore"></div>';
-  const h2 = host.querySelector("h2"), input = host.querySelector(".lfilter"), count = host.querySelector(".lcount");
+  let sort = "name", shown = PAGE;
+  host.innerHTML = '<div class="lhead"><h2></h2><span class="lcount"></span><span class="grow"></span><span class="lsort"></span></div><ul class="dcards"></ul><div class="lmore"></div>';
+  const h2 = host.querySelector("h2"), count = host.querySelector(".lcount");
   const sorter = host.querySelector(".lsort"), cards = host.querySelector(".dcards"), more = host.querySelector(".lmore");
 
   const keyOf = (d) => {
@@ -30,11 +30,10 @@ export function mountList(app) {
   const rows = () => {
     const c = app.corpus;
     if (!c) return [];
-    const f = filter.toLowerCase(), out = [];
+    const out = [];
     for (let d = 0; d < c.docs.length; d++) {
       if (!app.visible(d)) continue;
       if (app.state.matches && !app.state.matches.has(d)) continue;
-      if (f && !c.docs[d].name.toLowerCase().includes(f)) continue;
       out.push(d);
     }
     const keys = new Map(out.map((d) => [d, keyOf(d)]));
@@ -45,8 +44,6 @@ export function mountList(app) {
     const c = app.corpus;
     host.hidden = !c || !c.docs.length;
     h2.textContent = app.t("list.title");
-    input.placeholder = app.t("list.filter");
-    input.setAttribute("aria-label", app.t("list.filter"));
     sorter.innerHTML = choicesHtml("sort", ["name", "modified", "size", "type"].map((k) => ({ value: k, label: app.t("col." + k) })), sort, { label: app.t("list.sort") });
     if (!c) { cards.innerHTML = ""; count.textContent = ""; more.innerHTML = ""; return; }
     const list = rows();
@@ -60,7 +57,6 @@ export function mountList(app) {
     sort = b.dataset.v;
     render();
   });
-  input.addEventListener("input", () => { filter = input.value.trim(); shown = PAGE; render(); });
   more.addEventListener("click", () => { shown += PAGE; render(); });
   const open = (el) => {
     app.setView("graph");
