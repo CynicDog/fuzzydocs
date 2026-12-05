@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // What is sensitive in the sample folder, as the company's registry says (the IT meta through a term's names, the
-// sensitive file); its values are masked in the passages export, and no masked value reaches it. Each Ossie dataset
-// says where it came from.
+// sensitive file); its values are masked in the passages export, and no masked value reaches it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
+import { sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
 import { parseGlossary, termNames } from "../../../../src/page/domain/glossary/index.js";
 import { formMasker, maskByRule, masker, matchColumn, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
@@ -42,16 +41,6 @@ test("no masked value reaches the passages export; without masking they are ther
     assert.ok(!masked.includes(v), "masked, " + v + " is not");
   }
   assert.match(masked, /김••/);
-});
-
-test("each Ossie dataset says where it came from: file, place, when changed and by whom", () => {
-  const m = ossieModel(corpus.docs, g.terms, "sample").semantic_model[0];
-  const sheet = m.datasets.find((d) => d.source.startsWith("재무/예산_집계.xlsx"));
-  const p = JSON.parse(sheet.custom_extensions[0].data).provenance;
-  assert.equal(p.file, "재무/예산_집계.xlsx");
-  assert.match(p.place, /!A/);
-  assert.match(p.modified, /^2026-03-09/);
-  assert.equal(p.author, "재무팀");
 });
 
 test("the company's sensitive file over the folder: columns matched with their type and rule; none of their values in the export", () => {
@@ -93,15 +82,8 @@ test("what queries expose: outputs whose lineage comes from a sensitive column; 
   assert.deepEqual(staleEntries([...index.byName.values()].flat(), null, keyOfName), []);
 });
 
-test("Ossie marks a sensitive field with its type, rule and source, in one extension with what else is known; the passages export holds no masked value, by column or by form", () => {
+test("the passages export holds no masked value, by column or by form", () => {
   const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"column": "rrn", "enc_type": "주민등록번호", "rule": "BACK7"}]').entries);
-  const rule = (col, at) => { const m = matchColumn(index, col, at); return m ? { encType: m.entry.encType, rule: m.entry.rule, from: "sensitive file" } : null; };
-  const m = ossieModel(corpus.docs, g.terms, "s", [], { sensitive: rule }).semantic_model[0];
-  const f = m.datasets.find((d) => d.source === "고객/customers.csv").fields.find((x) => x.label === "이름");
-  const ext = JSON.parse(f.custom_extensions[0].data);
-  assert.deepEqual(ext.sensitive, { enc_type: "이름", rule: null, from: "sensitive file" });
-  assert.equal(ext.term, "고객명", "with the term it is, in the same extension");
-  assert.match(f.ai_context.instructions, /Personal data \(이름\): its values are masked/);
   /* a 주민번호 written in a document's text is masked by its form, as the sensitive file lists 주민등록번호 */
   const extra = new Corpus();
   for (const d of corpus.docs) extra.add(d, termsOf(d.text));

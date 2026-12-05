@@ -13,9 +13,9 @@ export const tests = [
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
     assert.ok(await page.isHidden("#side"), "no side panel here");
-    /* Ossie first, the folder's own semantic model; then a dictionary added from a JSON file */
-    assert.match(await page.textContent("#termsview .tdicts .tdict >> nth=0"), /Ossie/);
-    assert.match(await page.textContent("#termsview .tmain"), /datasets/);
+    /* 스키마 first, then 용어 사전; a dictionary added from a JSON file */
+    assert.match(await page.textContent("#termsview .tdicts .tdict >> nth=0"), /Schema/);
+    assert.match(await page.textContent("#termsview .tmain"), /IT meta/);
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
@@ -43,17 +43,12 @@ export const tests = [
     await page.click("#termsview .ttable .tdoc >> nth=0");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0));
-    /* the tables and the dictionary as an Ossie semantic model */
+    /* the dictionary as JSON, with Save */
     await page.click('#navbar button[data-view="terms"]');
-    await page.click('#termsview button[data-tab="ossie"]');
-    assert.match(await page.textContent("#termsview .tcode pre"), /semantic_model/);
+    await page.click('#termsview button[data-tab="json"]');
     assert.ok((await page.locator("#termsview .tcode .ck").count()) > 5, "keys coloured");
     const [file] = await Promise.all([page.waitForEvent("download"), page.click('#termsview .tcode [data-code="save"]')]);
-    assert.equal(file.suggestedFilename(), "sample.ossie.yaml");
-    const yaml = await (await import("node:fs/promises")).readFile(await file.path(), "utf8");
-    assert.match(yaml, /^# Apache Ossie/);
-    assert.match(yaml, /semantic_model:\n {2}- name: sample/);
-    assert.match(yaml, /Customer ID/);
+    assert.match(file.suggestedFilename(), /\.dictionary\.json$/);
     /* kept in this browser */
     await page.evaluate(() => FUZZYDOCS.terms.saved());
     await page.reload();
@@ -76,7 +71,7 @@ export const tests = [
     assert.match(await page.textContent('#termsview button[data-act="delete"]'), /sure/);
     await page.click('#termsview button[data-act="delete"]');
     assert.equal(await page.textContent("#termsview .tcount"), "");
-    assert.deepEqual(await page.$$eval("#termsview .tdict[data-dict]", (els) => els.map((e) => e.dataset.dict)), ["ossie", "governance"], "no dictionary left");
+    assert.deepEqual(await page.$$eval("#termsview .tdict[data-dict]", (els) => els.map((e) => e.dataset.dict)), ["governance"], "no dictionary left");
     await context.close();
   }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
@@ -260,48 +255,6 @@ export const tests = [
     /* as JSON, coloured, saved */
     await page.click('#termsview button[data-tab="json"]');
     assert.match(await page.textContent("#termsview .tcode pre"), /"입사일"/);
-    assert.deepEqual(errors, []);
-    await context.close();
-  }],
-  ["Terms: relationships proposed from the dictionary on the Ossie page, drawn by term; one written whole, a line of another left out; written to Ossie, kept across a reload", async ({ browser }) => {
-    const { page, context, errors } = await openPage(browser);
-    await openSample(page, { home: true });
-    await page.click('#navbar button[data-view="terms"]');
-    await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="file"]');
-    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
-    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
-    await page.click('#termsview .tdict[data-dict="ossie"]');
-    /* a card a term: 부서 joins five tables through one key, a copy and the links the key implies set aside */
-    const card = (t) => page.locator(`#termsview .relcard[data-term="${t}"]`);
-    assert.match(await card("부서").locator(".relhead").textContent(), /5 tables[\s\S]*0 of 4 links written[\s\S]*1 look like copies[\s\S]*implied/);
-    assert.equal(await card("부서").locator('g[data-state="copy"]').count(), 1);
-    assert.match(await card("지역").textContent(), /100%[\s\S]*지역 · customers\.csv/);
-    assert.match(await page.textContent("#termsview .tcards"), /0\s*relationships/);
-    /* 지역 written whole; 부서 written whole, then one line of it left out */
-    await card("지역").locator('button[data-to="accepted"]').click();
-    assert.match(await page.textContent("#termsview .tcards"), /1\s*relationships/);
-    await card("부서").locator('button[data-to="accepted"]').click();
-    assert.match(await page.textContent("#termsview .tcards"), /5\s*relationships/);
-    await card("부서").locator('g.relline[role="button"]').first().click();
-    assert.match(await page.textContent("#termsview .tcards"), /4\s*relationships/);
-    assert.equal(await card("부서").locator('g[data-state="rejected"]').count(), 1);
-    /* a line put back from the keyboard */
-    await card("부서").locator('g[data-state="rejected"]').focus();
-    await page.keyboard.press("Enter");
-    assert.match(await page.textContent("#termsview .tcards"), /5\s*relationships/);
-    await card("부서").locator('g.relline[role="button"]').nth(1).focus();
-    await page.keyboard.press(" ");
-    assert.match(await page.textContent("#termsview .tcards"), /4\s*relationships/);
-    /* the decisions are the dictionary's: kept across a reload, once the folder is read again */
-    await page.waitForTimeout(300);
-    await page.reload();
-    await openSample(page, { home: true });
-    await page.click('#navbar button[data-view="terms"]');
-    await page.click('#termsview .tdict[data-dict="ossie"]');
-    assert.equal(await page.locator('#termsview g[data-state="accepted"]').count(), 4);
-    assert.equal(await page.locator('#termsview g[data-state="rejected"]').count(), 1);
-    assert.match(await page.textContent("#termsview .tcards"), /4\s*relationships/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -538,6 +491,20 @@ export const tests = [
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO[\s\S]*length 200 → 100/);
     /* CUST_EMAIL, described 이메일주소 in its DDL, is near EMAIL_ADDR, and its term is 이메일 */
     assert.match(await page.textContent("#termsview .gpane"), /CUST_EMAIL[\s\S]*이메일주소[\s\S]*non-standard, described as EMAIL_ADDR[\s\S]*이메일/);
+    /* its joins, from the key standards */
+    await page.click('#termsview button[data-gtable*="MART_CUST_MON"]');
+    assert.match(await page.textContent("#termsview .gpane"), /Joins[\s\S]*cust_no[\s\S]*→[\s\S]*dw_d_cust/);
+    /* the semantic model (Ossie), read from the IT meta: its relationships and its YAML */
+    await page.click('#termsview button.gread[data-govsub="model"]');
+    assert.match(await text(), /9 tables, \d+ columns, \d+ of them named by a business term; \d+ relationships/);
+    assert.match(await text(), /sales_tb_ord[\s\S]*→[\s\S]*sales_tb_cust/);
+    const [yamlFile] = await Promise.all([page.waitForEvent("download"), page.click('#termsview .tcode [data-code="save"]')]);
+    const modelYaml = await (await import("node:fs/promises")).readFile(await yamlFile.path(), "utf8");
+    assert.match(modelYaml, /^# Apache Ossie/);
+    assert.match(modelYaml, /source: PRDOLTP\.SALES\.TB_CUST/);
+    assert.match(modelYaml, /휴대폰 번호/);
+    await page.click('#termsview button[data-govsub="catalog"]');
+    await page.click('#termsview button[data-gtable*="D_CUST"]');
     /* a wide table's columns found by name, and filtered by standing */
     await page.fill("#termsview input[data-colfind]", "tel");
     await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 1);

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { formulaRuns, ossieModel } from "../../../../src/page/application/glossary/index.js";
+import { formulaRuns } from "../../../../src/page/application/glossary/index.js";
 import { parseGlossary } from "../../../../src/page/domain/glossary/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
@@ -29,12 +29,4 @@ test("a formula runs on every table with its columns; one in words is said to be
   const none = formulaRuns({ formula: "집행 / 매출원가" }, docs, g.terms);
   assert.equal(none.runs.length, 0);
   assert.deepEqual(none.nearest.missing, ["매출원가"]);
-});
-
-test("Ossie's metrics say whether the page ran them, and where", () => {
-  const m = ossieModel(docs, g.terms, "sample").semantic_model[0];
-  const ext = (name) => JSON.parse(m.metrics.find((x) => x.name === name).custom_extensions[0].data);
-  assert.deepEqual(ext("집행률"), { checked: true, ran_on: ["재무/3분기 실적 보고.pptx"] });
-  assert.deepEqual(ext("예산"), { checked: false, ran_on: [] });
-  assert.match(m.metrics.find((x) => x.name === "집행률").ai_context.instructions, /checked/);
 });
