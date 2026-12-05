@@ -4,6 +4,7 @@
 // so the page can say how far it is), then builds the index and the edges a slice at a time. Opening another folder
 // while one is being read drops the first: its late answers are ignored.
 
+import { allRecords, placeFolder, rootLabels } from "../application/folders/index.js";
 import { Corpus } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
@@ -75,9 +76,16 @@ let filesByPath = new Map();
 let generation = 0;
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/* the folders open, each with its files as listed (paths under it), and what the workers read, by folder, path, size
+   and time: a file read once is not read again when folders are added, merged or read again */
+let opened = [];
+const readCache = new Map();
+const cacheKey = (rootName, rec) => rootName + "\u0000" + rec.path + "\u0000" + rec.size + "\u0000" + rec.modified;
+
 /**
- * Reads a folder, given by `list`, a function that lists it. It is called at once, so a drop's items are taken while
- * the drop event lasts.
+ * Opens a folder, given by `list`, a function that lists it, beside those open (application/folders): the same folder
+ * again is read again for what changed; a folder inside one open is already there; a folder holding one open takes it
+ * in. `list` is called at once, so a drop's items are taken while the drop event lasts.
  * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
  */
 async function load(list) {
@@ -94,20 +102,52 @@ async function load(list) {
   }
   if (gen !== generation) return;
   if (!folder) { app.emit("busy", null); return; }
-  const records = folder.records, total = records.length;
-  filesTrace.on && filesTrace.info("listed", total, "skipped", folder.skipped, "cut", folder.cut);
-  if (!total) {
+  filesTrace.on && filesTrace.info("listed", folder.records.length, "skipped", folder.skipped, "cut", folder.cut);
+  if (!folder.records.length) {
     app.emit("busy", null);
     app.actions.error(app.t("load.none", { folder: folder.root || "" }));
     return;
   }
+  const next = { name: folder.root || "", records: folder.records };
+  const place = placeFolder(opened, next);
+  let roots = opened.slice();
+  if (place.kind === "inside") {
+    app.emit("busy", null);
+    app.actions.notice(app.t("load.inside", { folder: next.name, root: rootLabels(opened)[place.root], at: place.at }));
+    return;
+  }
+  if (place.kind === "same") roots[place.root] = next;
+  else if (place.kind === "contains") {
+    /* the folders taken in keep what was read: their files' reads move under the new folder */
+    for (const w of place.within) {
+      const r = roots[w.root];
+      for (const rec of r.records) { const v = readCache.get(cacheKey(r.name, rec)); if (v) readCache.set(cacheKey(next.name, { ...rec, path: w.at + "/" + rec.path }), v); }
+    }
+    roots = roots.filter((_r, i) => !place.within.some((w) => w.root === i));
+    roots.push(next);
+  } else roots.push(next);
+  await readRoots(roots, gen, folder.cut);
+  if (place.kind === "contains") app.actions.notice(app.t("load.contains", { folder: next.name, n: place.within.length }));
+}
+
+/**
+ * Reads the open folders into a new corpus: what was read before comes from the cache, the rest from the workers.
+ * @param {{ name: string, records: import("../infrastructure/files/files.js").FileRecord[] }[]} roots
+ */
+async function readRoots(roots, gen, cut = false) {
+  const all = allRecords(roots), total = all.length;
   const corpus = new Corpus(), p = getPool(), t0 = performance.now();
+  const todo = all.filter((x) => !readCache.has(cacheKey(roots[x.root].name, x.rec)));
+  for (const x of all) {
+    const got = readCache.get(cacheKey(roots[x.root].name, x.rec));
+    if (got) corpus.add(got.doc.path === x.path ? got.doc : { ...got.doc, path: x.path }, got.terms);
+  }
   let next = 0, done = 0;
-  const say = () => app.emit("busy", { text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: total.toLocaleString(app.lang) }), done, total });
+  const say = () => app.emit("busy", { text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: todo.length.toLocaleString(app.lang) }), done, total: Math.max(1, todo.length) });
   say();
   const lane = async () => {
-    while (next < total && gen === generation) {
-      const rec = records[next++];
+    while (next < todo.length && gen === generation) {
+      const x = todo[next++], rec = { ...x.rec, path: x.path };
       let got = null;
       try {
         got = await p.read(rec);
@@ -119,15 +159,14 @@ async function load(list) {
           got = { doc, terms: [] };
         }
       }
-      if (gen !== generation) return;
-      if (got) corpus.add(got.doc, got.terms);
+      if (got) { readCache.set(cacheKey(roots[x.root].name, x.rec), got); corpus.add(got.doc, got.terms); }
       done++;
-      if (done % 8 === 0 || done === total) say();
+      if (done % 8 === 0 || done === todo.length) say();
     }
   };
   await Promise.all(Array.from({ length: p.size * 2 }, lane));
   if (gen !== generation) return;
-  indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents in", Math.round(performance.now() - t0), "ms");
+  indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents (", todo.length, "new) in", Math.round(performance.now() - t0), "ms");
   corpus.setDictionary(app.state.glossary ? app.state.glossary.terms : []);
   await corpus.build({
     k: settings.k,
@@ -137,13 +176,29 @@ async function load(list) {
   });
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
-  filesByPath = new Map(records.map((r) => [r.path, r.file]));
+  opened = roots;
+  filesByPath = new Map(all.map((x) => [x.path, x.rec.file]));
   app.corpus = corpus;
-  Object.assign(app.state, { folderName: folder.root || "", selected: -1, folder: "", query: "", matches: null });
+  const labels = rootLabels(roots);
+  Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length })), selected: -1, folder: "", query: "", matches: null });
   app.emit("busy", null);
   app.emit("corpus", corpus);
-  if (folder.cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
+  if (cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
 }
+/** Closes one of the open folders; the others are kept, as read. */
+app.actions.removeFolder = async (i) => {
+  const roots = opened.filter((_r, k) => k !== i);
+  if (!roots.length) {
+    ++generation;
+    opened = [];
+    app.corpus = null;
+    filesByPath = new Map();
+    Object.assign(app.state, { folderName: "", roots: [], selected: -1, folder: "", query: "", matches: null });
+    app.emit("corpus", null);
+    return;
+  }
+  await readRoots(roots, ++generation);
+};
 
 const picker = document.getElementById("picker");
 picker.addEventListener("change", () => {

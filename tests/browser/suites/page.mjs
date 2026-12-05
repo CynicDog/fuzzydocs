@@ -2,6 +2,9 @@
 // The page from file://: it opens with no error, reads the sample folder, lists it, searches it with a typo and in
 // Korean, speaks Korean to a Korean browser and English when switched, and has no serious accessibility violation.
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { openPage, openSample } from "../launcher.mjs";
 
@@ -12,7 +15,7 @@ export const tests = [
   ["Home opens with no error and says what the page does", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     assert.equal(await page.textContent(".herosub"), "Find anything in your documents, and see which ones belong together.");
-    assert.ok(await page.isVisible("#homeopenbtn"));
+    assert.ok(await page.isVisible("#openbtn"));
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -56,10 +59,10 @@ export const tests = [
   }],
   ["a Korean browser gets Korean; Settings switches to English at once", async ({ browser }) => {
     const { page, context } = await openPage(browser, { locale: "ko-KR" });
-    assert.equal(await page.textContent("#homeopenbtn"), "폴더 열기");
+    assert.equal(await page.textContent("#openbtn"), "폴더 열기");
     await page.click("#setbtn");
     await page.click('#setbody button.choice[data-group="lang"][data-v="en"]');
-    assert.equal(await page.textContent("#homeopenbtn"), "Open a folder");
+    assert.equal(await page.textContent("#openbtn"), "Open a folder");
     /* the language chosen stays pressed, though the settings were drawn again in English */
     assert.equal(await page.getAttribute('#setbody button.choice[data-group="lang"][data-v="en"]', "aria-checked"), "true");
     assert.equal(await page.getAttribute('#setbody button.choice[data-group="lang"][data-v="ko"]', "aria-checked"), "false");
@@ -128,7 +131,9 @@ export const tests = [
     assert.ok(input.x + input.width - (x.x + x.width) >= 6 && input.x + input.width - (x.x + x.width) <= 16, "near the end, inside");
     await page.click("#dlgsearch .srchx");
     assert.equal(await page.inputValue("#dlgsearch .srchq"), "");
-    assert.equal(await page.locator("#openbtn").count(), 0, "no Open a folder in the bar");
+    /* Open a folder sits in the bar, just left of Settings */
+    const open = await page.locator("#openbtn").boundingBox(), set = await page.locator("#setbtn").boundingBox();
+    assert.ok(open.x < set.x && set.x - (open.x + open.width) < 20 && Math.abs(open.y - set.y) < 6);
     await context.close();
   }],
   ["Ask: the search box's second mode; a question becomes a search, the next builds on its answer; widened by the dictionary", async ({ browser }) => {
@@ -192,6 +197,49 @@ export const tests = [
     await page.click('#termsview button[data-act="delete"]');
     await page.click('#termsview button[data-act="delete"]');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0, "deleted, unfolded");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["folders opened one after another: a parent takes in its open child, a child of an open folder is not added twice, others sit beside", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const base = mkdtempSync(path.join(tmpdir(), "fuzzydocs-roots-"));
+    const put = (rel, text) => { mkdirSync(path.dirname(path.join(base, rel)), { recursive: true }); writeFileSync(path.join(base, rel), text); };
+    put("회사/영업/매출 보고.md", "# 매출\n3분기 매출이 목표를 넘었다.");
+    put("회사/영업/고객.md", "# 고객\n고객 불만이 줄었다.");
+    put("회사/인사/채용.md", "# 채용\n면접 일정을 잡았다.");
+    put("개인/메모.md", "# 메모\n개인 메모.");
+    /* a folder opened, and the page waited for until it has read it into a new corpus */
+    const openDir = async (rel) => {
+      await page.evaluate(() => { globalThis.__before = FUZZYDOCS.app.corpus; });
+      await page.setInputFiles("#picker", path.join(base, rel));
+      await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus !== globalThis.__before && document.querySelector("#loadbar").hidden);
+    };
+    const state = () => page.evaluate(() => ({ docs: FUZZYDOCS.app.corpus ? FUZZYDOCS.app.corpus.docs.map((d) => d.path).sort() : [], roots: (FUZZYDOCS.app.state.roots || []).map((r) => r.name) }));
+    await openDir("회사/영업");
+    assert.deepEqual(await state(), { docs: ["고객.md", "매출 보고.md"], roots: ["영업"] });
+    /* the parent: the child becomes part of it */
+    await openDir("회사");
+    assert.deepEqual(await state(), { docs: ["영업/고객.md", "영업/매출 보고.md", "인사/채용.md"], roots: ["회사"] });
+    assert.match(await page.textContent("#errtext"), /회사/);
+    /* the child again: already there */
+    await page.setInputFiles("#picker", path.join(base, "회사/영업"));
+    await page.waitForFunction(() => /영업/.test(document.querySelector("#errtext").textContent) && !document.querySelector("#err").hidden);
+    assert.deepEqual((await state()).roots, ["회사"]);
+    assert.equal((await state()).docs.length, 3);
+    /* another folder: beside it, every path under its folder's name */
+    await openDir("개인");
+    assert.deepEqual(await state(), { docs: ["개인/메모.md", "회사/영업/고객.md", "회사/영업/매출 보고.md", "회사/인사/채용.md"], roots: ["회사", "개인"] });
+    assert.equal(await page.textContent("#rootsbtn"), "2 folders");
+    /* one closed from the list */
+    await page.click("#rootsbtn");
+    await page.click('#rootspop button[data-remove="1"]');
+    await page.waitForFunction(() => (FUZZYDOCS.app.state.roots || []).length === 1);
+    assert.deepEqual(await state(), { docs: ["영업/고객.md", "영업/매출 보고.md", "인사/채용.md"], roots: ["회사"] });
+    /* the same folder again, a file added: read again, nothing twice */
+    put("회사/인사/교육.md", "# 교육\n신입 교육.");
+    await openDir("회사");
+    assert.deepEqual(await state(), { docs: ["영업/고객.md", "영업/매출 보고.md", "인사/교육.md", "인사/채용.md"], roots: ["회사"] });
+    rmSync(base, { recursive: true, force: true });
     assert.deepEqual(errors, []);
     await context.close();
   }],

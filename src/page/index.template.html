@@ -544,6 +544,18 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 /* errors, said once and dismissable */
 #err{margin:6px 12px;padding:8px 12px;border:1px solid var(--err);border-radius:6px;color:var(--err);font:12px/1.5 var(--mono);white-space:pre-wrap;background:var(--panel);display:flex;gap:10px;align-items:flex-start}
 #err>span{flex:1}
+#err.note{border-color:var(--line);color:var(--ink)}
+#openbtn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:7px;padding:5px 12px;font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+.roots{position:relative}
+#rootsbtn{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:7px;padding:5px 10px;font:12px var(--mono);cursor:pointer}
+#rootspop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:260px;max-width:420px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+#rootspop .rrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#rootspop .rrow:hover{background:var(--line2)}
+#rootspop .rrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#rootspop .rrow span{font:11px var(--mono);color:var(--faint)}
+#rootspop .rrow button{border:0;background:none;color:var(--dim);cursor:pointer;width:22px;height:22px;border-radius:5px}
+#rootspop .rrow button:hover{background:var(--accent-soft);color:var(--accent)}
+#rootspop .radd{display:block;width:100%;margin-top:4px;text-align:left;border:1px dashed var(--line);background:none;color:var(--accent);border-radius:7px;padding:6px 8px;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 .dismiss{margin-left:auto;padding:0 8px;font-size:15px;line-height:1.3;border-color:transparent;background:transparent;color:var(--dim)}
 
 /* Settings */
@@ -579,6 +591,8 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <div id="fileline" aria-live="polite"></div>
   <div id="loadbar" hidden><progress id="loadprog" max="1" value="0"></progress><span id="loadtext"></span></div>
   <span class="grow"></span>
+  <div class="roots"><button type="button" id="rootsbtn" aria-expanded="false" hidden></button><div id="rootspop" role="dialog" hidden></div></div>
+  <button type="button" id="openbtn" class="primary" data-t="open.button">Open a folder</button>
   <button type="button" id="setbtn" data-t="settings.button">Settings</button>
 </header>
 <div id="err" role="alert" hidden><span id="errtext"></span><button type="button" class="dismiss" id="errclose" data-t-label="error.dismiss">×</button></div>
@@ -593,8 +607,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       </div>
       <div class="homesearch" id="homesearch"></div>
       <div class="homeopen" id="homeopen">
-        <button type="button" class="primary" id="homeopenbtn" data-t="open.big">Open a folder</button>
-        <div data-t="open.drop">or drop a folder anywhere on this page</div>
+        <div data-t="open.how">Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another.</div>
         <div class="homekinds" id="homekinds"></div>
         <div class="hint" data-t="open.private">Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.</div>
       </div>
