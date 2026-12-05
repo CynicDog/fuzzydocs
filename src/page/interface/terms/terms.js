@@ -165,10 +165,21 @@ export function mountTerms(app, store, dicts) {
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
     const d = dictOf(current);
     if (d) {
-      if (!usesCache || usesCache.corpus !== app.corpus || usesCache.glossary !== glossary) usesCache = { corpus: app.corpus, glossary, uses: termUses(terms, app.corpus, ix) };
       if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "mentions", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
       main.insertAdjacentHTML("beforeend", '<div class="tpivot-host"></div>');
-      mountPivot(main.querySelector(".tpivot-host"), app, { levels: termLevels(d), terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
+      const host = main.querySelector(".tpivot-host");
+      const mount = () => mountPivot(host, app, { levels: termLevels(d), terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
+      if (usesCache && usesCache.corpus === app.corpus && usesCache.glossary === glossary) mount();
+      else {
+        /* the folder counted by every term takes a moment: a spinner while it is, the page drawn first */
+        host.innerHTML = `<section class="tpivot"><h3>${esc(app.t("pivot.title"))}</h3><div class="tspin" role="status"><span class="spinner" aria-hidden="true"></span>${esc(app.t("pivot.counting", { n: terms.length.toLocaleString(app.lang), docs: app.corpus.docs.length.toLocaleString(app.lang) }))}</div></section>`;
+        const corpus = app.corpus, g = glossary;
+        requestAnimationFrame(() => setTimeout(() => {
+          if (app.corpus !== corpus || glossary !== g) return;
+          usesCache = { corpus, glossary: g, uses: termUses(terms, corpus, ix) };
+          if (host.isConnected) mount();
+        }, 0));
+      }
     }
   };
 
