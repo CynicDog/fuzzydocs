@@ -28,15 +28,20 @@ export function ossieModel(docs, terms, name) {
     (d.tables || []).forEach((t, k) => {
       const hits = t.columns.map((c) => byName.get(normalName(c.name)) || null);
       if (terms && terms.length && !hits.some(Boolean)) return;
-      let dsName = ident(d.name.replace(/\.[^.]+$/, "") + (d.tables.length > 1 ? "_" + (k + 1) : ""));
+      /* a table a query uses is a dataset by its own name, one however many queries use it: its fields gathered */
+      if (t.sql) {
+        const sqlName = ident(t.title), had = datasets.find((x) => x.name === sqlName);
+        if (had) { for (const c of t.columns) if (!had.fields.some((f) => f.label === c.name)) had.fields.push({ name: ident(c.name), expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name }); return; }
+      }
+      let dsName = t.sql ? ident(t.title) : ident(d.name.replace(/\.[^.]+$/, "") + (d.tables.length > 1 ? "_" + (k + 1) : ""));
       while (used.has(dsName)) dsName += "_";
       used.add(dsName);
       const where = [t.sheet, t.range].filter(Boolean).join("!");
       const fieldNames = new Set();
       datasets.push({
         name: dsName,
-        source: d.path + (where ? "#" + where : ""),
-        description: [t.title, where].filter(Boolean).join(" · ") || d.name,
+        source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
+        description: t.sql ? `Used by the query ${d.path}` : [t.title, where].filter(Boolean).join(" · ") || d.name,
         fields: t.columns.map((c, j) => {
           let f = ident(c.name);
           while (fieldNames.has(f)) f += "_";
@@ -57,6 +62,27 @@ export function ossieModel(docs, terms, name) {
       });
     });
   });
+  /* the queries' aggregates as metrics, and their joins as relationships (read by metchurial-js) */
+  const fromQueries = [], relationships = [], relSeen = new Set();
+  const dsOf = (table) => ident(table);
+  for (const d of docs) {
+    if (!d.sql) continue;
+    for (const a of d.sql.aggregates) {
+      const col = a.over ? a.over.split(".").pop() : "*", name = ident(a.as || a.fn.toLowerCase() + "_" + col);
+      if (fromQueries.some((m) => m.name === name)) continue;
+      fromQueries.push({ name, expression: { dialects: [{ dialect: "ANSI_SQL", expression: `${a.fn}(${col === "*" ? "*" : quoted(col)})` }] }, description: `${a.fn} over ${a.over || "*"}, in ${d.path}` });
+    }
+    for (const j of d.sql.joins) {
+      if (!j.on.length) continue;
+      const side = (s) => s.split(".").slice(0, -1).join(".");
+      const from = side(j.on[0][0]), to = side(j.on[0][1]);
+      if (!from || !to || from === to) continue;
+      const key = [from, to].sort().join("|");
+      if (relSeen.has(key)) continue;
+      relSeen.add(key);
+      relationships.push({ name: ident(from.split(".").pop() + "_" + to.split(".").pop()), from: dsOf(from), to: dsOf(to), from_columns: j.on.map(([l]) => l.split(".").pop()), to_columns: j.on.map(([, r]) => r.split(".").pop()), ai_context: { instructions: `Joined so in ${d.path}` } });
+    }
+  }
   const metrics = (terms || []).filter((t) => t.formula).map((t) => ({
     name: ident(t.name),
     expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
@@ -69,7 +95,8 @@ export function ossieModel(docs, terms, name) {
       description: `Tables found in ${name || "the folder"}, named by the company's dictionary of terms.`,
       ai_context: { instructions: "Built by fuzzydocs from the files read and the dictionary of terms; a field's synonyms are the term's names." },
       datasets,
-      ...(metrics.length ? { metrics } : {}),
+      ...(relationships.length ? { relationships } : {}),
+      ...(metrics.length || fromQueries.length ? { metrics: [...metrics, ...fromQueries.filter((m) => !metrics.some((x) => x.name === m.name))] } : {}),
     }],
   };
 }

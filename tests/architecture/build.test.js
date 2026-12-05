@@ -16,7 +16,13 @@ test("the page is composed from the modules, the worker's script first", () => {
   assert.ok(!/\{\{[A-Z_]+\}\}/.test(html), "every placeholder is filled");
 });
 
-test("the page carries no SQL engine, no vendored code and no SQL front-end", () => {
+test("the page carries no SQL engine; its one third-party piece is metchurial-js, inlined as text with its notices", () => {
   const html = composePage();
-  for (const gone of ["PARIS_ENGINE", "metchurial-src", "runScript", "vendor/"]) assert.ok(!html.includes(gone), gone);
+  for (const gone of ["PARIS_ENGINE", "metchurial-src", "runScript"]) assert.ok(!html.includes(gone), gone);
+  /* the bundle is text the page starts in a worker only for SQL files, never a script the page runs */
+  const m = /<script type="text\/plain" id="fdsql">([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(m, "inlined as text");
+  assert.match(m[1], /^\/\*! metchurial-js/, "its licence notice first");
+  assert.match(m[1], /ANTLR 4 JavaScript runtime/, "its third-party notices kept");
+  assert.equal((html.match(/metchurial-js Bundle License/g) || []).length, 1, "once");
 });
