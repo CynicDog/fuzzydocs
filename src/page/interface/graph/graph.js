@@ -35,7 +35,9 @@ const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
 const BACK_PER_NODE = 4, BACK_PER_ROW = 2;
 /* a selected document lights its strongest few neighbours, not all: the popup's Related lists every one */
 const FOCUS_NEIGHBOURS = 12;
-const LIT_PER_NODE = 3;
+/* lit at once by a keyword, a search or a group: each document lights its strongest few links among them, one in the
+   tree and on the circle, where long links pile into a wall; and only so many in all */
+const LIT_PER_NODE = 3, LIT_PER_ROW = 1, LIT_MANY = 240, LIT_MANY_ROWS = 60;
 const SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 /** A colour as [r, g, b] from "#rrggbb" or "rgb(...)". */
@@ -477,20 +479,32 @@ export function mountGraph(app, values) {
   }
 
   /* the lit links: the selection's, a search's, the one hovered or picked; each from one end's colour to the other's */
+  let litDrawn = [];
   function drawLitEdges(pills) {
+    litDrawn = [];
     if (!active && !hoverEdge && !app.state.link) return;
-    /* many lit at once (a search, a keyword, a group): each lights its strongest few links among them */
-    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0 && !app.state.linkWord, litAt = new Uint8Array(vis.length);
-    let n = 0;
+    /* many lit at once (a keyword, a search, a group): the selected document keeps its own few, every other document
+       its strongest one or few, and in the tree only rows on screen */
+    const sel = app.state.selected, many = !!active && !app.state.link && (!!app.state.matches || !!app.state.group);
+    const per = shape === "network" ? LIT_PER_NODE : LIT_PER_ROW, budget = many ? (shape === "network" ? LIT_MANY : LIT_MANY_ROWS) : LIT_BUDGET;
+    const litAt = new Uint8Array(vis.length), k = view.k;
+    const onScreen = (i) => { const y = py[i] * k + view.ty; return y > -20 && y < size.h + 20; };
+    let n = 0, own = 0;
     for (const e of edgeOrder) {
       if (!isLit(e)) continue;
-      if (many && hoverEdge !== e && app.state.link !== e) {
-        if (litAt[e.a] >= LIT_PER_NODE && litAt[e.b] >= LIT_PER_NODE) continue;
+      if (!vis[e.a] || !vis[e.b]) continue;
+      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
+      if (many && hoverEdge !== e) {
+        if (sel >= 0 && (e.a === sel || e.b === sel)) {
+          if (own >= FOCUS_NEIGHBOURS) continue;
+          own++;
+        } else {
+          if (litAt[e.a] >= per || litAt[e.b] >= per) continue;
+          if (shape === "tree" && !onScreen(e.a) && !onScreen(e.b)) continue;
+        }
         litAt[e.a]++;
         litAt[e.b]++;
       }
-      if (!vis[e.a] || !vis[e.b]) continue;
-      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       const picked = app.state.link === e;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
       const a = 0.8 * fade;
@@ -524,7 +538,8 @@ export function mountGraph(app, values) {
       }
       /* the word the edge is most about, on the selection's edges */
       if (pills && (e.why.length || e.kind === "link")) pills.push({ text: e.kind === "link" && !e.why.length ? "↔ link" : e.why[0], x: g.mid[0], y: g.mid[1], pill: true, priority: 2.5, alpha: fade, weight: e.kind === "link" ? 2 : e.weight });
-      if (++n >= LIT_BUDGET) break;
+      litDrawn.push(e);
+      if (++n >= budget) break;
     }
     ctx.globalCompositeOperation = "source-over";
   }
@@ -1305,6 +1320,8 @@ export function mountGraph(app, values) {
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeAtScreen: (sx, sy) => edgeAt(sx, sy),
+    /** The lit links the last frame drew, as their ends. */
+    litDrawn: () => litDrawn.map((e) => [e.a, e.b]),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),

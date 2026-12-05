@@ -131,11 +131,13 @@ export const tests = [
     assert.equal(await page.locator("#openbtn").count(), 0, "no Open a folder in the bar");
     await context.close();
   }],
-  ["Ask: a circle at the bottom left; a question becomes a search, widened by the dictionary; the found lit on the graph", async ({ browser }) => {
+  ["Ask: a circle at the bottom right; a question becomes a search, widened by the dictionary; the found lit on the graph", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
     assert.ok(await page.isHidden("#ask .askpanel"), "closed at first");
     assert.equal(await page.textContent("#ask .askfab"), "Ask");
+    const fab = await page.locator("#ask .askfab").boundingBox(), vw = page.viewportSize().width;
+    assert.ok(fab.x > vw / 2, "on the right");
     await page.click("#ask .askfab");
     const ask = async (q) => { await page.fill("#ask input", q); await page.keyboard.press("Enter"); return page.locator("#ask .askmsg.bot").last(); };
     let a = await ask("Where are the interview notes?");

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ask: a corner at the bottom left, closed to a circle, open to a short conversation that turns a question into a
+// Ask: a corner at the bottom right, closed to a circle, open to a short conversation that turns a question into a
 // search. It is not a language model: the question's words are read (domain/ask), widened by the company's dictionary
 // when one is open, and searched as the search box does (BM25 over the folder); the answer says what was found in
 // sentences made from what the search returns: how many, the best documents with the line each matched, the term the
