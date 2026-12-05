@@ -493,6 +493,8 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 .doc td.masked{color:var(--dim);letter-spacing:.04em}
 #homecards .card.kept{border-color:var(--accent)}
 #homecards .card.kept p{margin:4px 0 10px;color:var(--dim);font-size:13px}
+.doc .ocrfix{text-decoration:underline dotted var(--accent);text-underline-offset:3px;cursor:help}
+#termsview .tocr{font:600 10px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;margin-left:4px}
 .splace{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
 .doc .atpassage{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;transition:outline-color 1.2s}
 .srcho .sx{font-size:12px;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -2401,6 +2403,922 @@ function readChat(text, ext) {
 }
 
 // Conversations with AI assistants, read as documents. Other modules import from here only.
+
+// Okapi BM25 (Robertson and Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond", 2009): how well one
+// term matches one document. A term's weight grows with how often it occurs in the document, less with each occurrence
+// (k1), and is scaled down in a document longer than the average (b); a term rare across the documents counts more
+// (the idf, here the form that is never negative).
+
+const BM25_K1 = 1.2;
+const BM25_B = 0.75;
+
+/**
+ * @param {number} tf the term's count in the document
+ * @param {number} df how many documents hold the term
+ * @param {number} n how many documents there are
+ * @param {number} length the document's length in terms
+ * @param {number} avgLength the average length
+ * @param {number} [k1]
+ * @param {number} [b]
+ */
+function bm25(tf, df, n, length, avgLength, k1 = BM25_K1, b = BM25_B) {
+  const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
+  const norm = 1 - b + b * (avgLength ? length / avgLength : 1);
+  return idf * ((tf * (k1 + 1)) / (tf + k1 * norm));
+}
+
+// Fuzzy matching for the page's search, of the fzf family: a query matches a text when its characters appear in
+// it in order (a subsequence), and the match is scored by where they fall. Each character matched scores, a gap costs
+// (its start more than its length), and a character at a word's start, a camelCase or snake_case start, or right after
+// the one before scores a bonus; a text the query begins is worth more, and one it equals more still. A word of five
+// letters or more that does not match may still match with one edit (a letter left out, one too many, one wrong, or two
+// swapped), for less. What the person opened before is worth a little more (frecency).
+//
+// It runs on the main thread on every keystroke, over every entry the page has listed: an entry's lower-cased fields
+// and words are made once, when it is indexed (`fuzzyEntry`), and an entry is checked as a subsequence (a few indexOf
+// calls) before it is scored. The budget is 30 ms for 10,000 entries. Copied from paris-parquet (PROVENANCE.md).
+
+const FZ_MATCH = 16, FZ_GAP_START = -3, FZ_GAP_EXT = -1;
+const FZ_BOUNDARY = 8, FZ_CAMEL = 7, FZ_CONSECUTIVE = 4, FZ_FIRST_MULT = 2;
+const FZ_PREFIX = 24, FZ_EXACT = 48;
+/** What a match with one edit keeps of its score. */
+const FZ_TYPO_KEEP = 0.55;
+/** A word must be this long for a typo in it to be forgiven. */
+const FZ_TYPO_MIN = 5;
+
+/* character classes: 0 delimiter or space, 1 lower, 2 upper, 3 digit, 4 anything else */
+function fzClass(code) {
+  if (code >= 97 && code <= 122) return 1;
+  if (code >= 65 && code <= 90) return 2;
+  if (code >= 48 && code <= 57) return 3;
+  if (code === 32 || code === 95 || code === 45 || code === 46 || code === 47 || code === 58 || code === 44 || code === 59 || code === 124 || code === 9) return 0;
+  return code > 127 ? 1 : 4;
+}
+/** The bonus a character of class `cur` gets after one of class `prev`. */
+function fzBonus(prev, cur) {
+  if (cur === 0) return 0;
+  if (prev === 0 || prev === 4) return FZ_BOUNDARY;
+  if ((prev === 1 && cur === 2) || (prev !== 3 && cur === 3)) return FZ_CAMEL;
+  return 0;
+}
+
+/**
+ * Scores `q` (lower-cased) against `text`, whose lower-cased form is `lc`: null when `q` is not a subsequence of it,
+ * else its score and the positions matched.
+ * @param {string} q
+ * @param {string} text
+ * @param {string} [lc]
+ * @returns {{ score: number, positions: number[] } | null}
+ */
+function fuzzyScore(q, text, lc = text.toLowerCase()) {
+  const m = q.length, n = lc.length;
+  if (!m) return { score: 0, positions: [] };
+  if (m > n) return null;
+  /* forward: where the first subsequence ends */
+  let pi = 0, end = -1;
+  for (let i = 0; i < n; i++) {
+    if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === m) { end = i + 1; break; }
+  }
+  if (end < 0) return null;
+  /* backward from there: the latest start, so the match is as tight as it can be */
+  let start = end - 1;
+  pi = m - 1;
+  for (let i = end - 1; i >= 0; i--) {
+    if (lc.charCodeAt(i) === q.charCodeAt(pi)) {
+      if (--pi < 0) { start = i; break; }
+    }
+  }
+  /* a match at a word's start is often a better one than the tightest: the first occurrence of the query's first
+     character at a boundary, if a subsequence starts there, is scored too, and the better of the two kept */
+  const a = fzScoreSpan(q, text, lc, start, end);
+  let best = a;
+  const c0 = q.charCodeAt(0);
+  for (let i = 0; i <= n - m; i++) {
+    if (i === start || lc.charCodeAt(i) !== c0) continue;
+    if (i > 0 && fzBonus(fzClass(text.charCodeAt(i - 1)), fzClass(text.charCodeAt(i))) < FZ_BOUNDARY) continue;
+    const b = fzScoreFrom(q, text, lc, i);
+    if (b && b.score > best.score) best = b;
+    break;
+  }
+  if (lc.startsWith(q)) best.score += m === n ? FZ_EXACT : FZ_PREFIX;
+  return best;
+}
+
+/** The score of the greedy match of `q` from `from`, or null when it does not match from there. */
+function fzScoreFrom(q, text, lc, from) {
+  let pi = 0;
+  for (let i = from; i < lc.length; i++) if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === q.length) return fzScoreSpan(q, text, lc, from, i + 1);
+  return null;
+}
+
+/** fzf's calculateScore over [start, end): every character either matches the next of `q` or is a gap. */
+function fzScoreSpan(q, text, lc, start, end) {
+  let pi = 0, score = 0, inGap = false, consecutive = 0, firstBonus = 0;
+  let prev = start > 0 ? fzClass(text.charCodeAt(start - 1)) : 0;
+  const positions = [];
+  for (let i = start; i < end; i++) {
+    const cls = fzClass(text.charCodeAt(i));
+    if (pi < q.length && lc.charCodeAt(i) === q.charCodeAt(pi)) {
+      positions.push(i);
+      score += FZ_MATCH;
+      let bonus = fzBonus(prev, cls);
+      if (consecutive === 0) firstBonus = bonus;
+      else {
+        if (bonus >= FZ_BOUNDARY && bonus > firstBonus) firstBonus = bonus;
+        bonus = Math.max(bonus, firstBonus, FZ_CONSECUTIVE);
+      }
+      score += pi === 0 ? bonus * FZ_FIRST_MULT : bonus;
+      inGap = false;
+      consecutive++;
+      pi++;
+    } else {
+      score += inGap ? FZ_GAP_EXT : FZ_GAP_START;
+      inGap = true;
+      consecutive = 0;
+      firstBonus = 0;
+    }
+    prev = cls;
+  }
+  return { score, positions };
+}
+
+/** Whether `a` and `b` are one edit apart at most (a letter in, out, changed, or two swapped). */
+function fuzzyOneEdit(a, b) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+  if (i === la && i === lb) return true;
+  if (la === lb) {
+    /* one changed, or the two at i swapped */
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;
+    return i + 1 < la && a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i) && a.slice(i + 2) === b.slice(i + 2);
+  }
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/**
+ * The words of a text, lower-cased, cut at spaces, punctuation and camelCase starts: what a typo is forgiven against.
+ * @param {string} text
+ */
+function fuzzyWords(text) {
+  const out = [];
+  for (const part of String(text).split(/[^A-Za-z0-9\u0080-￿]+/)) {
+    if (!part) continue;
+    out.push(part.toLowerCase());
+    const camel = part.split(/(?<=[a-z0-9])(?=[A-Z])/);
+    if (camel.length > 1) for (const c of camel) out.push(c.toLowerCase());
+  }
+  return out;
+}
+
+/**
+ * An entry made ready to be matched: its fields lower-cased and its words cut once. `fields` are what it is found by,
+ * the first (its label) worth the most.
+ * @template T
+ * @param {T} item
+ * @param {string[]} fields
+ * @returns {{ item: T, fields: string[], lc: string[], words: string[] }}
+ */
+function fuzzyEntry(item, fields) {
+  const fs = fields.filter((f) => f !== null && f !== undefined && f !== "").map(String);
+  return { item, fields: fs, lc: fs.map((f) => f.toLowerCase()), words: [...new Set(fs.flatMap(fuzzyWords))] };
+}
+
+/** How far apart a word's characters may fall in a text and still match: a few times its length. */
+const FZ_SPREAD_MAX = (n) => n * 4 + 8;
+
+/** How much of a field's score counts, by its place: the label whole, the rest (path, synonyms) less. */
+const FZ_FIELD_WEIGHT = [1, 0.8, 0.7, 0.6];
+
+/** One query word's best score over an entry's fields, with the field and positions; null when none matches. */
+function fzToken(t, e) {
+  let best = null;
+  for (let f = 0; f < e.lc.length; f++) {
+    const lc = e.lc[f];
+    /* the cheap test first: is it a subsequence at all */
+    let at = -1, ok = true;
+    for (let i = 0; i < t.length; i++) { at = lc.indexOf(t[i], at + 1); if (at < 0) { ok = false; break; } }
+    if (!ok) continue;
+    const s = fuzzyScore(t, e.fields[f], lc);
+    /* scattered over a long text, a subsequence says nothing: a sentence holds most short words that way */
+    if (!s || s.positions[s.positions.length - 1] - s.positions[0] + 1 > FZ_SPREAD_MAX(t.length)) continue;
+    const score = s.score * (FZ_FIELD_WEIGHT[f] ?? 0.5);
+    if (!best || score > best.score) best = { score, field: f, positions: s.positions };
+  }
+  return best;
+}
+/** A query word of five letters or more against the entry's words, one edit allowed: a score, or null. */
+function fzTypo(t, e) {
+  if (t.length < FZ_TYPO_MIN) return null;
+  for (const w of e.words) {
+    if (w.length < FZ_TYPO_MIN - 1) continue;
+    /* the word itself, or the start of it as long as the query: "ordrs" for "orders", "custmer" for "customers" */
+    if (fuzzyOneEdit(t, w) || (w.length > t.length && fuzzyOneEdit(t, w.slice(0, t.length))) || (w.length > t.length + 1 && fuzzyOneEdit(t, w.slice(0, t.length + 1)))) {
+      return { score: t.length * FZ_MATCH * FZ_TYPO_KEEP, field: -1, positions: [], typo: true };
+    }
+  }
+  return null;
+}
+
+/**
+ * How much more what the person opened is worth: by how often and how lately (the half-life a week), as a multiple
+ * of the score. `seen` is `{ n, at }` for the entry, or nothing; `now` the time to age it from.
+ * @param {{ n: number, at: number } | undefined} seen
+ * @param {number} now
+ */
+function fuzzyFrecency(seen, now) {
+  if (!seen || !seen.n) return 1;
+  const weeks = Math.max(0, (now - seen.at) / (7 * 86400000));
+  return 1 + Math.min(1, Math.log2(1 + seen.n) * 0.25) * Math.pow(0.5, weeks);
+}
+
+/**
+ * The entries a query matches, best first: every word of the query must match (as a subsequence of a field, or with
+ * one typo for a long word). `frecency(item)` gives what the person opened before, by entry, aged from `now`; `limit`
+ * how many to keep.
+ * @template T
+ * @param {string} query
+ * @param {{ item: T, fields: string[], lc: string[], words: string[] }[]} entries
+ * @param {{ limit?: number, frecency?: (item: T) => ({ n: number, at: number } | undefined), now?: number }} [o]
+ * @returns {{ item: T, score: number, field: number, positions: number[], typo: boolean }[]}
+ */
+function fuzzySearch(query, entries, o = {}) {
+  const tokens = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  const now = o.now ?? 0, out = [];
+  for (const e of entries) {
+    let score = 0, field = -1, positions = [], typo = false, ok = true;
+    for (let k = 0; k < tokens.length; k++) {
+      const hit = fzToken(tokens[k], e) || fzTypo(tokens[k], e);
+      if (!hit) { ok = false; break; }
+      score += hit.score;
+      if (hit.typo) typo = true;
+      if (k === 0) { field = hit.field; positions = hit.positions; }
+    }
+    if (!ok) continue;
+    if (o.frecency) score *= fuzzyFrecency(o.frecency(e.item), now);
+    out.push({ item: e.item, score, field, positions, typo });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return o.limit ? out.slice(0, o.limit) : out;
+}
+
+// Korean as it is typed. A Hangul syllable is two or three letters (jamo): an initial consonant, a vowel, and maybe a
+// final consonant. A one-letter slip (매출 → 메출) changes a whole character, so a search that compares characters
+// cannot forgive it. Here words are compared by their letters:
+// - `jamoOf`: a word's letters, each marked by its place in the syllable (an initial ㄱ is not a final ㄱ).
+// - `jamoDistance`: the optimal string alignment distance over the letters, where the letters people mix up cost
+//   half an edit: ㅐ/ㅔ, ㅒ/ㅖ, ㅙ/ㅚ/ㅞ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ (sounds alike, or a stroke missed), and a doubled consonant
+//   against its single one (ㄲ/ㄱ, ㄸ/ㄷ, ㅃ/ㅂ, ㅆ/ㅅ, ㅉ/ㅈ).
+// - `koreanEdits`: how far a word of so many syllables may be: none for one, one letter for two or three, two beyond.
+// - `chosungOf`: a word's initial consonants (초성), for queries of them only (ㅁㅊ finds 매출).
+// - `toHangul` and `toQwerty`: a query typed with the keyboard in the other layout, read through the 2-beolsik
+//   layout (aocnf → 매출, ㅠㅕㅇㅎㄷㅅ → budget); `unshiftedKey` matches it with Shift aside (dptks → 예산).
+
+const HANGUL0 = 0xac00, HANGUL1 = 0xd7a3;
+const INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const VOWELS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+const FINALS = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+/* pairs that cost half an edit, by letter (the place in the syllable must match too) */
+const KO_CONFUSED = new Set(["ㅐㅔ", "ㅒㅖ", "ㅙㅚ", "ㅚㅞ", "ㅙㅞ", "ㅓㅕ", "ㅗㅛ", "ㅜㅠ", "ㄱㄲ", "ㄷㄸ", "ㅂㅃ", "ㅅㅆ", "ㅈㅉ"].flatMap((p) => [p, p[1] + p[0]]));
+
+/** Whether a string holds a Hangul syllable. */
+const hasHangul = (s) => /[가-힣]/.test(s);
+/** How many Hangul syllables a string holds. */
+const syllablesOf = (s) => { let n = 0; for (const ch of s) { const c = ch.codePointAt(0); if (c >= HANGUL0 && c <= HANGUL1) n++; } return n; };
+
+/**
+ * A word's letters, each marked by its place: "i" initial, "v" vowel, "f" final; any other character as itself.
+ * @param {string} s
+ * @returns {string[]}
+ */
+function jamoOf(s) {
+  const out = [];
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c < HANGUL0 || c > HANGUL1) { out.push(ch); continue; }
+    const k = c - HANGUL0, f = k % 28, v = Math.floor(k / 28) % 21, i = Math.floor(k / 588);
+    out.push("i" + INITIALS[i], "v" + VOWELS[v]);
+    if (f) out.push("f" + FINALS[f]);
+  }
+  return out;
+}
+
+const subCost = (a, b) => (a === b ? 0 : a[0] === b[0] && KO_CONFUSED.has(a.slice(1) + b.slice(1)) ? 0.5 : 1);
+
+/**
+ * The distance of two words' letters (`jamoOf`): optimal string alignment, the letters mixed up costing half. Stops
+ * early, returning more than `max`, once it cannot come under it.
+ * @param {string[]} a
+ * @param {string[]} b
+ */
+function jamoDistance(a, b, max = Infinity) {
+  const n = a.length, m = b.length;
+  if (Math.abs(n - m) > max) return max + 1;
+  let prev2 = null, prev = new Float64Array(m + 1), cur = new Float64Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i;
+    let low = cur[0];
+    for (let j = 1; j <= m; j++) {
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + subCost(a[i - 1], b[j - 1]));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+      cur[j] = d;
+      if (d < low) low = d;
+    }
+    if (low > max) return max + 1;
+    [prev2, prev, cur] = [prev, cur, prev2 || new Float64Array(m + 1)];
+  }
+  return prev[m];
+}
+
+/** How many letters a Korean word of `syllables` may be off by: none for one syllable, one for two or three, two beyond. */
+const koreanEdits = (syllables) => (syllables < 2 ? 0 : syllables < 4 ? 1 : 2);
+
+/** A word's initial consonants (초성); other characters as themselves. */
+function chosungOf(s) {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    out += c >= HANGUL0 && c <= HANGUL1 ? INITIALS[Math.floor((c - HANGUL0) / 588)] : ch;
+  }
+  return out;
+}
+/* conjoining jamo (what Unicode normalisation makes of a lone ㅁ) back to the letters as typed */
+const CONJ_FINALS = "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+/** Lone letters as typed (compatibility jamo), whatever normalisation made of them. */
+function compatJamo(s) {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    out += c >= 0x1100 && c <= 0x1112 ? INITIALS[c - 0x1100] : c >= 0x1161 && c <= 0x1175 ? VOWELS[c - 0x1161] : c >= 0x11a8 && c <= 0x11c2 ? CONJ_FINALS[c - 0x11a8] : ch;
+  }
+  return out;
+}
+/** Whether a query word is initial consonants only, two or more. */
+const isChosung = (q) => /^[ㄱ-ㅎ]{2,}$/.test(q);
+
+/* the 2-beolsik layout: a key to its letter, and back */
+const KEYS = { q: "ㅂ", w: "ㅈ", e: "ㄷ", r: "ㄱ", t: "ㅅ", y: "ㅛ", u: "ㅕ", i: "ㅑ", o: "ㅐ", p: "ㅔ", a: "ㅁ", s: "ㄴ", d: "ㅇ", f: "ㄹ", g: "ㅎ", h: "ㅗ", j: "ㅓ", k: "ㅏ", l: "ㅣ", z: "ㅋ", x: "ㅌ", c: "ㅊ", v: "ㅍ", b: "ㅠ", n: "ㅜ", m: "ㅡ", Q: "ㅃ", W: "ㅉ", E: "ㄸ", R: "ㄲ", T: "ㅆ", O: "ㅒ", P: "ㅖ" };
+const KEY_OF = Object.fromEntries(Object.entries(KEYS).filter(([k]) => k === k.toLowerCase() || "QWERTOP".includes(k)).map(([k, v]) => [v, k]));
+const VOWEL_JOIN = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+const FINAL_JOIN = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const VOWEL_SPLIT = Object.fromEntries(Object.entries(VOWEL_JOIN).map(([k, v]) => [v, k]));
+const FINAL_SPLIT = Object.fromEntries(Object.entries(FINAL_JOIN).map(([k, v]) => [v, k]));
+const isVowel = (j) => VOWELS.includes(j);
+
+/** Letters joined into syllables, as a Korean keyboard does while typing (2-beolsik). */
+function composeJamo(letters) {
+  let out = "", L = "", V = "", T = "";
+  const flush = () => {
+    if (L && V) out += String.fromCharCode(HANGUL0 + INITIALS.indexOf(L) * 588 + VOWELS.indexOf(V) * 28 + FINALS.indexOf(T));
+    else out += L + V + T;
+    L = V = T = "";
+  };
+  for (const j of letters) {
+    if (isVowel(j)) {
+      if (L && !V) V = j;
+      else if (L && V && !T && VOWEL_JOIN[V + j]) V = VOWEL_JOIN[V + j];
+      else if (L && V && T) {
+        /* the final moves to start the next syllable; of a double final, its second letter */
+        const split = FINAL_SPLIT[T];
+        const nextL = split ? split[1] : T;
+        T = split ? split[0] : "";
+        flush();
+        L = nextL;
+        V = j;
+      } else { flush(); out += j; }
+    } else if (INITIALS.includes(j) || FINALS.includes(j)) {
+      if (L && V && !T && FINALS.includes(j)) T = j;
+      else if (L && V && T && FINAL_JOIN[T + j]) T = FINAL_JOIN[T + j];
+      else { flush(); if (INITIALS.includes(j)) L = j; else out += j; }
+    } else { flush(); out += j; }
+  }
+  flush();
+  return out;
+}
+
+/* the letters typed with Shift on a Korean keyboard, and the key's letter without it */
+const UNSHIFT = { "ㅃ": "ㅂ", "ㅉ": "ㅈ", "ㄸ": "ㄷ", "ㄲ": "ㄱ", "ㅆ": "ㅅ", "ㅒ": "ㅐ", "ㅖ": "ㅔ" };
+/**
+ * A word's letters (`jamoOf`) with Shift taken off, as one string: a word typed in English mode reaches the search in
+ * lower case, so ㅖ (Shift+P) comes as ㅔ, and 예산 typed so is dptks, read as 에산. Two words with the same key are
+ * the same keys pressed, Shift aside.
+ * @param {string[]} jamo
+ */
+const unshiftedKey = (jamo) => jamo.map((j) => j[0] + (UNSHIFT[j.slice(1)] || j.slice(1))).join("");
+
+/** A word typed with the keyboard in English mode, read as the Korean it would have been; "" when it is not one. */
+function toHangul(s) {
+  if (!/^[a-zA-Z]{2,}$/.test(s)) return "";
+  const letters = [...s].map((ch) => KEYS[ch] || KEYS[ch.toLowerCase()]);
+  const out = composeJamo(letters);
+  return syllablesOf(out) && !/[ㄱ-ㅣ]/.test(out) ? out : "";
+}
+
+/** A word typed with the keyboard in Korean mode, read as the keys pressed (English); "" when it is not one. */
+function toQwerty(s) {
+  if (!/^[가-힣ㄱ-ㅣ]{1,}$/.test(s)) return "";
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    const parts = c >= HANGUL0 && c <= HANGUL1 ? (() => { const k = c - HANGUL0, f = FINALS[k % 28], v = VOWELS[Math.floor(k / 28) % 21], i = INITIALS[Math.floor(k / 588)]; return [i, ...(VOWEL_SPLIT[v] || v), ...(FINAL_SPLIT[f] || f)]; })() : [...(VOWEL_SPLIT[ch] || FINAL_SPLIT[ch] || ch)];
+    for (const p of parts) { if (!p) continue; const key = KEY_OF[p]; if (!key) return ""; out += key; }
+  }
+  return out.toLowerCase();
+}
+
+/**
+ * A Korean compound cut at the words a vocabulary has: 매출보고서 → 매출 + 보고서. Of the ways to cut it into known
+ * words of two syllables or more, the one with fewest pieces (then the longest first piece); null when there is none
+ * with two pieces or more.
+ * @param {string} word
+ * @param {(piece: string) => boolean} has
+ * @returns {string[] | null}
+ */
+function splitCompound(word, has) {
+  const s = [...word], n = s.length;
+  if (n < 4 || n > 16 || !s.every((c) => c >= "가" && c <= "힣")) return null;
+  /* best[i]: the fewest pieces covering the first i syllables, and where the last piece starts */
+  const best = Array.from({ length: n + 1 }, () => ({ pieces: Infinity, from: -1 }));
+  best[0].pieces = 0;
+  for (let i = 0; i < n; i++) {
+    if (best[i].pieces === Infinity) continue;
+    for (let j = i + 2; j <= n; j++) {
+      if (i === 0 && j === n) continue;
+      if (!has(s.slice(i, j).join(""))) continue;
+      const p = best[i].pieces + 1;
+      if (p < best[j].pieces || (p === best[j].pieces && i < best[j].from)) best[j] = { pieces: p, from: i };
+    }
+  }
+  if (best[n].pieces === Infinity) return null;
+  const out = [];
+  for (let j = n; j > 0; j = best[j].from) out.unshift(s.slice(best[j].from, j).join(""));
+  return out.length >= 2 ? out : null;
+}
+
+// The search over documents' names and contents.
+//
+// 1. Each word of the query is matched against the vocabulary of the documents, not against their text: the word
+//    itself, the terms it begins (budg finds budget), the terms it is a tight subsequence of (fzf's scoring, ./fuzzy.js)
+//    and, for a word of five letters or more, the terms one typo away (budjet finds budget). Each match keeps a weight,
+//    1 for the word itself and less for the rest. A Korean word is read as it is typed (./korean.js): a typo is counted
+//    by letters (jamo), the vowels people mix up at half (메출 finds 매출); initial consonants alone find the words
+//    they start (ㅁㅊ finds 매출); a word typed in the other keyboard layout is read in this one (aocnf finds 매출).
+// 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
+//    each term's score times its weight. A Korean word the folder does not hold, and its vocabulary cannot cut (4.), is
+//    also looked up by its two-syllable pieces, at half weight.
+// 3. The file's name, its folder and its title are matched by fzf's scoring too, and a match there counts for more than
+//    one in the content: a person who remembers a file's name is looking for that file.
+//
+// 4. Korean compounds are one whether spaced or not: a query word the vocabulary does not hold as it is is cut at the
+//    words it does (매출보고서 → 매출 + 보고서), and a document holding every piece matches it; query words next to
+//    each other are joined (매출 보고서 → 매출보고서), and a document holding the joined word matches them all; and a
+//    word finds the compounds of the folder it is a piece of (보고서 finds 월간보고서).
+//
+// Every word of the query must match, in the name or the content. Each result carries a line of the document with the
+// matched words marked.
+
+
+const EXPAND_MAX = 12;
+const BIGRAM_WEIGHT = 0.5;
+const NAME_WEIGHT = 6;
+/* a compound found by its pieces, or spaced words found written as one: a little under the word itself */
+const COMPOUND_WEIGHT = 0.8;
+
+/**
+ * What the search needs, made once after the index: the vocabulary sorted and by first character, the Korean pieces'
+ * postings and the names' entries.
+ * @param {{ name: string, path: string, title?: string }[]} docs
+ * @param {import("../relevance/index-build.js").Index} index
+ * @param {string[][]} terms each document's terms
+ * @param {(t: string) => string[]} bigramsOf a term's two-syllable pieces
+ */
+function searchSetup(docs, index, terms, bigramsOf) {
+  const vocab = [...index.df.keys()].sort();
+  const byFirst = new Map();
+  for (const t of vocab) {
+    const c = t[0];
+    if (!byFirst.has(c)) byFirst.set(c, []);
+    byFirst.get(c).push(t);
+  }
+  const bigram = new Map(), bigramLengths = new Int32Array(docs.length);
+  terms.forEach((list, d) => {
+    for (const t of list) {
+      for (const g of bigramsOf(t)) {
+        if (!bigram.has(g)) bigram.set(g, new Map());
+        const m = bigram.get(g);
+        m.set(d, (m.get(d) || 0) + 1);
+        bigramLengths[d]++;
+      }
+    }
+  });
+  const avgBigrams = docs.length ? bigramLengths.reduce((a, b) => a + b, 0) / docs.length : 0;
+  const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
+  /* the Korean words of the vocabulary, with their letters, syllables and initial consonants, for typos and 초성 */
+  const korean = vocab.filter(hasHangul).map((t) => ({ t, jamo: jamoOf(t), syllables: syllablesOf(t), chosung: chosungOf(t) }));
+  /* the folder's compounds, by the words they are made of: 월간보고서 under 월간 and 보고서 */
+  const compounds = new Map();
+  const has = (p) => index.df.has(p);
+  for (const w of korean) {
+    const parts = splitCompound(w.t, has);
+    if (!parts) continue;
+    for (const p of new Set(parts)) {
+      if (!compounds.has(p)) compounds.set(p, []);
+      compounds.get(p).push(w.t);
+    }
+  }
+  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean, compounds };
+}
+
+/** The first index in sorted `list` whose item is not less than `key`. */
+function lowerBound(list, key) {
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] < key) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/**
+ * The vocabulary's terms a query word stands for, each with a weight from 0 to 1, best first.
+ * @param {ReturnType<typeof searchSetup>} s
+ * @param {string} q a normalised query word
+ * @param {boolean} [layouts] whether a word typed in the other keyboard layout is read in this one (once, not back)
+ * @returns {[string, number][]}
+ */
+function expandWord(s, q, layouts = true) {
+  const found = new Map();
+  const put = (t, w) => { if ((found.get(t) || 0) < w) found.set(t, w); };
+  if (s.index.df.has(q)) put(q, 1);
+  for (let i = lowerBound(s.vocab, q); i < s.vocab.length && s.vocab[i].startsWith(q) && found.size < 60; i++) put(s.vocab[i], 0.85 * Math.sqrt(q.length / s.vocab[i].length));
+  if (q.length >= 3) {
+    const exact = fuzzyScore(q, q).score;
+    for (const t of s.byFirst.get(q[0]) || []) {
+      if (t.length > q.length * 3 || found.has(t)) continue;
+      const m = fuzzyScore(q, t);
+      if (!m) continue;
+      const spread = m.positions[m.positions.length - 1] - m.positions[0] + 1;
+      if (spread > q.length * 2 + 2) continue;
+      put(t, Math.min(0.75, 0.75 * (m.score / exact)));
+    }
+  }
+  if (q.length >= FZ_TYPO_MIN) {
+    for (const t of s.vocab) {
+      if (t.length < q.length - 1 || found.has(t)) continue;
+      if (fuzzyOneEdit(q, t) || (t.length > q.length && fuzzyOneEdit(q, t.slice(0, q.length)))) put(t, 0.55);
+    }
+  }
+  /* Korean, as typed: a typo counted by letters (the vowels mixed up at half), the word or the start of a longer one */
+  const syl = syllablesOf(q);
+  if (syl >= 2 && s.korean) {
+    /* a word the folder holds as typed is taken at its word: one letter off at most, not two */
+    const max = s.index.df.has(q) ? Math.min(1, koreanEdits(syl)) : koreanEdits(syl), qj = jamoOf(q);
+    for (const w of s.korean) {
+      if (found.has(w.t) || w.syllables < syl - 1) continue;
+      let d = w.syllables <= syl + 1 ? jamoDistance(qj, w.jamo, max) : max + 1;
+      let weight = 0.6;
+      if (d > max && w.syllables > syl) { d = jamoDistance(qj, jamoOf([...w.t].slice(0, syl).join("")), max); weight = 0.45; }
+      if (d <= max) put(w.t, weight - 0.15 * d);
+    }
+  }
+  /* a piece of the folder's compounds: the compounds it is in (보고서 finds 월간보고서) */
+  for (const t of (s.compounds && s.compounds.get(q)) || []) put(t, 0.7);
+  /* initial consonants alone: the words whose syllables start with them */
+  const typed = compatJamo(q);
+  if (isChosung(typed) && s.korean) {
+    for (const w of s.korean) if (w.chosung.startsWith(typed)) put(w.t, 0.6 * Math.sqrt(typed.length / w.syllables));
+  }
+  /* typed in the other keyboard layout: read in this one, and what that finds, a little lower */
+  if (layouts && (!found.size || [...found.values()].every((w) => w < 1))) {
+    const other = /^[a-z]+$/.test(q) ? toHangul(q) : hasHangul(typed) || /^[ㄱ-ㅣ]+$/.test(typed) ? toQwerty(typed) : "";
+    if (other && other !== q) for (const [t, w] of expandWord(s, other, false)) if (w >= 0.85) put(t, 0.8 * w);
+    /* typed in English mode, Shift is lost to lower case: the words with the same keys, Shift aside, or starting so */
+    if (other && /^[a-z]+$/.test(q) && s.korean) {
+      const key = unshiftedKey(jamoOf(other));
+      for (const w of s.korean) {
+        if (!w.unshifted) w.unshifted = unshiftedKey(w.jamo);
+        const wk = w.unshifted;
+        if (wk === key) put(w.t, 0.8);
+        else if (wk.startsWith(key) && key.length >= 4) put(w.t, 0.8 * 0.85 * Math.sqrt(key.length / wk.length));
+      }
+    }
+  }
+  return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
+}
+
+/**
+ * Searches.
+ * @param {ReturnType<typeof searchSetup>} s
+ * @param {string} query
+ * @param {{ texts: string[], limit?: number, words: (q: string) => string[] }} o
+ *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed)
+ * @returns {{ doc: number, score: number, positions: number[], field: number, terms: string[], snippet: { text: string, marks: [number, number][] } | null }[]}
+ */
+function searchDocs(s, query, o) {
+  const words = o.words(query);
+  if (!words.length) return [];
+  const { index } = s;
+  const n = index.n;
+  const content = new Float64Array(n);
+  const matchedWords = new Map(), matchedTerms = new Map();
+  const mark = (d, wi, term) => {
+    if (!matchedWords.has(d)) matchedWords.set(d, new Set());
+    matchedWords.get(d).add(wi);
+    if (term) {
+      if (!matchedTerms.has(d)) matchedTerms.set(d, new Set());
+      matchedTerms.get(d).add(term);
+    }
+  };
+  words.forEach((q, wi) => {
+    for (const [t, w] of expandWord(s, q)) {
+      const docs = index.postings.get(t), tfs = index.tf.get(t), df = docs.length;
+      for (let i = 0; i < docs.length; i++) {
+        const d = docs[i];
+        content[d] += w * bm25(tfs[i], df, n, index.lengths[d], index.avgLength, BM25_K1, BM25_B);
+        mark(d, wi, t);
+      }
+    }
+    /* a compound the folder writes apart: every piece in the document (매출보고서 finds 매출 보고서) */
+    const parts = s.compounds ? splitCompound(q, (p) => index.df.has(p)) : null;
+    if (parts) {
+      let docsOf = null;
+      for (const p of parts) {
+        const here = new Set(index.postings.get(p));
+        docsOf = docsOf ? new Set([...docsOf].filter((d) => here.has(d))) : here;
+      }
+      for (const p of parts) {
+        const docs = index.postings.get(p), tfs = index.tf.get(p);
+        for (let i = 0; i < docs.length; i++) {
+          if (!docsOf.has(docs[i])) continue;
+          content[docs[i]] += COMPOUND_WEIGHT * bm25(tfs[i], docs.length, n, index.lengths[docs[i]], index.avgLength, BM25_K1, BM25_B);
+          mark(docs[i], wi, p);
+        }
+      }
+    }
+    /* the two-syllable pieces, only for a word the folder does not hold and the vocabulary could not cut: they are
+       looser than its words (회의록's piece 회의 is in every minute's heading) */
+    for (const g of q.length >= 2 && !parts && !index.df.has(q) ? s.bigramsOf(q) : []) {
+      const m = s.bigram.get(g);
+      if (!m) continue;
+      for (const [d, tf] of m) {
+        content[d] += BIGRAM_WEIGHT * bm25(tf, m.size, n, s.bigramLengths[d], s.avgBigrams, BM25_K1, BM25_B);
+        mark(d, wi, g);
+      }
+    }
+  });
+  /* Korean words next to each other, joined: 매출 보고서 finds 매출보고서; a document holding the joined word (or a
+     compound it begins) matches every word joined */
+  for (let i = 0; i < words.length; i++) {
+    if (!hasHangul(words[i])) continue;
+    let joined = words[i];
+    for (let j = i + 1; j < words.length && j < i + 4 && hasHangul(words[j]); j++) {
+      joined += words[j];
+      const found = [];
+      if (index.df.has(joined)) found.push([joined, 1]);
+      for (let k = lowerBound(s.vocab, joined); k < s.vocab.length && s.vocab[k].startsWith(joined) && found.length < 12; k++) if (s.vocab[k] !== joined) found.push([s.vocab[k], 0.85 * Math.sqrt(joined.length / s.vocab[k].length)]);
+      for (const [t, w] of found) {
+        const docs = index.postings.get(t), tfs = index.tf.get(t);
+        for (let x = 0; x < docs.length; x++) {
+          content[docs[x]] += COMPOUND_WEIGHT * w * (j - i + 1) * bm25(tfs[x], docs.length, n, index.lengths[docs[x]], index.avgLength, BM25_K1, BM25_B);
+          for (let wi = i; wi <= j; wi++) mark(docs[x], wi, t);
+        }
+      }
+    }
+  }
+  const byName = new Map();
+  words.forEach((q, wi) => {
+    for (const r of fuzzySearch(q, s.names)) {
+      const prev = byName.get(r.item) || { score: 0, positions: [], field: -1 };
+      byName.set(r.item, { score: prev.score + r.score / (16 * q.length + 48), positions: wi === 0 ? r.positions : prev.positions, field: wi === 0 ? r.field : prev.field });
+      mark(r.item, wi, "");
+    }
+  });
+  const out = [];
+  for (const [d, set] of matchedWords) {
+    if (set.size < words.length) continue;
+    const name = byName.get(d);
+    const terms = [...(matchedTerms.get(d) || [])];
+    out.push({ doc: d, score: content[d] + (name ? NAME_WEIGHT * name.score : 0), positions: name ? name.positions : [], field: name ? name.field : -1, terms, snippet: null });
+  }
+  out.sort((a, b) => b.score - a.score || a.doc - b.doc);
+  const limited = o.limit ? out.slice(0, o.limit) : out;
+  for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
+  return limited;
+}
+
+/**
+ * The line of a text that holds the most of the terms, cut to about 160 characters around the first, with each
+ * occurrence marked as [start, end) in the cut text.
+ * @param {string} text
+ * @param {string[]} terms
+ */
+function snippetOf(text, terms) {
+  if (!text || !terms.length) return null;
+  const lc = text.toLowerCase();
+  let best = null;
+  let start = 0;
+  while (start <= text.length) {
+    let end = lc.indexOf("\n", start);
+    if (end < 0) end = text.length;
+    const line = lc.slice(start, end);
+    let have = 0;
+    for (const t of terms) if (line.includes(t)) have++;
+    if (have && (!best || have > best.have)) best = { start, end, have };
+    start = end + 1;
+  }
+  if (!best) return null;
+  const line = lc.slice(best.start, best.end);
+  let first = line.length;
+  for (const t of terms) { const at = line.indexOf(t); if (at >= 0 && at < first) first = at; }
+  const from = Math.max(0, first - 50), to = Math.min(line.length, from + 160);
+  const cut = text.slice(best.start + from, best.start + to);
+  const lcCut = line.slice(from, to);
+  const marks = [];
+  for (const t of terms) {
+    for (let at = lcCut.indexOf(t); at >= 0; at = lcCut.indexOf(t, at + t.length)) marks.push([at, at + t.length]);
+  }
+  marks.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged = [];
+  for (const m of marks) {
+    const last = merged[merged.length - 1];
+    if (last && m[0] <= last[1]) last[1] = Math.max(last[1], m[1]);
+    else merged.push([m[0], m[1]]);
+  }
+  return { text: (from > 0 ? "…" : "") + cut + (to < line.length ? "…" : ""), marks: merged.map(([a, b]) => (from > 0 ? [a + 1, b + 1] : [a, b])) };
+}
+
+// The search: fzf-style fuzzy matching, BM25, and the search over documents' names and contents. Other modules import
+// from here only.
+
+// Words OCR misread (dehvery for delivery, 교윽 for 교육, re|ease for release), corrected toward words known to be
+// right: the dictionary's terms and synonyms first, then the words of the folder's documents that were not read by OCR.
+// - `ocrDistance`: the optimal string alignment distance (Damerau) where the swaps OCR makes cost less than an edit:
+//   l, 1, |, I and i alike; O, o and 0; S and 5; B and 8; Z and 2; e and c; a letter pair read as one (rn as m, cl as d,
+//   vv as w, li as h); in Hangul, letters by their jamo, the ones drawn alike costing half (ㅡ/ㅜ, ㅗ/ㅜ, ㅏ/ㅓ, ㅇ/ㅁ,
+//   ㄱ/ㅋ, ㄷ/ㅌ, ㅂ/ㅍ, ㅈ/ㅊ, ㄴ/ㄹ, ㄴ/ㄷ, ㅐ/ㅔ, ㅐ/ㅒ, ㅒ/ㅖ, …).
+// - A Korean word whose particle was misread too (보고서룰) is cut before its last syllable: the stem corrected, and the
+//   particle put as the particle nearest it (를).
+// - `correctLine`: each word of a line that is not known is matched to the known word nearest it, within as many
+//   edits as its length allows (`reach` widens or narrows that). The dictionary is tried first; among the folder's
+//   words, a nearer one wins, then a much more frequent one. Two candidates at the same distance, of the same weight,
+//   are a tie: no correction is made. Each correction keeps where it is and what was read.
+
+
+/* pairs read one for the other, by Latin letter and by jamo (with its place in the syllable) */
+const OCR_LATIN = new Set(["l1", "l|", "1|", "lI", "1I", "|I", "li", "iI", "i1", "oO", "o0", "O0", "S5", "s5", "B8", "Z2", "z2", "ec", "nu", "uv", "co"].flatMap((p) => [p, p[1] + p[0]]));
+const OCR_JAMO = new Set(["ㅡㅜ", "ㅗㅜ", "ㅏㅓ", "ㅇㅁ", "ㄱㅋ", "ㄷㅌ", "ㅂㅍ", "ㅈㅊ", "ㄴㄹ", "ㅐㅔ", "ㅓㅕ", "ㅗㅛ", "ㅜㅠ", "ㅠㅡ", "ㅣㅏ", "ㄴㄷ", "ㅐㅒ", "ㅒㅖ", "ㅔㅖ", "ㅗㅡ", "ㅁㄸ", "ㅎㅌ"].flatMap((p) => [p, p[1] + p[0]]));
+/* letter pairs read as one letter: the pair is put as its letter before the words are compared */
+const MERGED = [["rn", "m"], ["cl", "d"], ["vv", "w"], ["li", "h"], ["ii", "u"]];
+
+const isHangulWord = (s) => /[가-힣]/.test(s);
+/* the units compared: Hangul by jamo, Latin by letter */
+const unitsOf = (s) => (isHangulWord(s) ? jamoOf(s) : [...s]);
+const cost = (a, b) => {
+  if (a === b) return 0;
+  if (a.length === 2 && b.length === 2 && a[0] === b[0] && "ivf".includes(a[0])) return OCR_JAMO.has(a[1] + b[1]) ? 0.5 : 1;
+  return OCR_LATIN.has(a + b) ? 0.4 : 1;
+};
+
+function osa(a, b, max) {
+  const n = a.length, m = b.length;
+  if (Math.abs(n - m) > max) return max + 1;
+  let prev2 = null, prev = Array.from({ length: m + 1 }, (_v, j) => j);
+  for (let i = 1; i <= n; i++) {
+    const cur = new Array(m + 1);
+    cur[0] = i;
+    let low = cur[0];
+    for (let j = 1; j <= m; j++) {
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost(a[i - 1], b[j - 1]));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+      if (v < low) low = v;
+    }
+    if (low > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[m];
+}
+
+/**
+ * How far a word read by OCR is from a known word, OCR's usual swaps costing less than an edit.
+ * @param {string} read
+ * @param {string} known
+ * @param {number} [max] stops early above this
+ */
+function ocrDistance(read, known, max = Infinity) {
+  const a = read.toLowerCase(), b = known.toLowerCase();
+  if (a === b) return 0;
+  let d = osa(unitsOf(a), unitsOf(b), max);
+  if (!isHangulWord(a)) {
+    /* a pair read as one letter (rn for m): compared once more with the pair put as its letter, a little dearer */
+    let ma = a, mb = b;
+    for (const [pair, one] of MERGED) { ma = ma.split(pair).join(one); mb = mb.split(pair).join(one); }
+    if (ma !== a || mb !== b) d = Math.min(d, 0.3 + osa([...ma], [...mb], max));
+  }
+  return d;
+}
+
+/** How far a correction may reach, by the word's length: OCR's misreads in a short word are guessed at less. */
+function ocrReach(word, reach = 1) {
+  const n = isHangulWord(word) ? [...word].length * 2 : word.length;
+  const base = n <= 3 ? 0 : n <= 5 ? 1 : n <= 9 ? 1.5 : 2;
+  return base * reach;
+}
+
+/**
+ * The known words a misread word is matched against: the dictionary's (each once) and the folder's (with how often).
+ * @typedef {{ dictionary: Set<string>, folder: Map<string, number> }} Known
+ */
+
+/**
+ * The known word nearest a word, or "" when none is near enough or two tie.
+ * @param {string} word as the index cuts it (lower case, Korean particles off)
+ * @param {Known & { candidates?: (w: string) => Iterable<string> }} known
+ * @param {number} [reach] 1 as usual; 0.5 cautious; 1.5 bold
+ * @returns {{ to: string, distance: number, from: "dictionary" | "folder" } | null}
+ */
+function nearestKnown(word, known, reach = 1) {
+  const max = ocrReach(word, reach);
+  if (!max) return null;
+  const pick = (list, weigh) => {
+    let best = null, tie = false;
+    for (const w of list) {
+      if (w === word || Math.abs(w.length - word.length) > Math.ceil(max) + 1) continue;
+      const d = ocrDistance(word, w, max);
+      if (d > max) continue;
+      const weight = weigh(w);
+      if (!best || d < best.distance - 1e-9 || (Math.abs(d - best.distance) < 1e-9 && weight > best.weight * 4)) { best = { to: w, distance: d, weight }; tie = false; }
+      else if (Math.abs(d - best.distance) < 1e-9 && weight * 4 >= best.weight) tie = true;
+    }
+    return best && !tie ? best : null;
+  };
+  const pool = known.candidates ? [...known.candidates(word)] : null;
+  const fromDict = pick(pool ? pool.filter((w) => known.dictionary.has(w)) : known.dictionary, () => 1);
+  if (fromDict) return { to: fromDict.to, distance: fromDict.distance, from: "dictionary" };
+  const fromFolder = pick(pool ? pool.filter((w) => known.folder.has(w)) : known.folder.keys(), (w) => known.folder.get(w) || 1);
+  return fromFolder ? { to: fromFolder.to, distance: fromFolder.distance, from: "folder" } : null;
+}
+
+/* the particles a Korean word ends in, one syllable each */
+const OCR_PARTICLES = ["은", "는", "이", "가", "을", "를", "의", "에", "로", "와", "과", "도", "만"];
+/** The particle a misread syllable is, or "" when none is near. */
+function nearestParticle(syllable) {
+  if (OCR_PARTICLES.includes(syllable)) return syllable;
+  let best = "", bestD = 1;
+  for (const p of OCR_PARTICLES) { const d = osa(jamoOf(syllable), jamoOf(p), 1); if (d < bestD) { best = p; bestD = d; } }
+  return bestD <= 0.5 ? best : "";
+}
+
+/**
+ * A line of OCR text corrected: each word whose term (as the index cuts it) is not known is put as the known word
+ * nearest it, its particle or ending kept (교윽을 → 교육을), its first capital kept.
+ * @param {string} text
+ * @param {Known & { candidates?: (w: string) => Iterable<string> }} known
+ * @param {number} [reach]
+ * @returns {{ text: string, fixes: { start: number, end: number, from: string, to: string, by: "dictionary" | "folder" }[] }}
+ */
+function correctText(text, known, reach = 1) {
+  const fixes = [];
+  let out = "", at = 0;
+  for (const m of String(text).matchAll(/[\p{L}\p{N}|_'-]+/gu)) {
+    const w = m[0];
+    out += text.slice(at, m.index);
+    at = m.index + w.length;
+    /* the word as the index cuts it: one term, or it is left as read (3분기 is 3 and 분기) */
+    const cut = termsOf(normalise(w).replace(/\|/g, "l")), t = cut.length === 1 ? cut[0] : "";
+    if (!t || /^[\d.,-]+$/.test(t) || termOf(normalise(w).replace(/\|/g, "l")) !== t) { out += w; continue; }
+    if (known.dictionary.has(t) || known.folder.has(t)) {
+      /* known once a bar is read as the l it is (re|ease): put so */
+      if (w.includes("|")) { const to = w.replace(/\|/g, "l"); fixes.push({ start: out.length, end: out.length + to.length, from: w, to, by: known.dictionary.has(t) ? "dictionary" : "folder" }); out += to; }
+      else out += w;
+      continue;
+    }
+    let r = nearestKnown(t, known, reach), tail = "";
+    /* a Korean word whose particle was misread too: its stem, then its last syllable as the particle nearest it */
+    if (!r && isHangulWord(t) && [...t].length >= 3) {
+      const cs = [...t], stem = cs.slice(0, -1).join("");
+      const s2 = known.dictionary.has(stem) || known.folder.has(stem) ? { to: stem, from: known.dictionary.has(stem) ? "dictionary" : "folder" } : nearestKnown(stem, known, reach);
+      const particle = nearestParticle(cs[cs.length - 1]);
+      if (s2 && particle) { r = s2; tail = particle; }
+    }
+    if (!r) { out += w; continue; }
+    if (tail) {
+      const to = r.to + tail + w.slice([...t].length);
+      fixes.push({ start: out.length, end: out.length + to.length, from: w, to, by: r.from });
+      out += to;
+      continue;
+    }
+    /* the term is the word's start (its particle after it); the rest of the word kept */
+    const lower = normalise(w).replace(/\|/g, "l"), rest = lower.startsWith(t) ? w.slice([...t].length) : "";
+    let to = r.to + rest;
+    if (/^\p{Lu}/u.test(w) && !/^\p{Lu}+$/u.test(w)) to = to[0].toUpperCase() + to.slice(1);
+    fixes.push({ start: out.length, end: out.length + to.length, from: w, to, by: r.from });
+    out += to;
+  }
+  out += text.slice(at);
+  return { text: out, fixes };
+}
 
 // Text read from an image by its shapes, in the page's own code (no model, no library): the classical method.
 // 1. Ink: the image in grey made black and white by Otsu's threshold; dark text on light, or light on dark turned over.
@@ -6130,7 +7048,9 @@ function usageOf(term, corpus, index) {
     const hay = lowerOf(d), by = {};
     let total = 0;
     for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
-    if (total) mentions.push({ doc: i, count: total, by });
+    /* named only once OCR's misreads were corrected: said so */
+    const ocr = !!(total && d.ocr && d.ocr.fixes && d.ocr.fixes.some((f) => needles.some((n) => f.to.toLowerCase().includes(n))));
+    if (total) mentions.push({ doc: i, count: total, by, ...(ocr ? { ocr: true } : {}) });
   });
   mentions.sort((a, b) => b.count - a.count || a.doc - b.doc);
   /* the spread: each document once, whether it names the term in a column, in text, or both */
@@ -6645,752 +7565,6 @@ function linkEdges(docs) {
 // How much a term says about a document (TF-IDF), and which documents are related (cosine similarity, and their own
 // links), and the latent space of their words (LSA). Other modules import from here only.
 
-// Okapi BM25 (Robertson and Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond", 2009): how well one
-// term matches one document. A term's weight grows with how often it occurs in the document, less with each occurrence
-// (k1), and is scaled down in a document longer than the average (b); a term rare across the documents counts more
-// (the idf, here the form that is never negative).
-
-const BM25_K1 = 1.2;
-const BM25_B = 0.75;
-
-/**
- * @param {number} tf the term's count in the document
- * @param {number} df how many documents hold the term
- * @param {number} n how many documents there are
- * @param {number} length the document's length in terms
- * @param {number} avgLength the average length
- * @param {number} [k1]
- * @param {number} [b]
- */
-function bm25(tf, df, n, length, avgLength, k1 = BM25_K1, b = BM25_B) {
-  const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
-  const norm = 1 - b + b * (avgLength ? length / avgLength : 1);
-  return idf * ((tf * (k1 + 1)) / (tf + k1 * norm));
-}
-
-// Fuzzy matching for the page's search, of the fzf family: a query matches a text when its characters appear in
-// it in order (a subsequence), and the match is scored by where they fall. Each character matched scores, a gap costs
-// (its start more than its length), and a character at a word's start, a camelCase or snake_case start, or right after
-// the one before scores a bonus; a text the query begins is worth more, and one it equals more still. A word of five
-// letters or more that does not match may still match with one edit (a letter left out, one too many, one wrong, or two
-// swapped), for less. What the person opened before is worth a little more (frecency).
-//
-// It runs on the main thread on every keystroke, over every entry the page has listed: an entry's lower-cased fields
-// and words are made once, when it is indexed (`fuzzyEntry`), and an entry is checked as a subsequence (a few indexOf
-// calls) before it is scored. The budget is 30 ms for 10,000 entries. Copied from paris-parquet (PROVENANCE.md).
-
-const FZ_MATCH = 16, FZ_GAP_START = -3, FZ_GAP_EXT = -1;
-const FZ_BOUNDARY = 8, FZ_CAMEL = 7, FZ_CONSECUTIVE = 4, FZ_FIRST_MULT = 2;
-const FZ_PREFIX = 24, FZ_EXACT = 48;
-/** What a match with one edit keeps of its score. */
-const FZ_TYPO_KEEP = 0.55;
-/** A word must be this long for a typo in it to be forgiven. */
-const FZ_TYPO_MIN = 5;
-
-/* character classes: 0 delimiter or space, 1 lower, 2 upper, 3 digit, 4 anything else */
-function fzClass(code) {
-  if (code >= 97 && code <= 122) return 1;
-  if (code >= 65 && code <= 90) return 2;
-  if (code >= 48 && code <= 57) return 3;
-  if (code === 32 || code === 95 || code === 45 || code === 46 || code === 47 || code === 58 || code === 44 || code === 59 || code === 124 || code === 9) return 0;
-  return code > 127 ? 1 : 4;
-}
-/** The bonus a character of class `cur` gets after one of class `prev`. */
-function fzBonus(prev, cur) {
-  if (cur === 0) return 0;
-  if (prev === 0 || prev === 4) return FZ_BOUNDARY;
-  if ((prev === 1 && cur === 2) || (prev !== 3 && cur === 3)) return FZ_CAMEL;
-  return 0;
-}
-
-/**
- * Scores `q` (lower-cased) against `text`, whose lower-cased form is `lc`: null when `q` is not a subsequence of it,
- * else its score and the positions matched.
- * @param {string} q
- * @param {string} text
- * @param {string} [lc]
- * @returns {{ score: number, positions: number[] } | null}
- */
-function fuzzyScore(q, text, lc = text.toLowerCase()) {
-  const m = q.length, n = lc.length;
-  if (!m) return { score: 0, positions: [] };
-  if (m > n) return null;
-  /* forward: where the first subsequence ends */
-  let pi = 0, end = -1;
-  for (let i = 0; i < n; i++) {
-    if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === m) { end = i + 1; break; }
-  }
-  if (end < 0) return null;
-  /* backward from there: the latest start, so the match is as tight as it can be */
-  let start = end - 1;
-  pi = m - 1;
-  for (let i = end - 1; i >= 0; i--) {
-    if (lc.charCodeAt(i) === q.charCodeAt(pi)) {
-      if (--pi < 0) { start = i; break; }
-    }
-  }
-  /* a match at a word's start is often a better one than the tightest: the first occurrence of the query's first
-     character at a boundary, if a subsequence starts there, is scored too, and the better of the two kept */
-  const a = fzScoreSpan(q, text, lc, start, end);
-  let best = a;
-  const c0 = q.charCodeAt(0);
-  for (let i = 0; i <= n - m; i++) {
-    if (i === start || lc.charCodeAt(i) !== c0) continue;
-    if (i > 0 && fzBonus(fzClass(text.charCodeAt(i - 1)), fzClass(text.charCodeAt(i))) < FZ_BOUNDARY) continue;
-    const b = fzScoreFrom(q, text, lc, i);
-    if (b && b.score > best.score) best = b;
-    break;
-  }
-  if (lc.startsWith(q)) best.score += m === n ? FZ_EXACT : FZ_PREFIX;
-  return best;
-}
-
-/** The score of the greedy match of `q` from `from`, or null when it does not match from there. */
-function fzScoreFrom(q, text, lc, from) {
-  let pi = 0;
-  for (let i = from; i < lc.length; i++) if (lc.charCodeAt(i) === q.charCodeAt(pi) && ++pi === q.length) return fzScoreSpan(q, text, lc, from, i + 1);
-  return null;
-}
-
-/** fzf's calculateScore over [start, end): every character either matches the next of `q` or is a gap. */
-function fzScoreSpan(q, text, lc, start, end) {
-  let pi = 0, score = 0, inGap = false, consecutive = 0, firstBonus = 0;
-  let prev = start > 0 ? fzClass(text.charCodeAt(start - 1)) : 0;
-  const positions = [];
-  for (let i = start; i < end; i++) {
-    const cls = fzClass(text.charCodeAt(i));
-    if (pi < q.length && lc.charCodeAt(i) === q.charCodeAt(pi)) {
-      positions.push(i);
-      score += FZ_MATCH;
-      let bonus = fzBonus(prev, cls);
-      if (consecutive === 0) firstBonus = bonus;
-      else {
-        if (bonus >= FZ_BOUNDARY && bonus > firstBonus) firstBonus = bonus;
-        bonus = Math.max(bonus, firstBonus, FZ_CONSECUTIVE);
-      }
-      score += pi === 0 ? bonus * FZ_FIRST_MULT : bonus;
-      inGap = false;
-      consecutive++;
-      pi++;
-    } else {
-      score += inGap ? FZ_GAP_EXT : FZ_GAP_START;
-      inGap = true;
-      consecutive = 0;
-      firstBonus = 0;
-    }
-    prev = cls;
-  }
-  return { score, positions };
-}
-
-/** Whether `a` and `b` are one edit apart at most (a letter in, out, changed, or two swapped). */
-function fuzzyOneEdit(a, b) {
-  const la = a.length, lb = b.length;
-  if (Math.abs(la - lb) > 1) return false;
-  let i = 0;
-  while (i < la && i < lb && a.charCodeAt(i) === b.charCodeAt(i)) i++;
-  if (i === la && i === lb) return true;
-  if (la === lb) {
-    /* one changed, or the two at i swapped */
-    if (a.slice(i + 1) === b.slice(i + 1)) return true;
-    return i + 1 < la && a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i) && a.slice(i + 2) === b.slice(i + 2);
-  }
-  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
-}
-
-/**
- * The words of a text, lower-cased, cut at spaces, punctuation and camelCase starts: what a typo is forgiven against.
- * @param {string} text
- */
-function fuzzyWords(text) {
-  const out = [];
-  for (const part of String(text).split(/[^A-Za-z0-9\u0080-￿]+/)) {
-    if (!part) continue;
-    out.push(part.toLowerCase());
-    const camel = part.split(/(?<=[a-z0-9])(?=[A-Z])/);
-    if (camel.length > 1) for (const c of camel) out.push(c.toLowerCase());
-  }
-  return out;
-}
-
-/**
- * An entry made ready to be matched: its fields lower-cased and its words cut once. `fields` are what it is found by,
- * the first (its label) worth the most.
- * @template T
- * @param {T} item
- * @param {string[]} fields
- * @returns {{ item: T, fields: string[], lc: string[], words: string[] }}
- */
-function fuzzyEntry(item, fields) {
-  const fs = fields.filter((f) => f !== null && f !== undefined && f !== "").map(String);
-  return { item, fields: fs, lc: fs.map((f) => f.toLowerCase()), words: [...new Set(fs.flatMap(fuzzyWords))] };
-}
-
-/** How far apart a word's characters may fall in a text and still match: a few times its length. */
-const FZ_SPREAD_MAX = (n) => n * 4 + 8;
-
-/** How much of a field's score counts, by its place: the label whole, the rest (path, synonyms) less. */
-const FZ_FIELD_WEIGHT = [1, 0.8, 0.7, 0.6];
-
-/** One query word's best score over an entry's fields, with the field and positions; null when none matches. */
-function fzToken(t, e) {
-  let best = null;
-  for (let f = 0; f < e.lc.length; f++) {
-    const lc = e.lc[f];
-    /* the cheap test first: is it a subsequence at all */
-    let at = -1, ok = true;
-    for (let i = 0; i < t.length; i++) { at = lc.indexOf(t[i], at + 1); if (at < 0) { ok = false; break; } }
-    if (!ok) continue;
-    const s = fuzzyScore(t, e.fields[f], lc);
-    /* scattered over a long text, a subsequence says nothing: a sentence holds most short words that way */
-    if (!s || s.positions[s.positions.length - 1] - s.positions[0] + 1 > FZ_SPREAD_MAX(t.length)) continue;
-    const score = s.score * (FZ_FIELD_WEIGHT[f] ?? 0.5);
-    if (!best || score > best.score) best = { score, field: f, positions: s.positions };
-  }
-  return best;
-}
-/** A query word of five letters or more against the entry's words, one edit allowed: a score, or null. */
-function fzTypo(t, e) {
-  if (t.length < FZ_TYPO_MIN) return null;
-  for (const w of e.words) {
-    if (w.length < FZ_TYPO_MIN - 1) continue;
-    /* the word itself, or the start of it as long as the query: "ordrs" for "orders", "custmer" for "customers" */
-    if (fuzzyOneEdit(t, w) || (w.length > t.length && fuzzyOneEdit(t, w.slice(0, t.length))) || (w.length > t.length + 1 && fuzzyOneEdit(t, w.slice(0, t.length + 1)))) {
-      return { score: t.length * FZ_MATCH * FZ_TYPO_KEEP, field: -1, positions: [], typo: true };
-    }
-  }
-  return null;
-}
-
-/**
- * How much more what the person opened is worth: by how often and how lately (the half-life a week), as a multiple
- * of the score. `seen` is `{ n, at }` for the entry, or nothing; `now` the time to age it from.
- * @param {{ n: number, at: number } | undefined} seen
- * @param {number} now
- */
-function fuzzyFrecency(seen, now) {
-  if (!seen || !seen.n) return 1;
-  const weeks = Math.max(0, (now - seen.at) / (7 * 86400000));
-  return 1 + Math.min(1, Math.log2(1 + seen.n) * 0.25) * Math.pow(0.5, weeks);
-}
-
-/**
- * The entries a query matches, best first: every word of the query must match (as a subsequence of a field, or with
- * one typo for a long word). `frecency(item)` gives what the person opened before, by entry, aged from `now`; `limit`
- * how many to keep.
- * @template T
- * @param {string} query
- * @param {{ item: T, fields: string[], lc: string[], words: string[] }[]} entries
- * @param {{ limit?: number, frecency?: (item: T) => ({ n: number, at: number } | undefined), now?: number }} [o]
- * @returns {{ item: T, score: number, field: number, positions: number[], typo: boolean }[]}
- */
-function fuzzySearch(query, entries, o = {}) {
-  const tokens = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return [];
-  const now = o.now ?? 0, out = [];
-  for (const e of entries) {
-    let score = 0, field = -1, positions = [], typo = false, ok = true;
-    for (let k = 0; k < tokens.length; k++) {
-      const hit = fzToken(tokens[k], e) || fzTypo(tokens[k], e);
-      if (!hit) { ok = false; break; }
-      score += hit.score;
-      if (hit.typo) typo = true;
-      if (k === 0) { field = hit.field; positions = hit.positions; }
-    }
-    if (!ok) continue;
-    if (o.frecency) score *= fuzzyFrecency(o.frecency(e.item), now);
-    out.push({ item: e.item, score, field, positions, typo });
-  }
-  out.sort((a, b) => b.score - a.score);
-  return o.limit ? out.slice(0, o.limit) : out;
-}
-
-// Korean as it is typed. A Hangul syllable is two or three letters (jamo): an initial consonant, a vowel, and maybe a
-// final consonant. A one-letter slip (매출 → 메출) changes a whole character, so a search that compares characters
-// cannot forgive it. Here words are compared by their letters:
-// - `jamoOf`: a word's letters, each marked by its place in the syllable (an initial ㄱ is not a final ㄱ).
-// - `jamoDistance`: the optimal string alignment distance over the letters, where the letters people mix up cost
-//   half an edit: ㅐ/ㅔ, ㅒ/ㅖ, ㅙ/ㅚ/ㅞ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ (sounds alike, or a stroke missed), and a doubled consonant
-//   against its single one (ㄲ/ㄱ, ㄸ/ㄷ, ㅃ/ㅂ, ㅆ/ㅅ, ㅉ/ㅈ).
-// - `koreanEdits`: how far a word of so many syllables may be: none for one, one letter for two or three, two beyond.
-// - `chosungOf`: a word's initial consonants (초성), for queries of them only (ㅁㅊ finds 매출).
-// - `toHangul` and `toQwerty`: a query typed with the keyboard in the other layout, read through the 2-beolsik
-//   layout (aocnf → 매출, ㅠㅕㅇㅎㄷㅅ → budget); `unshiftedKey` matches it with Shift aside (dptks → 예산).
-
-const HANGUL0 = 0xac00, HANGUL1 = 0xd7a3;
-const INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
-const VOWELS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
-const FINALS = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
-/* pairs that cost half an edit, by letter (the place in the syllable must match too) */
-const KO_CONFUSED = new Set(["ㅐㅔ", "ㅒㅖ", "ㅙㅚ", "ㅚㅞ", "ㅙㅞ", "ㅓㅕ", "ㅗㅛ", "ㅜㅠ", "ㄱㄲ", "ㄷㄸ", "ㅂㅃ", "ㅅㅆ", "ㅈㅉ"].flatMap((p) => [p, p[1] + p[0]]));
-
-/** Whether a string holds a Hangul syllable. */
-const hasHangul = (s) => /[가-힣]/.test(s);
-/** How many Hangul syllables a string holds. */
-const syllablesOf = (s) => { let n = 0; for (const ch of s) { const c = ch.codePointAt(0); if (c >= HANGUL0 && c <= HANGUL1) n++; } return n; };
-
-/**
- * A word's letters, each marked by its place: "i" initial, "v" vowel, "f" final; any other character as itself.
- * @param {string} s
- * @returns {string[]}
- */
-function jamoOf(s) {
-  const out = [];
-  for (const ch of s) {
-    const c = ch.codePointAt(0);
-    if (c < HANGUL0 || c > HANGUL1) { out.push(ch); continue; }
-    const k = c - HANGUL0, f = k % 28, v = Math.floor(k / 28) % 21, i = Math.floor(k / 588);
-    out.push("i" + INITIALS[i], "v" + VOWELS[v]);
-    if (f) out.push("f" + FINALS[f]);
-  }
-  return out;
-}
-
-const subCost = (a, b) => (a === b ? 0 : a[0] === b[0] && KO_CONFUSED.has(a.slice(1) + b.slice(1)) ? 0.5 : 1);
-
-/**
- * The distance of two words' letters (`jamoOf`): optimal string alignment, the letters mixed up costing half. Stops
- * early, returning more than `max`, once it cannot come under it.
- * @param {string[]} a
- * @param {string[]} b
- */
-function jamoDistance(a, b, max = Infinity) {
-  const n = a.length, m = b.length;
-  if (Math.abs(n - m) > max) return max + 1;
-  let prev2 = null, prev = new Float64Array(m + 1), cur = new Float64Array(m + 1);
-  for (let j = 0; j <= m; j++) prev[j] = j;
-  for (let i = 1; i <= n; i++) {
-    cur[0] = i;
-    let low = cur[0];
-    for (let j = 1; j <= m; j++) {
-      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + subCost(a[i - 1], b[j - 1]));
-      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
-      cur[j] = d;
-      if (d < low) low = d;
-    }
-    if (low > max) return max + 1;
-    [prev2, prev, cur] = [prev, cur, prev2 || new Float64Array(m + 1)];
-  }
-  return prev[m];
-}
-
-/** How many letters a Korean word of `syllables` may be off by: none for one syllable, one for two or three, two beyond. */
-const koreanEdits = (syllables) => (syllables < 2 ? 0 : syllables < 4 ? 1 : 2);
-
-/** A word's initial consonants (초성); other characters as themselves. */
-function chosungOf(s) {
-  let out = "";
-  for (const ch of s) {
-    const c = ch.codePointAt(0);
-    out += c >= HANGUL0 && c <= HANGUL1 ? INITIALS[Math.floor((c - HANGUL0) / 588)] : ch;
-  }
-  return out;
-}
-/* conjoining jamo (what Unicode normalisation makes of a lone ㅁ) back to the letters as typed */
-const CONJ_FINALS = "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
-/** Lone letters as typed (compatibility jamo), whatever normalisation made of them. */
-function compatJamo(s) {
-  let out = "";
-  for (const ch of s) {
-    const c = ch.codePointAt(0);
-    out += c >= 0x1100 && c <= 0x1112 ? INITIALS[c - 0x1100] : c >= 0x1161 && c <= 0x1175 ? VOWELS[c - 0x1161] : c >= 0x11a8 && c <= 0x11c2 ? CONJ_FINALS[c - 0x11a8] : ch;
-  }
-  return out;
-}
-/** Whether a query word is initial consonants only, two or more. */
-const isChosung = (q) => /^[ㄱ-ㅎ]{2,}$/.test(q);
-
-/* the 2-beolsik layout: a key to its letter, and back */
-const KEYS = { q: "ㅂ", w: "ㅈ", e: "ㄷ", r: "ㄱ", t: "ㅅ", y: "ㅛ", u: "ㅕ", i: "ㅑ", o: "ㅐ", p: "ㅔ", a: "ㅁ", s: "ㄴ", d: "ㅇ", f: "ㄹ", g: "ㅎ", h: "ㅗ", j: "ㅓ", k: "ㅏ", l: "ㅣ", z: "ㅋ", x: "ㅌ", c: "ㅊ", v: "ㅍ", b: "ㅠ", n: "ㅜ", m: "ㅡ", Q: "ㅃ", W: "ㅉ", E: "ㄸ", R: "ㄲ", T: "ㅆ", O: "ㅒ", P: "ㅖ" };
-const KEY_OF = Object.fromEntries(Object.entries(KEYS).filter(([k]) => k === k.toLowerCase() || "QWERTOP".includes(k)).map(([k, v]) => [v, k]));
-const VOWEL_JOIN = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
-const FINAL_JOIN = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
-const VOWEL_SPLIT = Object.fromEntries(Object.entries(VOWEL_JOIN).map(([k, v]) => [v, k]));
-const FINAL_SPLIT = Object.fromEntries(Object.entries(FINAL_JOIN).map(([k, v]) => [v, k]));
-const isVowel = (j) => VOWELS.includes(j);
-
-/** Letters joined into syllables, as a Korean keyboard does while typing (2-beolsik). */
-function composeJamo(letters) {
-  let out = "", L = "", V = "", T = "";
-  const flush = () => {
-    if (L && V) out += String.fromCharCode(HANGUL0 + INITIALS.indexOf(L) * 588 + VOWELS.indexOf(V) * 28 + FINALS.indexOf(T));
-    else out += L + V + T;
-    L = V = T = "";
-  };
-  for (const j of letters) {
-    if (isVowel(j)) {
-      if (L && !V) V = j;
-      else if (L && V && !T && VOWEL_JOIN[V + j]) V = VOWEL_JOIN[V + j];
-      else if (L && V && T) {
-        /* the final moves to start the next syllable; of a double final, its second letter */
-        const split = FINAL_SPLIT[T];
-        const nextL = split ? split[1] : T;
-        T = split ? split[0] : "";
-        flush();
-        L = nextL;
-        V = j;
-      } else { flush(); out += j; }
-    } else if (INITIALS.includes(j) || FINALS.includes(j)) {
-      if (L && V && !T && FINALS.includes(j)) T = j;
-      else if (L && V && T && FINAL_JOIN[T + j]) T = FINAL_JOIN[T + j];
-      else { flush(); if (INITIALS.includes(j)) L = j; else out += j; }
-    } else { flush(); out += j; }
-  }
-  flush();
-  return out;
-}
-
-/* the letters typed with Shift on a Korean keyboard, and the key's letter without it */
-const UNSHIFT = { "ㅃ": "ㅂ", "ㅉ": "ㅈ", "ㄸ": "ㄷ", "ㄲ": "ㄱ", "ㅆ": "ㅅ", "ㅒ": "ㅐ", "ㅖ": "ㅔ" };
-/**
- * A word's letters (`jamoOf`) with Shift taken off, as one string: a word typed in English mode reaches the search in
- * lower case, so ㅖ (Shift+P) comes as ㅔ, and 예산 typed so is dptks, read as 에산. Two words with the same key are
- * the same keys pressed, Shift aside.
- * @param {string[]} jamo
- */
-const unshiftedKey = (jamo) => jamo.map((j) => j[0] + (UNSHIFT[j.slice(1)] || j.slice(1))).join("");
-
-/** A word typed with the keyboard in English mode, read as the Korean it would have been; "" when it is not one. */
-function toHangul(s) {
-  if (!/^[a-zA-Z]{2,}$/.test(s)) return "";
-  const letters = [...s].map((ch) => KEYS[ch] || KEYS[ch.toLowerCase()]);
-  const out = composeJamo(letters);
-  return syllablesOf(out) && !/[ㄱ-ㅣ]/.test(out) ? out : "";
-}
-
-/** A word typed with the keyboard in Korean mode, read as the keys pressed (English); "" when it is not one. */
-function toQwerty(s) {
-  if (!/^[가-힣ㄱ-ㅣ]{1,}$/.test(s)) return "";
-  let out = "";
-  for (const ch of s) {
-    const c = ch.codePointAt(0);
-    const parts = c >= HANGUL0 && c <= HANGUL1 ? (() => { const k = c - HANGUL0, f = FINALS[k % 28], v = VOWELS[Math.floor(k / 28) % 21], i = INITIALS[Math.floor(k / 588)]; return [i, ...(VOWEL_SPLIT[v] || v), ...(FINAL_SPLIT[f] || f)]; })() : [...(VOWEL_SPLIT[ch] || FINAL_SPLIT[ch] || ch)];
-    for (const p of parts) { if (!p) continue; const key = KEY_OF[p]; if (!key) return ""; out += key; }
-  }
-  return out.toLowerCase();
-}
-
-/**
- * A Korean compound cut at the words a vocabulary has: 매출보고서 → 매출 + 보고서. Of the ways to cut it into known
- * words of two syllables or more, the one with fewest pieces (then the longest first piece); null when there is none
- * with two pieces or more.
- * @param {string} word
- * @param {(piece: string) => boolean} has
- * @returns {string[] | null}
- */
-function splitCompound(word, has) {
-  const s = [...word], n = s.length;
-  if (n < 4 || n > 16 || !s.every((c) => c >= "가" && c <= "힣")) return null;
-  /* best[i]: the fewest pieces covering the first i syllables, and where the last piece starts */
-  const best = Array.from({ length: n + 1 }, () => ({ pieces: Infinity, from: -1 }));
-  best[0].pieces = 0;
-  for (let i = 0; i < n; i++) {
-    if (best[i].pieces === Infinity) continue;
-    for (let j = i + 2; j <= n; j++) {
-      if (i === 0 && j === n) continue;
-      if (!has(s.slice(i, j).join(""))) continue;
-      const p = best[i].pieces + 1;
-      if (p < best[j].pieces || (p === best[j].pieces && i < best[j].from)) best[j] = { pieces: p, from: i };
-    }
-  }
-  if (best[n].pieces === Infinity) return null;
-  const out = [];
-  for (let j = n; j > 0; j = best[j].from) out.unshift(s.slice(best[j].from, j).join(""));
-  return out.length >= 2 ? out : null;
-}
-
-// The search over documents' names and contents.
-//
-// 1. Each word of the query is matched against the vocabulary of the documents, not against their text: the word
-//    itself, the terms it begins (budg finds budget), the terms it is a tight subsequence of (fzf's scoring, ./fuzzy.js)
-//    and, for a word of five letters or more, the terms one typo away (budjet finds budget). Each match keeps a weight,
-//    1 for the word itself and less for the rest. A Korean word is read as it is typed (./korean.js): a typo is counted
-//    by letters (jamo), the vowels people mix up at half (메출 finds 매출); initial consonants alone find the words
-//    they start (ㅁㅊ finds 매출); a word typed in the other keyboard layout is read in this one (aocnf finds 매출).
-// 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
-//    each term's score times its weight. A Korean word the folder does not hold, and its vocabulary cannot cut (4.), is
-//    also looked up by its two-syllable pieces, at half weight.
-// 3. The file's name, its folder and its title are matched by fzf's scoring too, and a match there counts for more than
-//    one in the content: a person who remembers a file's name is looking for that file.
-//
-// 4. Korean compounds are one whether spaced or not: a query word the vocabulary does not hold as it is is cut at the
-//    words it does (매출보고서 → 매출 + 보고서), and a document holding every piece matches it; query words next to
-//    each other are joined (매출 보고서 → 매출보고서), and a document holding the joined word matches them all; and a
-//    word finds the compounds of the folder it is a piece of (보고서 finds 월간보고서).
-//
-// Every word of the query must match, in the name or the content. Each result carries a line of the document with the
-// matched words marked.
-
-
-const EXPAND_MAX = 12;
-const BIGRAM_WEIGHT = 0.5;
-const NAME_WEIGHT = 6;
-/* a compound found by its pieces, or spaced words found written as one: a little under the word itself */
-const COMPOUND_WEIGHT = 0.8;
-
-/**
- * What the search needs, made once after the index: the vocabulary sorted and by first character, the Korean pieces'
- * postings and the names' entries.
- * @param {{ name: string, path: string, title?: string }[]} docs
- * @param {import("../relevance/index-build.js").Index} index
- * @param {string[][]} terms each document's terms
- * @param {(t: string) => string[]} bigramsOf a term's two-syllable pieces
- */
-function searchSetup(docs, index, terms, bigramsOf) {
-  const vocab = [...index.df.keys()].sort();
-  const byFirst = new Map();
-  for (const t of vocab) {
-    const c = t[0];
-    if (!byFirst.has(c)) byFirst.set(c, []);
-    byFirst.get(c).push(t);
-  }
-  const bigram = new Map(), bigramLengths = new Int32Array(docs.length);
-  terms.forEach((list, d) => {
-    for (const t of list) {
-      for (const g of bigramsOf(t)) {
-        if (!bigram.has(g)) bigram.set(g, new Map());
-        const m = bigram.get(g);
-        m.set(d, (m.get(d) || 0) + 1);
-        bigramLengths[d]++;
-      }
-    }
-  });
-  const avgBigrams = docs.length ? bigramLengths.reduce((a, b) => a + b, 0) / docs.length : 0;
-  const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
-  /* the Korean words of the vocabulary, with their letters, syllables and initial consonants, for typos and 초성 */
-  const korean = vocab.filter(hasHangul).map((t) => ({ t, jamo: jamoOf(t), syllables: syllablesOf(t), chosung: chosungOf(t) }));
-  /* the folder's compounds, by the words they are made of: 월간보고서 under 월간 and 보고서 */
-  const compounds = new Map();
-  const has = (p) => index.df.has(p);
-  for (const w of korean) {
-    const parts = splitCompound(w.t, has);
-    if (!parts) continue;
-    for (const p of new Set(parts)) {
-      if (!compounds.has(p)) compounds.set(p, []);
-      compounds.get(p).push(w.t);
-    }
-  }
-  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean, compounds };
-}
-
-/** The first index in sorted `list` whose item is not less than `key`. */
-function lowerBound(list, key) {
-  let lo = 0, hi = list.length;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] < key) lo = mid + 1; else hi = mid; }
-  return lo;
-}
-
-/**
- * The vocabulary's terms a query word stands for, each with a weight from 0 to 1, best first.
- * @param {ReturnType<typeof searchSetup>} s
- * @param {string} q a normalised query word
- * @param {boolean} [layouts] whether a word typed in the other keyboard layout is read in this one (once, not back)
- * @returns {[string, number][]}
- */
-function expandWord(s, q, layouts = true) {
-  const found = new Map();
-  const put = (t, w) => { if ((found.get(t) || 0) < w) found.set(t, w); };
-  if (s.index.df.has(q)) put(q, 1);
-  for (let i = lowerBound(s.vocab, q); i < s.vocab.length && s.vocab[i].startsWith(q) && found.size < 60; i++) put(s.vocab[i], 0.85 * Math.sqrt(q.length / s.vocab[i].length));
-  if (q.length >= 3) {
-    const exact = fuzzyScore(q, q).score;
-    for (const t of s.byFirst.get(q[0]) || []) {
-      if (t.length > q.length * 3 || found.has(t)) continue;
-      const m = fuzzyScore(q, t);
-      if (!m) continue;
-      const spread = m.positions[m.positions.length - 1] - m.positions[0] + 1;
-      if (spread > q.length * 2 + 2) continue;
-      put(t, Math.min(0.75, 0.75 * (m.score / exact)));
-    }
-  }
-  if (q.length >= FZ_TYPO_MIN) {
-    for (const t of s.vocab) {
-      if (t.length < q.length - 1 || found.has(t)) continue;
-      if (fuzzyOneEdit(q, t) || (t.length > q.length && fuzzyOneEdit(q, t.slice(0, q.length)))) put(t, 0.55);
-    }
-  }
-  /* Korean, as typed: a typo counted by letters (the vowels mixed up at half), the word or the start of a longer one */
-  const syl = syllablesOf(q);
-  if (syl >= 2 && s.korean) {
-    /* a word the folder holds as typed is taken at its word: one letter off at most, not two */
-    const max = s.index.df.has(q) ? Math.min(1, koreanEdits(syl)) : koreanEdits(syl), qj = jamoOf(q);
-    for (const w of s.korean) {
-      if (found.has(w.t) || w.syllables < syl - 1) continue;
-      let d = w.syllables <= syl + 1 ? jamoDistance(qj, w.jamo, max) : max + 1;
-      let weight = 0.6;
-      if (d > max && w.syllables > syl) { d = jamoDistance(qj, jamoOf([...w.t].slice(0, syl).join("")), max); weight = 0.45; }
-      if (d <= max) put(w.t, weight - 0.15 * d);
-    }
-  }
-  /* a piece of the folder's compounds: the compounds it is in (보고서 finds 월간보고서) */
-  for (const t of (s.compounds && s.compounds.get(q)) || []) put(t, 0.7);
-  /* initial consonants alone: the words whose syllables start with them */
-  const typed = compatJamo(q);
-  if (isChosung(typed) && s.korean) {
-    for (const w of s.korean) if (w.chosung.startsWith(typed)) put(w.t, 0.6 * Math.sqrt(typed.length / w.syllables));
-  }
-  /* typed in the other keyboard layout: read in this one, and what that finds, a little lower */
-  if (layouts && (!found.size || [...found.values()].every((w) => w < 1))) {
-    const other = /^[a-z]+$/.test(q) ? toHangul(q) : hasHangul(typed) || /^[ㄱ-ㅣ]+$/.test(typed) ? toQwerty(typed) : "";
-    if (other && other !== q) for (const [t, w] of expandWord(s, other, false)) if (w >= 0.85) put(t, 0.8 * w);
-    /* typed in English mode, Shift is lost to lower case: the words with the same keys, Shift aside, or starting so */
-    if (other && /^[a-z]+$/.test(q) && s.korean) {
-      const key = unshiftedKey(jamoOf(other));
-      for (const w of s.korean) {
-        if (!w.unshifted) w.unshifted = unshiftedKey(w.jamo);
-        const wk = w.unshifted;
-        if (wk === key) put(w.t, 0.8);
-        else if (wk.startsWith(key) && key.length >= 4) put(w.t, 0.8 * 0.85 * Math.sqrt(key.length / wk.length));
-      }
-    }
-  }
-  return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
-}
-
-/**
- * Searches.
- * @param {ReturnType<typeof searchSetup>} s
- * @param {string} query
- * @param {{ texts: string[], limit?: number, words: (q: string) => string[] }} o
- *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed)
- * @returns {{ doc: number, score: number, positions: number[], field: number, terms: string[], snippet: { text: string, marks: [number, number][] } | null }[]}
- */
-function searchDocs(s, query, o) {
-  const words = o.words(query);
-  if (!words.length) return [];
-  const { index } = s;
-  const n = index.n;
-  const content = new Float64Array(n);
-  const matchedWords = new Map(), matchedTerms = new Map();
-  const mark = (d, wi, term) => {
-    if (!matchedWords.has(d)) matchedWords.set(d, new Set());
-    matchedWords.get(d).add(wi);
-    if (term) {
-      if (!matchedTerms.has(d)) matchedTerms.set(d, new Set());
-      matchedTerms.get(d).add(term);
-    }
-  };
-  words.forEach((q, wi) => {
-    for (const [t, w] of expandWord(s, q)) {
-      const docs = index.postings.get(t), tfs = index.tf.get(t), df = docs.length;
-      for (let i = 0; i < docs.length; i++) {
-        const d = docs[i];
-        content[d] += w * bm25(tfs[i], df, n, index.lengths[d], index.avgLength, BM25_K1, BM25_B);
-        mark(d, wi, t);
-      }
-    }
-    /* a compound the folder writes apart: every piece in the document (매출보고서 finds 매출 보고서) */
-    const parts = s.compounds ? splitCompound(q, (p) => index.df.has(p)) : null;
-    if (parts) {
-      let docsOf = null;
-      for (const p of parts) {
-        const here = new Set(index.postings.get(p));
-        docsOf = docsOf ? new Set([...docsOf].filter((d) => here.has(d))) : here;
-      }
-      for (const p of parts) {
-        const docs = index.postings.get(p), tfs = index.tf.get(p);
-        for (let i = 0; i < docs.length; i++) {
-          if (!docsOf.has(docs[i])) continue;
-          content[docs[i]] += COMPOUND_WEIGHT * bm25(tfs[i], docs.length, n, index.lengths[docs[i]], index.avgLength, BM25_K1, BM25_B);
-          mark(docs[i], wi, p);
-        }
-      }
-    }
-    /* the two-syllable pieces, only for a word the folder does not hold and the vocabulary could not cut: they are
-       looser than its words (회의록's piece 회의 is in every minute's heading) */
-    for (const g of q.length >= 2 && !parts && !index.df.has(q) ? s.bigramsOf(q) : []) {
-      const m = s.bigram.get(g);
-      if (!m) continue;
-      for (const [d, tf] of m) {
-        content[d] += BIGRAM_WEIGHT * bm25(tf, m.size, n, s.bigramLengths[d], s.avgBigrams, BM25_K1, BM25_B);
-        mark(d, wi, g);
-      }
-    }
-  });
-  /* Korean words next to each other, joined: 매출 보고서 finds 매출보고서; a document holding the joined word (or a
-     compound it begins) matches every word joined */
-  for (let i = 0; i < words.length; i++) {
-    if (!hasHangul(words[i])) continue;
-    let joined = words[i];
-    for (let j = i + 1; j < words.length && j < i + 4 && hasHangul(words[j]); j++) {
-      joined += words[j];
-      const found = [];
-      if (index.df.has(joined)) found.push([joined, 1]);
-      for (let k = lowerBound(s.vocab, joined); k < s.vocab.length && s.vocab[k].startsWith(joined) && found.length < 12; k++) if (s.vocab[k] !== joined) found.push([s.vocab[k], 0.85 * Math.sqrt(joined.length / s.vocab[k].length)]);
-      for (const [t, w] of found) {
-        const docs = index.postings.get(t), tfs = index.tf.get(t);
-        for (let x = 0; x < docs.length; x++) {
-          content[docs[x]] += COMPOUND_WEIGHT * w * (j - i + 1) * bm25(tfs[x], docs.length, n, index.lengths[docs[x]], index.avgLength, BM25_K1, BM25_B);
-          for (let wi = i; wi <= j; wi++) mark(docs[x], wi, t);
-        }
-      }
-    }
-  }
-  const byName = new Map();
-  words.forEach((q, wi) => {
-    for (const r of fuzzySearch(q, s.names)) {
-      const prev = byName.get(r.item) || { score: 0, positions: [], field: -1 };
-      byName.set(r.item, { score: prev.score + r.score / (16 * q.length + 48), positions: wi === 0 ? r.positions : prev.positions, field: wi === 0 ? r.field : prev.field });
-      mark(r.item, wi, "");
-    }
-  });
-  const out = [];
-  for (const [d, set] of matchedWords) {
-    if (set.size < words.length) continue;
-    const name = byName.get(d);
-    const terms = [...(matchedTerms.get(d) || [])];
-    out.push({ doc: d, score: content[d] + (name ? NAME_WEIGHT * name.score : 0), positions: name ? name.positions : [], field: name ? name.field : -1, terms, snippet: null });
-  }
-  out.sort((a, b) => b.score - a.score || a.doc - b.doc);
-  const limited = o.limit ? out.slice(0, o.limit) : out;
-  for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
-  return limited;
-}
-
-/**
- * The line of a text that holds the most of the terms, cut to about 160 characters around the first, with each
- * occurrence marked as [start, end) in the cut text.
- * @param {string} text
- * @param {string[]} terms
- */
-function snippetOf(text, terms) {
-  if (!text || !terms.length) return null;
-  const lc = text.toLowerCase();
-  let best = null;
-  let start = 0;
-  while (start <= text.length) {
-    let end = lc.indexOf("\n", start);
-    if (end < 0) end = text.length;
-    const line = lc.slice(start, end);
-    let have = 0;
-    for (const t of terms) if (line.includes(t)) have++;
-    if (have && (!best || have > best.have)) best = { start, end, have };
-    start = end + 1;
-  }
-  if (!best) return null;
-  const line = lc.slice(best.start, best.end);
-  let first = line.length;
-  for (const t of terms) { const at = line.indexOf(t); if (at >= 0 && at < first) first = at; }
-  const from = Math.max(0, first - 50), to = Math.min(line.length, from + 160);
-  const cut = text.slice(best.start + from, best.start + to);
-  const lcCut = line.slice(from, to);
-  const marks = [];
-  for (const t of terms) {
-    for (let at = lcCut.indexOf(t); at >= 0; at = lcCut.indexOf(t, at + t.length)) marks.push([at, at + t.length]);
-  }
-  marks.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  const merged = [];
-  for (const m of marks) {
-    const last = merged[merged.length - 1];
-    if (last && m[0] <= last[1]) last[1] = Math.max(last[1], m[1]);
-    else merged.push([m[0], m[1]]);
-  }
-  return { text: (from > 0 ? "…" : "") + cut + (to < line.length ? "…" : ""), marks: merged.map(([a, b]) => (from > 0 ? [a + 1, b + 1] : [a, b])) };
-}
-
-// The search: fzf-style fuzzy matching, BM25, and the search over documents' names and contents. Other modules import
-// from here only.
-
 // The documents of one opened folder and what the page knows of them: the index, each document's keywords, the edges
 // between related documents, and the search. Documents are added as the workers read them; `build` makes the rest once
 // they are all in, a slice at a time, handing the page back between slices so it stays responsive.
@@ -7667,6 +7841,56 @@ function bestPassage(passages, terms) {
   return best;
 }
 
+// The folder's OCR text corrected before it is indexed (domain/ocr's correctText): toward the dictionary's terms and
+// synonyms, then toward the words of the folder's documents not read by OCR. It is done on the page, once every file is
+// read, since a correction needs the whole folder's words; the worker's reading is kept as it was.
+// - Each image's paragraphs are corrected; each paragraph keeps its corrections (`fixes`: where, what was read, what it
+//   was put as) for the reader to mark, and the document keeps its text as read (`doc.ocr.original`).
+// - The document's terms are the corrected text's, and the misread words' too, so a search finds either.
+// - Done again from the text as read when the dictionary or the setting changes.
+
+
+/* the two-letter pieces a word is found by: a misread word keeps some of its word's */
+const piecesOf = (w) => { const s = new Set(), cs = [...w]; for (let i = 0; i + 1 < cs.length; i++) s.add(cs[i] + cs[i + 1]); return s; };
+
+/**
+ * @param {import("./corpus.js").Corpus} corpus before its build: `docs` and `terms` side by side
+ * @param {{ name: string, korean?: string, synonyms: string[] }[]} dictionary
+ * @param {number} reach 0 off; 1 as usual
+ * @returns {{ docs: number, fixes: number }}
+ */
+function correctOcr(corpus, dictionary, reach = 1) {
+  const images = corpus.docs.map((d, i) => (d.family === "image" && !d.unreadable ? i : -1)).filter((i) => i >= 0);
+  if (!images.length) return { docs: 0, fixes: 0 };
+  /* the known words: the dictionary's, and those of the documents not read by OCR, with how often */
+  const dictionaryWords = new Set();
+  for (const t of dictionary || []) for (const n of termNames(t)) for (const w of termsOf(n)) dictionaryWords.add(w);
+  const folder = new Map();
+  corpus.docs.forEach((d, i) => { if (d.family !== "image") for (const t of corpus.terms[i]) folder.set(t, (folder.get(t) || 0) + 1); });
+  const byPiece = new Map();
+  for (const w of new Set([...dictionaryWords, ...folder.keys()])) for (const p of piecesOf(w)) { if (!byPiece.has(p)) byPiece.set(p, []); byPiece.get(p).push(w); }
+  const candidates = (w) => { const out = new Set(); for (const p of piecesOf(w)) for (const x of byPiece.get(p) || []) out.add(x); return out; };
+  const known = { dictionary: dictionaryWords, folder, candidates };
+  let fixes = 0;
+  for (const i of images) {
+    const d = corpus.docs[i];
+    if (!d.ocr) d.ocr = { original: d.blocks.map((b) => b.text) };
+    const original = d.ocr.original;
+    const misread = [];
+    d.blocks = original.map((text) => {
+      if (!reach) return { type: "paragraph", text };
+      const r = correctText(text, known, reach);
+      for (const f of r.fixes) misread.push(f.from);
+      fixes += r.fixes.length;
+      return r.fixes.length ? { type: "paragraph", text: r.text, fixes: r.fixes } : { type: "paragraph", text };
+    });
+    d.ocr.fixes = d.blocks.flatMap((b, line) => (b.fixes || []).map((f) => ({ line, from: f.from, to: f.to, by: f.by })));
+    d.text = textOf(d.blocks, d.meta);
+    corpus.terms[i] = [...termsOf(d.text), ...termsOf(misread.join(" "))];
+  }
+  return { docs: images.length, fixes };
+}
+
 // Every passage of the folder as JSON Lines, for use elsewhere (a search index, an embedding job, an AI's context):
 // one object a line, with the file, the passage's place and first line, the document's date and author, the text, and
 // the dictionary's terms found in it.
@@ -7688,7 +7912,9 @@ function passagesJsonl(corpus, terms = [], mask = (s) => s) {
     for (const p of corpus.passages(i)) {
       const key = normalName(p.text);
       const found = names.filter((x) => x.keys.some((k) => key.includes(k))).map((x) => x.t.name);
-      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found }));
+      /* an image's passage: the words OCR misread, and what they were corrected to */
+      const ocr = d.ocr && d.ocr.fixes ? d.ocr.fixes.filter((f) => p.text.includes(f.to)).map((f) => ({ read: mask(f.from), as: mask(f.to) })) : [];
+      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found, ...(ocr.length ? { ocr } : {}) }));
     }
   });
   return lines.join("\n") + (lines.length ? "\n" : "");
@@ -7699,7 +7925,7 @@ function passagesJsonl(corpus, terms = [], mask = (s) => s) {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "settings.privacy": "Personal data", "settings.masking": "Mask", "settings.masking.why": "Values in columns the dictionary marks as personal data (개인정보) are masked wherever they are shown or exported, for this session unless turned off.", "settings.masking.none": "No term of the dictionary in use is marked as personal data (a 개인정보 field).", "kept.title": "Kept in this browser", "kept.line": "The folder as read {when}, shown again after the page was reloaded.", "kept.picker": "Read again to see what changed: the browser asks first, and only changed files are read.", "kept.input": "Open the folder again to see what changed: only changed files are read.", "kept.again": "Read again", "kept.forget": "Forget", "kept.denied": "The browser was not allowed to read {folder} again.", "settings.kept": "Folder kept", "settings.kept.store": "This browser", "settings.kept.used": "{used} used of {quota}", "settings.kept.persisted": "kept under storage pressure", "settings.kept.unknown": "how much is used is not known", "settings.kept.forget": "Forget this folder", "settings.kept.why": "The folder read is kept in this browser, never sent anywhere, so a reload shows it again.", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "settings.privacy": "Personal data", "settings.masking": "Mask", "settings.masking.why": "Values in columns the dictionary marks as personal data (개인정보) are masked wherever they are shown or exported, for this session unless turned off.", "settings.masking.none": "No term of the dictionary in use is marked as personal data (a 개인정보 field).", "kept.title": "Kept in this browser", "kept.line": "The folder as read {when}, shown again after the page was reloaded.", "kept.picker": "Read again to see what changed: the browser asks first, and only changed files are read.", "kept.input": "Open the folder again to see what changed: only changed files are read.", "kept.again": "Read again", "kept.forget": "Forget", "kept.denied": "The browser was not allowed to read {folder} again.", "settings.kept": "Folder kept", "settings.kept.store": "This browser", "settings.kept.used": "{used} used of {quota}", "settings.kept.persisted": "kept under storage pressure", "settings.kept.unknown": "how much is used is not known", "settings.kept.forget": "Forget this folder", "settings.kept.why": "The folder read is kept in this browser, never sent anywhere, so a reload shows it again.", "reader.ocrfix": "{to} ← {from} (read by OCR, corrected)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "Named once a word OCR misread was corrected toward a known word.", "settings.ocrfix": "Correct misreads", "settings.ocrfix.0": "Off", "settings.ocrfix.0.5": "Cautious", "settings.ocrfix.1": "Usual", "settings.ocrfix.1.5": "Bold", "settings.ocrfix.why": "A word read from an image that no document and no term has is put as the known word nearest it, the dictionary's first. Bolder reaches further.", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -7751,7 +7977,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "settings.privacy": "개인정보", "settings.masking": "가리기", "settings.masking.why": "사전이 개인정보로 표시한 열의 값은 보이는 곳과 내보내는 곳 어디서나 가립니다. 끄면 이 세션 동안만 보입니다.", "settings.masking.none": "쓰고 있는 사전에 개인정보로 표시된 용어가 없습니다.", "kept.title": "이 브라우저에 보관한 사본", "kept.line": "{when}에 읽은 폴더를 새로고침 뒤 다시 보여 줍니다.", "kept.picker": "다시 읽으면 바뀐 것을 봅니다. 브라우저가 먼저 묻고, 바뀐 파일만 읽습니다.", "kept.input": "폴더를 다시 열면 바뀐 것을 봅니다. 바뀐 파일만 읽습니다.", "kept.again": "다시 읽기", "kept.forget": "잊기", "kept.denied": "브라우저가 {folder}을(를) 다시 읽도록 허락하지 않았습니다.", "settings.kept": "폴더 보관", "settings.kept.store": "이 브라우저", "settings.kept.used": "{quota} 중 {used} 사용", "settings.kept.persisted": "저장 공간이 부족해도 보관", "settings.kept.unknown": "사용량을 알 수 없습니다", "settings.kept.forget": "이 폴더 잊기", "settings.kept.why": "읽은 폴더를 이 브라우저에만 보관해서 새로고침해도 다시 보여 줍니다. 어디로도 보내지 않습니다.", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "settings.privacy": "개인정보", "settings.masking": "가리기", "settings.masking.why": "사전이 개인정보로 표시한 열의 값은 보이는 곳과 내보내는 곳 어디서나 가립니다. 끄면 이 세션 동안만 보입니다.", "settings.masking.none": "쓰고 있는 사전에 개인정보로 표시된 용어가 없습니다.", "kept.title": "이 브라우저에 보관한 사본", "kept.line": "{when}에 읽은 폴더를 새로고침 뒤 다시 보여 줍니다.", "kept.picker": "다시 읽으면 바뀐 것을 봅니다. 브라우저가 먼저 묻고, 바뀐 파일만 읽습니다.", "kept.input": "폴더를 다시 열면 바뀐 것을 봅니다. 바뀐 파일만 읽습니다.", "kept.again": "다시 읽기", "kept.forget": "잊기", "kept.denied": "브라우저가 {folder}을(를) 다시 읽도록 허락하지 않았습니다.", "settings.kept": "폴더 보관", "settings.kept.store": "이 브라우저", "settings.kept.used": "{quota} 중 {used} 사용", "settings.kept.persisted": "저장 공간이 부족해도 보관", "settings.kept.unknown": "사용량을 알 수 없습니다", "settings.kept.forget": "이 폴더 잊기", "settings.kept.why": "읽은 폴더를 이 브라우저에만 보관해서 새로고침해도 다시 보여 줍니다. 어디로도 보내지 않습니다.", "reader.ocrfix": "{to} ← {from} (OCR로 읽고 고침)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "OCR이 잘못 읽은 낱말을 아는 낱말로 고친 뒤에 나온 언급입니다.", "settings.ocrfix": "잘못 읽은 글자 고치기", "settings.ocrfix.0": "끄기", "settings.ocrfix.0.5": "조심스럽게", "settings.ocrfix.1": "보통", "settings.ocrfix.1.5": "과감하게", "settings.ocrfix.why": "그림에서 읽은 낱말이 어느 문서에도 사전에도 없으면, 사전부터 찾아 가장 가까운 아는 낱말로 고칩니다. 과감할수록 더 멀리까지 고칩니다.", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -11240,6 +11466,14 @@ function blockRenderer(app) {
       if (b.type === Block.HEADING) {
         const h = Math.min(4, b.level + depth);
         html += `<h${h}${at}>${mark(b.text, terms)}</h${h}>`;
+      } else if (b.type === Block.PARAGRAPH && b.fixes) {
+        /* OCR text corrected: each correction underlined, what was read in its title */
+        let inner = "", from = 0;
+        for (const f of b.fixes) {
+          inner += mark(b.text.slice(from, f.start), terms) + `<span class="ocrfix" title="${esc(app.t("reader.ocrfix", { to: f.to, from: f.from }))}">${mark(b.text.slice(f.start, f.end), terms)}</span>`;
+          from = f.end;
+        }
+        html += `<p${at}>${inner}${mark(b.text.slice(from), terms)}</p>`;
       } else if (b.type === Block.PARAGRAPH) html += `<p${at}>${mark(b.text, terms)}</p>`;
       else if (b.type === Block.LIST) html += `<ul${at}>` + b.items.map((x) => `<li>${mark(x, terms)}</li>`).join("") + "</ul>";
       else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;
@@ -11650,6 +11884,9 @@ function mountSettings(app, values) {
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset><legend>OCR</legend>` +
+      row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
+      "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
       row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
       "</fieldset>" +
@@ -11684,7 +11921,7 @@ function mountSettings(app, values) {
     const name = b.dataset.group, v = b.dataset.v;
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
-    set(name, name === "trace" ? v === "1" : v);
+    set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
     const now = name === "trace" ? (values.trace ? "1" : "0") : String(values[name]);
     for (const x of body.querySelectorAll(`button.choice[data-group="${name}"]`)) x.setAttribute("aria-checked", String(x.dataset.v === now));
   });
@@ -13185,7 +13422,7 @@ function mountTerms(app, store, dicts) {
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
     const near = (app.corpus.nearWords ? app.corpus.nearWords(t.name, 24) : []).filter(([w, s]) => s > 0.3 && !names.has(normalName(w)) && w.length > 1).slice(0, 12);
     if (near.length) html += `<section><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="tchips">${near.map(([w, s]) => `<span class="tchip" title="${s.toFixed(2)}">${esc(w)}</span>`).join("")}</div></section>`;
-    html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     main.innerHTML = html;
   };
 
@@ -13473,6 +13710,8 @@ const settings = {
   /* links each document keeps: 0 is no limit, the threshold alone deciding */
   k: Number.isFinite(Number(remembered("k", "0"))) ? Number(remembered("k", "0")) : 0,
   trace: remembered("trace", "0") === "1",
+  /* how far OCR's misreads are corrected toward known words: 0 off, 0.5 cautious, 1 usual, 1.5 bold */
+  ocrfix: Number(remembered("ocrfix", "1")),
   /* the graph's shape and what it groups by, as left */
   shape: remembered("shape", "network"),
   groups: remembered("groups", "topics"),
@@ -13507,7 +13746,15 @@ const refreshPrivacy = () => {
   Object.assign(app.privacy, { names: s.names, masker: masker(s.values), columns: s.columns });
   app.emit("privacy");
 };
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); });
+/* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */
+const recorrect = async () => {
+  const c = app.corpus;
+  if (!c || !c.docs.some((d) => d.family === "image" && d.ocr)) return;
+  correctOcr(c, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
+  await c.build({ k: settings.k, min: settings.min, pause });
+  app.emit("corpus", c);
+};
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); recorrect(); });
 app.on("corpus", refreshPrivacy);
 /* masking is on unless turned off, for this session only */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
@@ -13646,6 +13893,8 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   await Promise.all(Array.from({ length: p.size * 2 }, lane));
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents (", todo.length, "new) in", Math.round(performance.now() - t0), "ms");
+  const fixed = correctOcr(corpus, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
+  if (fixed.docs) indexTrace.on && indexTrace.info("OCR corrected:", fixed.fixes, "words in", fixed.docs, "images");
   corpus.setDictionary(app.state.glossary ? app.state.glossary.terms : []);
   await corpus.build({
     k: settings.k,
@@ -13803,6 +14052,7 @@ app.actions.set = async (name, value) => {
     applyLook();
     app.emit("look");
   } else if (name === "trace") traceSet(value ? "on" : "off");
+  else if (name === "ocrfix") await recorrect();
   else if ((name === "min" || name === "k") && app.corpus) {
     await app.corpus.relate({ k: settings.k, min: settings.min, pause });
     app.emit("edges");

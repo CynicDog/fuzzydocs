@@ -51,6 +51,14 @@ export function blockRenderer(app) {
       if (b.type === Block.HEADING) {
         const h = Math.min(4, b.level + depth);
         html += `<h${h}${at}>${mark(b.text, terms)}</h${h}>`;
+      } else if (b.type === Block.PARAGRAPH && b.fixes) {
+        /* OCR text corrected: each correction underlined, what was read in its title */
+        let inner = "", from = 0;
+        for (const f of b.fixes) {
+          inner += mark(b.text.slice(from, f.start), terms) + `<span class="ocrfix" title="${esc(app.t("reader.ocrfix", { to: f.to, from: f.from }))}">${mark(b.text.slice(f.start, f.end), terms)}</span>`;
+          from = f.end;
+        }
+        html += `<p${at}>${inner}${mark(b.text.slice(from), terms)}</p>`;
       } else if (b.type === Block.PARAGRAPH) html += `<p${at}>${mark(b.text, terms)}</p>`;
       else if (b.type === Block.LIST) html += `<ul${at}>` + b.items.map((x) => `<li>${mark(x, terms)}</li>`).join("") + "</ul>";
       else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;

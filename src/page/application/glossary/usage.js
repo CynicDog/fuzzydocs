@@ -111,7 +111,9 @@ export function usageOf(term, corpus, index) {
     const hay = lowerOf(d), by = {};
     let total = 0;
     for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
-    if (total) mentions.push({ doc: i, count: total, by });
+    /* named only once OCR's misreads were corrected: said so */
+    const ocr = !!(total && d.ocr && d.ocr.fixes && d.ocr.fixes.some((f) => needles.some((n) => f.to.toLowerCase().includes(n))));
+    if (total) mentions.push({ doc: i, count: total, by, ...(ocr ? { ocr: true } : {}) });
   });
   mentions.sort((a, b) => b.count - a.count || a.doc - b.doc);
   /* the spread: each document once, whether it names the term in a column, in text, or both */

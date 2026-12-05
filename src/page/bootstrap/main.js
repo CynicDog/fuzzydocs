@@ -6,7 +6,7 @@
 
 import { allRecords, placeFolder, rootLabels } from "../application/folders/index.js";
 import { sensitiveOf } from "../application/glossary/index.js";
-import { Corpus, passagesJsonl } from "../application/indexing/index.js";
+import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
@@ -44,6 +44,8 @@ const settings = {
   /* links each document keeps: 0 is no limit, the threshold alone deciding */
   k: Number.isFinite(Number(remembered("k", "0"))) ? Number(remembered("k", "0")) : 0,
   trace: remembered("trace", "0") === "1",
+  /* how far OCR's misreads are corrected toward known words: 0 off, 0.5 cautious, 1 usual, 1.5 bold */
+  ocrfix: Number(remembered("ocrfix", "1")),
   /* the graph's shape and what it groups by, as left */
   shape: remembered("shape", "network"),
   groups: remembered("groups", "topics"),
@@ -78,7 +80,15 @@ const refreshPrivacy = () => {
   Object.assign(app.privacy, { names: s.names, masker: masker(s.values), columns: s.columns });
   app.emit("privacy");
 };
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); });
+/* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */
+const recorrect = async () => {
+  const c = app.corpus;
+  if (!c || !c.docs.some((d) => d.family === "image" && d.ocr)) return;
+  correctOcr(c, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
+  await c.build({ k: settings.k, min: settings.min, pause });
+  app.emit("corpus", c);
+};
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); recorrect(); });
 app.on("corpus", refreshPrivacy);
 /* masking is on unless turned off, for this session only */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
@@ -217,6 +227,8 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   await Promise.all(Array.from({ length: p.size * 2 }, lane));
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents (", todo.length, "new) in", Math.round(performance.now() - t0), "ms");
+  const fixed = correctOcr(corpus, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
+  if (fixed.docs) indexTrace.on && indexTrace.info("OCR corrected:", fixed.fixes, "words in", fixed.docs, "images");
   corpus.setDictionary(app.state.glossary ? app.state.glossary.terms : []);
   await corpus.build({
     k: settings.k,
@@ -374,6 +386,7 @@ app.actions.set = async (name, value) => {
     applyLook();
     app.emit("look");
   } else if (name === "trace") traceSet(value ? "on" : "off");
+  else if (name === "ocrfix") await recorrect();
   else if ((name === "min" || name === "k") && app.corpus) {
     await app.corpus.relate({ k: settings.k, min: settings.min, pause });
     app.emit("edges");

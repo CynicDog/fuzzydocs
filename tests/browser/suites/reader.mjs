@@ -289,4 +289,37 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["OCR's misreads corrected toward the folder's words: underlined in the reader with what was read; off in Settings, as read", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const lines = ["The delivery schedule for the new release", "Customer complaints fell after the support update"];
+    const shots = await page.evaluate((ls) => ls.flatMap((s) => [[18, "sans-serif"], [18, "serif"]].map(([px, font]) => {
+      const c = document.createElement("canvas"), x = c.getContext("2d");
+      x.font = `${px}px ${font}`;
+      c.width = Math.ceil(x.measureText(s).width) + 40; c.height = px * 2 + 20;
+      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#111"; x.font = `${px}px ${font}`; x.fillText(s, 20, px + 12);
+      return c.toDataURL("image/png").split(",")[1];
+    })), lines);
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-ocrfix-")), "shots");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(dir);
+    for (const [k, d] of shots.entries()) writeFileSync(path.join(dir, `shot${k}.png`), Buffer.from(d, "base64"));
+    writeFileSync(path.join(dir, "notes.txt"), lines.map((l) => l.split(" ").reverse().join(" ")).join("\n\n"));
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 5, null, { timeout: 60000 });
+    const fixed = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((d, i) => ({ i, n: d.ocr && d.ocr.fixes ? d.ocr.fixes.length : 0 })).filter((x) => x.n));
+    assert.ok(fixed.length >= 1, "some misread word corrected");
+    /* the reader underlines a correction, what was read in its title */
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), fixed[0].i);
+    await page.click('#rtabs button[data-tab="content"]');
+    assert.match(await page.getAttribute("#rbody .ocrfix", "title"), /← .+ \(read by OCR, corrected\)/);
+    /* off: the text as read, nothing underlined */
+    await page.evaluate(() => FUZZYDOCS.app.actions.set("ocrfix", 0));
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus.docs.every((d) => !d.ocr || !d.ocr.fixes.length));
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), fixed[0].i);
+    await page.click('#rtabs button[data-tab="content"]');
+    assert.equal(await page.locator("#rbody .ocrfix").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
