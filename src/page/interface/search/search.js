@@ -3,10 +3,13 @@
 // keystroke searches the opened folder's names and contents; results are grouped by type, each with its file name,
 // its folder and the line of it that matched, the words marked. ↑ and ↓ move (wrapping), Enter opens the document,
 // Esc clears the box and then closes the dialog. What the search matches is told to the graph and the list, which mark
-// those documents.
+// those documents. A switch beside the magnifier turns the box from Search to Ask: then Enter asks, and the answers
+// stand under the box as a conversation, each question able to build on the answer before (interface/ask). Both boxes
+// share the mode and the conversation.
 
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, familyClass, folderOf, marked } from "../app/index.js";
+import { askerOf } from "../ask/index.js";
 
 const PER_GROUP = 6;
 let searchIds = 0;
@@ -15,25 +18,49 @@ let searchIds = 0;
  * Mounts a search box in `host`.
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean }} o `onEscape` returns true when it handled Esc
+ * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean, onLeave?: () => void }} o `onEscape` returns true
+ *   when it handled Esc; `onLeave` is called before an answer takes the page to another view
  */
 export function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
-  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
-    `<div class="srchres" id="${id}r" role="listbox"></div><div class="sr" aria-live="polite"></div>`;
+  host.innerHTML = `<div class="srchbox"><div class="srchmode" role="group"><button type="button" data-mode="search" aria-pressed="true">Search</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="asklog" role="log" aria-live="polite"></div></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
   /* the box's own clear button, at its end: the browser's own sits where the padding begins */
   const clearX = host.querySelector(".srchx");
   clearX.addEventListener("mousedown", (e) => e.preventDefault());
   clearX.addEventListener("click", () => { input.value = ""; run(); input.focus(); });
-  let results = [], active = -1;
+  const modeBox = host.querySelector(".srchmode"), thread = host.querySelector(".askthread"), log = host.querySelector(".asklog");
+  const asker = askerOf(app);
+  const asking = () => app.state.searchMode === "ask";
+  let results = [], active = -1, threadOpen = false;
 
   const label = () => {
     clearX.setAttribute("aria-label", app.t("search.clear"));
     clearX.title = app.t("search.clear");
     const has = !!(app.corpus && app.corpus.docs.length);
-    input.placeholder = app.t(has ? "search.placeholder" : "search.placeholderEmpty");
-    input.setAttribute("aria-label", app.t("search.dialog"));
+    input.placeholder = asking() ? app.t("ask.placeholder") : app.t(has ? "search.placeholder" : "search.placeholderEmpty");
+    input.setAttribute("aria-label", app.t(asking() ? "ask.title" : "search.dialog"));
+    input.setAttribute("role", asking() ? "textbox" : "combobox");
+    modeBox.setAttribute("aria-label", app.t("search.mode"));
+    thread.querySelector(".asknote").textContent = app.t("ask.note");
+    thread.querySelector('[data-ask="reset"]').textContent = app.t("ask.new");
+  };
+  /* the conversation under the box: shown in Ask once there is one, or a hello when there is none yet */
+  const renderThread = () => {
+    const msgs = asker.log();
+    thread.hidden = !asking() || !threadOpen;
+    if (thread.hidden) return;
+    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    log.scrollTop = log.scrollHeight;
+  };
+  const setMode = (m) => {
+    for (const b of modeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+    host.classList.toggle("asking", m === "ask");
+    label();
+    if (m === "ask") { results = []; list.innerHTML = ""; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); ms.textContent = ""; }
+    else run();
+    renderThread();
   };
   const setActive = (i) => {
     active = i;
@@ -83,6 +110,7 @@ export function mountSearch(host, app, o) {
   const run = () => {
     const q = input.value.trim();
     clearX.hidden = !input.value;
+    if (asking()) return;
     if (!q || !app.corpus) {
       results = [];
       ms.textContent = "";
@@ -103,6 +131,19 @@ export function mountSearch(host, app, o) {
 
   input.addEventListener("input", run);
   input.addEventListener("keydown", (e) => {
+    if (asking()) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        threadOpen = true;
+        asker.ask(input.value);
+        input.value = "";
+        clearX.hidden = true;
+      } else if (e.key === "Escape") {
+        if (input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; clearX.hidden = true; } else if (threadOpen && !(o.onEscape && o.onEscape())) { e.preventDefault(); threadOpen = false; renderThread(); } else e.preventDefault();
+      }
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!results.length) return;
       e.preventDefault();
@@ -124,14 +165,37 @@ export function mountSearch(host, app, o) {
     const el = e.target.closest(".srcho");
     if (el && Number(el.dataset.i) !== active) setActive(Number(el.dataset.i));
   });
-  app.on("lang", () => { label(); render(); });
+  modeBox.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b || b.dataset.mode === app.state.searchMode) return;
+    app.setSearchMode(b.dataset.mode);
+    input.focus();
+  });
+  thread.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+  thread.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term]");
+    if (!b) return;
+    if (b.dataset.ask === "reset") { asker.reset(); input.focus(); return; }
+    if (b.dataset.doc !== undefined) { o.onPick(Number(b.dataset.doc)); return; }
+    if (o.onLeave) o.onLeave();
+    if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
+    const l = JSON.parse(b.dataset.light);
+    app.setView("graph");
+    app.select(-1);
+    app.setQuery(l.q, new Set(l.docs), { reveal: true });
+  });
+  app.on("searchmode", (m) => { if (m === "ask") threadOpen = true; setMode(m); });
+  app.on("asked", renderThread);
+  app.on("lang", () => { label(); render(); renderThread(); });
   app.on("corpus", () => { label(); run(); });
-  label();
+  setMode(app.state.searchMode);
   return {
     input,
     focus() { input.focus(); input.select(); },
     clear() { input.value = ""; run(); },
     /** Puts text in the box and searches it. */
     set(q) { input.value = q; run(); },
+    /** Asks, as if typed in Ask. */
+    ask(q) { app.setSearchMode("ask"); input.value = q; input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); },
   };
 }

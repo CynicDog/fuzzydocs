@@ -50,6 +50,7 @@ export function mountShell(app) {
       app.select(d);
     },
     onEscape() { dlg.close(); return true; },
+    onLeave() { dlg.close(); },
   });
   const openSearch = () => {
     if (!dlg.open) dlg.showModal();

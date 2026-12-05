@@ -2,7 +2,7 @@
 // The page's state and the events its views listen to. Views read the state and call the actions; the actions, which
 // need the file system and the workers, are filled in by bootstrap. Events: "corpus" (a folder was read), "edges"
 // (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
-// "query" (what the search matches), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
+// "query" (what the search matches), "searchmode" and "asked" (the search boxes' mode and conversation), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
 
 import { messageOf } from "../../domain/messages/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -42,6 +42,14 @@ export function createApp() {
       app.state.group = null;
       app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
+      /* a document picked anywhere (a search's Enter, a related document, a card, the side tree) ends a search's or a
+         keyword's highlight, as a click on the graph does: what is picked is lit, with its neighbours */
+      app.state.pickedFrom = d >= 0 && app.state.matches && app.state.matches.has(d) ? { doc: d, query: app.state.query } : null;
+      if (d >= 0 && app.state.matches) {
+        app.state.query = "";
+        app.state.matches = null;
+        app.emit("query", "", null);
+      }
       app.emit("select", d);
     },
     /** Shows the popup's document or its keywords; "close" closes it (and the selection). */
@@ -78,10 +86,16 @@ export function createApp() {
       app.state.view = view;
       app.emit("view", view);
     },
-    setQuery(query, matches) {
+    /** The search boxes' mode: "search" (as typed) or "ask" (a conversation). */
+    setSearchMode(mode) {
+      app.state.searchMode = mode === "ask" ? "ask" : "search";
+      app.emit("searchmode", app.state.searchMode);
+    },
+    /** What the search (or a keyword, or an answer) lights; `o.reveal` brings it into view on the graph. */
+    setQuery(query, matches, o) {
       app.state.query = query;
       app.state.matches = matches;
-      app.emit("query", query, matches);
+      app.emit("query", query, matches, o);
     },
   };
   return app;

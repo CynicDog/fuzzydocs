@@ -368,4 +368,27 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Compact, in Network: the documents shown are laid out among themselves, nearer each other", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    assert.ok(await page.isVisible("#gcompact"));
+    assert.equal(await page.getAttribute("#gcompact", "aria-pressed"), "false");
+    const spread = () => page.evaluate(() => {
+      const L = FUZZYDOCS.graph.layout(), ids = FUZZYDOCS.app.corpus.docs.map((_d, i) => i).filter((i) => FUZZYDOCS.app.visible(i));
+      const cx = ids.reduce((s, i) => s + L.x[i], 0) / ids.length, cy = ids.reduce((s, i) => s + L.y[i], 0) / ids.length;
+      return Math.max(...ids.map((i) => Math.hypot(L.x[i] - cx, L.y[i] - cy)));
+    });
+    /* the text files only, as a type turned off leaves a few */
+    for (const f of ["word", "excel", "powerpoint", "data"]) await page.click(`#glegend button[data-family="${f}"]`).catch(() => {});
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled());
+    const before = await spread();
+    await page.click("#gcompact");
+    assert.equal(await page.getAttribute("#gcompact", "aria-pressed"), "true");
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const after = await spread();
+    assert.ok(after < before, `spread ${after} from ${before}`);
+    await page.evaluate(() => FUZZYDOCS.graph.setShape("tree"));
+    assert.ok(await page.isHidden("#gcompact"), "Network only");
+    await context.close();
+  }],
 ];

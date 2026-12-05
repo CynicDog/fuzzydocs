@@ -2,7 +2,9 @@
 // A question asked in words, read for searching (no language model: the page's own rules). Its words are kept but the
 // asking ones (어디, 알려줘, where, show...) and Korean particles at a word's end; what it asks for is read from its
 // cues: how many (몇, how many), the latest (최근, latest), who (누가, 작성자, who), else the documents themselves. The
-// company's dictionary, when one is open, widens each word that names a term to the term's names and synonyms.
+// company's dictionary, when one is open, widens each word that names a term to the term's names and synonyms. A turn
+// of a conversation is read for how it builds on the one before: narrowing it (그 중, among them), dropping what holds a
+// word (초안은 빼고, except drafts), keeping kinds of file (엑셀만, only PDFs).
 
 import { normalName, termNames } from "../glossary/index.js";
 
@@ -54,4 +56,39 @@ export function widen(words, terms) {
     }
   }
   return { words: out, terms: found };
+}
+
+/* "among the ones before" */
+const ASK_NARROW_RE = /그\s*중에서|그\s*중에|그\s*중|이\s*중에서|이\s*중에|이\s*중|거기서|거기에서|여기서|그\s*안에서|그\s*가운데|among (?:them|those|these)|of (?:them|those|these)|within (?:them|those|these)|\bonly\b|\bjust\b/gi;
+/* the word before these is dropped (초안은 빼고), and the word after these (except drafts) */
+const ASK_EXCEPT_AFTER = new Set(["빼고", "제외", "제외하고", "말고", "빼줘", "제외해줘"]);
+const ASK_EXCEPT_BEFORE = new Set(["except", "without", "excluding", "not"]);
+const ASK_FAMILY_WORDS = {
+  excel: ["엑셀", "excel", "xlsx", "xls", "spreadsheet", "spreadsheets"], word: ["워드", "docx", "doc"],
+  powerpoint: ["ppt", "pptx", "파워포인트", "powerpoint", "deck", "decks"], pdf: ["pdf", "pdfs"],
+  image: ["이미지", "사진", "image", "images", "png", "jpg", "jpeg"], data: ["csv", "tsv"], text: ["텍스트", "txt", "md", "markdown"],
+  chat: ["대화", "chat", "chats", "conversation", "conversations"],
+};
+const ASK_FAMILY_OF = new Map(Object.entries(ASK_FAMILY_WORDS).flatMap(([f, ws]) => ws.map((w) => [w, f])));
+
+/**
+ * One turn of a conversation: what `readQuestion` reads, and how it builds on the turn before.
+ * @param {string} text
+ * @returns {{ words: string[], intent: "count" | "latest" | "who" | "find", narrow: boolean, exclude: string[], families: string[] }}
+ */
+export function readTurn(text) {
+  const all = String(text || "").toLowerCase();
+  const narrow = new RegExp(ASK_NARROW_RE.source, "i").test(all);
+  const toks = all.replace(ASK_NARROW_RE, " ").split(/[\s,.?!;:()"'“”‘’[\]{}]+/).filter(Boolean);
+  const exclude = [], families = [], keep = [];
+  for (let i = 0; i < toks.length; i++) {
+    const raw = toks[i];
+    if (ASK_EXCEPT_AFTER.has(raw)) { const prev = keep.pop(); if (prev) exclude.push(stripParticle(prev)); continue; }
+    if (ASK_EXCEPT_BEFORE.has(raw)) { if (toks[i + 1]) exclude.push(stripParticle(toks[++i])); continue; }
+    const fam = ASK_FAMILY_OF.get(stripParticle(raw)) || ASK_FAMILY_OF.get(raw);
+    if (fam) { if (!families.includes(fam)) families.push(fam); continue; }
+    keep.push(raw);
+  }
+  const { words } = readQuestion(keep.join(" "));
+  return { words, intent: readQuestion(all).intent, narrow, exclude, families };
 }

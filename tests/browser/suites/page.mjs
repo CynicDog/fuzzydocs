@@ -131,28 +131,48 @@ export const tests = [
     assert.equal(await page.locator("#openbtn").count(), 0, "no Open a folder in the bar");
     await context.close();
   }],
-  ["Ask: a circle at the bottom right; a question becomes a search, widened by the dictionary; the found lit on the graph", async ({ browser }) => {
+  ["Ask: the search box's second mode; a question becomes a search, the next builds on its answer; widened by the dictionary", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
-    assert.ok(await page.isHidden("#ask .askpanel"), "closed at first");
-    assert.equal(await page.textContent("#ask .askfab"), "Ask");
-    const fab = await page.locator("#ask .askfab").boundingBox(), vw = page.viewportSize().width;
-    assert.ok(fab.x > vw / 2, "on the right");
-    await page.click("#ask .askfab");
-    const ask = async (q) => { await page.fill("#ask input", q); await page.keyboard.press("Enter"); return page.locator("#ask .askmsg.bot").last(); };
+    assert.equal(await page.locator("#ask").count(), 0, "no corner of its own");
+    await page.evaluate(() => FUZZYDOCS.app.setView("home"));
+    const box = "#homesearch";
+    assert.equal(await page.getAttribute(`${box} .srchmode button[data-mode="search"]`, "aria-pressed"), "true", "Search by default");
+    assert.ok(await page.isHidden(`${box} .askthread`));
+    await page.click(`${box} .srchmode button[data-mode="ask"]`);
+    assert.equal(await page.getAttribute(`${box} .srchmode button[data-mode="ask"]`, "aria-pressed"), "true");
+    assert.ok(await page.isVisible(`${box} .askthread`), "the hello");
+    const ask = async (q) => { await page.fill(`${box} .srchq`, q); await page.keyboard.press("Enter"); return page.locator(`${box} .askmsg.bot`).last(); };
     let a = await ask("Where are the interview notes?");
     assert.match(await a.textContent(), /interview-notes\.txt/);
     a = await ask("채용 파일 몇 개야?");
     assert.match(await a.textContent(), /3/);
+    /* the next turn builds on the answer before: its documents, of one kind */
+    a = await ask("그 중 파워포인트만");
+    assert.match(await a.textContent(), /Hiring plan 2027\.pptx/);
+    assert.doesNotMatch(await a.textContent(), /candidates\.tsv/);
+    /* the dialog's box shares the mode and the conversation */
+    await page.keyboard.press("Control+k");
+    assert.equal(await page.getAttribute('#dlgsearch .srchmode button[data-mode="ask"]', "aria-pressed"), "true");
+    assert.ok((await page.locator("#dlgsearch .askmsg.me").count()) >= 3);
+    await page.click('#dlgsearch [data-ask="reset"]');
+    assert.equal(await page.locator("#dlgsearch .askmsg.me").count(), 0);
+    await page.keyboard.press("Escape");
     /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
     await page.click('#termsview button[data-act="sample"]');
+    await page.evaluate(() => FUZZYDOCS.app.setView("home"));
     a = await ask("3분기 매출액 목표는 어디 있어?");
     assert.match(await a.textContent(), /2026 예산 계획/);
     await a.locator(".asklink[data-light]").click();
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
-    await page.keyboard.press("Escape");
+    /* back to Search: typing searches again */
+    await page.evaluate(() => FUZZYDOCS.app.setView("home"));
+    await page.click(`${box} .srchmode button[data-mode="search"]`);
+    assert.ok(await page.isHidden(`${box} .askthread`));
+    await page.fill(`${box} .srchq`, "interview");
+    assert.ok((await page.locator(`${box} .srcho`).count()) > 0);
     assert.deepEqual(errors, []);
     await context.close();
   }],

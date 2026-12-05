@@ -201,4 +201,36 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a long list in the popup scrolls inside it: the popup stays on the screen", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await page.setViewportSize({ width: 1100, height: 520 });
+    await openSample(page);
+    await page.evaluate(() => { FUZZYDOCS.app.setView("graph"); FUZZYDOCS.app.setPane("keywords"); });
+    await page.waitForSelector("#rbody .kwlist .kwrow");
+    const r = await page.evaluate(() => { const box = document.getElementById("reader").getBoundingClientRect(), b = document.getElementById("rbody"); return { bottom: box.bottom, h: innerHeight, scroll: b.scrollHeight, client: b.clientHeight }; });
+    assert.ok(r.bottom <= r.h, "the popup ends on the screen: " + JSON.stringify(r));
+    assert.ok(r.scroll > r.client, "its body scrolls: " + JSON.stringify(r));
+    await page.evaluate(() => { document.getElementById("rbody").scrollTop = 1e6; });
+    const last = await page.locator("#rbody .kwlist .kwrow").last().boundingBox();
+    assert.ok(last.y + last.height <= r.bottom + 1, "the last keyword can be reached");
+    await context.close();
+  }],
+  ["a keyword clicked brings what it lights into view, clear of the popup", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await openSample(page);
+    await page.evaluate(() => FUZZYDOCS.app.setView("graph"));
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled());
+    /* zoomed in far from everything: nothing lit is on the screen */
+    await page.evaluate(() => { const v = FUZZYDOCS.graph.view(); v.k = 3; v.tx = -4000; v.ty = -4000; FUZZYDOCS.graph.drawTimed(); });
+    await pick(page, "interview-notes.txt", "keywords");
+    await page.click('#rbody button[data-term="interview"]');
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => {
+      const left = document.getElementById("reader").getBoundingClientRect().left - document.getElementById("graph").getBoundingClientRect().left;
+      return { left, at: [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.graph.screenOf(i)) };
+    });
+    assert.ok(r.at.length >= 2);
+    for (const [x, y] of r.at) assert.ok(x > 0 && x < r.left && y > 0, "on the screen, left of the popup: " + JSON.stringify(r));
+    await context.close();
+  }],
 ];

@@ -96,6 +96,9 @@ input[type=file]{display:none}
 /* the reader: a popup over the graph, at the top right until it is dragged by its head */
 #reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
+/* the popup's document part fills what is left under its switch, so its body scrolls instead of running off */
+#rdoc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#rdoc[hidden]{display:none}
 #reader .rhead,#reader .rswitch{cursor:grab;user-select:none}
 .rswitch{display:flex;align-items:center;gap:4px;padding:8px 10px 0 12px}
 .rswitch button[data-pane]{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:3px 12px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
@@ -111,15 +114,12 @@ input[type=file]{display:none}
 body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
 /* 용어: the dictionary on the left, a term's definition and use on the right */
 #termsview{flex:1;min-height:0;display:flex}
-/* Ask: a circle at the bottom right; open, a short conversation above it */
-#ask{position:fixed;right:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
-#ask>*{pointer-events:auto}
-.askfab{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
-.askfab:hover{filter:brightness(1.08)}
-.askpanel{width:min(400px,calc(100vw - 32px));height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22);overflow:hidden;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
-.askpanel[hidden]{display:none}
-.askhead{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.askhead .asknote{font:11px var(--mono);color:var(--faint);flex:1;min-width:0}
+/* Ask: the search box's second mode; the conversation stands under the box */
+.askthread{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;max-height:min(60vh,540px);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);text-align:left}
+.askthread[hidden]{display:none}
+.homesearch .askthread{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.askthead{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2)}
+.askthead .asknote{font:11px var(--mono);color:var(--faint);flex:1;min-width:0}
 .asklog{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .askmsg{max-width:92%;padding:8px 11px;border-radius:12px}
 .askmsg.me{align-self:flex-end;background:var(--accent);color:#fff}
@@ -135,9 +135,6 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .askdoc .f,.askdoc .s{grid-column:2;font-size:11.5px;color:var(--dim)}
 .askdoc .s mark{background:var(--mark);color:inherit;border-radius:2px}
 .asklink{border:0;background:none;color:var(--accent);padding:2px 0;font:600 12px inherit;cursor:pointer}
-.askform{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
-.askform input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
-.askform button{border:0;border-radius:9px;padding:0 14px;background:var(--accent);color:#fff;font:600 12.5px inherit;cursor:pointer}
 #termsview .tside{flex:none;width:320px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
 #termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
 #termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -264,7 +261,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .herotitle:focus{outline:none}
 .herosub{margin:10px auto 0;max-width:640px;font:13px/1.6 var(--mono);color:var(--dim)}
 .homesearch{max-width:var(--homew);margin:22px auto 0;position:relative}
-.homesearch .srchq{font-size:15px;padding:14px 96px 14px 44px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px}
+.homesearch .srchq{font-size:15px;padding:14px 96px 14px 158px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px}
 .homesearch .srchq:focus{outline:none;border-color:var(--accent)}
 .homesearch .srchbox::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
@@ -296,7 +293,13 @@ body.dragging .homeopen,body.dragging #work{background:var(--accent-soft);outlin
 
 /* the search: on Home and in its dialog */
 .srchbox{position:relative}
-.srchq{width:100%;font:14px var(--mono);padding:10px 92px 10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.srchbox::before{content:"";position:absolute;left:14px;top:50%;width:12px;height:12px;transform:translateY(-58%);pointer-events:none;border:2px solid var(--accent);border-radius:50%}
+.srchbox::after{content:"";position:absolute;left:25px;top:50%;width:5px;height:2px;transform:translateY(4px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
+.srchmode{position:absolute;left:36px;top:50%;transform:translateY(-50%);display:flex;gap:2px;padding:2px;border-radius:7px;background:var(--line2);z-index:1}
+.homesearch .srchmode{left:40px}
+.srchmode button{border:0;background:none;padding:3px 9px;border-radius:5px;font:600 11px var(--mono);color:var(--dim);cursor:pointer}
+.srchmode button[aria-pressed="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.srchq{width:100%;font:14px var(--mono);padding:10px 92px 10px 146px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .srchq:focus{border-color:var(--accent);outline:none}
 .srchq::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
 .srchms{position:absolute;right:44px;top:50%;transform:translateY(-50%);font:10px var(--mono);color:var(--faint);pointer-events:none}
@@ -361,7 +364,7 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gfoot .legend .ltype[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
 .gfoot .legend .ltype .n{font:10.5px var(--mono);color:var(--faint)}
 .gnote{font:11px var(--mono);color:var(--faint);padding-left:4px}
-#gmini{position:absolute;right:14px;bottom:80px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
+#gmini{position:absolute;right:14px;bottom:12px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
 .gtip{position:absolute;z-index:3;pointer-events:none;min-width:200px;max-width:340px;padding:8px 11px;border-radius:10px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
 .gtip .tn{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .gtip .tp{color:var(--dim);font-size:11.5px}
@@ -575,6 +578,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
           <button type="button" data-groups="folders" aria-pressed="false" data-t="graph.groups.folders">Folders</button>
         </div>
         <button type="button" id="glabels" aria-pressed="true" data-t="graph.labels">Labels</button>
+        <button type="button" id="gcompact" aria-pressed="false" data-t="graph.compact" data-t-title="graph.compact.why">Compact</button>
         <button type="button" id="gclear" data-t="graph.clear" hidden>Clear selection</button>
       </div>
       <div class="gfoot"><div class="legend" id="glegend"></div><div class="gtune" id="gtune" role="group" data-t-label="settings.related"></div><div class="gnote" id="gnote"></div></div>
@@ -583,7 +587,6 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       <div class="gempty" id="gempty" hidden></div>
     </section>
   </main>
-  <div id="ask"></div>
   <aside id="reader" data-t-label="reader.label">
     <div class="rswitch" id="rswitch" role="group" data-t-label="reader.label"><button type="button" data-pane="doc" aria-pressed="true" data-t="reader.pane.doc">Document</button><button type="button" data-pane="keywords" aria-pressed="false" data-t="reader.pane.keywords">Keywords</button><span class="grow"></span><button type="button" class="dismiss" id="rswitchclose" data-t-label="reader.close">×</button></div>
     <div class="rempty" id="rempty" data-t="reader.empty">Click a document in the graph or the list to read it here.</div>
@@ -4758,7 +4761,7 @@ class Corpus {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "ask.fab": "Ask", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.send": "Ask", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". I turn it into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.note": "searches your folder; not an AI model", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -4783,7 +4786,7 @@ const EN = Object.freeze({
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
   "list.title": "Documents", "list.sort": "Sort by", "list.filter": "Filter by name", "list.count": "{n} of {total}", "list.empty": "No documents match.",
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
-  "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.typeToggle": "Show or hide this type", "reader.pane.doc": "Document", "reader.pane.keywords": "Keywords", "reader.kw.title": "Keywords of the folder", "reader.kw.find": "Find a keyword", "reader.kw.hint": "Click a keyword to light every document that holds it; again to stop.", "reader.kw.count": "{n} documents", "reader.pickDoc": "Click a document in the graph to read it here.", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.radial": "Radial", "graph.shape.tree": "Tree", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
+  "graph.compact": "Compact", "graph.compact.why": "Lay out only the documents shown, nearer each other", "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.typeToggle": "Show or hide this type", "reader.pane.doc": "Document", "reader.pane.keywords": "Keywords", "reader.kw.title": "Keywords of the folder", "reader.kw.find": "Find a keyword", "reader.kw.hint": "Click a keyword to light every document that holds it; again to stop.", "reader.kw.count": "{n} documents", "reader.pickDoc": "Click a document in the graph to read it here.", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.radial": "Radial", "graph.shape.tree": "Tree", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
   "graph.label": "A graph of {nodes} documents and {edges} links between them. The Documents view lists the same documents.",
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
@@ -4810,7 +4813,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "ask.fab": "Ask", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.send": "묻기", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.note": "폴더를 검색합니다. AI 모델이 아닙니다", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -4835,7 +4838,7 @@ const KO = Object.freeze({
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
   "list.title": "문서 목록", "list.sort": "정렬", "list.filter": "이름으로 거르기", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
-  "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "그룹", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.typeToggle": "이 종류를 보이거나 숨깁니다", "reader.pane.doc": "문서", "reader.pane.keywords": "키워드", "reader.kw.title": "폴더의 키워드", "reader.kw.find": "키워드 찾기", "reader.kw.hint": "키워드를 누르면 그 단어가 있는 문서를 모두 밝힙니다. 한 번 더 누르면 끕니다.", "reader.kw.count": "문서 {n}개", "reader.pickDoc": "그래프에서 문서를 누르면 여기서 읽을 수 있습니다.", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.shape.tree": "트리", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
+  "graph.compact": "촘촘히", "graph.compact.why": "보이는 문서만 서로 가깝게 다시 배치합니다", "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "그룹", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.typeToggle": "이 종류를 보이거나 숨깁니다", "reader.pane.doc": "문서", "reader.pane.keywords": "키워드", "reader.kw.title": "폴더의 키워드", "reader.kw.find": "키워드 찾기", "reader.kw.hint": "키워드를 누르면 그 단어가 있는 문서를 모두 밝힙니다. 한 번 더 누르면 끕니다.", "reader.kw.count": "문서 {n}개", "reader.pickDoc": "그래프에서 문서를 누르면 여기서 읽을 수 있습니다.", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.shape.tree": "트리", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
   "graph.label": "문서 {nodes}개와 그 사이의 연결 {edges}개를 그린 그래프. 문서 목록 보기에 같은 문서들이 있습니다.",
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
@@ -5021,7 +5024,7 @@ async function pickFolder() {
 // The page's state and the events its views listen to. Views read the state and call the actions; the actions, which
 // need the file system and the workers, are filled in by bootstrap. Events: "corpus" (a folder was read), "edges"
 // (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
-// "query" (what the search matches), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
+// "query" (what the search matches), "searchmode" and "asked" (the search boxes' mode and conversation), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
 
 
 /**
@@ -5036,7 +5039,7 @@ function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -5059,6 +5062,14 @@ function createApp() {
       app.state.group = null;
       app.state.linkWord = "";
       if (d >= 0) app.state.pane = "doc";
+      /* a document picked anywhere (a search's Enter, a related document, a card, the side tree) ends a search's or a
+         keyword's highlight, as a click on the graph does: what is picked is lit, with its neighbours */
+      app.state.pickedFrom = d >= 0 && app.state.matches && app.state.matches.has(d) ? { doc: d, query: app.state.query } : null;
+      if (d >= 0 && app.state.matches) {
+        app.state.query = "";
+        app.state.matches = null;
+        app.emit("query", "", null);
+      }
       app.emit("select", d);
     },
     /** Shows the popup's document or its keywords; "close" closes it (and the selection). */
@@ -5095,10 +5106,16 @@ function createApp() {
       app.state.view = view;
       app.emit("view", view);
     },
-    setQuery(query, matches) {
+    /** The search boxes' mode: "search" (as typed) or "ask" (a conversation). */
+    setSearchMode(mode) {
+      app.state.searchMode = mode === "ask" ? "ask" : "search";
+      app.emit("searchmode", app.state.searchMode);
+    },
+    /** What the search (or a keyword, or an answer) lights; `o.reveal` brings it into view on the graph. */
+    setQuery(query, matches, o) {
       app.state.query = query;
       app.state.matches = matches;
-      app.emit("query", query, matches);
+      app.emit("query", query, matches, o);
     },
   };
   return app;
@@ -5161,7 +5178,7 @@ function familyClass(family) {
 
 /**
  * Fills the elements under `root` that name a message: `data-t` sets the text, `data-t-label` the label (aria-label
- * and title), `data-t-placeholder` the placeholder.
+ * and title), `data-t-title` the title alone (a hint beside a visible name), `data-t-placeholder` the placeholder.
  * @param {ParentNode} root
  * @param {(key: string) => string} t
  */
@@ -5172,6 +5189,7 @@ function applyMessages(root, t) {
     el.setAttribute("aria-label", text);
     if (!el.matches("dialog,aside,section,[role=group]")) el.title = text;
   }
+  for (const el of root.querySelectorAll("[data-t-title]")) el.title = t(el.getAttribute("data-t-title"));
   for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
 }
 
@@ -5377,7 +5395,9 @@ function editsAllowed(spelledLength) {
 // A question asked in words, read for searching (no language model: the page's own rules). Its words are kept but the
 // asking ones (어디, 알려줘, where, show...) and Korean particles at a word's end; what it asks for is read from its
 // cues: how many (몇, how many), the latest (최근, latest), who (누가, 작성자, who), else the documents themselves. The
-// company's dictionary, when one is open, widens each word that names a term to the term's names and synonyms.
+// company's dictionary, when one is open, widens each word that names a term to the term's names and synonyms. A turn
+// of a conversation is read for how it builds on the one before: narrowing it (그 중, among them), dropping what holds a
+// word (초안은 빼고, except drafts), keeping kinds of file (엑셀만, only PDFs).
 
 
 const ASKING = new Set(("어디 어디에 어디서 어느 무엇 뭐 뭐야 개 개야 건 뭔가 어떤 어떻게 알려줘 알려 줘 주세요 찾아줘 찾아 찾기 보여줘 보여 있어 있나 있나요 있는지 있는 " +
@@ -5430,62 +5450,80 @@ function widen(words, terms) {
   return { words: out, terms: found };
 }
 
-// A question read for searching. Other modules import from here only.
-
-// Ask: a corner at the bottom right, closed to a circle, open to a short conversation that turns a question into a
-// search. It is not a language model: the question's words are read (domain/ask), widened by the company's dictionary
-// when one is open, and searched as the search box does (BM25 over the folder); the answer says what was found in
-// sentences made from what the search returns: how many, the best documents with the line each matched, the term the
-// question names, and, as asked, the latest or who wrote them. A found document opens in the graph's reader; all of
-// them can be lit on the graph at once.
-
+/* "among the ones before" */
+const ASK_NARROW_RE = /그\s*중에서|그\s*중에|그\s*중|이\s*중에서|이\s*중에|이\s*중|거기서|거기에서|여기서|그\s*안에서|그\s*가운데|among (?:them|those|these)|of (?:them|those|these)|within (?:them|those|these)|\bonly\b|\bjust\b/gi;
+/* the word before these is dropped (초안은 빼고), and the word after these (except drafts) */
+const ASK_EXCEPT_AFTER = new Set(["빼고", "제외", "제외하고", "말고", "빼줘", "제외해줘"]);
+const ASK_EXCEPT_BEFORE = new Set(["except", "without", "excluding", "not"]);
+const ASK_FAMILY_WORDS = {
+  excel: ["엑셀", "excel", "xlsx", "xls", "spreadsheet", "spreadsheets"], word: ["워드", "docx", "doc"],
+  powerpoint: ["ppt", "pptx", "파워포인트", "powerpoint", "deck", "decks"], pdf: ["pdf", "pdfs"],
+  image: ["이미지", "사진", "image", "images", "png", "jpg", "jpeg"], data: ["csv", "tsv"], text: ["텍스트", "txt", "md", "markdown"],
+  chat: ["대화", "chat", "chats", "conversation", "conversations"],
+};
+const ASK_FAMILY_OF = new Map(Object.entries(ASK_FAMILY_WORDS).flatMap(([f, ws]) => ws.map((w) => [w, f])));
 
 /**
+ * One turn of a conversation: what `readQuestion` reads, and how it builds on the turn before.
+ * @param {string} text
+ * @returns {{ words: string[], intent: "count" | "latest" | "who" | "find", narrow: boolean, exclude: string[], families: string[] }}
+ */
+function readTurn(text) {
+  const all = String(text || "").toLowerCase();
+  const narrow = new RegExp(ASK_NARROW_RE.source, "i").test(all);
+  const toks = all.replace(ASK_NARROW_RE, " ").split(/[\s,.?!;:()"'“”‘’[\]{}]+/).filter(Boolean);
+  const exclude = [], families = [], keep = [];
+  for (let i = 0; i < toks.length; i++) {
+    const raw = toks[i];
+    if (ASK_EXCEPT_AFTER.has(raw)) { const prev = keep.pop(); if (prev) exclude.push(stripParticle(prev)); continue; }
+    if (ASK_EXCEPT_BEFORE.has(raw)) { if (toks[i + 1]) exclude.push(stripParticle(toks[++i])); continue; }
+    const fam = ASK_FAMILY_OF.get(stripParticle(raw)) || ASK_FAMILY_OF.get(raw);
+    if (fam) { if (!families.includes(fam)) families.push(fam); continue; }
+    keep.push(raw);
+  }
+  const { words } = readQuestion(keep.join(" "));
+  return { words, intent: readQuestion(all).intent, narrow, exclude, families };
+}
+
+// A question read for searching. Other modules import from here only.
+
+// Ask: the search box's second mode, a conversation that turns each question into a search and builds on the answer
+// before. It is not a language model: the question's words are read (domain/ask), widened by the company's dictionary
+// when one is open, and searched as the search box does (BM25 over the folder). A turn can build on the last answer:
+// narrow it (그 중 …, among them …), drop what holds a word (초안은 빼고, except drafts), keep kinds of file (엑셀만, only
+// PDFs), or ask the last answer something (최신은?, 누가 썼어?, 몇 개?). The answer says what was found in sentences made
+// from what the search returns. One conversation per page: the box on Home and the one in the dialog share it.
+
+
+const askers = new WeakMap();
+
+/**
+ * The page's conversation: its messages, and the documents of its last answer.
  * @param {ReturnType<import("../app/app.js").createApp>} app
  */
-function mountAsk(app) {
-  const host = document.getElementById("ask");
-  host.innerHTML = '<div class="askpanel" role="dialog" hidden><div class="askhead"><b></b><span class="asknote"></span><button type="button" class="dismiss" data-ask="close">×</button></div><div class="asklog" aria-live="polite"></div><form class="askform"><input type="text" autocomplete="off"><button type="submit" class="primary"></button></form></div><button type="button" class="askfab" data-ask="open"></button>';
-  const panel = host.querySelector(".askpanel"), log = host.querySelector(".asklog"), form = host.querySelector("form"), input = form.querySelector("input"), fab = host.querySelector(".askfab");
-  let asked = 0;
-  const label = () => {
-    fab.textContent = app.t("ask.fab");
-    fab.setAttribute("aria-label", app.t("ask.title"));
-    panel.setAttribute("aria-label", app.t("ask.title"));
-    panel.querySelector(".askhead b").textContent = app.t("ask.title");
-    panel.querySelector(".asknote").textContent = app.t("ask.note");
-    panel.querySelector('[data-ask="close"]').setAttribute("aria-label", app.t("reader.close"));
-    input.placeholder = app.t("ask.placeholder");
-    input.setAttribute("aria-label", app.t("ask.placeholder"));
-    form.querySelector("button").textContent = app.t("ask.send");
-    if (!asked) log.innerHTML = `<div class="askmsg bot">${esc(app.t("ask.hello"))}</div>`;
-  };
-  const open = (yes) => {
-    panel.hidden = !yes;
-    fab.setAttribute("aria-expanded", String(yes));
-    host.classList.toggle("open", yes);
-    if (yes) input.focus();
-  };
-  const say = (html, who) => {
-    log.insertAdjacentHTML("beforeend", `<div class="askmsg ${who}">${html}</div>`);
-    log.scrollTop = log.scrollHeight;
+function askerOf(app) {
+  if (askers.has(app)) return askers.get(app);
+  /** @type {{ who: "me" | "bot", html: string }[]} */
+  let log = [];
+  /** @type {{ results: any[], words: string[] } | null} */
+  let last = null;
+
+  const markSnippet = (s) => {
+    let out = "", at = 0;
+    for (const [a, b] of s.marks) { out += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
+    return out + esc(s.text.slice(at));
   };
   const docRow = (r) => {
     const d = app.corpus.docs[r.doc];
     const snip = r.snippet ? markSnippet(r.snippet) : "";
     return `<button type="button" class="askdoc" data-doc="${r.doc}"><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${snip}</span>` : ""}</button>`;
   };
-  const markSnippet = (s) => {
-    let out = "", at = 0;
-    for (const [a, b] of s.marks) { out += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
-    return out + esc(s.text.slice(at));
-  };
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
    * when no document holds them all, those holding the most of them (`relaxed`). */
   const searchFor = (c, words, terms) => {
     const best = new Map();
-    const take = (list, bonus = 0) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score + bonus > had.score) best.set(r.doc, { ...r, score: r.score + bonus }); } };
+    const take = (list) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score > had.score) best.set(r.doc, r); } };
     take(c.search(words.join(" "), 300));
     for (const t of terms) {
       const names = [t.name, t.korean, ...t.synonyms].filter(Boolean);
@@ -5504,24 +5542,42 @@ function mountAsk(app) {
       hits.set(r.doc, h);
     }
     const most = Math.max(0, ...[...hits.values()].map((h) => h.n));
-    const results = [...hits.values()].filter((h) => h.n >= Math.max(1, most - 0)).sort((a, b) => b.n - a.n || b.score - a.score);
+    const results = [...hits.values()].filter((h) => h.n >= Math.max(1, most)).sort((a, b) => b.n - a.n || b.score - a.score);
     return { results, relaxed: true };
   };
+  /* a document holds a word: in its name or its text, ignoring case */
+  const holds = (d, w) => (d.name + "\n" + (d.text || "")).toLowerCase().includes(w);
 
-  /** The answer to a question: sentences and documents from the search. */
+  /** The answer to one turn, as HTML; the conversation's last answer becomes this one's documents. */
   const answer = (text) => {
     const c = app.corpus;
     if (!c) return esc(app.t("ask.noFolder"));
-    const q = readQuestion(text);
+    const q = readTurn(text);
     const g = widen(q.words, app.state.glossary ? app.state.glossary.terms : []);
-    if (!g.words.length) return esc(app.t("ask.noWords"));
-    const { results, relaxed } = searchFor(c, q.words, g.terms);
+    /* builds on the last answer when it says so, or when it names nothing new to look for */
+    const onLast = !!last && (q.narrow || !q.words.length);
+    if (!q.words.length && !onLast) return esc(app.t(q.families.length || q.exclude.length ? "ask.noLast" : "ask.noWords"));
+    let results, relaxed = false;
+    if (onLast && !q.words.length) results = last.results;
+    else {
+      ({ results, relaxed } = searchFor(c, q.words, g.terms));
+      if (onLast) { const before = new Set(last.results.map((r) => r.doc)); results = results.filter((r) => before.has(r.doc)); }
+    }
+    if (q.families.length) results = results.filter((r) => q.families.includes(c.docs[r.doc].family));
+    if (q.exclude.length) results = results.filter((r) => !q.exclude.some((w) => holds(c.docs[r.doc], w)));
+    const words = onLast ? [...last.words, ...q.words] : q.words;
     let html = "";
+    const how = [];
+    if (onLast) how.push(app.t("ask.within", { n: last.results.length }));
+    if (q.families.length) how.push(app.t("ask.only", { kinds: q.families.map((f) => app.t("family." + f)).join(", ") }));
+    if (q.exclude.length) how.push(app.t("ask.except", { words: q.exclude.join(", ") }));
+    if (how.length) html += `<p class="asksmall">${esc(how.join(" · "))}</p>`;
     for (const t of g.terms.slice(0, 2)) {
       html += `<div class="askterm"><b>${esc(t.name)}</b>${t.korean && t.korean !== t.name ? ` · ${esc(t.korean)}` : ""}${t.type ? ` · <code>${esc(t.type)}</code>` : ""}${t.formula ? `<div>${esc(app.t("terms.f.formula"))}: <code>${esc(t.formula)}</code></div>` : ""}${t.about ? `<div>${esc(t.about)}</div>` : ""}<button type="button" class="asklink" data-term="${t.id}">${esc(app.t("ask.openTerm"))}</button></div>`;
     }
     if (g.words.length > q.words.length) html += `<p class="asksmall">${esc(app.t("ask.widened", { words: g.words.slice(q.words.length).join(", ") }))}</p>`;
-    if (!results.length) return html + esc(app.t("ask.none", { words: q.words.join(", ") }));
+    if (!results.length) return html + esc(app.t("ask.none", { words: words.join(", ") || "…" }));
+    last = { results, words };
     if (relaxed) html += `<p class="asksmall">${esc(app.t("ask.relaxed"))}</p>`;
     const n = results.length;
     if (q.intent === "count") {
@@ -5532,41 +5588,36 @@ function mountAsk(app) {
       const who = new Map();
       for (const r of results.slice(0, 50)) { const a = (c.docs[r.doc].meta && c.docs[r.doc].meta.creator) || ""; if (a) who.set(a, (who.get(a) || 0) + 1); }
       html += `<p>${esc(who.size ? app.t("ask.who", { who: [...who].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([a, k]) => `${a} (${k})`).join(", ") }) : app.t("ask.whoUnknown"))}</p>`;
-    } else html += `<p>${esc(app.t("ask.found", { n, words: q.words.join(", ") }))}</p>`;
+    } else if (q.intent !== "latest") html += `<p>${esc(app.t("ask.found", { n, words: words.join(", ") || "…" }))}</p>`;
     const shown = q.intent === "latest" ? [...results].sort((a, b) => (c.docs[b.doc].modified || 0) - (c.docs[a.doc].modified || 0)) : results;
     if (q.intent === "latest") html += `<p>${esc(app.t("ask.latest", { date: dateText(c.docs[shown[0].doc].modified, app.lang) }))}</p>`;
     html += `<div class="askdocs">${shown.slice(0, 5).map(docRow).join("")}</div>`;
-    html += `<button type="button" class="asklink" data-light="${esc(JSON.stringify({ q: q.words.join(" "), docs: results.map((r) => r.doc) }))}">${esc(app.t("ask.light", { n }))}</button>`;
+    html += `<button type="button" class="asklink" data-light="${esc(JSON.stringify({ q: words.join(" "), docs: results.map((r) => r.doc) }))}">${esc(app.t("ask.light", { n }))}</button>`;
     return html;
   };
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
-    if (!text) return;
-    asked++;
-    say(esc(text), "me");
-    input.value = "";
-    say(answer(text), "bot");
-  });
-  host.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term]");
-    if (!b) return;
-    if (b.dataset.ask) { open(b.dataset.ask === "open" ? panel.hidden : false); return; }
-    if (b.dataset.doc !== undefined) { app.setView("graph"); app.select(Number(b.dataset.doc)); return; }
-    if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
-    const l = JSON.parse(b.dataset.light);
-    app.setView("graph");
-    app.select(-1);
-    app.setQuery(l.q, new Set(l.docs));
-  });
-  panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); open(false); fab.focus(); } });
-  app.on("lang", label);
-  label();
-  return { open, answer };
+  const asker = {
+    /** The conversation so far. */
+    log: () => log,
+    /** Asks, adds the question and its answer to the conversation, and tells the boxes. */
+    ask(text) {
+      const t = String(text || "").trim();
+      if (!t) return "";
+      log.push({ who: "me", html: esc(t) });
+      const html = answer(t);
+      log.push({ who: "bot", html });
+      app.emit("asked");
+      return html;
+    },
+    /** Starts over: no messages, no last answer. */
+    reset() { log = []; last = null; app.emit("asked"); },
+  };
+  app.on("corpus", () => { last = null; });
+  askers.set(app, asker);
+  return asker;
 }
 
-// Ask: a question turned into a search, in a corner. Other modules import from here only.
+// Ask: a question turned into a search, a conversation in the search box. Other modules import from here only.
 
 // Groups of documents that belong together: communities found by label propagation (Raghavan, Albert and Kumara,
 // 2007) over the weighted edges. Every node starts in its own group; in turn, each takes the group its neighbours weigh
@@ -5668,6 +5719,10 @@ function roundHull(points, r) {
 // an edge between two groups pulls far less than one inside a group, and after each step any two groups whose circles
 // (centre, farthest member, a margin) overlap are pushed apart whole, as is a node outside a group that sits inside its
 // circle. A group can also be a part of a larger one (a folder in a topic), pulled together more gently.
+//
+// A layout can be made compact (`setCompact`): only the nodes given as active take part (the others stay where they are
+// and push nothing), each is pulled harder toward the centre and pushed apart less, and links rest shorter, so a few
+// documents shown out of many sit near each other instead of where they were among all of them.
 
 const ALPHA_MIN = 0.001;
 const ALPHA_DECAY = 1 - Math.pow(ALPHA_MIN, 1 / 300);
@@ -5680,11 +5735,13 @@ const DISTANCE_MIN2 = 1;
    little shape */
 const LINKS_PER_NODE = 12;
 const COHESION = 0.1, COHESION_SUB = 0.05, ACROSS = 0.08, GROUP_PAD = 34, GROUP_MIN = 3;
+/* compact: gravity three times, charge a little over half, links three quarters as long */
+const TIGHT_GRAVITY = 3, TIGHT_CHARGE = 0.55, TIGHT_REST = 0.75;
 
 /**
  * @typedef {{ n: number, x: Float64Array, y: Float64Array, vx: Float64Array, vy: Float64Array, fixed: Uint8Array,
  *   links: { a: number, b: number, rest: number, strength: number, base: number, bias: number }[], alpha: number, alphaTarget: number,
- *   group: Int32Array | null, sub: Int32Array | null }} Layout
+ *   group: Int32Array | null, sub: Int32Array | null, active: Uint8Array | null, tight: boolean }} Layout
  */
 
 /**
@@ -5721,8 +5778,20 @@ function createLayout(n, edges, maxPer = LINKS_PER_NODE) {
     base: (0.3 + e.weight) / Math.min(degree[e.a], degree[e.b]),
     bias: degree[e.a] / (degree[e.a] + degree[e.b]),
   }));
-  return { n, x, y, vx: new Float64Array(n), vy: new Float64Array(n), fixed: new Uint8Array(n), links, alpha: 1, alphaTarget: 0, group: null, sub: null };
+  return { n, x, y, vx: new Float64Array(n), vy: new Float64Array(n), fixed: new Uint8Array(n), links, alpha: 1, alphaTarget: 0, group: null, sub: null, active: null, tight: false };
 }
+
+/**
+ * Makes the layout compact over the `active` nodes, or not (null): see the head of this file. It is warmed up again.
+ * @param {Layout} L
+ * @param {Uint8Array | null} active
+ */
+function setCompact(L, active) {
+  L.active = active;
+  L.tight = !!active;
+  L.alpha = Math.max(L.alpha, 0.6);
+}
+const on = (L, i) => !L.active || L.active[i] === 1;
 
 /**
  * Sets the groups the layout keeps together and apart: a group a node (-1 for none), and optionally a smaller group
@@ -5779,7 +5848,7 @@ function shift(L, c, dx, dy) {
 function separateGroups(L, passes = 2) {
   if (!L.group) return;
   for (let pass = 0; pass < passes; pass++) {
-    const circles = [...groupCircles(L).values()];
+    const circles = [...groupCircles(L, (i) => on(L, i)).values()];
     for (let a = 0; a < circles.length; a++) {
       for (let b = a + 1; b < circles.length; b++) {
         const A = circles[a], B = circles[b];
@@ -5795,7 +5864,7 @@ function separateGroups(L, passes = 2) {
     }
     for (const c of circles) {
       for (let i = 0; i < L.n; i++) {
-        if (L.fixed[i] || (L.group[i] >= 0 && L.group[i] === L.group[c.ids[0]])) continue;
+        if (L.fixed[i] || !on(L, i) || (L.group[i] >= 0 && L.group[i] === L.group[c.ids[0]])) continue;
         let dx = L.x[i] - c.x, dy = L.y[i] - c.y, d = Math.hypot(dx, dy);
         if (d >= c.r) continue;
         if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
@@ -5811,14 +5880,14 @@ function cohere(L, of, strength, alpha) {
   const sx = new Map(), sy = new Map(), n = new Map();
   for (let i = 0; i < L.n; i++) {
     const g = of[i];
-    if (g < 0) continue;
+    if (g < 0 || !on(L, i)) continue;
     sx.set(g, (sx.get(g) || 0) + L.x[i]);
     sy.set(g, (sy.get(g) || 0) + L.y[i]);
     n.set(g, (n.get(g) || 0) + 1);
   }
   for (let i = 0; i < L.n; i++) {
     const g = of[i];
-    if (g < 0 || n.get(g) < 2) continue;
+    if (g < 0 || !on(L, i) || n.get(g) < 2) continue;
     L.vx[i] += (sx.get(g) / n.get(g) - L.x[i]) * strength * alpha;
     L.vy[i] += (sy.get(g) / n.get(g) - L.y[i]) * strength * alpha;
   }
@@ -5828,6 +5897,7 @@ function cohere(L, of, strength, alpha) {
 function quadOf(L) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < L.n; i++) {
+    if (!on(L, i)) continue;
     if (L.x[i] < x0) x0 = L.x[i];
     if (L.x[i] > x1) x1 = L.x[i];
     if (L.y[i] < y0) y0 = L.y[i];
@@ -5852,7 +5922,7 @@ function quadOf(L) {
       depth++;
     }
   };
-  for (let i = 0; i < L.n; i++) insert(root, i, 0);
+  for (let i = 0; i < L.n; i++) if (on(L, i)) insert(root, i, 0);
   const accumulate = (cell) => {
     if (cell.kids) {
       let m = 0, cx = 0, cy = 0;
@@ -5901,7 +5971,7 @@ function charge(L, root, i, alpha) {
       L.vy[i] -= jy * alpha;
       l2 = DISTANCE_MIN2;
     }
-    const w = (CHARGE * mass * alpha) / l2;
+    const w = (CHARGE * (L.tight ? TIGHT_CHARGE : 1) * mass * alpha) / l2;
     L.vx[i] += dx * w;
     L.vy[i] += dy * w;
   }
@@ -5914,12 +5984,13 @@ function charge(L, root, i, alpha) {
 function layoutStep(L) {
   if (L.alpha < ALPHA_MIN && !L.alphaTarget) return false;
   L.alpha += (L.alphaTarget - L.alpha) * ALPHA_DECAY;
-  const alpha = L.alpha;
+  const alpha = L.alpha, restBy = L.tight ? TIGHT_REST : 1, gravity = GRAVITY * (L.tight ? TIGHT_GRAVITY : 1);
   for (const k of L.links) {
+    if (!on(L, k.a) || !on(L, k.b)) continue;
     let dx = L.x[k.b] + L.vx[k.b] - L.x[k.a] - L.vx[k.a], dy = L.y[k.b] + L.vy[k.b] - L.y[k.a] - L.vy[k.a];
     if (!dx && !dy) dx = 1e-3;
     const l = Math.sqrt(dx * dx + dy * dy);
-    const f = ((l - k.rest) / l) * alpha * k.strength;
+    const f = ((l - k.rest * restBy) / l) * alpha * k.strength;
     dx *= f;
     dy *= f;
     L.vx[k.b] -= dx * (1 - k.bias);
@@ -5929,14 +6000,14 @@ function layoutStep(L) {
   }
   if (L.n > 1) {
     const root = quadOf(L);
-    for (let i = 0; i < L.n; i++) charge(L, root, i, alpha);
+    for (let i = 0; i < L.n; i++) if (on(L, i)) charge(L, root, i, alpha);
   }
   if (L.group) cohere(L, L.group, COHESION, alpha);
   if (L.sub) cohere(L, L.sub, COHESION_SUB, alpha);
   for (let i = 0; i < L.n; i++) {
-    if (L.fixed[i]) { L.vx[i] = 0; L.vy[i] = 0; continue; }
-    L.vx[i] -= L.x[i] * GRAVITY * alpha;
-    L.vy[i] -= L.y[i] * GRAVITY * alpha;
+    if (L.fixed[i] || !on(L, i)) { L.vx[i] = 0; L.vy[i] = 0; continue; }
+    L.vx[i] -= L.x[i] * gravity * alpha;
+    L.vy[i] -= L.y[i] * gravity * alpha;
     L.vx[i] *= VELOCITY_DECAY;
     L.vy[i] *= VELOCITY_DECAY;
     L.x[i] += L.vx[i];
@@ -6249,7 +6320,7 @@ function mountGraph(app, values) {
   const mctx = mini.getContext("2d");
   const tip = document.getElementById("gtip"), note = document.getElementById("gnote"), empty = document.getElementById("gempty");
   const legend = document.getElementById("glegend"), clearBtn = document.getElementById("gclear");
-  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), shapeSeg = document.getElementById("gshape");
+  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape");
   const live = document.createElement("div");
   live.className = "sr";
   live.setAttribute("aria-live", "polite");
@@ -6265,7 +6336,7 @@ function mountGraph(app, values) {
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
   /* topics and folders are grouped by independently; with both, folders are groups within topics */
   const groupBy = { topics: true, folders: false };
-  let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true;
+  let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true, compact = false;
   let shape = "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
   const folded = new Set();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6349,16 +6420,24 @@ function mountGraph(app, values) {
     return any ? { x0, y0, x1, y1 } : null;
   };
   /** The view that frames `ids` (all shown nodes when null); null when there is nothing to frame. */
+  /* how much of the canvas's right side the popup covers, in px (0 when it is closed) */
+  const coveredRight = () => {
+    const r = document.getElementById("reader");
+    if (!r || r.hidden || getComputedStyle(r).display === "none") return 0;
+    const a = r.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    if (!a.width || a.left >= c.right || a.right <= c.left) return 0;
+    return Math.max(0, Math.min(c.right, a.right) - Math.max(c.left, a.left) + 16);
+  };
   const frameOf = (ids, maxK = 4) => {
     if (!L || !L.n || !size.w || !size.h) return null;
     const b = boxOf(ids);
     if (!b) return null;
-    const pad = 60;
-    let k = Math.min(maxK, Math.max(0.05, Math.min((size.w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
+    const pad = 60, w = ids ? Math.max(size.w * 0.4, size.w - coveredRight()) : size.w;
+    let k = Math.min(maxK, Math.max(0.05, Math.min((w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
     /* a long tree is read from its top, at a size its rows can be read at */
     if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
-    return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+    return { k, tx: shape === "tree" && tree ? treeTx(k) : w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
   };
   /* the tree moves only up and down: across, it sits a little left of the middle (the popup is at the top right), or
      at its left edge when it is wider than the view; up and down, it stops at its first and last rows */
@@ -7124,6 +7203,7 @@ function mountGraph(app, values) {
     renderChrome();
     regroup();
     retarget();
+    if (compact) setCompact(L, vis.slice());
     if (reduced() && shape === "network") layoutRun(L, 400);
     reshape(!!old);
     if (follow) fit(false);
@@ -7136,6 +7216,8 @@ function mountGraph(app, values) {
     groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
+    compactBtn.setAttribute("aria-pressed", String(compact));
+    compactBtn.hidden = shape !== "network";
     if (!c) {
       empty.hidden = false;
       empty.textContent = app.t("graph.empty");
@@ -7403,6 +7485,20 @@ function mountGraph(app, values) {
     if (b) setShape(b.dataset.shape);
   });
   labelsBtn.addEventListener("click", () => { showLabels = !showLabels; renderChrome(); request(); });
+  /* Compact: the documents shown (of a folder, of some types) laid out again among themselves, nearer each other */
+  const applyCompact = () => {
+    if (!L) return;
+    setCompact(L, compact ? vis.slice() : null);
+    if (reduced()) layoutRun(L, 400);
+  };
+  compactBtn.addEventListener("click", () => {
+    compact = !compact;
+    applyCompact();
+    renderChrome();
+    follow = true;
+    if (reduced()) fit(false);
+    request();
+  });
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
@@ -7410,17 +7506,31 @@ function mountGraph(app, values) {
   };
   const revealIds = (ids) => {
     if (!L) return;
-    /* the tree is not zoomed out to its far rows: the first is scrolled into view, at the size it is read at */
+    /* the tree is not zoomed out to its far rows: the first is scrolled to the middle, at the size it is read at,
+       unless it is near the middle already */
     if (shape === "tree" && tree) {
       const [, y] = toScreen(ids[0]);
-      if (y > 60 && y < size.h - 60) return;
+      if (y > size.h * 0.3 && y < size.h * 0.7) return;
       follow = false;
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;
     }
-    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
+    const right = size.w - Math.max(200, coveredRight());
+    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < right && y < size.h - 40; });
     if (inView) return;
     const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
+    if (to) { follow = false; fly(to, true); }
+  };
+  /* what a keyword or an answer lights is brought into view: framed in Network and on the circle (clear of the popup),
+     the first lit row scrolled to in the Tree */
+  const revealLit = (m) => {
+    if (!L || !m || !m.size) return;
+    const ids = [...m].filter((i) => app.visible(i) && !hidden[i]);
+    if (!ids.length) return;
+    if (shape === "tree") { ids.sort((a, b) => py[a] - py[b]); revealIds(ids); return; }
+    const right = size.w - coveredRight();
+    if (ids.every((j) => { const [x, y] = toScreen(j); return x > 30 && y > 30 && x < right - 30 && y < size.h - 30; })) return;
+    const to = frameOf(ids, Math.max(1, Math.min(2.2, view.k)));
     if (to) { follow = false; fly(to, true); }
   };
   app.on("select", (i) => {
@@ -7461,8 +7571,8 @@ function mountGraph(app, values) {
   });
   app.on("corpus", () => rebuild(false));
   app.on("edges", () => { rebuild(true); renderTune(); });
-  app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
-  app.on("query", retarget);
+  app.on("filter", () => { refreshVisible(); if (compact) { applyCompact(); follow = true; } reshapes(); reshape(true); if (!(follow && fit())) request(); });
+  app.on("query", (_q, m, o) => { retarget(); if (o && o.reveal) revealLit(m); });
   /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
   app.on("folders", (how) => {
     if (!app.corpus) return;
@@ -7513,7 +7623,9 @@ function mountGraph(app, values) {
 // keystroke searches the opened folder's names and contents; results are grouped by type, each with its file name,
 // its folder and the line of it that matched, the words marked. ↑ and ↓ move (wrapping), Enter opens the document,
 // Esc clears the box and then closes the dialog. What the search matches is told to the graph and the list, which mark
-// those documents.
+// those documents. A switch beside the magnifier turns the box from Search to Ask: then Enter asks, and the answers
+// stand under the box as a conversation, each question able to build on the answer before (interface/ask). Both boxes
+// share the mode and the conversation.
 
 
 const PER_GROUP = 6;
@@ -7523,25 +7635,49 @@ let searchIds = 0;
  * Mounts a search box in `host`.
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean }} o `onEscape` returns true when it handled Esc
+ * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean, onLeave?: () => void }} o `onEscape` returns true
+ *   when it handled Esc; `onLeave` is called before an answer takes the page to another view
  */
 function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
-  host.innerHTML = `<div class="srchbox"><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
-    `<div class="srchres" id="${id}r" role="listbox"></div><div class="sr" aria-live="polite"></div>`;
+  host.innerHTML = `<div class="srchbox"><div class="srchmode" role="group"><button type="button" data-mode="search" aria-pressed="true">Search</button><button type="button" data-mode="ask" aria-pressed="false">Ask</button></div><input class="srchq" id="${id}q" type="search" role="combobox" aria-expanded="false" aria-controls="${id}r" aria-autocomplete="list" autocomplete="off" spellcheck="false"><span class="srchms" aria-hidden="true"></span><button type="button" class="srchx" hidden>×</button></div>` +
+    `<div class="srchres" id="${id}r" role="listbox"></div><div class="askthread" hidden><div class="askthead"><span class="asknote"></span><button type="button" class="asklink" data-ask="reset"></button></div><div class="asklog" role="log" aria-live="polite"></div></div><div class="sr" aria-live="polite"></div>`;
   const input = host.querySelector(".srchq"), list = host.querySelector(".srchres"), ms = host.querySelector(".srchms"), live = host.querySelector(".sr");
   /* the box's own clear button, at its end: the browser's own sits where the padding begins */
   const clearX = host.querySelector(".srchx");
   clearX.addEventListener("mousedown", (e) => e.preventDefault());
   clearX.addEventListener("click", () => { input.value = ""; run(); input.focus(); });
-  let results = [], active = -1;
+  const modeBox = host.querySelector(".srchmode"), thread = host.querySelector(".askthread"), log = host.querySelector(".asklog");
+  const asker = askerOf(app);
+  const asking = () => app.state.searchMode === "ask";
+  let results = [], active = -1, threadOpen = false;
 
   const label = () => {
     clearX.setAttribute("aria-label", app.t("search.clear"));
     clearX.title = app.t("search.clear");
     const has = !!(app.corpus && app.corpus.docs.length);
-    input.placeholder = app.t(has ? "search.placeholder" : "search.placeholderEmpty");
-    input.setAttribute("aria-label", app.t("search.dialog"));
+    input.placeholder = asking() ? app.t("ask.placeholder") : app.t(has ? "search.placeholder" : "search.placeholderEmpty");
+    input.setAttribute("aria-label", app.t(asking() ? "ask.title" : "search.dialog"));
+    input.setAttribute("role", asking() ? "textbox" : "combobox");
+    modeBox.setAttribute("aria-label", app.t("search.mode"));
+    thread.querySelector(".asknote").textContent = app.t("ask.note");
+    thread.querySelector('[data-ask="reset"]').textContent = app.t("ask.new");
+  };
+  /* the conversation under the box: shown in Ask once there is one, or a hello when there is none yet */
+  const renderThread = () => {
+    const msgs = asker.log();
+    thread.hidden = !asking() || !threadOpen;
+    if (thread.hidden) return;
+    log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
+    log.scrollTop = log.scrollHeight;
+  };
+  const setMode = (m) => {
+    for (const b of modeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === m));
+    host.classList.toggle("asking", m === "ask");
+    label();
+    if (m === "ask") { results = []; list.innerHTML = ""; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); ms.textContent = ""; }
+    else run();
+    renderThread();
   };
   const setActive = (i) => {
     active = i;
@@ -7591,6 +7727,7 @@ function mountSearch(host, app, o) {
   const run = () => {
     const q = input.value.trim();
     clearX.hidden = !input.value;
+    if (asking()) return;
     if (!q || !app.corpus) {
       results = [];
       ms.textContent = "";
@@ -7611,6 +7748,19 @@ function mountSearch(host, app, o) {
 
   input.addEventListener("input", run);
   input.addEventListener("keydown", (e) => {
+    if (asking()) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        threadOpen = true;
+        asker.ask(input.value);
+        input.value = "";
+        clearX.hidden = true;
+      } else if (e.key === "Escape") {
+        if (input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; clearX.hidden = true; } else if (threadOpen && !(o.onEscape && o.onEscape())) { e.preventDefault(); threadOpen = false; renderThread(); } else e.preventDefault();
+      }
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!results.length) return;
       e.preventDefault();
@@ -7632,15 +7782,38 @@ function mountSearch(host, app, o) {
     const el = e.target.closest(".srcho");
     if (el && Number(el.dataset.i) !== active) setActive(Number(el.dataset.i));
   });
-  app.on("lang", () => { label(); render(); });
+  modeBox.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b || b.dataset.mode === app.state.searchMode) return;
+    app.setSearchMode(b.dataset.mode);
+    input.focus();
+  });
+  thread.addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+  thread.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ask], [data-doc], [data-light], [data-term]");
+    if (!b) return;
+    if (b.dataset.ask === "reset") { asker.reset(); input.focus(); return; }
+    if (b.dataset.doc !== undefined) { o.onPick(Number(b.dataset.doc)); return; }
+    if (o.onLeave) o.onLeave();
+    if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
+    const l = JSON.parse(b.dataset.light);
+    app.setView("graph");
+    app.select(-1);
+    app.setQuery(l.q, new Set(l.docs), { reveal: true });
+  });
+  app.on("searchmode", (m) => { if (m === "ask") threadOpen = true; setMode(m); });
+  app.on("asked", renderThread);
+  app.on("lang", () => { label(); render(); renderThread(); });
   app.on("corpus", () => { label(); run(); });
-  label();
+  setMode(app.state.searchMode);
   return {
     input,
     focus() { input.focus(); input.select(); },
     clear() { input.value = ""; run(); },
     /** Puts text in the box and searches it. */
     set(q) { input.value = q; run(); },
+    /** Asks, as if typed in Ask. */
+    ask(q) { app.setSearchMode("ask"); input.value = q; input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); },
   };
 }
 
@@ -7870,10 +8043,12 @@ function mountReader(app) {
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
   let tab = "keywords", blocksShown = BLOCKS_SHOWN;
 
-  /** The terms the current search matched in document d, to mark. */
+  /** The terms the current search matched in document d, to mark; or the search it was picked from. */
   const termsFor = (d) => {
-    if (!app.state.query || !app.state.matches || !app.state.matches.has(d)) return [];
-    const r = app.corpus.search(app.state.query, 500).find((x) => x.doc === d);
+    const lit = app.state.query && app.state.matches && app.state.matches.has(d);
+    const from = app.state.pickedFrom && app.state.pickedFrom.doc === d ? app.state.pickedFrom.query : "";
+    if (!lit && !from) return [];
+    const r = app.corpus.search(lit ? app.state.query : from, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
   const { blocksHtml } = blockRenderer(app);
@@ -8007,7 +8182,7 @@ function mountReader(app) {
       /* in the folder's keywords, a keyword is the one thing lit: a document selected before is let go */
       if (app.state.pane === "keywords" && app.state.selected >= 0) app.select(-1);
       if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)), { reveal: true });
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
@@ -8494,6 +8669,7 @@ function mountShell(app) {
       app.select(d);
     },
     onEscape() { dlg.close(); return true; },
+    onLeave() { dlg.close(); },
   });
   const openSearch = () => {
     if (!dlg.open) dlg.showModal();
@@ -9339,7 +9515,7 @@ const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember });
-const ask = mountAsk(app);
+const ask = askerOf(app);
 
 let pool = null;
 const getPool = () => {
