@@ -31,24 +31,30 @@ export function mountPivot(host, app, o) {
     table = pivotTable({ levels: o.levels, terms: o.terms, uses: o.uses, docs, measure: st.measure, dim: st.dim, rowsOpen: st.rowsOpen, colsOpen: st.colsOpen });
     const n = (v) => (v ? v.toLocaleString(app.lang) : "");
     const heat = (v) => (v && table.max ? ` style="--h:${(v / table.max).toFixed(3)}"` : "");
-    /* the columns' header in tiers, as rows are: an open column spans its subtotal and what is under it, a closed one
-       reaches down to the last tier */
+    /* the columns' header in tiers, as rows are: an open column spans what is under it and its subtotal, the subtotal
+       last in its group; a closed one reaches down to the last tier. The cells follow the same order. */
     const deepest = Math.max(0, ...table.cols.map((c) => c.depth + (c.open ? 1 : 0)));
     const tiers = Array.from({ length: deepest + 1 }, () => []);
+    const order = [];
     const toggle = (c) => (c.kids ? `<button type="button" class="pvtog" data-col="${esc(c.key)}" aria-expanded="${c.open}" aria-label="${esc(app.t(c.open ? "pivot.fold" : "pivot.open", { name: colLabel(c) }))}">${c.open ? "▾" : "▸"}</button>` : "");
-    table.cols.forEach((c, j) => {
-      let under = 0;
-      for (let k = j + 1; k < table.cols.length && table.cols[k].depth > c.depth; k++) under++;
-      if (c.open) {
-        tiers[c.depth].push(`<th scope="colgroup" class="pvcol pvparent" colspan="${1 + under}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`);
-        tiers[c.depth + 1].push(`<th scope="col" class="pvcol pvsub" rowspan="${deepest - c.depth}"><span>${esc(app.t("pivot.subtotal"))}</span></th>`);
-      } else tiers[c.depth].push(`<th scope="col" class="pvcol" rowspan="${deepest - c.depth + 1}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`);
-    });
+    /* a column and what is under it (the columns after it, deeper), in the order they are shown */
+    const emit = (j) => {
+      const c = table.cols[j];
+      let end = j + 1;
+      while (end < table.cols.length && table.cols[end].depth > c.depth) end++;
+      if (!c.open) { tiers[c.depth].push(`<th scope="col" class="pvcol" rowspan="${deepest - c.depth + 1}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`); order.push(j); return end; }
+      tiers[c.depth].push(`<th scope="colgroup" class="pvcol pvparent" colspan="${end - j}">${toggle(c)}<span>${esc(colLabel(c))}</span></th>`);
+      for (let k = j + 1; k < end;) k = emit(k);
+      tiers[c.depth + 1].push(`<th scope="col" class="pvcol pvsub" rowspan="${deepest - c.depth}"><span>${esc(app.t("pivot.subtotal"))}</span></th>`);
+      order.push(j);
+      return end;
+    };
+    for (let j = 0; j < table.cols.length;) j = emit(j);
     const span = deepest + 1;
     const body = table.rows.map((r, i) => `<tr class="${r.kids ? "pvgroup" : "pvterm"}"><th scope="row" style="--d:${r.depth}">${r.kids ? `<button type="button" class="pvtog" data-row="${esc(r.key)}" aria-expanded="${r.open}" aria-label="${esc(app.t(r.open ? "pivot.fold" : "pivot.open", { name: r.label }))}">${r.open ? "▾" : "▸"}</button>` : `<span class="pvleaf" aria-hidden="true">·</span>`}<span class="pvname">${esc(r.label)}</span>${r.level ? `<small>${esc(r.level)}</small>` : ""}</th>` +
-      table.cols.map((c, j) => { const v = r.values.get(c.key) || 0; return `<td${heat(v)}${v ? ` data-cell="${i}:${j}" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === c.key)}"` : ""}>${n(v)}</td>`; }).join("") +
+      order.map((j) => { const c = table.cols[j], v = r.values.get(c.key) || 0; return `<td${heat(v)}${v ? ` data-cell="${i}:${j}" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === c.key)}"` : ""}>${n(v)}</td>`; }).join("") +
       `<td class="pvtot"${r.total ? ` data-cell="${i}:-1" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === "")}"` : ""}>${n(r.total)}</td></tr>`).join("");
-    const foot = `<tr><th scope="row">${esc(app.t("pivot.total"))}</th>${table.cols.map((c) => `<td>${n(table.total.values.get(c.key) || 0)}</td>`).join("")}<td class="pvtot">${n(table.total.total)}</td></tr>`;
+    const foot = `<tr><th scope="row">${esc(app.t("pivot.total"))}</th>${order.map((j) => `<td>${n(table.total.values.get(table.cols[j].key) || 0)}</td>`).join("")}<td class="pvtot">${n(table.total.total)}</td></tr>`;
     const toggles = (name, list, value) => `<div class="tseg" role="group" aria-label="${esc(app.t("pivot." + name))}"><span class="pvlab">${esc(app.t("pivot." + name))}</span>${list.map((k) => `<button type="button" data-${name}="${k}" aria-pressed="${value === k}">${esc(app.t("pivot." + name + "." + k))}</button>`).join("")}</div>`;
     let cellHtml = "";
     if (st.cell) {

@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { toYaml } from "../../../../src/page/application/glossary/index.js";
 import { assignStandards, conformance, proposeBridge, semanticModel } from "../../../../src/page/application/semantic/index.js";
 import { parseGlossary } from "../../../../src/page/domain/glossary/index.js";
-import { deriveMeta, learnWords, metaIndex, readWords } from "../../../../src/page/domain/meta/index.js";
+import { deriveMeta, learnWords, metaIndex } from "../../../../src/page/domain/meta/index.js";
 import { readSensitive } from "../../../../src/page/domain/privacy/index.js";
 import { readSchema, schemaIndex } from "../../../../src/page/domain/schema/index.js";
 
@@ -20,7 +20,7 @@ const out = mkdtempSync(path.join(tmpdir(), "fuzzydocs-ossie-"));
 execFileSync(process.execPath, [path.join(import.meta.dirname, "../../../../tools/fixtures/corporate.mjs"), out]);
 const reg = (f) => readFileSync(path.join(out, "registry", f), "utf8");
 const derived = deriveMeta(readSchema(reg("schema-syscat.csv")).tables, readSensitive(reg("sensitive.json")).entries);
-const meta = metaIndex(derived, learnWords(derived, readWords(reg("standard-words.csv"))));
+const meta = metaIndex(derived, learnWords(derived));
 const schema = schemaIndex(readSchema(reg("schema-syscat.csv")).tables);
 const terms = parseGlossary(reg("business-dictionary.json")).terms;
 const standards = assignStandards(proposeBridge(terms, { columns: meta.columns, words: meta.words }), meta.columns);

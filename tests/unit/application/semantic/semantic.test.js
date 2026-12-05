@@ -10,7 +10,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { bridgeIssues, conformance, cutWords, proposeBridge } from "../../../../src/page/application/semantic/index.js";
 import { parseGlossary, typeKind } from "../../../../src/page/domain/glossary/index.js";
-import { deriveMeta, learnWords, readWords } from "../../../../src/page/domain/meta/index.js";
+import { deriveMeta, learnWords } from "../../../../src/page/domain/meta/index.js";
 import { readSensitive } from "../../../../src/page/domain/privacy/index.js";
 import { readSchema } from "../../../../src/page/domain/schema/index.js";
 
@@ -19,12 +19,13 @@ execFileSync(process.execPath, [path.join(import.meta.dirname, "../../../../tool
 const reg = (f) => readFileSync(path.join(out, "registry", f), "utf8");
 /* the IT meta made from the schema and the sensitive file; its words learned, the given ones winning */
 const metaColumns = deriveMeta(readSchema(reg("schema-syscat.csv")).tables, readSensitive(reg("sensitive.json")).entries);
-const meta = { columns: metaColumns, words: learnWords(metaColumns, readWords(reg("standard-words.csv"))) };
+const meta = { columns: metaColumns, words: learnWords(metaColumns) };
 const terms = parseGlossary(reg("business-dictionary.json")).terms;
 
 test("cut into standard words, longest first; a part no word is kept whole", () => {
   assert.deepEqual(cutWords("고객번호", meta.words).map((w) => w.abbr), ["CUST", "NO"]);
-  assert.deepEqual(cutWords("휴대전화 번호", meta.words).map((w) => w.abbr), ["MBL_TEL", "NO"]);
+  /* 휴대전화 is no word learned (MBL_TEL_NO has two parts unknown): kept whole */
+  assert.deepEqual(cutWords("휴대전화 번호", meta.words).map((w) => [w.word, w.abbr]), [["휴대전화", ""], ["번호", "NO"]]);
   assert.deepEqual(cutWords("고객특이사항", meta.words).map((w) => [w.word, w.abbr]), [["고객", "CUST"], ["특이사항", ""]]);
 });
 

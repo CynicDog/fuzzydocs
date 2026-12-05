@@ -21,7 +21,9 @@ const TERM_KEY = "∷term";
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {{ levels: any[], top?: any[], termAt?: number, termLabel: string, fields: any[] }} start
- * @param {{ onSave: (shape: any) => void, onCancel?: () => void, saveLabel?: string }} o
+ * @param {{ onSave: (shape: any) => void, onCancel?: () => void, saveLabel?: string, hideSave?: boolean }} o
+ *   `hideSave`: the save is the page's (a button of its own bar, clicking this one's); the data type and personal data
+ *   are the IT meta's, not offered as fields
  */
 export function mountShapeEditor(host, app, start, o) {
   const shape = { levels: start.levels.map(levelOf), top: (start.top || []).map(fieldOf) };
@@ -109,7 +111,7 @@ export function mountShapeEditor(host, app, start, o) {
   const render = () => {
     host.innerHTML = `<div class="shape">` +
       `<div class="shcol"><h3>${esc(app.t("shape.library"))}</h3><p class="thint">${esc(app.t("shape.library.why"))}</p>` +
-      `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", term.name || app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
+      `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", term.name || app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.filter((r) => r !== "type" && r !== "sensitive").map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
       `<span class="shsub">${esc(app.t("shape.library.own"))}</span><ul class="shlibs">${own.map((d, i) => libCard("c:" + i, d.name, d.type, "")).join("")}</ul>` +
       `<button type="button" class="shadd" data-add="custom">+ ${esc(app.t("shape.addCustom"))}</button></div>` +
       `<div class="shcol"><h3>${esc(app.t("shape.layers"))}</h3><p class="thint">${esc(app.t("shape.layers.why"))}</p>` +
@@ -117,7 +119,7 @@ export function mountShapeEditor(host, app, start, o) {
       `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => levelRow(l, i, shape.levels.length)).join("")}</ol>` +
       `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button></div>` +
       `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre class="code">${highlightJson(preview())}</pre>` +
-      `<div class="shacts"><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
+      `<div class="shacts"${o.hideSave ? " hidden" : ""}><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
   };
   const refreshPreview = () => { const pre = host.querySelector(".shprev pre"); if (pre) pre.innerHTML = highlightJson(preview()); };
   const focusName = (name) => { const el = host.querySelector(`[data-name="${name}"]`); if (el) { el.focus(); el.select(); } };

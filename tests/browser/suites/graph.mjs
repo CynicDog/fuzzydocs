@@ -235,6 +235,11 @@ export const tests = [
     await page.mouse.up();
     const r1 = await page.locator("#reader").boundingBox();
     assert.ok(Math.abs(r1.x - (r0.x - 300)) < 3 && Math.abs(r1.y - (r0.y + 100)) < 3, `moved: ${r0.x},${r0.y} -> ${r1.x},${r1.y}`);
+    /* another document opened while it is open: back to its default place too */
+    await page.evaluate(() => FUZZYDOCS.app.select(2));
+    await page.waitForTimeout(100);
+    const r3 = await page.locator("#reader").boundingBox();
+    assert.ok(Math.abs(r3.x - r0.x) < 2 && Math.abs(r3.y - r0.y) < 2, "another document: the default place");
     await page.evaluate(() => FUZZYDOCS.app.select(-1));
     await page.evaluate(() => FUZZYDOCS.app.select(1));
     await page.waitForTimeout(100);

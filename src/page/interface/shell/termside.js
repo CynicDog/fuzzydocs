@@ -14,7 +14,13 @@ const SIDE_PAD = 8, SIDE_INDENT = 14;
  */
 export function mountTermSide(host, app) {
   const open = new Set();
-  let made = null, lit = "";
+  /* every group open at first, until the person folds one or folds them all */
+  let made = null, lit = "", touched = false;
+  const allGroups = () => {
+    const g = app.state.glossary, out = new Set();
+    if (g) for (const t of g.terms) for (let d = 1; d <= t.path.length; d++) out.add(t.path.slice(0, d).join("\u001f"));
+    return out;
+  };
   /* the documents each term's names are found in, made again for another folder or dictionary */
   const docsOf = () => {
     const g = app.state.glossary, c = app.corpus;
@@ -31,6 +37,7 @@ export function mountTermSide(host, app) {
   };
   const render = () => {
     const g = app.state.glossary, by = docsOf();
+    if (!touched) for (const p of allGroups()) open.add(p);
     if (!g || !by) { host.innerHTML = `<p class="tsnone">${esc(app.t(g ? "terms.openFolder" : "side.noDict"))}</p>`; return; }
     /* the terms under their groups, a level at a time */
     const groups = new Map();
@@ -57,7 +64,7 @@ export function mountTermSide(host, app) {
   };
   host.addEventListener("click", (e) => {
     const fold = e.target.closest("[data-tsfold]");
-    if (fold) { const p = fold.dataset.tsfold; if (open.has(p)) open.delete(p); else open.add(p); render(); return; }
+    if (fold) { touched = true; const p = fold.dataset.tsfold; if (open.has(p)) open.delete(p); else open.add(p); render(); return; }
     const by = docsOf(), g = app.state.glossary;
     if (!by || !g) return;
     const tr = e.target.closest("[data-tsterm]");
@@ -83,5 +90,10 @@ export function mountTermSide(host, app) {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-tsterm], [data-tsgroup]")) { e.preventDefault(); e.target.click(); }
   });
   app.on("query", (q) => { if (!q && lit) { lit = ""; if (!host.hidden) render(); } });
-  return { render, forget() { made = null; } };
+  return {
+    render,
+    forget() { made = null; },
+    /** Every group opened, or every one folded. */
+    all(openAll) { touched = true; open.clear(); if (openAll) for (const p of allGroups()) open.add(p); render(); },
+  };
 }

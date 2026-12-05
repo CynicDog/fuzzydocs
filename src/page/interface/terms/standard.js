@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // A business term with what it is in the company's data (./semantic.js), the IT meta being the source of truth: on the
-// term's page, the standard columns it is (its key, its label, its values), each with what made the match and the
-// choice of its term inside its card; the standards it may be that have no term yet; whether it is personal data, as
+// term's page, the standard columns it is (its key, its label, its values), each with what made the match: read only,
+// the IT meta's standards taking the business terms, not the other way (a standard's term is set in 스키마 › 단어,
+// where a standard's name leads, with the servers' tables that have it); the standards it may be that have no term yet; whether it is personal data, as
 // the IT meta says; and the tables of every server that have its standards. The choice of a standard's term is the
 // same control here and in 스키마 › IT 메타.
 
@@ -53,28 +54,17 @@ function basisHtml(app, row) {
  */
 export function termStandardHtml(app, sem, t) {
   if (!app.meta) return `<section class="tstdsec"><h3>${esc(app.t("std.title"))}</h3><p class="thint">${esc(app.t("std.noMeta"))}</p></section>`;
-  const rows = sem.standardsOf(t), maybe = sem.suggestionsFor(t);
+  const rows = sem.standardsOf(t);
   let html = `<section class="tstdsec"><h3>${esc(app.t("std.title"))}</h3>`;
   for (const r of rows) {
     const c = r.column;
-    html += `<div class="tstd"><div class="tstd-main"><span class="mphys">${esc(c.physical)}</span><span>${esc(c.logical)}</span><code>${esc(stdType(c))}</code><span class="tchip">${esc(app.t("std.role." + r.role))}</span>${c.sensitive ? `<span class="tkind bad">${esc(app.t("ossie.sensitive"))} · ${stdRule(app, c.encType, c.rule)}</span>` : ""}</div>` +
-      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span><button type="button" class="gtext" data-assign="${esc(c.physical)}" data-assign-term="?" aria-expanded="${sem.asking === c.physical}">${esc(app.t("gov.meta.change"))}</button><button type="button" class="gtext" data-assign="${esc(c.physical)}" data-assign-term="">${esc(app.t("std.unmap"))}</button></div>` +
+    html += `<div class="tstd"><div class="tstd-main"><button type="button" class="mphys gname" data-goto-std="${esc(c.physical)}" title="${esc(app.t("std.goto"))}">${esc(c.physical)}</button><span>${esc(c.logical)}</span><code>${esc(stdType(c))}</code><span class="tchip">${esc(app.t("std.role." + r.role))}</span>${c.sensitive ? `<span class="tkind bad">${esc(app.t("ossie.sensitive"))} · ${stdRule(app, c.encType, c.rule)}</span>` : ""}</div>` +
+      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span></div>` +
       (c.about ? `<p class="tsub">${esc(c.about)}</p>` : "") +
-      (sem.asking === c.physical ? termPicker(app, sem, r, t, { terms: sem.terms() }, c) : "") + "</div>";
+      "</div>";
   }
-  if (maybe.length) html += `<div class="tstd maybe"><span class="tsub">${esc(app.t(rows.length ? "std.maybeMore" : "std.maybe"))}</span>${maybe.map((r) => `<div class="tstd-main"><span class="mphys">${esc(r.column.physical)}</span><span>${esc(r.column.logical)}</span><code>${esc(stdType(r.column))}</code><span class="grow"></span><button type="button" data-assign="${esc(r.column.physical)}" data-assign-term="${esc(sem.keyOfTerm(t))}">${esc(app.t("std.assign", { term: t.name }))}</button></div>`).join("")}</div>`;
-  if (!rows.length && !maybe.length) html += `<p class="tsub">${esc(app.t(t.formula ? "std.metric" : "std.noneFound"))}</p>`;
+  if (!rows.length) html += `<p class="tsub">${esc(app.t(t.formula ? "std.metric" : "std.noneFound"))}</p>`;
   html += "</section>";
-  /* the servers' tables that have its standards */
-  if (app.schema && app.schema.size && rows.length) {
-    const uses = rows.flatMap((r) => sem.usesOf(r.column.physical).map((u) => ({ u, std: r.column })));
-    html += `<section><h3>${esc(app.t("std.inDb", { col: rows.map((r) => r.column.physical).join(", ") }))}</h3>` + (uses.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("gov.meta.server"))}</th><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>` +
-      uses.map(({ u, std }) => {
-        const r = app.cellRule(u.column, { tables: [u.table], schema: u.schema }, true);
-        const status = u.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>` : u.status === "deviates" ? `<span class="tkind bad">${esc(u.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>` : `<span class="tkind bad">${esc(app.t(u.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: std.physical }))}</span>`;
-        return `<tr><td>${esc(u.server || "—")}</td><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(stdType(u))}</code></td><td>${status}</td><td>${r ? `<span class="tkind bad">${stdRule(app, r.encType, r.rule)}</span>` : "—"}</td></tr>`;
-      }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("std.unused"))}</p>`) + "</section>";
-  }
   return html;
 }
 
