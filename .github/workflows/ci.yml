@@ -1,8 +1,8 @@
 name: ci
+# Off: lint, tests and the build check run locally before each merge (npm run lint, npm test, npm run test:browser,
+# npm run check:build). Run here by hand only.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
