@@ -336,8 +336,8 @@ export const tests = [
     if (await page.isVisible("#dlgsearch")) await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#dlgsearch").open);
     /* the export */
-    const masked = await page.evaluate(() => { let text = ""; const keep = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => { window.__jsonl = t; }); return keep.call(URL, b); }; FUZZYDOCS.app.actions.exportPassages(); URL.createObjectURL = keep; return text; });
-    void masked;
+    /* the file the export saves, caught as it is made */
+    await page.evaluate(() => { const keep = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => { window.__jsonl = t; }); return keep.call(URL, b); }; FUZZYDOCS.app.actions.exportPassages(); URL.createObjectURL = keep; });
     await page.waitForFunction(() => typeof window.__jsonl === "string");
     assert.ok(!(await page.evaluate(() => window.__jsonl.includes("김민수"))), "no masked value in the export");
     /* turned off for the session: shown */

@@ -2,7 +2,7 @@
 // The page from file://: it opens with no error, reads the sample folder, lists it, searches it with a typo and in
 // Korean, speaks Korean to a Korean browser and English when switched, and has no serious accessibility violation.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
@@ -299,5 +299,44 @@ export const tests = [
     assert.ok(await page.isHidden(".tmenu"));
     assert.deepEqual(errors, []);
     await context.close();
+  }],
+  ["the folder read survives a reload: the same documents and view at once, marked kept; opened again, only a changed file is read; forgotten, gone", async ({ browser }) => {
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-kept-")), "sample");
+    cpSync(path.join(import.meta.dirname, "../../../fixtures/sample"), dir, { recursive: true });
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });
+    const before = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((d) => d.path).sort());
+    await page.evaluate(() => FUZZYDOCS.kept.saved());
+    /* a document picked in the graph */
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "채용/interview-notes.txt")));
+    await page.reload();
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.state.kept, null, { timeout: 20000 });
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((d) => d.path).sort()), before);
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.lastRead), { read: 0, kept: before.length });
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].path), "채용/interview-notes.txt");
+    /* search works on the kept copy */
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("candidate").length > 0));
+    await page.click('#navbar button[data-view="home"]');
+    assert.match(await page.textContent("#homecards .card.kept"), /Kept in this browser/);
+    /* a file changed, the folder opened again: that file alone is read */
+    writeFileSync(path.join(dir, "채용", "interview-notes.txt"), "Interview notes, changed: a third candidate for the data team.");
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => !FUZZYDOCS.app.state.kept && FUZZYDOCS.app.state.lastRead && FUZZYDOCS.app.state.lastRead.read === 1, null, { timeout: 20000 });
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.lastRead), { read: 1, kept: before.length - 1 });
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("data team").length > 0));
+    await page.evaluate(() => FUZZYDOCS.kept.saved());
+    /* forgotten: a reload starts empty */
+    await page.click("#setbtn");
+    await page.click("#setbody button[data-forget]");
+    await page.click("#setclose");
+    await page.reload();
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus), null);
+    assert.deepEqual(errors, []);
+    await context.close();
+    rmSync(path.dirname(dir), { recursive: true, force: true });
   }],
 ];

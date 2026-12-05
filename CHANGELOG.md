@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The folder read survives a reload: kept in this browser's IndexedDB, shown again at once with the view as it was;
+  read again (by the picker's handle, or opened again), only changed files are read. Settings shows the storage used
+  and forgets the folder.
 - Personal data masked: a term marked 개인정보 masks its columns' values wherever they are shown or exported, for the
   session unless turned off in Settings; each fact carries its file, date and author, and each Ossie dataset its
   source.

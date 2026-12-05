@@ -16,7 +16,7 @@ import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { sqlAnalyzer } from "../infrastructure/sql/index.js";
-import { dictionaryStore } from "../infrastructure/store/index.js";
+import { dictionaryStore, folderStore } from "../infrastructure/store/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
@@ -94,6 +94,10 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
    and time: a file read once is not read again when folders are added, merged or read again */
 let opened = [];
 const readCache = new Map();
+/* the folder kept in this browser (infrastructure/store/folder.js): how the folders were opened, and the picker's
+   directory handles by folder name, so a refresh can ask to read them again */
+const keptStore = folderStore();
+let openedHow = "input", handles = {};
 const cacheKey = (rootName, rec) => rootName + "\u0000" + rec.path + "\u0000" + rec.size + "\u0000" + rec.modified;
 
 /**
@@ -102,8 +106,9 @@ const cacheKey = (rootName, rec) => rootName + "\u0000" + rec.path + "\u0000" + 
  * in. `list` is called at once, so a drop's items are taken while the drop event lasts.
  * @param {() => Promise<import("../infrastructure/files/files.js").Folder | null>} list
  */
-async function load(list) {
+async function load(list, how = "input") {
   const gen = ++generation;
+  openedHow = how;
   const listing = list();
   app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
   let folder;
@@ -175,7 +180,7 @@ async function readSql(got) {
  * Reads the open folders into a new corpus: what was read before comes from the cache, the rest from the workers.
  * @param {{ name: string, records: import("../infrastructure/files/files.js").FileRecord[] }[]} roots
  */
-async function readRoots(roots, gen, cut = false) {
+async function readRoots(roots, gen, cut = false, o = {}) {
   const all = allRecords(roots), total = all.length;
   const corpus = new Corpus(), p = getPool(), t0 = performance.now();
   const todo = all.filter((x) => !readCache.has(cacheKey(roots[x.root].name, x.rec)));
@@ -223,15 +228,89 @@ async function readRoots(roots, gen, cut = false) {
   app.corpus = corpus;
   const labels = rootLabels(roots);
   Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length })), selected: -1, folder: "", query: "", matches: null });
+  /* how many files were read now, and how many came from what was read (or kept) before */
+  app.state.lastRead = { read: todo.length, kept: all.length - todo.length };
+  if (!o.restored) { app.state.kept = null; keepNow(roots); }
   app.emit("busy", null);
   app.emit("corpus", corpus);
   if (cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
 }
+/**
+ * Keeps the folders read in this browser, in the background: each file's read (new ones written, gone ones deleted)
+ * and the folders' state. `FUZZYDOCS.kept.saved()` is the last keeping, for the tests.
+ */
+let keeping = Promise.resolve();
+const keepTrace = traceFor("keep");
+function keepNow(roots) {
+  const reads = new Map();
+  for (const r of roots) for (const rec of r.records) { const k = cacheKey(r.name, rec); const v = readCache.get(k); if (v) reads.set(k, v); }
+  const state = {
+    roots: roots.map((r) => ({ name: r.name, records: r.records.map(({ path, name, size, modified }) => ({ path, name, size, modified })) })),
+    readAt: Date.now(), how: openedHow,
+    handles: Object.fromEntries(roots.filter((r) => handles[r.name]).map((r) => [r.name, handles[r.name]])),
+  };
+  const t0 = performance.now();
+  keeping = keeping.then(() => keptStore.keep(state, reads, pause)).then(() => {
+    keepTrace.on && keepTrace.info("kept", reads.size, "files in", Math.round(performance.now() - t0), "ms");
+  }).catch((e) => keepTrace.error("not kept:", String((e && e.message) || e)));
+  return keeping;
+}
+/** The folder kept in this browser, shown again after a refresh before anything is read; then the view as it was. */
+async function restore() {
+  const k = await keptStore.load();
+  if (!k || app.corpus || generation) return;
+  const t0 = performance.now();
+  for (const [key, v] of k.reads) readCache.set(key, v);
+  handles = k.state.handles || {};
+  openedHow = k.state.how || "input";
+  /* a file whose read was not kept is left out: there is no file to read it from */
+  const roots = k.state.roots.map((r) => ({ name: r.name, records: r.records.filter((rec) => readCache.has(cacheKey(r.name, rec))) })).filter((r) => r.records.length);
+  if (!roots.length) return;
+  await readRoots(roots, ++generation, false, { restored: true });
+  app.state.kept = { readAt: k.state.readAt, how: openedHow, handles: Object.keys(handles).length };
+  keepTrace.on && keepTrace.info("restored", k.reads.size, "files in", Math.round(performance.now() - t0), "ms");
+  app.emit("kept");
+  /* the view and the document picked, as they were */
+  try {
+    const was = JSON.parse(remembered("place", "{}"));
+    if (was.view) app.setView(was.view);
+    const d = was.path ? app.corpus.docs.findIndex((x) => x.path === was.path) : -1;
+    if (d >= 0) app.select(d);
+  } catch (_e) { /* nothing kept */ }
+}
+const keepPlace = () => {
+  const d = app.state.selected;
+  remember("place", JSON.stringify({ view: app.state.view, path: d >= 0 && app.corpus ? app.corpus.docs[d].path : "" }));
+};
+app.on("view", keepPlace);
+app.on("select", keepPlace);
+/** Reads the kept folder again: a picked folder by its handle (the browser asks first), else by opening it again. */
+app.actions.readAgain = async () => {
+  const names = Object.keys(handles).filter((n) => opened.some((r) => r.name === n));
+  if (openedHow !== "picker" || !names.length) { app.actions.openFolder(); return; }
+  for (const n of names) {
+    const h = handles[n];
+    try {
+      const ok = (await h.queryPermission({ mode: "read" })) === "granted" || (await h.requestPermission({ mode: "read" })) === "granted";
+      if (!ok) { app.actions.error(app.t("kept.denied", { folder: n })); return; }
+    } catch (_e) { app.actions.openFolder(); return; }
+    await load(async () => folderFromHandle(h), "picker");
+  }
+};
+app.actions.forgetFolder = async () => {
+  await keptStore.forget();
+  app.state.kept = null;
+  app.emit("kept");
+};
+app.actions.keptUsage = () => keptStore.usage();
+
 /** Closes one of the open folders; the others are kept, as read. */
 app.actions.removeFolder = async (i) => {
   const roots = opened.filter((_r, k) => k !== i);
   if (!roots.length) {
     ++generation;
+    keptStore.forget();
+    app.state.kept = null;
     opened = [];
     app.corpus = null;
     filesByPath = new Map();
@@ -246,16 +325,17 @@ const picker = document.getElementById("picker");
 picker.addEventListener("change", () => {
   const files = Array.from(picker.files || []);
   picker.value = "";
-  if (files.length) load(async () => folderFromInput(files));
+  if (files.length) load(async () => folderFromInput(files), "input");
 });
 app.actions.openFolder = () => {
   if (!canPickFolder()) { picker.click(); return; }
   load(async () => {
     const handle = await pickFolder();
+    if (handle) handles[handle.name] = handle;
     return handle ? folderFromHandle(handle) : null;
-  });
+  }, "picker");
 };
-app.actions.openDrop = (dt) => load(() => folderFromDrop(dt));
+app.actions.openDrop = (dt) => load(() => folderFromDrop(dt), "drop");
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
 /* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
 let lastZip = { path: "", zip: null };
@@ -299,6 +379,8 @@ app.actions.set = async (name, value) => {
 /* what the browser tests drive the page through */
 globalThis.FUZZYDOCS = {
   app, graph, terms, ask,
+  /** the folder kept in this browser: the last keeping, for the tests */
+  kept: { saved: () => keeping },
   /** The space of meaning, from the console: `FUZZYDOCS.meaning.explain("매출")`, `.near("매출")`, `.topics()`. */
   meaning: {
     explain: (q, n) => (app.corpus ? app.corpus.explain(q, n) : null),
@@ -307,3 +389,4 @@ globalThis.FUZZYDOCS = {
   },
 };
 pageTrace.on && pageTrace.info("started", app.lang);
+restore();
