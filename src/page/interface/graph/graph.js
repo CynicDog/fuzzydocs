@@ -32,7 +32,7 @@ const LABEL_TOP = 30;
 const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
 /* behind the lit ones, each document's strongest few links only: with thousands of documents and no cap on links,
    every link drawn is ink without meaning; in the tree and on the circle, where long links pile up, fewer still */
-const BACK_PER_NODE = 4, BACK_PER_ROW = 2;
+const BACK_PER_NODE = 3, BACK_PER_ROW = 2;
 /* a selected document lights its strongest few neighbours, not all: the popup's Related lists every one */
 const FOCUS_NEIGHBOURS = 12;
 /* lit at once by a keyword, a search or a group: each document lights its strongest few links among them, one in the
@@ -437,7 +437,7 @@ export function mountGraph(app, values) {
     drawnEdges = [];
     const minW = app.corpus.edgeMin || 0.15, k = view.k;
     const [wx0, wy0] = toWorld(-20, -20), [wx1, wy1] = toWorld(size.w + 20, size.h + 20);
-    const buckets = new Map(), per = shape === "network" ? BACK_PER_NODE : BACK_PER_ROW, drawnAt = new Uint8Array(vis.length);
+    const buckets = new Map(), per = shape === "network" ? (vis.length > 600 ? BACK_PER_NODE - 1 : BACK_PER_NODE) : BACK_PER_ROW, drawnAt = new Uint8Array(vis.length);
     /* bundles on the circle overlap the more the more documents there are: fainter, down to a third */
     const thin = Math.max(0.35, Math.min(1, Math.sqrt(300 / Math.max(1, vis.reduce((n, v) => n + v, 0)))));
     const onScreen = (i) => { const y = py[i] * k + view.ty; return y > -20 && y < size.h + 20; };
@@ -454,7 +454,7 @@ export function mountGraph(app, values) {
       if (e.kind === "similar" && e.weight < minW * 2 && k < 0.9 && shape === "network") continue;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
       /* plain blending, fainter on a dark ground: added up, crossing links would burn to white */
-      const a = (shape === "radial" ? (0.08 + 0.4 * e.weight) * thin : 0.1 + 0.45 * e.weight) * fade * (dark ? 0.7 : 1);
+      const a = (shape === "radial" ? (0.08 + 0.4 * e.weight) * thin : 0.07 + 0.33 * e.weight) * fade * (dark ? 0.7 : 1);
       if (a < 0.02) continue;
       const g = worldGeometry(e);
       if (!g) continue;
@@ -468,7 +468,7 @@ export function mountGraph(app, values) {
       let bk = buckets.get(key);
       if (!bk) {
         const ca = rgb[fa] || rgb.edge, cb = rgb[fb] || rgb.edge;
-        bk = { path: new Path2D(), colour: rgba([(ca[0] + cb[0]) >> 1, (ca[1] + cb[1]) >> 1, (ca[2] + cb[2]) >> 1], qa / 20), width: shape === "radial" ? 0.5 + 0.3 * qw : 0.6 + (2.2 * qw) / 6, dash: e.kind === "same" };
+        bk = { path: new Path2D(), colour: rgba([(ca[0] + cb[0]) >> 1, (ca[1] + cb[1]) >> 1, (ca[2] + cb[2]) >> 1], qa / 20), width: shape === "radial" ? 0.4 + 0.15 * qw : 0.45 + (0.9 * qw) / 6, dash: e.kind === "same" };
         buckets.set(key, bk);
       }
       tracePathOn(bk.path, g);
@@ -527,7 +527,7 @@ export function mountGraph(app, values) {
       grad.addColorStop(0, rgba(ca, a));
       grad.addColorStop(1, rgba(cb, a));
       ctx.strokeStyle = grad;
-      ctx.lineWidth = (shape === "radial" ? 0.5 + 1.8 * e.weight : 0.6 + 2.2 * e.weight) * 1.3 * (hoverEdge === e || picked ? 1.6 : 1);
+      ctx.lineWidth = (shape === "radial" ? 0.5 + 1 * e.weight : 0.6 + 1.2 * e.weight) * 1.15 * (hoverEdge === e || picked ? 1.5 : 1);
       ctx.setLineDash(e.kind === "same" ? [5, 4] : []);
       tracePath(g);
       ctx.stroke();
