@@ -84,11 +84,11 @@ export function mountGraph(app, values) {
   let colours = {}, rgb = {}, dark = false;
   let view = { k: 1, tx: 0, ty: 0 }, size = { w: 0, h: 0, dpr: 1 };
   let hover = -1, hoverEdge = null, frame = 0, follow = true, cycle = -1, active = null, flight = null, lastT = 0;
-  /* topics and folders are grouped by independently; with both, folders are groups within topics */
-  /* topics and folders are grouped by independently; with both, folders are groups within topics */
-  const groupBy = { topics: true, folders: false };
+  /* topics and folders are grouped by independently; with both, folders are groups within topics; both remembered */
+  const groupsKept = String(values.groups ?? "topics").split(",");
+  const groupBy = { topics: groupsKept.includes("topics"), folders: groupsKept.includes("folders") };
   let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true, compact = false;
-  let shape = "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
+  let shape = ["network", "tree", "radial"].includes(values.shape) ? values.shape : "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
   const folded = new Set();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1245,6 +1245,8 @@ export function mountGraph(app, values) {
     const b = e.target.closest("button[data-groups]");
     if (!b) return;
     groupBy[b.dataset.groups] = !groupBy[b.dataset.groups];
+    values.groups = Object.keys(groupBy).filter((k) => groupBy[k]).join(",");
+    app.actions.set("groups", values.groups);
     renderChrome();
     applyGroups();
     follow = true;
@@ -1273,6 +1275,8 @@ export function mountGraph(app, values) {
   const setShape = (to) => {
     if (to === shape || !L) return;
     shape = to;
+    values.shape = to;
+    app.actions.set("shape", to);
     if (shape === "network") layoutReheat(L, 0.05);
     renderChrome();
     reshape(true);
