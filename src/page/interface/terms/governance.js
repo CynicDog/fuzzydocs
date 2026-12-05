@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// 거버넌스: the company's data as its business terms define it. A business term defines a standard column of the IT
+// 스키마: the company's data as its business terms define it. A business term defines a standard column of the IT
 // meta (its physical name, type, and whether it is personal data under which masking rule); the standard is used in
 // the tables of every server (the schema, from SYSCAT); the masking follows the standard wherever it is found. Four tabs,
 // chosen by toggle buttons:
 // - IT 메타: every standard column with the business term it is, whether it is personal data and how it is masked, and
 //   the servers and tables that use it (as named, deviating, or under a near, non-standard name);
-// - 스키마: every table of every server, its columns each with its standard, its term and its masking, and the folder's
+// - 카탈로그: every table of every server, its columns each with its standard, its term and its masking, and the folder's
 //   sheets and queries that use the table;
 // - 개인정보: the folder's sensitive columns and how each was matched, the near names, the suspects, what queries expose;
 // - 파일: the registry files (IT meta, standard words, schema, sensitive), opened or replaced here.
@@ -16,7 +16,7 @@ import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
 
-const GOV_TABS = ["meta", "schema", "privacy", "files"];
+const GOV_TABS = ["meta", "catalog", "privacy", "files"];
 const META_FILTERS = ["all", "sensitive", "noTerm", "unused", "off"];
 
 /**
@@ -35,7 +35,6 @@ export function governanceView(app, o) {
     : `<span class="tkind bad">${esc(k.near ? app.t("gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
   const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
 
-  const tabsHtml = () => `<div class="tseg govtabs" role="group" aria-label="${esc(app.t("gov.title"))}">${GOV_TABS.map((k) => `<button type="button" data-govtab="${k}" aria-pressed="${tab === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>`;
 
   /* IT 메타: the standards on the left, each with its term and how it is used; the one picked on the right in full */
   const metaHtml = () => {
@@ -50,10 +49,7 @@ export function governanceView(app, o) {
     const n = Object.fromEntries(META_FILTERS.map((k) => [k, rows.filter(pass[k]).length]));
     const shown = rows.filter(pass[filter]);
     const sel = shown.find((r) => r.c.physical === pickedStd) || shown[0];
-    let html = `<div class="tcards"><div class="tcard"><b>${meta.size}</b><span>${esc(app.t("gov.meta.standards"))}</span></div>` +
-      `<div class="tcard${g && n.noTerm ? " warn" : ""}"><b>${g ? meta.size - n.noTerm : "—"}</b><span>${esc(app.t("gov.meta.named"))}</span></div>` +
-      `<div class="tcard"><b>${n.sensitive}</b><span>${esc(app.t("gov.meta.sensitive"))}</span></div>` +
-      (conf ? `<div class="tcard"><b>${meta.size - n.unused}</b><span>${esc(app.t("gov.meta.used", { s: new Set(app.schema.tables.map((t) => t.server)).size }))}</span></div><div class="tcard${n.off ? " warn" : ""}"><b>${n.off}</b><span>${esc(app.t("gov.meta.off"))}</span></div>` : "") + "</div>";
+    let html = "";
     if (!g) html += `<p class="thint">${esc(app.t("gov.meta.needDict"))}</p>`;
     if (!conf) html += `<p class="thint">${esc(app.t("gov.meta.needSchema"))} ${openFile("schema")}</p>`;
     html += `<div class="tseg gfilter" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${META_FILTERS.filter((k) => k === "all" || k === filter || n[k]).filter((k) => (k !== "unused" && k !== "off") || conf).filter((k) => k !== "noTerm" || g).map((k) => `<button type="button" data-metafilter="${k}" aria-pressed="${filter === k}">${esc(app.t("gov.meta.f." + k))} <small>${n[k]}</small></button>`).join("")}</div>`;
@@ -103,7 +99,7 @@ export function governanceView(app, o) {
     const sel = s.tables.find((t) => keyOfTable(t) === pickedTable) || s.tables[0];
     const servers = new Map();
     for (const t of s.tables) { const k = t.server || t.catalog || "—"; if (!servers.has(k)) servers.set(k, []); servers.get(k).push(t); }
-    const cards = conf ? `<div class="tcards"><div class="tcard"><b>${s.size}</b><span>${esc(app.t("schema.tables"))}</span></div><div class="tcard"><b>${conf.standard}</b><span>${esc(app.t("gov.std.standard"))}</span></div><div class="tcard${conf.deviates ? " warn" : ""}"><b>${conf.deviates}</b><span>${esc(app.t("gov.std.deviates"))}</span></div><div class="tcard${conf.nonstandard ? " warn" : ""}"><b>${conf.nonstandard}</b><span>${esc(app.t("gov.std.nonstandard"))}</span></div></div>` : `<p class="thint">${esc(app.t("gov.meta.forSchema"))} ${openFile("meta")}</p>`;
+    const cards = conf ? "" : `<p class="thint">${esc(app.t("gov.meta.forSchema"))} ${openFile("meta")}</p>`;
     const strip = (t) => `<span class="gstrip" aria-hidden="true">${t.columns.map((c) => { const { k, r } = colInfo(t, c); const cls = r ? "bad" : !k ? "" : k.status === "standard" ? "ok" : "warn"; return `<i class="${cls}"></i>`; }).join("")}</span>`;
     const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span>${strip(t)}</button>`; };
     const legend = `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
@@ -128,7 +124,7 @@ export function governanceView(app, o) {
     const matches = p.matches || [], near = matches.filter((m) => m.how === "near");
     const exposures = queryExposures(c.docs, (col, at) => app.cellRule(col, at, true));
     const stale = r.index ? staleEntries([...r.index.byName.values()].flat(), app.schema, keyOfName) : [];
-    let html = `<div class="tcards"><div class="tcard${matches.length ? " warn" : ""}"><b>${matches.length}</b><span>${esc(app.t("gov.masked"))}</span></div><div class="tcard"><b>${near.length}</b><span>${esc(app.t("gov.near"))}</span></div><div class="tcard${p.suspects.length ? " warn" : ""}"><b>${p.suspects.length}</b><span>${esc(app.t("gov.suspects"))}</span></div><div class="tcard"><b>${exposures.length}</b><span>${esc(app.t("gov.exposed"))}</span></div></div>`;
+    let html = "";
     html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("gov.type"))}</th><th>${esc(app.t("gov.how"))}</th><th>${esc(app.t("gov.sample"))}</th></tr></thead><tbody>` +
       matches.slice(0, 300).map((m) => `<tr><td>${docLink(m.doc)}</td><td>${esc(tableOf(m))}</td><td><b>${esc(m.header)}</b></td><td>${rule(m.encType, m.rule)}</td><td>${esc(app.t("gov.how." + (m.from === "dictionary" ? "dictionary" : m.how)))}${m.entry && m.entry.from ? " · " + esc(app.t("gov.from." + m.entry.from)) : ""}</td><td><code>${esc(sampleOf(m))}</code></td></tr>`).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t(r.index || p.names.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
     if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`).join("")}</section>`;
@@ -148,10 +144,11 @@ export function governanceView(app, o) {
 
   return {
     main() {
-      const body = tab === "meta" ? metaHtml() : tab === "schema" ? schemaHtml() : tab === "privacy" ? privacyHtml() : filesHtml();
-      return `<div class="tbar1"><h2>${esc(app.t("gov.title"))}</h2><span class="grow"></span>${tabsHtml()}</div><p class="thint">${esc(app.t("gov.why"))}</p>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
+      const body = tab === "meta" ? metaHtml() : tab === "catalog" ? schemaHtml() : tab === "privacy" ? privacyHtml() : filesHtml();
+      return `<div class="tbar1"><h2>${esc(app.t("gov.tab." + tab))}</h2></div>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
     },
     setTab(t) { if (GOV_TABS.includes(t)) tab = t; },
+    sections: GOV_TABS,
     setFilter(f) { if (META_FILTERS.includes(f)) filter = f; },
     pickStandard(p) { pickedStd = p; },
     pickTable(k) { pickedTable = k; },
