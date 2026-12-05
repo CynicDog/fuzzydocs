@@ -223,7 +223,7 @@ export const tests = [
     assert.ok((await page.evaluate(() => FUZZYDOCS.graph.view().k)) > v1.k * 1.2, "it zooms");
     await context.close();
   }],
-  ["the reader is dragged by its head and stays where it was put", async ({ browser }) => {
+  ["the reader is dragged by its head; closed and opened anew, it is at its default place", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
     await page.evaluate(() => FUZZYDOCS.app.select(0));
@@ -239,7 +239,7 @@ export const tests = [
     await page.evaluate(() => FUZZYDOCS.app.select(1));
     await page.waitForTimeout(100);
     const r2 = await page.locator("#reader").boundingBox();
-    assert.ok(Math.abs(r2.x - r1.x) < 2 && Math.abs(r2.y - r1.y) < 2, "opened again where it was put");
+    assert.ok(Math.abs(r2.x - r0.x) < 2 && Math.abs(r2.y - r0.y) < 2, "opened anew at its default place");
     await context.close();
   }],
   ["the side panel's Expand all and Collapse all open and fold every folder of the Tree too", async ({ browser }) => {

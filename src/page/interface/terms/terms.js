@@ -175,26 +175,20 @@ export function mountTerms(app, store, dicts) {
 
   const renderOverview = () => {
     const terms = glossary.terms, ix = cols();
-    let html = `<div class="tcards"><div class="tcard"><b>${terms.length.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.terms"))}</span></div><div class="tcard"><b>${glossary.categories.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.categories"))}</span></div>`;
+    let html = "";
     if (!ix) {
-      main.innerHTML = html + `</div><p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
+      main.innerHTML = `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
       return;
     }
     const counts = terms.map((t) => [t, colCount(t)]);
     const used = counts.filter(([, n]) => n > 0);
-    let off = 0, all = 0;
-    for (const t of terms) {
-      const kind = typeKind(t.type);
-      for (const name of new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName))) for (const c of ix.get(name) || []) { all++; if (kind && c.kind !== kind) off++; }
-    }
-    html += `<div class="tcard"><b>${used.length.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.used"))}</span></div><div class="tcard${off ? " warn" : ""}"><b>${off.toLocaleString(app.lang)} / ${all.toLocaleString(app.lang)}</b><span>${esc(app.t("terms.stat.off"))}</span></div></div>`;
     const top = used.sort((a, b) => b[1] - a[1]).slice(0, 12);
     html += `<div class="tgrid"><section><h3>${esc(app.t("terms.most"))}</h3>${bars(top.map(([t, n]) => [t.name, n]), top.length ? top[0][1] : 1, (k) => k, top.map(([t]) => t.id))}</section>`;
     const byMajor = new Map();
     for (const [t, n] of counts) { const m = t.path[0] || "—", v = byMajor.get(m) || [0, 0]; v[0]++; if (n) v[1]++; byMajor.set(m, v); }
     html += `<section><h3>${esc(app.t("terms.coverage"))}</h3><div class="tbars">${[...byMajor].map(([m, [total, u]]) => `<div class="tbar"><span class="k">${esc(m)}</span><span class="b"><i style="width:${Math.max(3, Math.round((u / total) * 100))}%"></i></span><span class="v">${u}/${total}</span></div>`).join("")}</div></section></div>`;
     const unknown = unknownColumns(terms, ix, 25);
-    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? `<div class="tchips">${unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<span class="tchip">${esc(u.header)}<span class="n">${u.columns}</span></span>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
+    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? `<div class="tchips">${unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
     const unusedList = counts.filter(([, n]) => !n).slice(0, 40);
     if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))}</h3><div class="tchips">${unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`).join("")}</div></section>`;
     main.innerHTML = html;
@@ -381,7 +375,7 @@ export function mountTerms(app, store, dicts) {
     }
     /* a group folds and unfolds by its arrow only (and Enter or Space on it), not by its name */
     const cat = e.target.closest("[data-cat]");
-    if (cat) { if (e.target.closest(".tchev") || e.detail === 0) { const p = cat.dataset.cat; if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
+    if (cat) { if (e.target.closest(".tchev") || e.detail === 0) { /* (an attribute cannot hold NUL, the separator of a group's path: the parser makes it U+FFFD) */ const p = cat.dataset.cat.replace(/\uFFFD/g, "\u0000"); if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
     const term = e.target.closest("[data-term]");
     if (!term) return;
     picked = Number(term.dataset.term);
@@ -402,6 +396,18 @@ export function mountTerms(app, store, dicts) {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
   });
   main.addEventListener("click", async (e) => {
+    /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
+    const reg = e.target.closest("[data-register]");
+    if (reg) {
+      const d = dictOf(current);
+      if (!d) return;
+      entryStates.set(d.id, { draft: { path: termLevels(d).map(() => ""), name: reg.dataset.register, values: {}, groups: {} }, editing: -1, pasted: "", said: "" });
+      tab = "entry";
+      picked = -1;
+      render();
+      main.querySelector(".enform [data-level=\"0\"]")?.focus();
+      return;
+    }
     const code = e.target.closest("[data-code]");
     if (code && codeNow) {
       if (code.dataset.code === "save") download(codeNow.text, codeNow.type, codeNow.file);
@@ -470,6 +476,19 @@ export function mountTerms(app, store, dicts) {
     const as = e.target.closest("button[data-assign]");
     if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;
+    /* a standard with no term: its logical name registered as a new term, in the dictionary in use */
+    const rs = e.target.closest("button[data-register-std]");
+    if (rs) {
+      e.stopPropagation();
+      const d = inUse();
+      if (!d) return;
+      current = d.id;
+      entryStates.set(d.id, { draft: { path: termLevels(d).map(() => ""), name: rs.dataset.registerStd, values: {}, groups: {} }, editing: -1, pasted: "", said: "" });
+      tab = "entry";
+      picked = -1;
+      render();
+      return;
+    }
     /* the semantic model read from 스키마's pages, and back */
     const sub = e.target.closest("button[data-govsub]");
     if (sub) { e.stopPropagation(); governancePage.setTab(sub.dataset.govsub); render(); main.scrollTop = 0; return; }
@@ -490,14 +509,16 @@ export function mountTerms(app, store, dicts) {
     const mk = e.target.closest("button[data-gov-mark]");
     if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
   });
-  /* a wide table's columns found as the name is typed; the box keeps its focus and caret */
+  /* a wide table's columns, or a term for a standard, found as the name is typed; the box keeps its focus and caret */
   main.addEventListener("input", (e) => {
-    if (!e.target.matches || !e.target.matches("input[data-colfind]")) return;
+    const which = e.target.matches && (e.target.matches("input[data-colfind]") ? "colfind" : e.target.matches("input[data-termfind]") ? "termfind" : "");
+    if (!which) return;
     const at = e.target.selectionStart, y = main.scrollTop;
-    governancePage.setColumns({ find: e.target.value });
+    if (which === "colfind") governancePage.setColumns({ find: e.target.value });
+    else sem.find = e.target.value;
     render();
     main.scrollTop = y;
-    const box = main.querySelector("input[data-colfind]");
+    const box = main.querySelector(`input[data-${which}]`);
     if (box) { box.focus(); box.setSelectionRange(at, at); }
   });
   main.addEventListener("change", async (e) => {
@@ -533,8 +554,9 @@ export function mountTerms(app, store, dicts) {
     const d = inUse();
     if (!d) return;
     const y = main.scrollTop;
-    if (key === "?") { sem.asking = sem.asking === physical ? null : physical; render(); main.scrollTop = y; return; }
+    if (key === "?") { sem.asking = sem.asking === physical ? null : physical; sem.find = ""; render(); main.scrollTop = y; main.querySelector("input[data-termfind]")?.focus(); return; }
     sem.asking = null;
+    sem.find = "";
     const next = { ...d, standards: { ...sem.choices(), [physical]: key }, changed: Date.now() };
     delete next.bridge;
     save(next);

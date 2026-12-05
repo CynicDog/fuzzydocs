@@ -17,7 +17,7 @@ import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
 import { codeBlock } from "./code.js";
-import { termChoices } from "./standard.js";
+import { termPicker } from "./standard.js";
 
 const GOV_TABS = ["meta", "catalog", "privacy", "files"];
 /* the semantic model is read from them, by a button: not a section of its own */
@@ -63,6 +63,26 @@ export function governanceView(app, o) {
   const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
 
 
+  /* a standard's business words: its term (its role, all its names, its definition), or the way to give it one: its
+     candidates, any term of the dictionary found by name, or a new term registered by the standard's logical name */
+  const termRow = (c, row, term, g) => {
+    if (!g) return `<span class="tsub">${esc(app.t("gov.meta.needDict"))}</span>`;
+    const p = c.physical, picking = sem.asking === p;
+    /* the term mapped: a chip to open it, × to take it off; its role and names as plain words */
+    const head = term
+      ? `<span class="gmapped"><button type="button" class="gmap-name" data-term="${term.id}">${esc(term.name)}</button><button type="button" class="gmap-x" data-assign="${esc(p)}" data-assign-term="" aria-label="${esc(app.t("gov.meta.unmap", { term: term.name }))}">×</button></span>`
+      : "";
+    const plus = `<button type="button" class="gplus" data-assign="${esc(p)}" data-assign-term="?" aria-expanded="${picking}" aria-label="${esc(app.t("gov.meta.addTerm"))}" title="${esc(app.t("gov.meta.addTerm"))}">+</button>`;
+    let html = `<div class="gterm1">${head}${plus}${term ? `<span class="tsub">${esc(app.t("std.role." + row.role))} · ${esc(app.t(row.how === "sure" ? "std.sure" : "std.chosen"))}</span>` : `<span class="tsub">${esc(app.t(row && row.how === "ask" ? "gov.meta.toChoose" : "gov.meta.noTerm"))}</span>`}</div>`;
+    if (term) {
+      const words = [term.korean, ...(term.synonyms || [])].filter((w, i, a) => w && w !== term.name && a.indexOf(w) === i);
+      if (words.length) html += `<p class="tsub">${esc(app.t("gov.meta.alsoCalled", { words: words.join(", ") }))}</p>`;
+      if (term.about) html += `<p class="tsub">${esc(term.about)}</p>`;
+    }
+    if (picking) html += termPicker(app, sem, row, term, g, c);
+    return html;
+  };
+
   /* IT 메타: the standards on the left, each with its term and how it is used; the one picked on the right in full */
   const metaHtml = () => {
     const meta = app.meta;
@@ -90,10 +110,9 @@ export function governanceView(app, o) {
       for (const u of uses) { const k = u.server || "—"; if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
       return `<div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div>` +
         (c.about ? `<p>${esc(c.about)}</p>` : "") +
-        `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${term ? `${termChip(term)} <span class="tchip">${esc(app.t("std.role." + row.role))}</span>${term.about ? ` <span class="tsub">${esc(term.about)}</span>` : ""}` : `<span class="tsub">${esc(app.t(g ? (row && row.how === "ask" ? "gov.meta.toChoose" : "gov.meta.noTerm") : "gov.meta.needDict"))}</span>`}` +
-        (row && (row.candidates.length || term) ? `<div class="gpick">${termChoices(app, sem, row)}</div>` : "") + `</dd>` +
+        `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${termRow(c, row, term, g)}</dd>` +
         `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : "—"}</dd></dl>` +
-        (conf ? (uses.length ? [...by].map(([server, us]) => `<h4 class="gsrvh">${esc(server)} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: us.length }))}</span></h4><div class="ttable"><table><tbody>${us.map((u) => `<tr><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(typeText(u))}</code></td><td>${statusOf(u)}</td></tr>`).join("")}</tbody></table></div>`).join("") : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
+        (conf ? (uses.length ? [...by].map(([server, us]) => `<h4 class="gsrvh">${esc(server)} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: us.length }))}</span></h4><div class="ttable"><table class="guses"><colgroup><col style="width:38%"><col style="width:24%"><col style="width:20%"><col style="width:18%"></colgroup><tbody>${us.map((u) => `<tr><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(typeText(u))}</code></td><td>${statusOf(u)}</td></tr>`).join("")}</tbody></table></div>`).join("") : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
     };
     html += `<div class="gsplit"><div class="glist" role="list">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}</div><div class="gpane">${pane(sel)}</div></div>`;
     if (meta.words && meta.words.length) html += `<section><h3>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</h3><div class="tchips">${meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`).join("")}</div></section>`;
@@ -206,7 +225,7 @@ export function governanceView(app, o) {
     forgetModel() { modelMade = null; },
     sections: GOV_TABS,
     setFilter(f) { if (META_FILTERS.includes(f)) filter = f; },
-    pickStandard(p) { pickedStd = p; },
+    pickStandard(p) { if (p !== pickedStd) { sem.find = ""; sem.asking = null; } pickedStd = p; },
     pickTable(k) { if (k !== pickedTable) { colFind = ""; colFilter = "all"; } pickedTable = k; },
     setColumns(o) { if (o.find !== undefined) colFind = o.find; if (o.filter) colFilter = o.filter; },
     tab: () => tab,

@@ -101,22 +101,27 @@ export const tests = [
     assert.equal(await page.textContent("#rbody .tnote"), "※ 단위: 백만원");
     await context.close();
   }],
-  ["the reader opens on Related, then Keywords, then Content; a keyword lights every document that holds it; the reader resized by its left border, kept", async ({ browser }) => {
+  ["the reader opens on Related, then Keywords, then Content; a keyword lights every document that holds it; the reader resized by its left border; opened anew, of its default size", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
     await pick(page, "interview-notes.txt", null);
     assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["related", "keywords", "content", "xml"]);
     assert.equal(await page.getAttribute('#rtabs button[data-tab="related"]', "aria-selected"), "true");
     /* wider by its left border */
-    const w0 = (await page.locator("#reader").boundingBox()).width;
+    const b0 = await page.locator("#reader").boundingBox(), w0 = b0.width;
     const g = await page.locator("#reader .rgrip.w").boundingBox();
     await page.mouse.move(g.x + 3, g.y + 40);
     await page.mouse.down();
     await page.mouse.move(g.x - 97, g.y + 40, { steps: 4 });
     await page.mouse.up();
-    const w1 = (await page.locator("#reader").boundingBox()).width;
+    const b1 = await page.locator("#reader").boundingBox(), w1 = b1.width;
     assert.ok(w1 > w0 + 60, w0 + " → " + w1);
-    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem("fuzzydocs-reader-size")).w > 0));
+    assert.ok(Math.abs(b1.x - (g.x - 97 + 3)) < 12, "the left border followed the mouse: " + b1.x);
+    assert.ok(Math.abs(b1.x + b1.width - (b0.x + b0.width)) < 2, "the right border stayed");
+    /* closed and opened anew: its default size again */
+    await page.keyboard.press("Escape");
+    await pick(page, "interview-notes.txt", null);
+    assert.ok(Math.abs((await page.locator("#reader").boundingBox()).width - w0) < 2, "the default size");
     await page.click('#rtabs button[data-tab="keywords"]');
     await page.click('#rbody button[data-term="interview"]');
     const lit = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());

@@ -193,14 +193,9 @@ export function mountReader(app) {
       pre.textContent = String((err && err.message) || err);
     }
   }, true);
-  /* the reader's width and height, dragged by its left and bottom borders and kept in this browser */
+  /* the reader's width and height, dragged by its left and bottom borders, for as long as it is open */
   const panel = document.getElementById("reader");
   if (panel) {
-    try {
-      const kept = JSON.parse(localStorage.getItem("fuzzydocs-reader-size") || "null");
-      if (kept && kept.w) panel.style.setProperty("--rw", kept.w + "px");
-      if (kept && kept.h) panel.style.setProperty("--rh", kept.h + "px");
-    } catch (_e) { /* not kept */ }
     for (const grip of panel.querySelectorAll(".rgrip")) {
       grip.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -208,15 +203,19 @@ export function mountReader(app) {
         grip.classList.add("on");
         const r = panel.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, how = grip.dataset.grip;
         const move = (m) => {
-          if (how.includes("w")) panel.style.setProperty("--rw", Math.round(Math.max(360, Math.min(window.innerWidth - 32, r.width + (x0 - m.clientX)))) + "px");
+          /* the left border follows the mouse, the right one stays where it is: the panel grows to the left */
+          if (how.includes("w")) {
+            const w = Math.round(Math.max(360, Math.min(r.right - 16, r.width + (x0 - m.clientX))));
+            panel.style.setProperty("--rw", w + "px");
+            panel.style.left = r.right - w + "px";
+            panel.style.right = "auto";
+          }
           if (how.includes("s")) panel.style.setProperty("--rh", Math.round(Math.max(260, Math.min(window.innerHeight - 96, r.height + (m.clientY - y0)))) + "px");
         };
         const up = () => {
           grip.classList.remove("on");
           grip.removeEventListener("pointermove", move);
           grip.removeEventListener("pointerup", up);
-          const b = panel.getBoundingClientRect();
-          try { localStorage.setItem("fuzzydocs-reader-size", JSON.stringify({ w: Math.round(b.width), h: how.includes("s") ? Math.round(b.height) : (JSON.parse(localStorage.getItem("fuzzydocs-reader-size") || "{}").h || 0) })); } catch (_e) { /* not kept */ }
         };
         grip.addEventListener("pointermove", move);
         grip.addEventListener("pointerup", up);

@@ -5,6 +5,7 @@
 
 import { esc } from "../app/index.js";
 import { mountSearch } from "../search/index.js";
+import { mountTermSide } from "./termside.js";
 import { mountTree } from "./tree.js";
 
 const $ = (id) => document.getElementById(id);
@@ -149,15 +150,24 @@ export function mountShell(app) {
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
-  side.innerHTML = '<div class="sec" id="sidetreesec"><div class="sechead treehead"><span id="sidetreehead"></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div></div>';
+  /* the folders, or the business terms: a switch at the head, folders first */
+  side.innerHTML = '<div class="sec" id="sidetreesec"><div class="sechead treehead"><span class="sideseg" role="group" id="sideseg"><button type="button" data-side="folders" aria-pressed="true"></button><button type="button" data-side="terms" aria-pressed="false"></button></span><span class="ttools" id="sidetreetools" role="group"></span></div><div id="sidetree"></div><div id="sideterms" hidden></div></div>';
   const treeSec = $("sidetreesec");
   mountTree($("sidetree"), $("sidetreetools"), app, { remembered, remember });
+  const termSide = mountTermSide($("sideterms"), app);
+  let sideShows = "folders";
   const renderSide = () => {
     const c = app.corpus;
     treeSec.hidden = !c;
     if (!c) return;
-    $("sidetreehead").textContent = app.t("side.folders");
+    for (const b of $("sideseg").querySelectorAll("button")) { b.textContent = app.t(b.dataset.side === "folders" ? "side.folders" : "side.terms"); b.setAttribute("aria-pressed", String(b.dataset.side === sideShows)); }
+    $("sidetree").hidden = sideShows !== "folders";
+    $("sidetreetools").hidden = sideShows !== "folders";
+    $("sideterms").hidden = sideShows !== "terms";
+    if (sideShows === "terms") termSide.render();
   };
+  $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); });
+  app.on("glossary", () => { termSide.forget(); if (sideShows === "terms") renderSide(); });
 
   /* the panels' widths, by dragging their grips or with the arrow keys; remembered */
   const grip = (el, cssVar, sign, min, max) => {
@@ -191,8 +201,8 @@ export function mountShell(app) {
   grip($("sidegrip"), "sidew", 1, 160, 520);
 
   /* the reader takes its room only while a document is open in it */
-  /* the reader is a popup: at the top right at first, moved by dragging its head, and kept where it was put (on
-     screen, however the window is sized); Esc closes it */
+  /* the reader is a popup: at the top right and of its default size whenever it opens; moved by dragging its head
+     and resized by its borders while it is open (kept on screen, however the window is sized); Esc closes it */
   const reader = $("reader");
   const place = (x, y) => {
     const w = reader.offsetWidth, h = Math.min(reader.offsetHeight, 160);
@@ -203,11 +213,17 @@ export function mountShell(app) {
     return [left, top];
   };
   let put = null;
-  try { put = JSON.parse(remembered("readpos", "null")); } catch (_e) { put = null; }
   app.on("select", (d) => {
     const open = d >= 0 || !!app.state.link || !!app.state.group || app.state.pane === "keywords";
+    const was = !document.body.classList.contains("noreader");
     document.body.classList.toggle("noreader", !open);
-    if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
+    /* opened anew: its default place and size, nothing of the last time */
+    if (open && !was) {
+      put = null;
+      for (const p of ["left", "right", "top"]) reader.style.removeProperty(p);
+      reader.style.removeProperty("--rw");
+      reader.style.removeProperty("--rh");
+    } else if (open && put) requestAnimationFrame(() => place(put[0], put[1]));
   });
   reader.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !e.target.closest(".rhead, .rswitch") || e.target.closest("button, a, input")) return;
@@ -219,7 +235,6 @@ export function mountShell(app) {
       reader.classList.remove("moving");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      if (put) remember("readpos", JSON.stringify(put));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
