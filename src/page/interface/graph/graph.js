@@ -597,6 +597,8 @@ export function mountGraph(app, values) {
   }
 
   /* Tree: the guides from each row to its folder, the rail with a dot a file, the folder rows */
+  /* where the last frame wrote folders' names, for the tests */
+  let folderLabelsAt = [];
   function drawTreeRows() {
     if (!tree || shape !== "tree" || tween) return;
     const k = view.k, top = -view.ty / k - TREE_ROW, bottom = (size.h - view.ty) / k + TREE_ROW;
@@ -626,9 +628,29 @@ export function mountGraph(app, values) {
     }
     const fs = Math.max(9, Math.min(13, 12.5 * Math.sqrt(k)));
     ctx.textBaseline = "middle";
+    /* zoomed out, rows are shorter than a line of text: folders' names take turns, the outer folders first and the
+       selected document's own folders before all, each only where no name stands within a line of it */
+    const rowPx = TREE_ROW * k, line = fs + 3, named = new Set();
+    if (rowPx < line) {
+      const sel = app.state.selected, own = new Set();
+      if (sel >= 0) { const parts = app.corpus.docs[sel].path.split("/").slice(0, -1); for (let n = 1; n <= parts.length; n++) own.add(parts.slice(0, n).join("/")); }
+      const taken = new Set();
+      const free = (y) => { const b = Math.floor(y / line); return !taken.has(b) && !taken.has(b - 1) && !taken.has(b + 1); };
+      const cands = tree.rows.filter((r) => r.kind === "folder" && r.y >= top && r.y <= bottom);
+      cands.sort((a, b) => (own.has(b.path) ? 1 : 0) - (own.has(a.path) ? 1 : 0) || a.depth - b.depth || a.y - b.y);
+      for (const r of cands) {
+        const [, sy] = w2s(0, r.y);
+        if (!free(sy)) continue;
+        taken.add(Math.floor(sy / line));
+        named.add(r);
+      }
+    }
+    folderLabelsAt = [];
     for (const r of tree.rows) {
       if (r.y < top || r.y > bottom) continue;
+      if (r.kind !== "file" && rowPx < line && !named.has(r)) continue;
       const [, sy] = w2s(0, r.y);
+      if (r.kind !== "file") folderLabelsAt.push(sy);
       if (r.kind === "file") {
         const d = app.corpus.docs[r.doc];
         ctx.globalAlpha = alpha[r.doc];
@@ -1359,6 +1381,8 @@ export function mountGraph(app, values) {
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeAtScreen: (sx, sy) => edgeAt(sx, sy),
+    /** The screen y of each folder name the last frame wrote in the Tree. */
+    folderLabels: () => folderLabelsAt.slice(),
     /** The lit links the last frame drew, as their ends. */
     litDrawn: () => litDrawn.map((e) => [e.a, e.b]),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },

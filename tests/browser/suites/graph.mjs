@@ -391,4 +391,17 @@ export const tests = [
     assert.ok(await page.isHidden("#gcompact"), "Network only");
     await context.close();
   }],
+  ["Tree zoomed far out: folders' names take turns, never two within a line of each other", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.evaluate(() => FUZZYDOCS.graph.setShape("tree"));
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled());
+    const all = await page.evaluate(() => { FUZZYDOCS.graph.drawTimed(); return FUZZYDOCS.graph.folderLabels().length; });
+    assert.ok(all >= 3, "at reading size every folder is named: " + all);
+    const ys = await page.evaluate(() => { const v = FUZZYDOCS.graph.view(); v.k = 0.12; FUZZYDOCS.graph.drawTimed(); return FUZZYDOCS.graph.folderLabels(); });
+    assert.ok(ys.length >= 1 && ys.length < all, `${ys.length} of ${all} named`);
+    const sorted = [...ys].sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i] - sorted[i - 1] >= 11, "apart: " + sorted.join(", "));
+    await context.close();
+  }],
 ];
