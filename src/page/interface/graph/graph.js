@@ -171,16 +171,24 @@ export function mountGraph(app, values) {
     return any ? { x0, y0, x1, y1 } : null;
   };
   /** The view that frames `ids` (all shown nodes when null); null when there is nothing to frame. */
+  /* how much of the canvas's right side the popup covers, in px (0 when it is closed) */
+  const coveredRight = () => {
+    const r = document.getElementById("reader");
+    if (!r || r.hidden || getComputedStyle(r).display === "none") return 0;
+    const a = r.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    if (!a.width || a.left >= c.right || a.right <= c.left) return 0;
+    return Math.max(0, Math.min(c.right, a.right) - Math.max(c.left, a.left) + 16);
+  };
   const frameOf = (ids, maxK = 4) => {
     if (!L || !L.n || !size.w || !size.h) return null;
     const b = boxOf(ids);
     if (!b) return null;
-    const pad = 60;
-    let k = Math.min(maxK, Math.max(0.05, Math.min((size.w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
+    const pad = 60, w = ids ? Math.max(size.w * 0.4, size.w - coveredRight()) : size.w;
+    let k = Math.min(maxK, Math.max(0.05, Math.min((w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
     /* a long tree is read from its top, at a size its rows can be read at */
     if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
-    return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+    return { k, tx: shape === "tree" && tree ? treeTx(k) : w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
   };
   /* the tree moves only up and down: across, it sits a little left of the middle (the popup is at the top right), or
      at its left edge when it is wider than the view; up and down, it stops at its first and last rows */
@@ -1241,9 +1249,22 @@ export function mountGraph(app, values) {
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;
     }
-    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
+    const right = size.w - Math.max(200, coveredRight());
+    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < right && y < size.h - 40; });
     if (inView) return;
     const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
+    if (to) { follow = false; fly(to, true); }
+  };
+  /* what a keyword or an answer lights is brought into view: framed in Network and on the circle (clear of the popup),
+     the first lit row scrolled to in the Tree */
+  const revealLit = (m) => {
+    if (!L || !m || !m.size) return;
+    const ids = [...m].filter((i) => app.visible(i) && !hidden[i]);
+    if (!ids.length) return;
+    if (shape === "tree") { ids.sort((a, b) => py[a] - py[b]); revealIds(ids); return; }
+    const right = size.w - coveredRight();
+    if (ids.every((j) => { const [x, y] = toScreen(j); return x > 30 && y > 30 && x < right - 30 && y < size.h - 30; })) return;
+    const to = frameOf(ids, Math.max(1, Math.min(2.2, view.k)));
     if (to) { follow = false; fly(to, true); }
   };
   app.on("select", (i) => {
@@ -1285,7 +1306,7 @@ export function mountGraph(app, values) {
   app.on("corpus", () => rebuild(false));
   app.on("edges", () => { rebuild(true); renderTune(); });
   app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
-  app.on("query", retarget);
+  app.on("query", (_q, m, o) => { retarget(); if (o && o.reveal) revealLit(m); });
   /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
   app.on("folders", (how) => {
     if (!app.corpus) return;

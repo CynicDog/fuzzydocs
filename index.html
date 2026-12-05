@@ -96,6 +96,9 @@ input[type=file]{display:none}
 /* the reader: a popup over the graph, at the top right until it is dragged by its head */
 #reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
+/* the popup's document part fills what is left under its switch, so its body scrolls instead of running off */
+#rdoc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#rdoc[hidden]{display:none}
 #reader .rhead,#reader .rswitch{cursor:grab;user-select:none}
 .rswitch{display:flex;align-items:center;gap:4px;padding:8px 10px 0 12px}
 .rswitch button[data-pane]{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:999px;padding:3px 12px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
@@ -5107,10 +5110,11 @@ function createApp() {
       app.state.searchMode = mode === "ask" ? "ask" : "search";
       app.emit("searchmode", app.state.searchMode);
     },
-    setQuery(query, matches) {
+    /** What the search (or a keyword, or an answer) lights; `o.reveal` brings it into view on the graph. */
+    setQuery(query, matches, o) {
       app.state.query = query;
       app.state.matches = matches;
-      app.emit("query", query, matches);
+      app.emit("query", query, matches, o);
     },
   };
   return app;
@@ -6394,16 +6398,24 @@ function mountGraph(app, values) {
     return any ? { x0, y0, x1, y1 } : null;
   };
   /** The view that frames `ids` (all shown nodes when null); null when there is nothing to frame. */
+  /* how much of the canvas's right side the popup covers, in px (0 when it is closed) */
+  const coveredRight = () => {
+    const r = document.getElementById("reader");
+    if (!r || r.hidden || getComputedStyle(r).display === "none") return 0;
+    const a = r.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    if (!a.width || a.left >= c.right || a.right <= c.left) return 0;
+    return Math.max(0, Math.min(c.right, a.right) - Math.max(c.left, a.left) + 16);
+  };
   const frameOf = (ids, maxK = 4) => {
     if (!L || !L.n || !size.w || !size.h) return null;
     const b = boxOf(ids);
     if (!b) return null;
-    const pad = 60;
-    let k = Math.min(maxK, Math.max(0.05, Math.min((size.w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
+    const pad = 60, w = ids ? Math.max(size.w * 0.4, size.w - coveredRight()) : size.w;
+    let k = Math.min(maxK, Math.max(0.05, Math.min((w - pad * 2) / Math.max(1, b.x1 - b.x0), (size.h - pad * 2) / Math.max(1, b.y1 - b.y0))));
     /* a long tree is read from its top, at a size its rows can be read at */
     if (shape === "tree" && !ids) k = Math.max(k, Math.min(1, (size.w - pad * 2) / Math.max(1, b.x1 - b.x0)));
     const ty = shape === "tree" && !ids && (b.y1 - b.y0) * k > size.h - pad * 2 ? pad - b.y0 * k : size.h / 2 - ((b.y0 + b.y1) / 2) * k;
-    return { k, tx: shape === "tree" && tree ? treeTx(k) : size.w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
+    return { k, tx: shape === "tree" && tree ? treeTx(k) : w / 2 - ((b.x0 + b.x1) / 2) * k, ty };
   };
   /* the tree moves only up and down: across, it sits a little left of the middle (the popup is at the top right), or
      at its left edge when it is wider than the view; up and down, it stops at its first and last rows */
@@ -7464,9 +7476,22 @@ function mountGraph(app, values) {
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;
     }
-    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < size.w - 200 && y < size.h - 40; });
+    const right = size.w - Math.max(200, coveredRight());
+    const inView = ids.every((j) => { const [x, y] = toScreen(j); return x > 40 && y > 40 && x < right && y < size.h - 40; });
     if (inView) return;
     const to = frameOf(ids, Math.max(view.k, shape === "tree" ? 1 : 1.6));
+    if (to) { follow = false; fly(to, true); }
+  };
+  /* what a keyword or an answer lights is brought into view: framed in Network and on the circle (clear of the popup),
+     the first lit row scrolled to in the Tree */
+  const revealLit = (m) => {
+    if (!L || !m || !m.size) return;
+    const ids = [...m].filter((i) => app.visible(i) && !hidden[i]);
+    if (!ids.length) return;
+    if (shape === "tree") { ids.sort((a, b) => py[a] - py[b]); revealIds(ids); return; }
+    const right = size.w - coveredRight();
+    if (ids.every((j) => { const [x, y] = toScreen(j); return x > 30 && y > 30 && x < right - 30 && y < size.h - 30; })) return;
+    const to = frameOf(ids, Math.max(1, Math.min(2.2, view.k)));
     if (to) { follow = false; fly(to, true); }
   };
   app.on("select", (i) => {
@@ -7508,7 +7533,7 @@ function mountGraph(app, values) {
   app.on("corpus", () => rebuild(false));
   app.on("edges", () => { rebuild(true); renderTune(); });
   app.on("filter", () => { refreshVisible(); reshapes(); reshape(true); if (!(follow && fit())) request(); });
-  app.on("query", retarget);
+  app.on("query", (_q, m, o) => { retarget(); if (o && o.reveal) revealLit(m); });
   /* the side panel's Expand all and Collapse all: every folder of the Tree opened, or folded */
   app.on("folders", (how) => {
     if (!app.corpus) return;
@@ -7735,7 +7760,7 @@ function mountSearch(host, app, o) {
     const l = JSON.parse(b.dataset.light);
     app.setView("graph");
     app.select(-1);
-    app.setQuery(l.q, new Set(l.docs));
+    app.setQuery(l.q, new Set(l.docs), { reveal: true });
   });
   app.on("searchmode", (m) => { if (m === "ask") threadOpen = true; setMode(m); });
   app.on("asked", renderThread);
@@ -8118,7 +8143,7 @@ function mountReader(app) {
       /* in the folder's keywords, a keyword is the one thing lit: a document selected before is let go */
       if (app.state.pane === "keywords" && app.state.selected >= 0) app.select(-1);
       if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)), { reveal: true });
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }

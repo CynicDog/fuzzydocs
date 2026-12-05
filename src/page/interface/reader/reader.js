@@ -172,7 +172,7 @@ export function mountReader(app) {
       /* in the folder's keywords, a keyword is the one thing lit: a document selected before is let go */
       if (app.state.pane === "keywords" && app.state.selected >= 0) app.select(-1);
       if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)));
+      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)), { reveal: true });
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }

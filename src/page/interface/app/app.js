@@ -91,10 +91,11 @@ export function createApp() {
       app.state.searchMode = mode === "ask" ? "ask" : "search";
       app.emit("searchmode", app.state.searchMode);
     },
-    setQuery(query, matches) {
+    /** What the search (or a keyword, or an answer) lights; `o.reveal` brings it into view on the graph. */
+    setQuery(query, matches, o) {
       app.state.query = query;
       app.state.matches = matches;
-      app.emit("query", query, matches);
+      app.emit("query", query, matches, o);
     },
   };
   return app;

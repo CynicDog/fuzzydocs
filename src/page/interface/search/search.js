@@ -182,7 +182,7 @@ export function mountSearch(host, app, o) {
     const l = JSON.parse(b.dataset.light);
     app.setView("graph");
     app.select(-1);
-    app.setQuery(l.q, new Set(l.docs));
+    app.setQuery(l.q, new Set(l.docs), { reveal: true });
   });
   app.on("searchmode", (m) => { if (m === "ask") threadOpen = true; setMode(m); });
   app.on("asked", renderThread);
