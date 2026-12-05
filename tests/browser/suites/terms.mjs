@@ -126,4 +126,35 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: the folder counted by the dictionary, a pivot drilled down and up on rows and columns; a cell lists its documents", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="sample"]');
+    await page.click('#termsview button[data-act="sample"]');
+    await page.waitForSelector("#termsview .pvt");
+    const rows = () => page.$$eval("#termsview .pvt tbody th .pvname", (els) => els.map((e) => e.textContent));
+    const top = await rows();
+    assert.ok(top.length >= 3, "the first layer's groups: " + top.join(", "));
+    /* a row opened: the layer under it; folded back */
+    await page.click("#termsview .pvt tbody button[data-row] >> nth=0");
+    assert.ok((await rows()).length > top.length);
+    await page.click("#termsview .pvt tbody button[data-row] >> nth=0");
+    assert.deepEqual(await rows(), top);
+    /* every row opened: down to the terms */
+    await page.click('#termsview .pvbar button[data-all="rows-open"]');
+    assert.ok((await page.locator("#termsview .pvt tr.pvterm").count()) >= 10);
+    /* by kind of file; the columns measure */
+    await page.click('#termsview .pvbar button[data-dim="family"]');
+    assert.match(await page.textContent("#termsview .pvt thead"), /Excel|CSV/);
+    await page.click('#termsview .pvbar button[data-measure="columns"]');
+    /* a cell: its documents, each opening in the reader */
+    await page.click("#termsview .pvt tbody td button >> nth=0");
+    assert.ok((await page.locator("#termsview .pvcell .tdoc").count()) >= 1);
+    await page.click("#termsview .pvcell .tdoc >> nth=0");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
