@@ -75,7 +75,7 @@ export const tests = [
     assert.match(await page.textContent('#termsview button[data-act="delete"]'), /sure/);
     await page.click('#termsview button[data-act="delete"]');
     assert.equal(await page.textContent("#termsview .tcount"), "");
-    assert.equal(await page.locator("#termsview .tdict[data-dict]").count(), 1, "Ossie left");
+    assert.deepEqual(await page.$$eval("#termsview .tdict[data-dict]", (els) => els.map((e) => e.dataset.dict)), ["ossie", "governance"], "no dictionary left");
     await context.close();
   }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
@@ -422,6 +422,37 @@ export const tests = [
     /* a term named from the schema opens on its page, with its columns in the database */
     await page.click('#termsview .tmain button.tchip[data-term] >> text=고객번호');
     assert.match(await page.textContent("#termsview .tmain"), /In the database[\s\S]*gold\.CRM\.TBCUST[\s\S]*고객번호/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Governance: the sensitive file opened in the view; columns by name and near name, suspects saved as entries, what a query exposes", async ({ browser }) => {
+    const { mkdirSync, mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const root = mkdtempSync(path.join(tmpdir(), "fuzzydocs-gov-")), dir = path.join(root, "hr");
+    mkdirSync(dir);
+    writeFileSync(path.join(dir, "people.csv"), "name,contact,rrmo\nKim,kim@a.com,900101-1234567\nLee,lee@b.kr,880202-2345678\nPark,park@c.org,770303-1456789\n");
+    writeFileSync(path.join(dir, "export.sql"), "INSERT INTO mart.people (jumin) SELECT a.rrno FROM myschema.tbacct a;\n");
+    writeFileSync(path.join(root, "sensitive.json"), JSON.stringify([{ schema: "MYSCHEMA", table: "TBACCT", column: "RRNO", enc_type: "주민번호", rule: "BACK7" }, { column: "name", enc_type: "이름" }]));
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 2 && FUZZYDOCS.app.corpus.docs.some((d) => d.sql), null, { timeout: 60000 });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview .tdict[data-dict="governance"]');
+    const chooser = page.waitForEvent("filechooser");
+    await page.click('#termsview button[data-gov-open="sensitive"]');
+    await (await chooser).setFiles(path.join(root, "sensitive.json"));
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive);
+    const main = page.locator("#termsview .tmain");
+    await page.waitForFunction(() => /near names/.test(document.querySelector("#termsview .tmain").textContent));
+    const text = await main.textContent();
+    assert.match(text, /3\s*columns masked[\s\S]*1\s*near names[\s\S]*1\s*suspects[\s\S]*1\s*query outputs exposing one/);
+    assert.match(text, /rrmo[\s\S]*≈[\s\S]*RRNO/);
+    assert.match(text, /900101-•••••••/);
+    assert.match(text, /mart\.people\.jumin[\s\S]*myschema\.tbacct\.rrno/i);
+    const download = page.waitForEvent("download");
+    await page.click('#termsview button[data-gov-save]');
+    const saved = JSON.parse(await (await import("node:fs")).promises.readFile(await (await download).path(), "utf8"));
+    assert.deepEqual(saved, [{ table: "people", column: "contact", enc_type: "이메일" }]);
     assert.deepEqual(errors, []);
     await context.close();
   }],

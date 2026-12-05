@@ -107,3 +107,21 @@ It ties the folder to the company's data (`src/page/application/schema/`):
 - **The Schema view** (Terms, beside Ossie): the tables, how many the folder uses, how many columns a term names and
   how many are masked; for a table, its columns with their types, terms and masking, the sheets that are extracts of
   it and the queries that read or write it.
+
+## The governance view
+
+Terms › Governance shows the registry files and what they mean for the folder open; the files can be opened or
+replaced there as in Settings:
+
+- **The sensitive columns in the folder**: each with its file, its table (its database table when it is an extract
+  of one), its type and rule, how it was matched (by name, a near name, its table's `*`, the dictionary's 개인정보),
+  and how its values are shown; those the employee's permissions unmask, marked so.
+- **Near names, to check**: columns masked for being one letter off a sensitive name. A column that only looks like
+  one can be given an entry of its own.
+- **Suspects**: columns no entry names whose values look sensitive, with the share and a masked sample; *Save as
+  sensitive.json entries* gives them as entries to add to the file.
+- **What the folder's queries expose**: each output column whose lineage (resolved through the schema where one is
+  open) comes from a sensitive column. This is the final projection a query returns, which the masking of that query
+  must cover.
+- **Entries the schema does not know**: entries naming a column their table does not have in the schema; stale, or
+  misspelt.

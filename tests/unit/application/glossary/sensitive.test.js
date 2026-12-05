@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
 import { dictionaryFromTerms, dictionaryTerms, parseGlossary } from "../../../../src/page/domain/glossary/index.js";
-import { maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
+import { maskByRule, masker, matchColumn, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
 import { termsOf } from "../../../../src/page/domain/text/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
@@ -80,4 +80,17 @@ test("suspects: a column no entry names whose values have a sensitive form, prop
   assert.deepEqual(s.suspects.map((x) => [x.header, x.kind]), [["contact", "이메일"], ["rrn_x", "주민번호"]]);
   assert.ok(!s.suspects.some((x) => x.header === "name"), "named by an entry: not a suspect");
   assert.deepEqual(suspectEntries(s.suspects), [{ table: "members", column: "contact", enc_type: "이메일" }, { schema: "HR", table: "TBSTAFF", column: "rrn_x", enc_type: "주민번호" }]);
+});
+
+test("what queries expose: outputs whose lineage comes from a sensitive column; entries the schema does not know", async () => {
+  const { queryExposures, staleEntries } = await import("../../../../src/page/application/glossary/index.js");
+  const { keyOfName } = await import("../../../../src/page/domain/privacy/index.js");
+  const { readSchema, schemaIndex } = await import("../../../../src/page/domain/schema/index.js");
+  const index = sensitiveIndex(readSensitive('[{"schema": "MYSCHEMA", "table": "TBACCT", "column": "RRNO", "enc_type": "주민번호", "rule": "BACK7"}, {"table": "TBACCT", "column": "NOPE", "enc_type": "이름"}]').entries);
+  const rule = (col, at) => { const m = matchColumn(index, col, at); return m ? { encType: m.entry.encType, rule: m.entry.rule } : null; };
+  const q = { path: "q.sql", sql: { lineage: [{ statement: 0, target: "mart.people", columns: [{ name: "jumin", from: ["MYSCHEMA.TBACCT.RRNO"] }, { name: "n", from: ["MYSCHEMA.TBACCT.ACCT_NO"] }, { name: "x", from: ["?.rrno"] }] }] } };
+  assert.deepEqual(queryExposures([{ path: "a.txt" }, q], rule).map((x) => [x.doc, x.target, x.output, x.encType, x.rule]), [[1, "mart.people", "jumin", "주민번호", "BACK7"], [1, "mart.people", "x", "주민번호", "BACK7"]]);
+  const schema = schemaIndex(readSchema('{"MYSCHEMA.TBACCT": {"columns": ["RRNO", "ACCT_NO"]}}').tables);
+  assert.deepEqual(staleEntries([...index.byName.values()].flat(), schema, keyOfName).map((e) => e.column), ["NOPE"]);
+  assert.deepEqual(staleEntries([...index.byName.values()].flat(), null, keyOfName), []);
 });

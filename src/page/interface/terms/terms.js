@@ -22,6 +22,7 @@ import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
+import { governanceView } from "./governance.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
@@ -43,7 +44,7 @@ export function mountTerms(app, store, dicts) {
   let list = [];
   /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
   let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null, schemaPicked = -1;
-  const schemaPage = schemaView(app, () => glossary);
+  const schemaPage = schemaView(app, () => glossary), governancePage = governanceView(app);
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
@@ -366,6 +367,7 @@ export function mountTerms(app, store, dicts) {
 
   const renderList = () => {
     listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
+      `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
       (app.schema && app.schema.size ? `<button type="button" class="tdict${current === "schema" ? " on" : ""}" data-dict="schema" role="listitem"><b>${esc(app.t("schema.title"))}</b><small>${esc(app.t("schema.sub", { n: app.schema.size.toLocaleString(app.lang) }))}</small></button>` : "") +
       list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
       `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
@@ -378,10 +380,11 @@ export function mountTerms(app, store, dicts) {
     if (current === "schema" && !(app.schema && app.schema.size)) current = "ossie";
     find.placeholder = app.t(current === "ossie" ? "ossie.find" : current === "schema" ? "schema.find" : "terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || (current !== "ossie" && current !== "schema" && !d);
+    find.hidden = current === "new" || current === "governance" || (current !== "ossie" && current !== "schema" && !d);
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "ossie") renderOssie();
+    else if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); }
     else if (current === "schema") { tree.innerHTML = schemaPage.tree(filter, schemaPicked); main.innerHTML = schemaPage.main(schemaPicked); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
@@ -499,6 +502,21 @@ export function mountTerms(app, store, dicts) {
     render();
   });
   app.on("schema", () => render());
+  /* the governance view's files opened here, and its suspects saved as entries */
+  let govKind = "";
+  main.addEventListener("click", (e) => {
+    const o = e.target.closest("button[data-gov-open]");
+    if (o) { govKind = o.dataset.govOpen; main.querySelector("input[data-gov-file]").click(); return; }
+    if (e.target.closest("button[data-gov-save]")) download(governancePage.suspectsJson(), "application/json", "sensitive.suspects.json");
+  });
+  main.addEventListener("change", async (e) => {
+    if (!e.target.matches("input[data-gov-file]")) return;
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const why = await app.actions.loadRegistry(govKind, f.name, await f.text());
+    if (why) app.actions.error(why);
+  });
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
   app.on("privacy", render);
