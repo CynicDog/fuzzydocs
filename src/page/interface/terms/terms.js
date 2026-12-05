@@ -16,7 +16,7 @@
 //   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, ossieModel, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, formulaRuns, ossieModel, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { codeBlock } from "./code.js";
@@ -172,6 +172,24 @@ export function mountTerms(app, store, dicts) {
     }
   };
 
+  /* the term's 계산식 run on the folder's tables: each table's result, or why it could not run */
+  const problemText = (p) => app.t(p.code, p.params);
+  const markAt = (text, at) => (at >= 0 && at < text.length ? `${esc(text.slice(0, at))}<mark>${esc(text[at])}</mark>${esc(text.slice(at + 1))}` : esc(text) + (at >= text.length ? "<mark> </mark>" : ""));
+  const shown = (v) => (v === null ? "—" : typeof v === "number" ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100).toLocaleString(app.lang) : String(v));
+  const formulaHtml = (t) => {
+    const r = formulaRuns(t, app.corpus.docs, glossary ? glossary.terms : []), docs = app.corpus.docs;
+    let body;
+    if (r.problem) body = `<p class="tfproblem"><code class="tformula">${markAt(t.formula, r.problem.at)}</code></p><p class="thint">${esc(app.t(r.problem.code === "formula.err.words" ? "formula.words" : "formula.cannot", { why: problemText(r.problem) }))}</p>`;
+    else if (!r.runs.length) body = `<p class="tnone">${esc(r.nearest ? app.t("formula.nearest", { file: docs[r.nearest.doc].name, missing: r.nearest.missing.join(", ") }) : app.t("formula.noTable", { names: r.names.join(", ") }))}</p>`;
+    else {
+      body = `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("formula.columns"))}</th><th>${esc(app.t("formula.result"))}</th></tr></thead><tbody>` +
+        r.runs.map((x) => `<tr class="${x.problem ? "off" : ""}"><td>${docLink(x.doc)}${docs[x.doc].tables.length > 1 ? `<div class="tsub">#${x.table + 1}</div>` : ""}</td><td>${x.columns.map((c, i) => `<div><b>${esc(r.names[i])}</b>${normalName(c) !== normalName(r.names[i]) ? ` <span class="tsub">= ${esc(c)}</span>` : ""}</div>`).join("")}</td><td>` +
+          (x.problem ? `<span class="tkind bad">⚠ ${esc(problemText(x.problem))}</span>`
+            : x.result.kind === "value" ? `<b class="tfvalue">${esc(shown(x.result.value))}</b>`
+            : `<div class="tsamples">${x.result.values.slice(0, 8).map((v) => `<span>${esc(shown(v))}</span>`).join("")}</div><div class="tsub">${esc(app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }))}</div>`) + "</td></tr>").join("") + "</tbody></table></div>";
+    }
+    return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
+  };
   const renderTerm = (t) => {
     const kind = typeKind(t.type);
     let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
@@ -181,6 +199,7 @@ export function mountTerms(app, store, dicts) {
       (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + "</dl>";
     const ix = cols();
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
+    if (t.formula) html += formulaHtml(t);
     const u = usageOf(t, app.corpus, ix);
     const files = new Set(u.columns.map((c) => c.doc)).size;
     html += `<div class="tcards"><div class="tcard"><b>${u.columns.length}</b><span>${esc(app.t("terms.stat.columns", { files }))}</span></div><div class="tcard"><b>${u.mentions.length}</b><span>${esc(app.t("terms.stat.mentions"))}</span></div><div class="tcard"><b>${u.documents}</b><span>${esc(app.t("terms.stat.documents"))}</span></div>` +

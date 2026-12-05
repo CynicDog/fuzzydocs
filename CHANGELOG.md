@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- A term's 계산식 runs on the folder's tables: arithmetic, comparisons, IF, SUM, AVG, COUNT, MIN, MAX and Σ, with
+  columns found by the dictionary's names. The term's page shows each table's result or why it could not run, and
+  Ossie marks the metrics that ran as checked.
 - Relationships proposed from the dictionary on the Ossie page: columns of two tables named by one term, one of them
   a key holding the other's values, with the share found as evidence. A person accepts or rejects each one, and only
   accepted ones are written to Ossie.

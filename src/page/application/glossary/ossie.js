@@ -7,12 +7,14 @@
 // - a field named by a term carries the term: its names and synonyms as ai_context.synonyms, its place in the
 //   dictionary, declared type and definition as ai_context.instructions, and in a COMMON custom extension the declared
 //   type, the kind of values seen and whether they agree;
-// - metrics: each term with a formula, the formula as the dictionary writes it (marked as such: it is not checked SQL);
+// - metrics: each term with a formula, the formula as the dictionary writes it; one the page ran on a table of the
+//   folder (./formulas.js) is marked checked, with the tables it ran on;
 // - relationships: the joins the folder's queries make, and the ones proposed from the dictionary (./relationships.js)
 //   that a person accepted, each with its evidence.
 // What is written is what the page read; nothing is invented.
 
 import { normalName, termNames, typeKind } from "../../domain/glossary/index.js";
+import { formulaRuns } from "./formulas.js";
 
 const ident = (s) => normalName(s).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
 const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
@@ -100,12 +102,20 @@ export function ossieModel(docs, terms, name, accepted = []) {
       ai_context: { instructions: `Both columns name the term ${r.term}; ${r.shared} of ${r.from.distinct} distinct values of ${r.from.header} are keys of ${r.to.header} (${Math.round(r.coverage * 100)}%). Proposed by fuzzydocs, accepted by a person.` },
     });
   }
-  const metrics = (terms || []).filter((t) => t.formula).map((t) => ({
-    name: ident(t.name),
-    expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
-    description: (t.korean || t.name) + (t.about ? " — " + t.about : ""),
-    ai_context: { instructions: "The dictionary's formula as written; not checked as SQL.", synonyms: termNames(t) },
-  }));
+  const metrics = (terms || []).filter((t) => t.formula).map((t) => {
+    const r = formulaRuns(t, docs, terms), ran = r.runs.filter((x) => !x.problem);
+    const where = [...new Set(ran.map((x) => docs[x.doc].path))];
+    return {
+      name: ident(t.name),
+      expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
+      description: (t.korean || t.name) + (t.about ? " — " + t.about : ""),
+      ai_context: {
+        instructions: ran.length ? `The dictionary's formula, checked: fuzzydocs ran it on ${where.join(", ")}, over the columns ${ran[0].columns.join(", ")}. Not checked as SQL.` : r.problem ? "The dictionary's formula as written, in words: not run." : "The dictionary's formula as written; no table of the folder has its columns, so it was not run.",
+        synonyms: termNames(t),
+      },
+      custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ checked: ran.length > 0, ran_on: where }) }],
+    };
+  });
   return {
     semantic_model: [{
       name: ident(name || "folder"),

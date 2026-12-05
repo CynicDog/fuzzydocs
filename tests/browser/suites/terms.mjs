@@ -288,4 +288,23 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: a term's formula run on the folder: the table it ran on and its values; one written in words marked where it stops", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#termsview .tterm[data-term] >> text=집행률');
+    const sec = page.locator("#termsview .tformulas");
+    assert.match(await sec.textContent(), /3분기 실적 보고\.pptx/);
+    assert.match(await sec.textContent(), /95\.94[\s\S]*98/);
+    assert.match(await sec.textContent(), /2 rows, 0 blank/);
+    await page.click('#termsview .tterm[data-term] >> text=/^예산$/');
+    assert.match(await page.textContent("#termsview .tformulas"), /words/);
+    assert.equal(await page.textContent("#termsview .tformulas mark"), "배");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
