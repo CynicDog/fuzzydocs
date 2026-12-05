@@ -115,6 +115,21 @@ export const tests = [
     assert.ok(Math.abs(Number(await page.textContent("#termsview .spcalc .spres")) - cos) < 0.006);
     assert.equal(await page.locator("#termsview .spvec tbody tr").count(), 3, "a, b and their products");
     assert.equal(await page.locator("#termsview .sphow").count(), 0, "no folded explanation");
+    /* 2D and 3D: the words coloured by one more direction; 3D turned by a drag, the cosines unchanged */
+    assert.equal(await page.locator('#termsview button[data-space-dims="2"]').getAttribute("aria-pressed"), "true");
+    assert.ok(await page.locator("#termsview .spmap .sppt circle").first().evaluate((c) => /hsl/.test(c.getAttribute("style") || "")), "a word's colour is its third direction");
+    await page.click('#termsview button[data-space-dims="3"]');
+    const s3 = page.locator("#termsview svg[data-space-3d]");
+    await s3.waitFor();
+    const before = await s3.locator(".sppt circle").first().getAttribute("cx");
+    const box = await s3.boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 40, { steps: 4 });
+    await page.mouse.up();
+    assert.notEqual(await s3.locator(".sppt circle").first().getAttribute("cx"), before, "a drag turns the 3D view");
+    assert.equal(await page.locator("#termsview .spword").count(), await s3.locator(".sppt").count(), "every word in 3D too");
+    await page.click('#termsview button[data-space-dims="2"]');
     assert.deepEqual(errors, []);
     await context.close();
   }],

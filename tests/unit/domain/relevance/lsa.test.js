@@ -4,7 +4,7 @@
 // placed in the space; rank fusion.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildIndex, buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery } from "../../../../src/page/domain/relevance/index.js";
+import { buildIndex, buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, project2d, projectAxes } from "../../../../src/page/domain/relevance/index.js";
 
 const cos = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 
@@ -112,4 +112,14 @@ test("a word explained: its vector, its nearest words' with the dot, the lengths
   const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   const sales = 1 + ex.near.findIndex((x) => x.term === "sales"), hiring = 1 + ex.near.findIndex((x) => x.term === "hiring");
   if (hiring > 0) assert.ok(d(pts[0], pts[sales]) < d(pts[0], pts[hiring]), "the near word lies nearer on the plane");
+});
+
+test("projectAxes: as many directions as asked, the first holding the most spread, each orthogonal to the others", () => {
+  const vs = [[1, 0, 0, 0], [0.9, 0.1, 0, 0], [0, 1, 0.2, 0], [0, 0, 1, 0.1], [0.5, 0.5, 0.5, 0.5], [0.1, 0.2, 0.3, 0.9]];
+  const p = projectAxes(vs, 4);
+  assert.equal(p.length, vs.length);
+  assert.ok(p.every((r) => r.length === 4));
+  const variance = (i) => p.reduce((s, r) => s + r[i] * r[i], 0);
+  assert.ok(variance(0) >= variance(1) - 1e-9 && variance(1) >= variance(2) - 1e-9);
+  assert.deepEqual(projectAxes(vs, 2), project2d(vs));
 });

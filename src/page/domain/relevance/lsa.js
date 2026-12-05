@@ -332,12 +332,14 @@ export function lsaExplain(lsa, term, limit = 15, keep = () => true) {
 }
 
 /**
- * Vectors laid on a plane, the most of their spread kept: each scaled to length 1 (so that what shows is their angles),
- * centred, and projected on their two main directions (by power iteration, seeded, so a set always lies the same way).
+ * Vectors seen along their main directions: each scaled to length 1 (so that what shows is their angles), centred, and
+ * projected on their `dims` main directions (by power iteration, seeded, so a set always lies the same way), the first
+ * holding the most of their spread. Two give a plane, three a space; one more is a colour.
  * @param {ArrayLike<number>[]} vectors
- * @returns {[number, number][]}
+ * @param {number} [dims]
+ * @returns {number[][]}
  */
-export function project2d(vectors) {
+export function projectAxes(vectors, dims = 2) {
   const n = vectors.length;
   if (!n) return [];
   const k = vectors[0].length;
@@ -346,7 +348,7 @@ export function project2d(vectors) {
   for (const v of unit) for (let c = 0; c < k; c++) mean[c] += v[c] / n;
   const X = unit.map((v) => v.map((x, c) => x - mean[c]));
   const axes = [];
-  for (let a = 0; a < 2; a++) {
+  for (let a = 0; a < Math.min(dims, k); a++) {
     let w = Array.from({ length: k }, (_x, c) => Math.sin(c * 12.9898 + a * 78.233) + 0.5);
     for (let it = 0; it < 60; it++) {
       /* w ← Xᵀ X w, its earlier axes taken off, scaled to 1 */
@@ -359,5 +361,10 @@ export function project2d(vectors) {
     }
     axes.push(w);
   }
-  return X.map((r) => [r.reduce((t, x, c) => t + x * axes[0][c], 0), r.reduce((t, x, c) => t + x * axes[1][c], 0)]);
+  return X.map((r) => axes.map((ax) => r.reduce((t, x, c) => t + x * ax[c], 0)).concat(new Array(Math.max(0, dims - axes.length)).fill(0)));
+}
+
+/** Vectors laid on a plane: their two main directions (projectAxes). */
+export function project2d(vectors) {
+  return projectAxes(vectors, 2);
 }

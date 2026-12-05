@@ -742,6 +742,15 @@ table.docs td .why{color:var(--warn)}
 #termsview .spmap .spcos{font:10.5px var(--mono);fill:var(--dim)}
 #termsview .spmap .spbase circle{fill:var(--accent);stroke:var(--panel);stroke-width:3}
 #termsview .spmap .spbase text{font-weight:700}
+#termsview .spbar1{display:flex;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+#termsview .spscale{width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(214 72% 50%),hsl(0 0% 60%),hsl(4 72% 50%))}
+#termsview .spmap3d{cursor:grab;touch-action:none}
+#termsview .spmap3d:active{cursor:grabbing}
+#termsview .spmap .spaxis{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+#termsview .spmap .spaxlab{font:10px var(--mono);fill:var(--faint)}
+#termsview .spmap .spline3{stroke:var(--accent);stroke-linecap:round}
+#termsview .spmap .spbase3{fill:var(--accent);stroke:var(--panel);stroke-width:3}
+#termsview .spmap .spbaselab{font:700 12px var(--sans);fill:var(--ink)}
 #termsview .splist{display:flex;flex-direction:column;gap:2px}
 #termsview .spword{display:grid;grid-template-columns:minmax(0,1fr) 90px 3em;align-items:center;gap:8px;border:0;background:none;border-radius:6px;padding:4px 8px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
 #termsview .spword:hover,#termsview .spword.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
