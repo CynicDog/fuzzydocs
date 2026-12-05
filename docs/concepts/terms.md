@@ -79,3 +79,27 @@ The candidates are listed on the Ossie page with their evidence. A person accept
 are kept with the dictionary in use, and only accepted relationships are written to Ossie's `relationships`, from the
 pointing column to the key, with the evidence in `ai_context`. Joins the folder's SQL files make are written as well
 (see `sql.md`).
+
+## Formulas the page runs
+
+A term's 계산식 is read as a small expression (`src/page/domain/formula/`), not as SQL:
+
+- numbers, `'text'`, and column names: a name of letters, digits and `_`, or any name in brackets (`[예산(백만원)]`);
+- `+ - * /` (also `×` and `÷`), `%`, comparisons (`= <> != < <= > >=`), `AND`, `OR`, `NOT` (below comparisons, as in
+  SQL), and parentheses;
+- `SUM`, `AVG`, `COUNT`, `MIN`, `MAX`, and `Σ x` for `SUM(x)`; `IF(condition, then, else)`.
+
+A formula with an aggregate gives one value for a table; one without gives a value for each row. A cell is read as a
+number with thousands separators, spaces and currency signs aside. A blank cell, or `-`, makes that row's value blank,
+and so does a division by zero.
+
+Each name in the formula stands for a column. A name the dictionary knows stands for every name of its term (집행 for
+집행, 집행액, 집행 금액); any other name stands for itself (`src/page/application/glossary/formulas.js`). The formula runs
+on every table of the folder that has a column for each of its names. The term's page shows each table's result:
+
+- a formula written in words (`부서별 배정액 합계`) is said to be so, with the place where the reading stopped marked;
+- where no table has every column, the nearest table is named, with the names it lacks;
+- an error names its cause and place: a column holding text (`부서 holds text in row 1: '영업부'`), an unknown
+  function, a column outside an aggregate.
+
+In the Ossie export, a metric whose formula ran is marked `checked` in a COMMON extension, with the files it ran on.
