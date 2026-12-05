@@ -27,7 +27,7 @@ import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
-import { spaceHtml } from "./space.js";
+import { space3dInner, spaceHtml, spaceLayout } from "./space.js";
 import { termPickerResults, termSensitiveRow, termStandardHtml } from "./standard.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
@@ -51,7 +51,8 @@ export function mountTerms(app, store, dicts) {
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
-  let spacePick = "";
+  let spacePick = "", spaceDims = 2, spaceLast = null;
+  const spaceRot = { yaw: 0.6, pitch: -0.35 };
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
   let codeNow = null;
   let usesCache = null;
@@ -270,7 +271,8 @@ export function mountTerms(app, store, dicts) {
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
     const ex = app.corpus.explainNear ? app.corpus.explainNear(t.name, 30) : null;
     if (ex) ex.near = ex.near.filter((x) => x.cos > 0.3 && !names.has(normalName(x.name))).slice(0, 14);
-    if (ex && ex.near.length) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p>${spaceHtml(app, ex, spacePick)}</section>`;
+    spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
+    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p>${spaceHtml(app, ex, spacePick, { dims: spaceDims, rot: spaceRot })}</section>`;
     main.innerHTML = html;
   };
 
@@ -470,6 +472,25 @@ export function mountTerms(app, store, dicts) {
     if (term) { picked = Number(term.dataset.term); render(); }
   });
   /* a new dictionary's name, typed, is in its definition at once */
+  /* the 3D view turned by a drag: yaw across, pitch up and down, only its inside drawn again */
+  main.addEventListener("pointerdown", (e) => {
+    const svg = e.target.closest && e.target.closest("svg[data-space-3d]");
+    if (!svg || !spaceLast || e.target.closest("[data-space-pick]")) return;
+    e.preventDefault();
+    svg.setPointerCapture(e.pointerId);
+    let x0 = e.clientX, y0 = e.clientY;
+    const pick = spaceLast.ex.near.find((x) => x.name === spacePick) || spaceLast.ex.near[0];
+    const move = (m) => {
+      spaceRot.yaw += (m.clientX - x0) * 0.01;
+      spaceRot.pitch = Math.max(-1.45, Math.min(1.45, spaceRot.pitch + (m.clientY - y0) * 0.01));
+      x0 = m.clientX;
+      y0 = m.clientY;
+      svg.innerHTML = space3dInner(spaceLast.ex, pick, spaceRot, spaceLast.layout);
+    };
+    const up = () => { svg.removeEventListener("pointermove", move); svg.removeEventListener("pointerup", up); };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerup", up);
+  });
   main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
@@ -491,6 +512,8 @@ export function mountTerms(app, store, dicts) {
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
+    const dm = e.target.closest("button[data-space-dims]");
+    if (dm) { e.stopPropagation(); spaceDims = Number(dm.dataset.spaceDims); const y = main.scrollTop; render(); main.scrollTop = y; return; }
     const sp = e.target.closest("[data-space-pick]");
     if (sp) { e.stopPropagation(); spacePick = sp.dataset.spacePick; const y = main.scrollTop; render(); main.scrollTop = y; return; }
     const go = e.target.closest("button[data-goto-std]");

@@ -12,6 +12,9 @@ Semantic Versioning.
 
 ### Changed
 
+- A term's map of its words in 2D or 3D: 3D along the vectors' three main directions, turned by a drag; in both, each
+  word coloured by one more direction (blue to red), so that two words close on the map but far in colour are told
+  apart. In 2D the links are straight. A SQL file's tables are 원천 테이블 and 타겟 테이블.
 - A term's map of its words drawn as the network draws (its curves, widths and pills, no two labels meeting), at the
   bottom of its page; no folded explanation. The graph's side: 펼치기 / 접기; each term and group with its files'
   kinds as a bar. No 맞음/고름 badge.
