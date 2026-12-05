@@ -14,7 +14,8 @@
     "fixtures": "node tools/fixtures/make.mjs",
     "lint": "biome check src/ tests/ tools/ && node tools/build/check-comments.mjs",
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/architecture/*.test.js\"",
-    "test:browser": "node tests/browser/run.mjs"
+    "test:browser": "node tests/browser/run.mjs",
+    "corpus": "node tools/fixtures/corporate.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
