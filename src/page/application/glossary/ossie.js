@@ -7,7 +7,9 @@
 // - a field named by a term carries the term: its names and synonyms as ai_context.synonyms, its place in the
 //   dictionary, declared type and definition as ai_context.instructions, and in a COMMON custom extension the declared
 //   type, the kind of values seen and whether they agree;
-// - metrics: each term with a formula, the formula as the dictionary writes it (marked as such: it is not checked SQL).
+// - metrics: each term with a formula, the formula as the dictionary writes it (marked as such: it is not checked SQL);
+// - relationships: the joins the folder's queries make, and the ones proposed from the dictionary (./relationships.js)
+//   that a person accepted, each with its evidence.
 // What is written is what the page read; nothing is invented.
 
 import { normalName, termNames, typeKind } from "../../domain/glossary/index.js";
@@ -19,11 +21,12 @@ const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
  * @param {{ path: string, name: string, tables?: object[] }[]} docs
  * @param {import("../../domain/glossary/glossary.js").Term[]} terms
  * @param {string} name the model's name (the folder's)
+ * @param {import("./relationships.js").RelCandidate[]} [accepted] relationships proposed and accepted
  */
-export function ossieModel(docs, terms, name) {
+export function ossieModel(docs, terms, name, accepted = []) {
   const byName = new Map();
   for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
-  const datasets = [], used = new Set();
+  const datasets = [], used = new Set(), datasetAt = new Map();
   docs.forEach((d) => {
     (d.tables || []).forEach((t, k) => {
       const hits = t.columns.map((c) => byName.get(normalName(c.name)) || null);
@@ -38,6 +41,7 @@ export function ossieModel(docs, terms, name) {
       used.add(dsName);
       const where = [t.sheet, t.range].filter(Boolean).join("!");
       const fieldNames = new Set();
+      datasetAt.set(d.path + "#" + k, dsName);
       datasets.push({
         name: dsName,
         source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
@@ -82,6 +86,19 @@ export function ossieModel(docs, terms, name) {
       relSeen.add(key);
       relationships.push({ name: ident(from.split(".").pop() + "_" + to.split(".").pop()), from: dsOf(from), to: dsOf(to), from_columns: j.on.map(([l]) => l.split(".").pop()), to_columns: j.on.map(([, r]) => r.split(".").pop()), ai_context: { instructions: `Joined so in ${d.path}` } });
     }
+  }
+  /* proposed from the dictionary and accepted: from the column that points, to the key */
+  for (const r of accepted) {
+    const from = datasetAt.get(r.from.path + "#" + r.from.table), to = datasetAt.get(r.to.path + "#" + r.to.table);
+    if (!from || !to) continue;
+    const fieldOf = (ds, header) => (datasets.find((x) => x.name === ds).fields.find((f) => f.label === header) || {}).name || ident(header);
+    relationships.push({
+      name: ident(from + "_" + to),
+      from, to,
+      from_columns: [fieldOf(from, r.from.header)],
+      to_columns: [fieldOf(to, r.to.header)],
+      ai_context: { instructions: `Both columns name the term ${r.term}; ${r.shared} of ${r.from.distinct} distinct values of ${r.from.header} are keys of ${r.to.header} (${Math.round(r.coverage * 100)}%). Proposed by fuzzydocs, accepted by a person.` },
+    });
   }
   const metrics = (terms || []).filter((t) => t.formula).map((t) => ({
     name: ident(t.name),

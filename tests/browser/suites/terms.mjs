@@ -253,4 +253,39 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: relationships proposed from the dictionary on the Ossie page, one accepted, written to Ossie, kept across a reload", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#termsview .tdict[data-dict="ossie"]');
+    const rows = page.locator("#termsview .trel");
+    assert.ok((await rows.count()) >= 3, "proposed: " + (await rows.count()));
+    /* the first is where many rows point to one: 지역 of customers.csv to the sales sheet's, every value found */
+    const first = await rows.nth(0).textContent();
+    assert.match(first, /지역[\s\S]*customers\.csv[\s\S]*→[\s\S]*지역/);
+    assert.match(first, /100%/);
+    assert.match(await page.textContent("#termsview .tcards"), /0\s*relationships/);
+    await rows.nth(0).locator('button[data-decide="accepted"]').click();
+    assert.equal(await rows.nth(0).getAttribute("data-state"), "accepted");
+    assert.match(await page.textContent("#termsview .tcards"), /1\s*relationships/);
+    await rows.nth(1).locator('button[data-decide="rejected"]').click();
+    assert.equal(await rows.nth(1).getAttribute("data-state"), "rejected");
+    /* the decisions are the dictionary's: kept across a reload, once the folder is read again */
+    await page.waitForTimeout(300);
+    await page.reload();
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview .tdict[data-dict="ossie"]');
+    assert.equal(await page.locator('#termsview .trel[data-state="accepted"]').count(), 1);
+    assert.equal(await page.locator('#termsview .trel[data-state="rejected"]').count(), 1);
+    /* only the accepted one is in the model */
+    const rels = await page.evaluate(() => document.querySelector("#termsview .tcards").textContent);
+    assert.match(rels, /1\s*relationships/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
