@@ -10,7 +10,8 @@
 // - business-dictionary.json: the business terms (대분류 > 중분류 > 소분류 > 용어), with Korean synonyms only;
 // - it-meta.csv: the standard columns (physical name, logical name, type, length, domain, sensitivity, masking);
 // - standard-words.csv: the standard words and their abbreviations (고객 = CUST, 번호 = NO);
-// - schema-syscat.csv: SYSCAT.COLUMNS of three Db2 servers, with a few columns that stray from the standard;
+// - schema-syscat.csv: SYSCAT.COLUMNS of three Db2 servers, each column with its REMARKS (its Korean name), with a few
+//   columns that stray from the standard (CUST_EMAIL, described 이메일주소, is EMAIL_ADDR under another name);
 // - sensitive.json, as metchurial reads it.
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -59,7 +60,8 @@ const WORDS = [["고객", "CUST"], ["번호", "NO"], ["명", "NM"], ["생년월�
   ["사원", "EMP"], ["주민등록번호", "RRN"], ["부서", "DEPT"], ["입사", "HIRE"], ["급여", "SAL"], ["계좌", "ACCT"], ["은행", "BANK"]];
 
 /* the schema: three Db2 servers; DW.D_CUST strays (MBL_TELNO, ADDR of 100) */
-const T = (server, schema, table, cols) => cols.map(([c, type, len, scale]) => [server, schema, table, c, type, len ?? "", scale ?? ""]);
+/* a column's REMARKS: its Korean name, by the company's convention for DDL (COMMENT ON COLUMN) */
+const T = (server, schema, table, cols) => cols.map(([c, type, len, scale, remarks]) => [server, schema, table, c, type, len ?? "", scale ?? "", remarks ?? (META.find((x) => x[0] === c) || [])[1] ?? ""]);
 const std = (c) => { const m = META.find((x) => x[0] === c); return [c, m[2], m[3] === "" ? null : m[3], m[4] === "" ? null : m[4]]; };
 const SCHEMA = [
   ...T("PRDOLTP", "SALES", "TB_CUST", ["CUST_NO", "CUST_NM", "BRTH_DT", "MBL_TEL_NO", "EMAIL_ADDR", "ADDR", "CUST_GRD_CD", "JOIN_DT"].map(std)),
@@ -67,8 +69,8 @@ const SCHEMA = [
   ...T("PRDOLTP", "SALES", "TB_ORD_DTL", ["ORD_NO", "PRD_CD", "ORD_QTY", "UNIT_PRC"].map(std)),
   ...T("PRDOLTP", "SALES", "TB_PRD", ["PRD_CD", "PRD_NM", "UNIT_PRC", "STCK_QTY"].map(std)),
   ...T("PRDDW", "DW", "F_SALES_DAY", ["SALE_DT", "PRD_CD", "CUST_GRD_CD", "ORD_CNT", "ORD_AMT", "DSCNT_AMT"].map(std)),
-  ...T("PRDDW", "DW", "D_CUST", [std("CUST_NO"), std("CUST_NM"), std("CUST_GRD_CD"), ["MBL_TELNO", "VARCHAR", 20], ["ADDR", "VARCHAR", 100]]),
-  ...T("PRDDW", "DW", "MART_CUST_MON", [std("CUST_NO"), ["YM", "CHAR", 6], std("ORD_AMT"), std("DSCNT_AMT")]),
+  ...T("PRDDW", "DW", "D_CUST", [std("CUST_NO"), std("CUST_NM"), std("CUST_GRD_CD"), ["MBL_TELNO", "VARCHAR", 20, null, "휴대전화번호"], ["ADDR", "VARCHAR", 100], ["CUST_EMAIL", "VARCHAR", 100, null, "이메일주소"]]),
+  ...T("PRDDW", "DW", "MART_CUST_MON", [std("CUST_NO"), ["YM", "CHAR", 6, null, "기준년월"], std("ORD_AMT"), std("DSCNT_AMT")]),
   ...T("PRDHR", "HR", "TB_EMP", ["EMP_NO", "EMP_NM", "RRN", "DEPT_CD", "HIRE_DT", "SAL_AMT", "ACCT_NO", "BANK_CD", "EMAIL_ADDR"].map(std)),
   ...T("PRDHR", "HR", "TB_DEPT", ["DEPT_CD", "DEPT_NM"].map(std)),
 ];
@@ -280,7 +282,7 @@ const FILES = [
   ["registry/business-dictionary.json", () => Buffer.from(JSON.stringify(DICTIONARY, null, 1) + "\n")],
   ["registry/it-meta.csv", () => Buffer.from(csv([["표준컬럼명", "논리명", "데이터타입", "길이", "소수점", "도메인", "개인정보여부", "암호화유형", "마스킹규칙", "설명"], ...META]))],
   ["registry/standard-words.csv", () => Buffer.from(csv([["표준단어", "영문약어"], ...WORDS]))],
-  ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE"], ...SCHEMA]))],
+  ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE", "REMARKS"], ...SCHEMA]))],
   ["registry/sensitive.json", () => Buffer.from(JSON.stringify(META.filter((m) => m[6] === "Y").map((m) => ({ column: m[0], enc_type: m[7], ...(m[8] ? { rule: m[8] } : {}) })), null, 1) + "\n")],
   ["README.md", () => Buffer.from([
     "# 가온유통 예제 코퍼스", "",

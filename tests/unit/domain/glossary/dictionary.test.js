@@ -15,7 +15,7 @@ test("records are put into the shape and read as the page's terms, by their fiel
   assert.deepEqual(d.records[0].values.synonyms, ["매출", "sales", "revenue"]);
   assert.equal(d.records[0].values.nothing, undefined, "a value of no field is dropped");
   const terms = dictionaryTerms(d);
-  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "NUMBER(18,2)", about: "", owner: "", sensitive: false, record: 0, extra: {} });
+  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, extra: {} });
   /* replaced by id; removed */
   d = putRecord(d, { id: 0, path: ["영업", "매출"], name: "매출 금액", values: {} }, 4);
   assert.equal(d.records.find((r) => r.id === 0).name, "매출 금액");
@@ -61,7 +61,7 @@ test("fields typed, with a role or the person's own; levels as objects or arrays
   s.levels.push({ key: "l4", name: "4단계", type: "object", fields: [] });
   s.termAt = 3;
   s.fields.push({ key: "w", name: "가중치", type: "number", role: "" }, { key: "d", name: "시작일", type: "date", role: "" }, { key: "o", name: "메타", type: "object", role: "" });
-  assert.deepEqual(shapeJson(s), { 대분류: { 중분류: { 소분류: [{ name: "…", "소분류 특성 1": "…", "담당 부서": "…", "4단계": { 용어: { 유사어: ["…"], 계산식: "…", 한글명: "…", 데이터타입: "…", 정의: "…", 가중치: 0, 시작일: "2025-01-01", 메타: {} } } }] } } });
+  assert.deepEqual(shapeJson(s), { 대분류: { 중분류: { 소분류: [{ name: "…", "소분류 특성 1": "…", "담당 부서": "…", "4단계": { 용어: { 유사어: ["…"], 계산식: "…", 한글명: "…", 정의: "…", 가중치: 0, 시작일: "2025-01-01", 메타: {} } } }] } } });
   let d = newDictionary("x", s, 1);
   d = putRecord(d, { path: ["영업", "매출", "실적", "월별"], name: "매출액", values: { w: "1,200", d: "2025.3.7", o: '{"a":1}', synonyms: "sales" } });
   assert.deepEqual(d.records[0].values, { w: 1200, d: "2025-03-07", o: { a: 1 }, synonyms: ["sales"] });

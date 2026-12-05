@@ -18,7 +18,6 @@ import { columnsOf, nearColumnsOf, unknownColumns } from "../../application/glos
 import { groupValues, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 
-const TYPE_OF_KIND = { number: "NUMBER", date: "DATE", text: "VARCHAR", bool: "BOOLEAN" };
 
 /**
  * @param {HTMLElement} host
@@ -67,12 +66,8 @@ export function mountRecords(host, app, o) {
       /* the type its columns hold, and values */
       const cols = ix ? columnsOf(t, ix) : [];
       if (cols.length) {
-        const kinds = new Map();
-        for (const c of cols) kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
-        const [kind, n] = [...kinds].sort((a, b) => b[1] - a[1])[0];
         const samples = [...new Set(cols.flatMap((c) => c.samples))].slice(0, 10);
         out.push(`<section><h4>${esc(app.t("entry.help.columns", { n: cols.length }))}</h4>` +
-          (roleField("type") && TYPE_OF_KIND[kind] ? `<p>${esc(app.t("entry.help.kind", { kind: app.t("terms.kind." + kind), n, of: cols.length }))} <button type="button" class="tchip" data-type-suggest="${TYPE_OF_KIND[kind]}">${esc(app.t("entry.help.setType", { type: TYPE_OF_KIND[kind] }))}</button></p>` : "") +
           (samples.length ? `<div class="tsamples">${samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div>` : "") + "</section>");
       }
       /* the groups it sits nearest, by meaning */
@@ -94,7 +89,8 @@ export function mountRecords(host, app, o) {
   };
   const render = () => {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
-    const fields = d.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
+    /* the data type and personal data are the IT meta's to define: not entered here */
+    const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
     const rows = d.records.slice().reverse().slice(0, 200).map((r) => `<tr class="${r.id === st.editing ? "on" : ""}"><td>${esc(r.path.filter(Boolean).join(" › "))}</td><td><b>${esc(r.name)}</b></td><td>${esc(d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · "))}</td><td class="enacts"><button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button></td></tr>`).join("");
     host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
@@ -159,7 +155,6 @@ export function mountRecords(host, app, o) {
     }
     if (b.dataset.take) { draft.name = b.dataset.take; render(); refreshHelp(); host.querySelector("[data-name]").focus(); return; }
     if (b.dataset.syn) { const f = roleField("synonyms"); if (f) addToList(f.key, b.dataset.syn, false); render(); return; }
-    if (b.dataset.typeSuggest) { const f = roleField("type"); if (f) draft.values[f.key] = b.dataset.typeSuggest; render(); return; }
     if (b.dataset.place) { const p = JSON.parse(b.dataset.place); draft.path = layers.map((_l, i) => p[i] || ""); render(); return; }
     if (b.dataset.edit) {
       const r = d.records.find((x) => x.id === Number(b.dataset.edit));

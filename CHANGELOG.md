@@ -11,6 +11,11 @@ Semantic Versioning.
 
 ### Changed
 
+- The data type is the IT meta's too: a term's type is its key standard's, and a new dictionary has no 데이터타입
+  field; the entry form asks for neither type nor 개인정보.
+- A column's DDL description (REMARKS, its Korean name) is read from the schema, shown in 카탈로그, and puts a
+  non-standard column near the standard whose logical name it is (CUST_EMAIL, described 이메일주소, near EMAIL_ADDR).
+- The reader opens on Related, is wider, and is resized by its left and bottom borders (kept in this browser).
 - The IT meta is the source of truth, the business dictionary left-joined to it: each standard column has at most one
   term, a term may be several standards (its key, its label, its values), and a standard's term is chosen by the
   standard. Personal data is the IT meta's to say: the dictionary's 개인정보 no longer masks, and is gone from a new

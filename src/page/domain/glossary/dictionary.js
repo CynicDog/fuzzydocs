@@ -68,7 +68,6 @@ export function defaultShape() {
       { key: "synonyms", name: "유사어", type: "array", role: "synonyms" },
       { key: "formula", name: "계산식", type: "string", role: "formula" },
       { key: "korean", name: "한글명", type: "string", role: "korean" },
-      { key: "type", name: "데이터타입", type: "string", role: "type" },
       { key: "about", name: "정의", type: "string", role: "about" },
     ],
   };

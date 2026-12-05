@@ -49,7 +49,7 @@ test("context: the values of a sheet's column the term names, found in an extrac
 
 test("the schema against the meta: standard, deviates, non-standard near a standard; where each standard is used", () => {
   const c = conformance({ tables: readSchema(reg("schema-syscat.csv")).tables }, meta);
-  assert.deepEqual([c.deviates, c.nonstandard], [1, 2]);
+  assert.deepEqual([c.deviates, c.nonstandard], [1, 3]);
   const addr = c.columns.find((x) => x.table === "D_CUST" && x.column === "ADDR");
   assert.deepEqual([addr.status, addr.diffs], ["deviates", [{ what: "length", standard: 200, actual: 100 }]]);
   assert.equal(c.columns.find((x) => x.column === "MBL_TELNO").near.physical, "MBL_TEL_NO");
@@ -84,4 +84,13 @@ test("a term answers to its standard's names, which the matching ignores", async
   assert.ok(termNames(t).includes("CUST_NO"));
   const a = proposeBridge([t], meta)[0], b = proposeBridge([{ ...t, standard: [] }], meta)[0];
   assert.deepEqual(a.links.map((l) => [l.column.physical, l.score]), b.links.map((l) => [l.column.physical, l.score]));
+});
+
+test("a column's DDL description (REMARKS, its Korean name) puts a non-standard column near the standard whose logical name it is", async () => {
+  const { readSchema, schemaIndex } = await import("../../../../src/page/domain/schema/index.js");
+  const s = schemaIndex(readSchema("SERVER,TABSCHEMA,TABNAME,COLNAME,TYPENAME,LENGTH,SCALE,REMARKS\nDW,DW,D_CUST,CUST_PHONE,VARCHAR,20,,휴대전화번호\nDW,DW,D_CUST,MBL_TEL_NO,VARCHAR,20,,휴대전화번호\n").tables);
+  assert.equal(s.tables[0].columns[0].remarks, "휴대전화번호");
+  const c = conformance(s, meta).columns;
+  assert.deepEqual([c[0].status, c[0].near && c[0].near.physical, c[0].nearBy], ["nonstandard", "MBL_TEL_NO", "remarks"]);
+  assert.equal(c[1].status, "standard");
 });
