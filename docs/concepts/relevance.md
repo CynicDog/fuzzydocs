@@ -45,8 +45,40 @@ joined to it by name, whatever their words.
 
 Each word of a search is first matched against the vocabulary of the folder, not against the text: the word itself
 (weight 1), the terms it begins (*budg* finds *budget*), the terms it is a tight subsequence of, scored as fzf scores
-them, and, for a word of five letters or more, the terms one typo away (*budjet* finds *budget*). A Korean word is also
-looked up by its two-syllable pieces at half weight, so 고객정보 finds 고객 정보.
+them, and, for a word of five letters or more, the terms one typo away (*budjet* finds *budget*).
+
+Korean is matched as it is typed (`src/page/domain/search/korean.js`):
+
+- **Typos by letters.** Words are compared by their jamo, not their syllables, with optimal string alignment; the
+  letters people mix up (ㅐ/ㅔ, ㅒ/ㅖ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ, a doubled consonant and its single one) cost half an edit.
+  A word of two or three syllables may be one letter off, a longer one two; a word the folder holds as typed, one at
+  most (교육보고서 does not reach 계약보고서).
+- **Initial consonants alone** (ㅁㅊ) find the words they start. They cannot tell apart words that share them (ㄱㄱ is
+  고객, 광고 and 결과 alike); they rank them.
+- **The other keyboard layout.** A word typed in English mode is read through the 2-beolsik layout (aocnf → 매출).
+  It reaches the search in lower case, so a Shift letter is lost (dptks reads 에산, not 예산); the word is matched
+  with Shift aside.
+- **Compounds, spaced or not.** A query word is cut at the folder's words (매출보고서 → 매출 + 보고서, fewest pieces,
+  each two syllables or more), and a document holding every piece matches it. Query words next to each other are
+  joined (매출 보고서 → 매출보고서), and a document holding the joined word matches them all. A word finds the
+  compounds of the folder it is a piece of (보고서 finds 월간보고서). Only a word the folder does not hold and cannot
+  cut is looked up by its two-syllable pieces, at half weight: the pieces are loose (회의록's piece 회의 is in every
+  heading of minutes).
+
+The Korean evaluation set (`tests/eval/korean.mjs`, #92) measures each of these on a seeded folder of 360 documents
+and 152 questions, by recall@10, MRR and the precision of the whole list (the share of every document listed that is
+right):
+
+| question | recall@10 | MRR | precision, before #91 | precision |
+| --- | --- | --- | --- | --- |
+| the word, with a particle, a typo | 1.000 | 1.000 | 1.000 | 1.000 |
+| initial consonants | 0.833 | 0.917 | 0.627 | 0.627 |
+| the other layout | 0.833 → 1.000 | 0.833 → 1.000 | 0.833 | 1.000 |
+| a compound written as one | 1.000 | 1.000 | 0.037 | 1.000 |
+| a compound spaced | 1.000 | 1.000 | 0.764 | 1.000 |
+
+Before, a compound written as one was found by its two-syllable pieces, so every document holding 매출 was listed for
+매출보고서. A unit test holds these to floors.
 
 The documents holding the matched terms are scored by Okapi BM25 (k1 = 1.2, b = 0.75), each term's score times its
 weight. The file's name, title and folder are matched by fzf's scoring as well and count for more than the content.
