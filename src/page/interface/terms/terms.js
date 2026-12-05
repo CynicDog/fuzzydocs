@@ -52,7 +52,7 @@ export function mountTerms(app, store, dicts) {
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
-  let spacePick = "", spaceDims = 2, spaceLast = null;
+  let spacePick = "", spaceLast = null;
   /* 컬럼으로 사용된 문서, a page at a time: its size (0 all) and page, the page going back to the first for another term */
   let colsPer = 10, colsPage = 0, colsOf = null;
   const spaceRot = { yaw: 0.6, pitch: -0.35 };
@@ -281,7 +281,7 @@ export function mountTerms(app, store, dicts) {
     const ex = app.corpus.explainNear ? app.corpus.explainNear(t.name, 30) : null;
     if (ex) ex.near = ex.near.filter((x) => x.cos > 0.3 && !names.has(normalName(x.name))).slice(0, 14);
     spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
-    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { dims: spaceDims, rot: spaceRot })}</div></section>`;
+    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { rot: spaceRot })}</div></section>`;
     main.innerHTML = html;
   };
 
@@ -386,7 +386,7 @@ export function mountTerms(app, store, dicts) {
   function fitSpace() {
     const body = main.querySelector(".tspace .spbody"), svg = body && body.querySelector("svg.spmap");
     if (!svg || !spaceLast || !svg.clientWidth) return;
-    if (spaceSize(svg.clientWidth)) body.innerHTML = spaceHtml(app, spaceLast.ex, spacePick, { dims: spaceDims, rot: spaceRot });
+    if (spaceSize(svg.clientWidth)) body.innerHTML = spaceHtml(app, spaceLast.ex, spacePick, { rot: spaceRot });
   }
   let fitting = 0;
   if (typeof ResizeObserver === "function") new ResizeObserver(() => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitSpace); }).observe(main);
@@ -548,8 +548,6 @@ export function mountTerms(app, store, dicts) {
       if (again && sec) main.scrollTop += again.getBoundingClientRect().top - top;
       return;
     }
-    const dm = e.target.closest("button[data-space-dims]");
-    if (dm) { e.stopPropagation(); spaceDims = Number(dm.dataset.spaceDims); const y = main.scrollTop; render(); main.scrollTop = y; return; }
     const sp = e.target.closest("[data-space-pick]");
     if (sp) {
       e.stopPropagation();
@@ -558,7 +556,7 @@ export function mountTerms(app, store, dicts) {
       render();
       main.scrollTop = y;
       /* in 3D, the view turned (eased, half a second; at once under reduced motion) until the word picked faces the viewer */
-      const to = spaceDims === 3 && spaceLast ? spaceFacing(spaceLast.ex, spaceLast.layout, spacePick) : null;
+      const to = spaceLast ? spaceFacing(spaceLast.ex, spaceLast.layout, spacePick) : null;
       const svg = to && main.querySelector("svg[data-space-3d]");
       if (svg) {
         const pick = spaceLast.ex.near.find((x) => x.name === spacePick), from = { ...spaceRot };
