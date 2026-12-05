@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- One 거버넌스 page: the bridge (sure links by themselves, choices only where uncertain, fixes at hand), the schema's
+  datasets with every column's standard, term and masking, personal data, and the registry files; personal data
+  carried through the bridge to every name of a term.
 - The semantic bridge between the business dictionary and the IT meta, proposed by names, standard words, spelling,
   meaning and context; the schema measured against the IT meta (standard, deviating, non-standard columns across
   servers).

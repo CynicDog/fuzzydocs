@@ -17,7 +17,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, ossieModel, placeOfTable, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
@@ -26,7 +26,6 @@ import { governanceView } from "./governance.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
-import { schemaView } from "./schema.js";
 import { mountShapeEditor } from "./shape.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
@@ -43,8 +42,8 @@ export function mountTerms(app, store, dicts) {
   /** @type {any[]} */
   let list = [];
   /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
-  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null, schemaPicked = -1;
-  const schemaPage = schemaView(app, () => glossary), governancePage = governanceView(app);
+  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
+  const governancePage = governanceView(app, { glossary: () => glossary, dictionary: () => inUse() });
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
@@ -55,7 +54,7 @@ export function mountTerms(app, store, dicts) {
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
   const use = (d) => {
-    glossary = d ? { terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    glossary = d ? { bridge: d.bridge || {}, terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
     app.state.glossary = glossary;
     app.emit("glossary", glossary);
     store.remember(ACTIVE_KEY, d ? d.id : "");
@@ -372,7 +371,6 @@ export function mountTerms(app, store, dicts) {
   const renderList = () => {
     listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
       `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
-      (app.schema && app.schema.size ? `<button type="button" class="tdict${current === "schema" ? " on" : ""}" data-dict="schema" role="listitem"><b>${esc(app.t("schema.title"))}</b><small>${esc(app.t("schema.sub", { n: app.schema.size.toLocaleString(app.lang) }))}</small></button>` : "") +
       list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
       `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
   };
@@ -381,15 +379,14 @@ export function mountTerms(app, store, dicts) {
     side.querySelector("h2").textContent = app.t("dict.title");
     const d = dictOf(current);
     side.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
-    if (current === "schema" && !(app.schema && app.schema.size)) current = "ossie";
-    find.placeholder = app.t(current === "ossie" ? "ossie.find" : current === "schema" ? "schema.find" : "terms.find");
+    if (current === "schema") current = "governance";
+    find.placeholder = app.t(current === "ossie" ? "ossie.find" : "terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || current === "governance" || (current !== "ossie" && current !== "schema" && !d);
+    find.hidden = current === "new" || current === "governance" || (current !== "ossie" && !d);
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "ossie") renderOssie();
     else if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); }
-    else if (current === "schema") { tree.innerHTML = schemaPage.tree(filter, schemaPicked); main.innerHTML = schemaPage.main(schemaPicked); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
   };
@@ -402,7 +399,6 @@ export function mountTerms(app, store, dicts) {
       current = dd.dataset.dict;
       picked = -1;
       ossiePicked = null;
-      schemaPicked = -1;
       tab = "overview";
       confirmDelete = false;
       const d = dictOf(current);
@@ -479,7 +475,7 @@ export function mountTerms(app, store, dicts) {
     if (doc) { app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
     const term = e.target.closest("[data-term]");
     /* a term named from the schema view opens in the dictionary in use */
-    if (term && current === "schema") { app.actions.openTerm(Number(term.dataset.term)); return; }
+    if (term && current === "governance") { app.actions.openTerm(Number(term.dataset.term)); return; }
     if (term) { picked = Number(term.dataset.term); render(); }
   });
   /* a new dictionary's name, typed, is in its definition at once */
@@ -498,15 +494,23 @@ export function mountTerms(app, store, dicts) {
     e.stopPropagation();
     await importText(await f.text(), f.name.replace(/\.json$/i, ""));
   });
-  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else if (current === "schema") tree.innerHTML = schemaPage.tree(filter, schemaPicked); else renderTree(); });
-  /* a table of the schema picked, in the side tree or the overview */
-  host.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-dbtable]");
-    if (!t || current !== "schema") return;
-    schemaPicked = Number(t.dataset.dbtable);
-    render();
-  });
+  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
   app.on("schema", () => render());
+  app.on("meta", () => { governancePage.forget(); render(); });
+  /* the governance page's tabs and fixes: a term's standard column chosen, a term or a standard marked as personal data */
+  main.addEventListener("click", (e) => {
+    if (current !== "governance") return;
+    const gt = e.target.closest("button[data-govtab]");
+    if (gt) { governancePage.setTab(gt.dataset.govtab); render(); return; }
+    const br = e.target.closest("button[data-bridge]");
+    if (br) { e.stopPropagation(); app.actions.decideBridge(br.dataset.bridge, br.dataset.col); return; }
+    const all = e.target.closest("button[data-terms-sensitive]");
+    if (all) { e.stopPropagation(); app.actions.markTermSensitive(all.dataset.termsSensitive.split(",").map(Number)); return; }
+    const ts = e.target.closest("button[data-term-sensitive]");
+    if (ts) { e.stopPropagation(); app.actions.markTermSensitive(Number(ts.dataset.termSensitive)); return; }
+    const cs = e.target.closest("button[data-col-sensitive]");
+    if (cs) { e.stopPropagation(); governancePage.markColumn(cs.dataset.colSensitive); }
+  }, true);
   /* the governance view's files opened here, and its suspects saved as entries */
   let govKind = "";
   main.addEventListener("click", (e) => {
@@ -542,6 +546,31 @@ export function mountTerms(app, store, dicts) {
     render();
   })();
   render();
+  /** A term's standard column chosen in the governance page (a physical name, "" for none, "?" to ask again), kept with the dictionary. */
+  app.actions.decideBridge = (key, physical) => {
+    const d = inUse();
+    if (!d) return;
+    const bridge = { ...(d.bridge || {}) };
+    if (physical === "?") delete bridge[key];
+    else bridge[key] = physical;
+    save({ ...d, bridge, changed: Date.now() });
+    governancePage.forget();
+    render();
+  };
+  /** A term marked as personal data (개인정보), its dictionary given the field when it has none. */
+  app.actions.markTermSensitive = (records, on = true) => {
+    let d = inUse();
+    if (!d) return;
+    let f = d.fields.find((x) => x.role === "sensitive");
+    if (!f) { f = { key: "sensitive", name: "개인정보", type: "boolean", role: "sensitive" }; d = { ...d, fields: [...d.fields, f] }; }
+    let next = d;
+    for (const id of [].concat(records)) { const r = next.records.find((x) => x.id === id); if (r) next = putRecord(next, { ...r, values: { ...r.values, [f.key]: on } }); }
+    if (next === d) return;
+    save(next);
+    use(next);
+    governancePage.forget();
+    render();
+  };
   app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
   return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };
 }

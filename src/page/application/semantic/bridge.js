@@ -114,3 +114,32 @@ export function bridgeIssues(term, column, kindOf) {
   if (tk && ck && tk !== ck) out.push({ what: "type", term: term.type, column: column.type + (column.length !== null ? `(${column.length}${column.scale !== null ? "," + column.scale : ""})` : "") });
   return out;
 }
+
+/**
+ * A term's standard column through the bridge: the person's choice (kept with the dictionary: a physical name, or ""
+ * for none), else its sure link; null when neither.
+ * @param {ReturnType<typeof proposeBridge>[number]} b
+ * @param {Record<string, string>} [choices] by the term's record (or name)
+ * @param {(physical: string) => any} [byPhysical]
+ */
+export function bridgeLink(b, choices = {}, byPhysical = () => null) {
+  const chosen = choices[String(b.term.record ?? b.term.name)];
+  if (chosen === "") return null;
+  if (chosen) { const l = b.links.find((x) => x.column.physical === chosen); return l ? l.column : byPhysical(chosen); }
+  return b.sure ? b.links[0].column : null;
+}
+
+/**
+ * Personal data through the bridge: every name of a term (its name, 한글명, synonyms) whose standard column is personal
+ * data, as an entry of the sensitive file's kind with the standard's type and rule. A sheet headed 휴대폰 번호, a
+ * synonym of the term 휴대전화번호, is masked as MBL_TEL_NO is.
+ */
+export function bridgeEntries(bridge, choices, byPhysical) {
+  const out = [];
+  for (const b of bridge) {
+    const c = bridgeLink(b, choices, byPhysical);
+    if (!c || !c.sensitive) continue;
+    for (const column of termNames(b.term)) out.push({ server: "", catalog: "", schema: "", table: "", column, encType: c.encType, rule: c.rule, from: "bridge" });
+  }
+  return out;
+}

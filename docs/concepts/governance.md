@@ -125,29 +125,26 @@ It ties the folder to the company's data (`src/page/application/schema/`):
   how many are masked; for a table, its columns with their types, terms and masking, the sheets that are extracts of
   it and the queries that read or write it.
 
-## The governance view
+## The 거버넌스 page
 
-Terms › Governance shows the registry files and what they mean for the folder open; the files can be opened or
-replaced there as in Settings:
+Terms › 거버넌스 joins the business dictionary, the IT meta, the schema and personal data, in four tabs:
 
-- **The sensitive columns in the folder**: each with its file, its table (its database table when it is an extract
-  of one), its type and rule, how it was matched (by name, a near name, its table's `*`, the dictionary's 개인정보),
-  and how its values are shown; those the employee's permissions unmask, marked so.
-- **Near names, to check**: columns masked for being one letter off a sensitive name. A column that only looks like
-  one can be given an entry of its own.
-- **Suspects**: columns no entry names whose values look sensitive, with the share and a masked sample; *Save as
-  sensitive.json entries* gives them as entries to add to the file.
-- **What the folder's queries expose**: each output column whose lineage (resolved through the schema where one is
-  open) comes from a sensitive column. This is the final projection a query returns, which the masking of that query
-  must cover.
-- **Entries the schema does not know**: entries naming a column their table does not have in the schema; stale, or
-  misspelt.
+- **다리 (Bridge):** each term of the dictionary in use with its standard column (see `semantic.md`). A sure link
+  applies by itself; an uncertain one asks for a choice among its candidates (or none), kept with the dictionary.
+  Each link shows the signals that made it. Where a term and its standard disagree, the fix is at hand: a term whose
+  standard is personal data is marked 개인정보 (one button marks them all), a standard whose term is personal data is
+  masked in the page, and differing types are said.
+- **데이터셋 (Datasets):** every table of the schema, by server, opened to its columns: type, standard or deviation
+  (or non-standard, near a standard), logical name, the term through the bridge (or by the dictionary's names, without
+  a meta), how it is masked, and the folder's sheets and queries that use the table.
+- **개인정보 (Personal data):** the folder's sensitive columns and how each was matched (by name, near name, a table's
+  `*`, the dictionary) and from where (the sensitive file, the IT meta, the bridge, marked here), the near names, the
+  suspects (marked as personal data here, at once), what the folder's queries expose, and entries the schema does not
+  know.
+- **파일 (Files):** the dictionary in use and the registry files, opened or replaced.
 
-## In what leaves the page
-
-- **Ossie**: a sensitive field's COMMON extension carries `sensitive: { enc_type, rule, from }` (from the sensitive
-  file or the dictionary), beside its term and database type, and its `ai_context` says its values are masked. This
-  holds whether or not masking is on for the session: it describes the data, it does not show it. The model holds no
-  values.
-- **The passages export** and **anything sent to an AI** are masked as the page shows text: each sensitive value by
-  its column's type and rule, and the values of the listed types by their form.
+**Personal data through the bridge.** A term linked to a standard column that is personal data makes every name of the
+term sensitive, with the standard's type and rule: a sheet headed 휴대폰 번호, a synonym of 휴대전화번호, is masked as
+`MBL_TEL_NO` is. Where an entry with a rule and the dictionary's 개인정보 both match a column, the rule is used.
+A name the IT meta knows as a standard column of its own is never a near name of another (`CUST_NO` is not a typo of
+`CUST_NM`).
