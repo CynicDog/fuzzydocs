@@ -159,6 +159,12 @@ export const tests = [
     const colsBefore = await page.locator("#termsview .pvt thead th.pvcol").count();
     await page.click('#termsview .pvbar button[data-drill="cols-down"]');
     assert.ok((await page.locator("#termsview .pvt thead th.pvcol").count()) >= colsBefore);
+    /* a drilled column's header spans its subtotal and its subfolders, a tier below */
+    if (await page.locator("#termsview .pvt thead th.pvparent").count()) {
+      assert.equal(await page.locator("#termsview .pvt thead tr").count(), 2);
+      assert.ok(Number(await page.getAttribute("#termsview .pvt thead th.pvparent >> nth=0", "colspan")) >= 2);
+      assert.match(await page.textContent("#termsview .pvt thead tr >> nth=1"), /Subtotal/);
+    }
     /* by kind of file */
     await page.click('#termsview .pvbar button[data-dim="family"]');
     assert.match(await page.textContent("#termsview .pvt thead"), /Excel|CSV|Text|Word/);
@@ -194,8 +200,31 @@ export const tests = [
     assert.match(await page.textContent("#termsview .ensaid"), /Revenue/);
     assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업", "the place kept for the next");
     assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 1);
+    /* 초기화 at the row's end, after the message: empties the form and its place */
+    const reset = await page.locator("#termsview [data-reset-rec]").boundingBox(), add = await page.locator("#termsview [data-save-rec]").boundingBox(), form = await page.locator("#termsview .enform").boundingBox();
+    assert.ok(add.x + add.width > form.x + form.width - 40 && reset.x < add.x, "the buttons at the end");
+    await page.fill("#termsview [data-name]", "임시");
+    await page.click("#termsview [data-reset-rec]");
+    assert.equal(await page.inputValue("#termsview [data-name]"), "");
+    assert.equal(await page.inputValue('#termsview [data-level="0"]'), "");
+    await page.fill('#termsview [data-level="0"]', "영업");
     /* the term is the page's: the dictionary in use has it */
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.map((t) => [t.name, t.synonyms])), [["Revenue", ["매출", "sales"]]]);
+    /* a term picked in the sidebar while adding terms: it is the one in the form, marked in the list */
+    await page.fill("#termsview [data-name]", "다른 것");
+    await page.click('#termsview .tterm[data-term]:has-text("Revenue")');
+    assert.equal(await page.inputValue("#termsview [data-name]"), "Revenue");
+    assert.equal(await page.locator("#termsview .enlist tr.on").count(), 1);
+    assert.match(await page.textContent("#termsview .enlist tr.on"), /Revenue/);
+    await page.click("#termsview [data-reset-rec]");
+    /* a group folds by its arrow, not by its name */
+    const groups = await page.locator("#termsview .tcat").count();
+    await page.click("#termsview .tcat >> nth=0", { position: { x: 120, y: 10 } });
+    assert.equal(await page.locator("#termsview .tterm").count(), 1, "the name does not fold it");
+    await page.click("#termsview .tcat >> nth=0 >> .tchev");
+    assert.equal(await page.locator("#termsview .tterm").count(), 0, "the arrow does");
+    assert.equal(await page.locator("#termsview .tcat").count(), groups);
+    await page.click("#termsview .tcat >> nth=0 >> .tchev");
     /* pasted rows */
     await page.click("#termsview .enpaste summary");
     await page.fill("#termsview [data-paste]", "대분류\t용어\t유사어\n인사\t입사일\thire date");

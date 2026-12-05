@@ -6,7 +6,7 @@ import { esc } from "../app/index.js";
 
 /** JSON text as HTML, its parts in spans. */
 export function highlightJson(text) {
-  return esc(text).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)/g, (m, str, colon, lit, num) => {
+  return esc(text).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)/g, (_m, str, colon, lit, num) => {
     if (str) return `<span class="${colon ? "ck" : "cs"}">${str}</span>${colon || ""}`;
     if (lit) return `<span class="cl">${lit}</span>`;
     return `<span class="cn">${num}</span>`;
