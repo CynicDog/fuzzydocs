@@ -286,6 +286,23 @@ export const tests = [
     assert.ok(await page.isHidden("#reader"));
     await context.close();
   }],
+  ["many lit at once with a document selected: its own links, and few for each other document", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    for (const shape of ["tree", "radial", "network"]) {
+      await page.evaluate((s) => FUZZYDOCS.graph.setShape(s), shape);
+      await page.evaluate(() => { FUZZYDOCS.app.select(0); FUZZYDOCS.app.setQuery("", new Set(FUZZYDOCS.app.corpus.docs.map((_d, i) => i))); });
+      await page.waitForFunction(() => FUZZYDOCS.graph.settled());
+      const lit = await page.evaluate(() => { FUZZYDOCS.graph.drawTimed(); return FUZZYDOCS.graph.litDrawn(); });
+      const per = new Map();
+      for (const [a, b] of lit) if (a !== 0 && b !== 0) for (const i of [a, b]) per.set(i, (per.get(i) || 0) + 1);
+      const most = Math.max(0, ...per.values()), all = await page.evaluate(() => FUZZYDOCS.app.corpus.edges.length);
+      assert.ok(lit.length > 0, shape + ": something lit");
+      assert.ok(most <= (shape === "network" ? 3 : 1), shape + ": " + most + " lit links on one document");
+      assert.ok(lit.length < all, shape + ": " + lit.length + " of " + all + " links lit");
+    }
+    await context.close();
+  }],
   ["the legend is the types' filter: a type clicked hides its documents, again shows them", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);

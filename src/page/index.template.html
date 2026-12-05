@@ -110,8 +110,8 @@ input[type=file]{display:none}
 body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
 /* 용어: the dictionary on the left, a term's definition and use on the right */
 #termsview{flex:1;min-height:0;display:flex}
-/* Ask: a circle at the bottom left; open, a short conversation above it */
-#ask{position:fixed;left:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
+/* Ask: a circle at the bottom right; open, a short conversation above it */
+#ask{position:fixed;right:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 #ask>*{pointer-events:auto}
 .askfab{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .askfab:hover{filter:brightness(1.08)}
@@ -360,7 +360,7 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gfoot .legend .ltype[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
 .gfoot .legend .ltype .n{font:10.5px var(--mono);color:var(--faint)}
 .gnote{font:11px var(--mono);color:var(--faint);padding-left:4px}
-#gmini{position:absolute;right:14px;bottom:12px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
+#gmini{position:absolute;right:14px;bottom:80px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
 .gtip{position:absolute;z-index:3;pointer-events:none;min-width:200px;max-width:340px;padding:8px 11px;border-radius:10px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
 .gtip .tn{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .gtip .tp{color:var(--dim);font-size:11.5px}

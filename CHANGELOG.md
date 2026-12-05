@@ -14,7 +14,7 @@ Semantic Versioning.
   `docs/concepts/ocr.md`. The build's check of top-level names now reads every name a declaration lists.
 - Export as Ossie, in 용어: the folder's tables and the dictionary as an Apache Ossie (OSI 0.1.1) semantic model in
   YAML: datasets, fields with their terms' synonyms, place, type and agreement, metrics from formulas.
-- Ask, a corner at the bottom left (closed to a circle): a question in words becomes a search of the folder, in the
+- Ask, a corner at the bottom right (closed to a circle): a question in words becomes a search of the folder, in the
   page's own rules, not a language model. The asking words and Korean particles are left out; a word naming a term of
   the dictionary is also searched by the term's names and synonyms in its place; when no document holds every word,
   those holding the most are found, and it says so. The answer: how many, the closest documents with the line each

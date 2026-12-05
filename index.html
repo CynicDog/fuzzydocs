@@ -111,8 +111,8 @@ input[type=file]{display:none}
 body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reader,body.onterms #side,body.onterms #sidegrip,body.onterms #reader{display:none}
 /* 용어: the dictionary on the left, a term's definition and use on the right */
 #termsview{flex:1;min-height:0;display:flex}
-/* Ask: a circle at the bottom left; open, a short conversation above it */
-#ask{position:fixed;left:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
+/* Ask: a circle at the bottom right; open, a short conversation above it */
+#ask{position:fixed;right:16px;bottom:16px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 #ask>*{pointer-events:auto}
 .askfab{width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:#fff;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .askfab:hover{filter:brightness(1.08)}
@@ -361,7 +361,7 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gfoot .legend .ltype[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
 .gfoot .legend .ltype .n{font:10.5px var(--mono);color:var(--faint)}
 .gnote{font:11px var(--mono);color:var(--faint);padding-left:4px}
-#gmini{position:absolute;right:14px;bottom:12px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
+#gmini{position:absolute;right:14px;bottom:80px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
 .gtip{position:absolute;z-index:3;pointer-events:none;min-width:200px;max-width:340px;padding:8px 11px;border-radius:10px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
 .gtip .tn{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .gtip .tp{color:var(--dim);font-size:11.5px}
@@ -5432,7 +5432,7 @@ function widen(words, terms) {
 
 // A question read for searching. Other modules import from here only.
 
-// Ask: a corner at the bottom left, closed to a circle, open to a short conversation that turns a question into a
+// Ask: a corner at the bottom right, closed to a circle, open to a short conversation that turns a question into a
 // search. It is not a language model: the question's words are read (domain/ask), widened by the company's dictionary
 // when one is open, and searched as the search box does (BM25 over the folder); the answer says what was found in
 // sentences made from what the search returns: how many, the best documents with the line each matched, the term the
@@ -6213,7 +6213,9 @@ const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
 const BACK_PER_NODE = 4, BACK_PER_ROW = 2;
 /* a selected document lights its strongest few neighbours, not all: the popup's Related lists every one */
 const FOCUS_NEIGHBOURS = 12;
-const LIT_PER_NODE = 3;
+/* lit at once by a keyword, a search or a group: each document lights its strongest few links among them, one in the
+   tree and on the circle, where long links pile into a wall; and only so many in all */
+const LIT_PER_NODE = 3, LIT_PER_ROW = 1, LIT_MANY = 240, LIT_MANY_ROWS = 60;
 const SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
 /** A colour as [r, g, b] from "#rrggbb" or "rgb(...)". */
@@ -6655,20 +6657,32 @@ function mountGraph(app, values) {
   }
 
   /* the lit links: the selection's, a search's, the one hovered or picked; each from one end's colour to the other's */
+  let litDrawn = [];
   function drawLitEdges(pills) {
+    litDrawn = [];
     if (!active && !hoverEdge && !app.state.link) return;
-    /* many lit at once (a search, a keyword, a group): each lights its strongest few links among them */
-    const many = active && active.size > 2 * LIT_PER_NODE && app.state.selected < 0 && !app.state.linkWord, litAt = new Uint8Array(vis.length);
-    let n = 0;
+    /* many lit at once (a keyword, a search, a group): the selected document keeps its own few, every other document
+       its strongest one or few, and in the tree only rows on screen */
+    const sel = app.state.selected, many = !!active && !app.state.link && (!!app.state.matches || !!app.state.group);
+    const per = shape === "network" ? LIT_PER_NODE : LIT_PER_ROW, budget = many ? (shape === "network" ? LIT_MANY : LIT_MANY_ROWS) : LIT_BUDGET;
+    const litAt = new Uint8Array(vis.length), k = view.k;
+    const onScreen = (i) => { const y = py[i] * k + view.ty; return y > -20 && y < size.h + 20; };
+    let n = 0, own = 0;
     for (const e of edgeOrder) {
       if (!isLit(e)) continue;
-      if (many && hoverEdge !== e && app.state.link !== e) {
-        if (litAt[e.a] >= LIT_PER_NODE && litAt[e.b] >= LIT_PER_NODE) continue;
+      if (!vis[e.a] || !vis[e.b]) continue;
+      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
+      if (many && hoverEdge !== e) {
+        if (sel >= 0 && (e.a === sel || e.b === sel)) {
+          if (own >= FOCUS_NEIGHBOURS) continue;
+          own++;
+        } else {
+          if (litAt[e.a] >= per || litAt[e.b] >= per) continue;
+          if (shape === "tree" && !onScreen(e.a) && !onScreen(e.b)) continue;
+        }
         litAt[e.a]++;
         litAt[e.b]++;
       }
-      if (!vis[e.a] || !vis[e.b]) continue;
-      if (shape !== "tree" && (hidden[e.a] || hidden[e.b])) continue;
       const picked = app.state.link === e;
       const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(grow(e.a), grow(e.b));
       const a = 0.8 * fade;
@@ -6702,7 +6716,8 @@ function mountGraph(app, values) {
       }
       /* the word the edge is most about, on the selection's edges */
       if (pills && (e.why.length || e.kind === "link")) pills.push({ text: e.kind === "link" && !e.why.length ? "↔ link" : e.why[0], x: g.mid[0], y: g.mid[1], pill: true, priority: 2.5, alpha: fade, weight: e.kind === "link" ? 2 : e.weight });
-      if (++n >= LIT_BUDGET) break;
+      litDrawn.push(e);
+      if (++n >= budget) break;
     }
     ctx.globalCompositeOperation = "source-over";
   }
@@ -7483,6 +7498,8 @@ function mountGraph(app, values) {
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
     edgeAtScreen: (sx, sy) => edgeAt(sx, sy),
+    /** The lit links the last frame drew, as their ends. */
+    litDrawn: () => litDrawn.map((e) => [e.a, e.b]),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
     settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
