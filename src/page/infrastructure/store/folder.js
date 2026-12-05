@@ -9,11 +9,11 @@
 // Writes go in batches, a transaction each, with a pause between, so a folder of thousands of files is kept without
 // holding the page. Where IndexedDB cannot be opened, nothing is kept.
 
-const FOLDER_DB = "fuzzydocs-folder", FOLDER_DB_VERSION = 1, KEEP_FORMAT = 1, KEEP_BATCH = 100;
+const FOLDER_DB = "fuzzydocs-folder", FOLDER_DB_VERSION = 2, KEEP_FORMAT = 1, KEEP_BATCH = 100;
 
 /**
  * @typedef {{ format: number, roots: { name: string, records: { path: string, name: string, size: number, modified: number }[] }[], readAt: number, how: "picker" | "input" | "drop", handles?: Record<string, any> }} KeptState
- * @returns {{ available: () => Promise<boolean>, load: () => Promise<{ state: KeptState, reads: Map<string, any> } | null>, keep: (state: KeptState, reads: Map<string, any>, pause?: () => Promise<void>) => Promise<void>, forget: () => Promise<void>, usage: () => Promise<{ used: number, quota: number, persisted: boolean } | null> }}
+ * @returns {{ available: () => Promise<boolean>, load: () => Promise<{ state: KeptState, reads: Map<string, any> } | null>, keep: (state: KeptState, reads: Map<string, any>, pause?: () => Promise<void>) => Promise<void>, forget: () => Promise<void>, vectors: (key: string) => Promise<any>, keepVectors: (key: string, list: any) => Promise<void>, usage: () => Promise<{ used: number, quota: number, persisted: boolean } | null> }}
  */
 export function folderStore() {
   let db = null;
@@ -25,6 +25,8 @@ export function folderStore() {
         const d = req.result;
         if (!d.objectStoreNames.contains("reads")) d.createObjectStore("reads");
         if (!d.objectStoreNames.contains("state")) d.createObjectStore("state");
+        /* an embedding model's passage vectors, by the model and the file's read key (version 2) */
+        if (!d.objectStoreNames.contains("vectors")) d.createObjectStore("vectors");
       };
       req.onsuccess = () => { db = req.result; resolve(); };
       req.onerror = () => resolve();
@@ -80,10 +82,13 @@ export function folderStore() {
       /* asked once: the browser may keep the data under storage pressure */
       try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (_e) { /* not granted */ }
     },
+    /** A file's passage vectors from a model, kept; null when none. */
+    async vectors(key) { await opened; return db ? (await tx("vectors", "readonly", (t) => t.objectStore("vectors").get(key))) || null : null; },
+    async keepVectors(key, list) { await opened; if (db) await tx("vectors", "readwrite", (t) => t.objectStore("vectors").put(list, key)); },
     async forget() {
       await opened;
       if (!db) return;
-      await tx(["reads", "state"], "readwrite", (t) => { t.objectStore("reads").clear(); t.objectStore("state").clear(); });
+      await tx(["reads", "state", "vectors"], "readwrite", (t) => { t.objectStore("reads").clear(); t.objectStore("state").clear(); t.objectStore("vectors").clear(); });
       keptKeys = new Set();
     },
     async usage() {

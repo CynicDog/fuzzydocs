@@ -515,6 +515,8 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 .hometry{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px auto 0;max-width:760px;font-size:13px;color:var(--dim)}
 .hometry details{flex-basis:100%;color:var(--ink)}
 .hometry ol{margin:6px 0 0;padding-left:20px;line-height:1.6}
+#modelbadge{font:600 11.5px var(--mono);color:var(--dim);padding:3px 6px}
+.modelstate{font-size:12.5px;color:var(--dim)}
 .splace{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
 .doc .atpassage{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;transition:outline-color 1.2s}
 .srcho .sx{font-size:12px;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -783,6 +785,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <span class="grow"></span>
   <div class="roots"><button type="button" id="rootsbtn" aria-expanded="false" hidden></button><div id="rootspop" role="dialog" hidden></div></div>
   <button type="button" id="openbtn" class="primary" data-t="open.button">Open a folder</button>
+  <span id="modelbadge" hidden></span>
   <button type="button" id="aibadge" hidden></button>
   <button type="button" id="setbtn" data-t="settings.button">Settings</button>
 </header>
@@ -991,6 +994,594 @@ function traceInstall(sink) {
 }
 
 // What the application needs from outside it, named as ports. Other modules import from here only.
+
+// The encoder's one hot loop, y = x·Wᵀ + b, as a WebAssembly function using 128-bit SIMD: four floats a step, two
+// accumulators. The module's bytes are written here by hand (no compiler, no toolchain): a type, a memory the module
+// exports, the function, and its code. Where WebAssembly SIMD is missing (or a row's length is not a multiple of 8),
+// the encoder keeps its JavaScript loop.
+
+/** The module's bytes. */
+function kernelBytes() {
+  /* the helpers stay inside: the page's modules share one scope, and these short names would collide */
+  /* unsigned and signed LEB128 */
+  const uleb = (n) => { const out = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; out.push(b); } while (n); return out; };
+  const sleb = (n) => { const out = []; for (;;) { const b = n & 0x7f; n >>= 7; if ((n === 0 && !(b & 0x40)) || (n === -1 && b & 0x40)) { out.push(b); return out; } out.push(b | 0x80); } };
+  const section = (id, body) => [id, ...uleb(body.length), ...body];
+  const vec = (items) => [...uleb(items.length), ...items.flat()];
+  const name = (s) => vec([...new TextEncoder().encode(s)].map((b) => [b]));
+
+  /* the opcodes used */
+  const I32 = 0x7f, V128 = 0x7b;
+  const get = (i) => [0x20, ...uleb(i)], set = (i) => [0x21, ...uleb(i)], tee = (i) => [0x22, ...uleb(i)];
+  const i32 = (n) => [0x41, ...sleb(n)];
+  const add = [0x6a], mul = [0x6c], ltu = [0x49];
+  const simd = (op) => [0xfd, ...uleb(op)];
+  const v128load = (offset) => [...simd(0), 4, ...uleb(offset)];
+  const f32x4add = simd(228), f32x4mul = simd(230), lane = (k) => [...simd(31), k];
+  const f32add = [0x92], f32load = [0x2a, 2, 0], f32store = [0x38, 2, 0];
+  const v128zero = [...simd(12), ...new Array(16).fill(0)];
+  const loop = (body) => [0x03, 0x40, ...body, 0x0b];
+
+  /* params: 0 x, 1 T, 2 n, 3 w, 4 out, 5 b, 6 y (byte addresses and counts); locals: 7 o, 8 t, 9 i, 10 wo, 11 xt, 12 n4,
+     13 acc0, 14 acc1 */
+  function linearBody() {
+    const [X, T, N, W, OUT, B, Y, O, TT, I, WO, XT, N4, A0, A1] = [...Array(15).keys()];
+    const code = [
+      ...i32(0), ...set(O),
+      ...get(N), ...i32(4), ...mul, ...set(N4),
+      ...loop([
+        ...get(W), ...get(O), ...get(N4), ...mul, ...add, ...set(WO),
+        ...i32(0), ...set(TT),
+        ...loop([
+          ...get(X), ...get(TT), ...get(N4), ...mul, ...add, ...set(XT),
+          ...v128zero, ...set(A0), ...v128zero, ...set(A1),
+          ...i32(0), ...set(I),
+          ...loop([
+            /* acc0 += x[i..i+4] * w[i..i+4]; acc1 += x[i+4..i+8] * w[i+4..i+8] */
+            ...get(A0), ...get(XT), ...get(I), ...add, ...v128load(0), ...get(WO), ...get(I), ...add, ...v128load(0), ...f32x4mul, ...f32x4add, ...set(A0),
+            ...get(A1), ...get(XT), ...get(I), ...add, ...v128load(16), ...get(WO), ...get(I), ...add, ...v128load(16), ...f32x4mul, ...f32x4add, ...set(A1),
+            ...get(I), ...i32(32), ...add, ...tee(I), ...get(N4), ...ltu, 0x0d, 0,
+          ]),
+          /* y[t*out + o] = sum of the lanes + b[o] */
+          ...get(Y), ...get(TT), ...get(OUT), ...mul, ...get(O), ...add, ...i32(4), ...mul, ...add,
+          ...get(A0), ...get(A1), ...f32x4add, ...tee(A0), ...lane(0), ...get(A0), ...lane(1), ...f32add, ...get(A0), ...lane(2), ...f32add, ...get(A0), ...lane(3), ...f32add,
+          ...get(B), ...get(O), ...i32(4), ...mul, ...add, ...f32load, ...f32add,
+          ...f32store,
+          ...get(TT), ...i32(1), ...add, ...tee(TT), ...get(T), ...ltu, 0x0d, 0,
+        ]),
+        ...get(O), ...i32(1), ...add, ...tee(O), ...get(OUT), ...ltu, 0x0d, 0,
+      ]),
+    ];
+    const locals = vec([[6, I32], [2, V128]].map(([k, t]) => [...uleb(k), t]));
+    const body = [...locals, ...code, 0x0b];
+    return [...uleb(body.length), ...body];
+  }
+
+  return new Uint8Array([
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    ...section(1, vec([[0x60, ...vec([I32, I32, I32, I32, I32, I32, I32].map((t) => [t])), 0]])),
+    ...section(3, vec([[0]])),
+    ...section(5, vec([[0x00, 1]])),
+    ...section(7, vec([[...name("linear"), 0x00, 0], [...name("memory"), 0x02, 0]])),
+    ...section(10, vec([linearBody()])),
+  ]);
+}
+
+/**
+ * The kernel, with a memory to hold the weights and the work, or null where WebAssembly SIMD is missing.
+ * @returns {{ memory: WebAssembly.Memory, linear: (x: number, T: number, n: number, w: number, out: number, b: number, y: number) => void } | null}
+ */
+function makeKernel() {
+  try {
+    if (typeof WebAssembly !== "object") return null;
+    const bytes = kernelBytes();
+    if (!WebAssembly.validate(bytes)) return null;
+    const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+    return { memory: /** @type {WebAssembly.Memory} */ (exports.memory), linear: /** @type {any} */ (exports.linear) };
+  } catch (_e) {
+    return null;
+  }
+}
+
+// A BERT-style encoder run by the page's own code, for sentence embeddings (multilingual-e5): token, position and type
+// embeddings summed and normalized; then each layer's self-attention (heads of hidden/heads dimensions, softmax of
+// scaled dot products) and its feed-forward part (GELU, the exact one with erf), each added back and normalized; then
+// the mean of the tokens' last states, scaled to unit length.
+//
+// Weights come as the model's tensors, in 32-bit floats or in 8-bit integers with a scale for each row (`quantize`,
+// which makes the file a quarter of the size). Linear layers' weights are kept as floats once loaded, for speed; the
+// word embeddings, the largest part, stay 8-bit and are scaled as each token is looked up.
+//
+// The linear layers run in the WebAssembly SIMD kernel (kernel.js) where there is one: their weights and the work
+// arrays then live in the kernel's memory. Else the same arithmetic runs in JavaScript.
+
+
+/** erf, to within 1.2e-7 (Numerical Recipes' erfc, by Chebyshev fitting). */
+function erf(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? 1 - r : r - 1;
+}
+
+/** The 2-D weights worth storing as 8-bit integers: the embeddings and the linear layers. */
+const QUANTIZED = /(word_embeddings|position_embeddings|query|key|value|dense)\.weight$/;
+
+/**
+ * The model's tensors with the large weights as 8-bit integers, a scale a row (`name` → `name` I8 and `name.scale`
+ * F32); what the encoder does not use (the pooler, position ids) is left out.
+ * @param {Map<string, import("./safetensors.js").Tensor>} tensors
+ */
+function quantize(tensors) {
+  const out = new Map();
+  for (const [name, t] of tensors) {
+    if (name.startsWith("pooler.") || name.endsWith("position_ids")) continue;
+    if (t.dtype !== "F32" || t.shape.length !== 2 || !QUANTIZED.test(name)) { out.set(name, t); continue; }
+    const [rows, cols] = t.shape, q = new Int8Array(rows * cols), scale = new Float32Array(rows);
+    for (let r = 0; r < rows; r++) {
+      let max = 0;
+      for (let c = 0; c < cols; c++) max = Math.max(max, Math.abs(t.data[r * cols + c]));
+      const s = max / 127 || 1;
+      scale[r] = s;
+      for (let c = 0; c < cols; c++) q[r * cols + c] = Math.round(t.data[r * cols + c] / s);
+    }
+    out.set(name, { dtype: "I8", shape: t.shape, data: q });
+    out.set(name + ".scale", { dtype: "F32", shape: [rows], data: scale });
+  }
+  return out;
+}
+
+/**
+ * @param {Map<string, import("./safetensors.js").Tensor>} tensors
+ * @param {{ heads: number, eps?: number, maxLength?: number, kernel?: boolean }} config `kernel: false` keeps to the
+ *   JavaScript loop
+ * @returns {{ hidden: number, layers: number, fast: boolean, embed: (ids: number[]) => Float32Array }}
+ */
+function encoderOf(tensors, config) {
+  const get = (name) => {
+    const t = tensors.get(name);
+    if (!t) throw new Error("the model has no tensor " + name);
+    return t;
+  };
+  /* a matrix as floats: an 8-bit one scaled back a row at a time */
+  const floats = (name) => {
+    const t = get(name);
+    if (t.dtype === "F32") return t.data;
+    const [rows, cols] = t.shape, s = get(name + ".scale").data, out = new Float32Array(rows * cols);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out[r * cols + c] = t.data[r * cols + c] * s[r];
+    return out;
+  };
+  const word = get("embeddings.word_embeddings.weight"), H = word.shape[1];
+  const wordScale = word.dtype === "I8" ? get("embeddings.word_embeddings.weight.scale").data : null;
+  const pos = floats("embeddings.position_embeddings.weight"), type0 = get("embeddings.token_type_embeddings.weight").data.subarray(0, H);
+  const lnE = [get("embeddings.LayerNorm.weight").data, get("embeddings.LayerNorm.bias").data];
+  const layers = [];
+  for (let l = 0; tensors.has(`encoder.layer.${l}.attention.self.query.weight`); l++) {
+    const p = `encoder.layer.${l}.`;
+    const lin = (n) => ({ w: floats(p + n + ".weight"), b: get(p + n + ".bias").data, out: get(p + n + ".weight").shape[0], in: get(p + n + ".weight").shape[1] });
+    layers.push({
+      q: lin("attention.self.query"), k: lin("attention.self.key"), v: lin("attention.self.value"), o: lin("attention.output.dense"),
+      ln1: [get(p + "attention.output.LayerNorm.weight").data, get(p + "attention.output.LayerNorm.bias").data],
+      i: lin("intermediate.dense"), f: lin("output.dense"),
+      ln2: [get(p + "output.LayerNorm.weight").data, get(p + "output.LayerNorm.bias").data],
+    });
+  }
+  const heads = config.heads, D = H / heads, eps = config.eps ?? 1e-12, maxLen = Math.min(config.maxLength || 512, pos.length / H);
+  const inter0 = layers.length ? layers[0].i.out : 4 * H;
+
+  /* the kernel's memory: every linear layer's weights and biases, then the work arrays, sized for the longest input */
+  const all = layers.flatMap((L) => [L.q, L.k, L.v, L.o, L.i, L.f]);
+  const kernel = config.kernel === false || !all.every((L) => L.in % 8 === 0) ? null : makeKernel();
+  let at = 0;
+  const place = (n) => { const off = at; at += n * 4; return off; };
+  if (kernel) {
+    for (const L of all) { L.wOff = place(L.w.length); L.bOff = place(L.b.length); }
+  }
+  const work = {}, padLen = Math.ceil(maxLen / 8) * 8;
+  for (const [k, n] of [["qh", maxLen * D], ["kh", maxLen * D], ["vt", D * padLen], ["p", maxLen * padLen], ["ch", maxLen * D], ["zero", padLen], ["x", maxLen * H], ["q", maxLen * H], ["k", maxLen * H], ["v", maxLen * H], ["ctx", maxLen * H], ["att", maxLen * H], ["inter", maxLen * inter0], ["next", maxLen * H]]) work[k] = { off: kernel ? place(n) : 0, n };
+  if (kernel) {
+    const need = Math.ceil(at / 65536) - kernel.memory.buffer.byteLength / 65536;
+    if (need > 0) kernel.memory.grow(need);
+    const f = new Float32Array(kernel.memory.buffer);
+    for (const L of all) { f.set(L.w, L.wOff / 4); f.set(L.b, L.bOff / 4); L.w = null; }
+    for (const w of Object.values(work)) w.a = new Float32Array(kernel.memory.buffer, w.off, w.n);
+  } else for (const w of Object.values(work)) w.a = new Float32Array(w.n);
+
+  /* y = x·Wᵀ + b, for T rows of x (x and y work arrays) */
+  const linear = (xw, T, L, yw) => {
+    if (kernel) { kernel.linear(xw.off, T, L.in, L.wOff, L.out, L.bOff, yw.off); return yw.a; }
+    const x = xw.a, y = yw.a;
+    const { w, b, out, in: n } = L;
+    for (let o = 0; o < out; o++) {
+      const wo = o * n, bo = b[o];
+      for (let t = 0; t < T; t++) {
+        const xt = t * n;
+        let s0 = 0, s1 = 0, s2 = 0, s3 = 0, i = 0;
+        for (; i + 3 < n; i += 4) {
+          s0 += x[xt + i] * w[wo + i];
+          s1 += x[xt + i + 1] * w[wo + i + 1];
+          s2 += x[xt + i + 2] * w[wo + i + 2];
+          s3 += x[xt + i + 3] * w[wo + i + 3];
+        }
+        for (; i < n; i++) s0 += x[xt + i] * w[wo + i];
+        y[t * out + o] = s0 + s1 + s2 + s3 + bo;
+      }
+    }
+    return y;
+  };
+  /* x = LayerNorm(x + r), in place, a row at a time */
+  const addNorm = (x, r, T, [g, b]) => {
+    for (let t = 0; t < T; t++) {
+      const at = t * H;
+      let mean = 0;
+      for (let i = 0; i < H; i++) { if (r) x[at + i] += r[at + i]; mean += x[at + i]; }
+      mean /= H;
+      let v = 0;
+      for (let i = 0; i < H; i++) { const d = x[at + i] - mean; v += d * d; }
+      const inv = 1 / Math.sqrt(v / H + eps);
+      for (let i = 0; i < H; i++) x[at + i] = (x[at + i] - mean) * inv * g[i] + b[i];
+    }
+  };
+
+  /* attention in the kernel, a head at a time: the head's queries and keys copied out, scores = Q·Kᵀ, a softmax a row
+     (rows padded to a multiple of 8 with zeros), then context = P·V, V transposed so the kernel reads it by rows */
+  const attendFast = (T, q, k, v, ctx) => {
+    const Tp = Math.ceil(T / 8) * 8, qh = work.qh.a, kh = work.kh.a, vt = work.vt.a, p = work.p.a, ch = work.ch.a, scale = 1 / Math.sqrt(D);
+    for (let h = 0; h < heads; h++) {
+      const hd = h * D;
+      for (let t = 0; t < T; t++) for (let d = 0; d < D; d++) { qh[t * D + d] = q[t * H + hd + d] * scale; kh[t * D + d] = k[t * H + hd + d]; }
+      vt.fill(0, 0, D * Tp);
+      for (let t = 0; t < T; t++) for (let d = 0; d < D; d++) vt[d * Tp + t] = v[t * H + hd + d];
+      /* scores land T apart; spread to Tp apart from the last row back, so a row's padding is zero */
+      kernel.linear(work.qh.off, T, D, work.kh.off, T, work.zero.off, work.p.off);
+      for (let i = T - 1; i >= 0; i--) {
+        let max = -Infinity;
+        for (let j = 0; j < T; j++) if (p[i * T + j] > max) max = p[i * T + j];
+        let sum = 0;
+        for (let j = T - 1; j >= 0; j--) { const e = Math.exp(p[i * T + j] - max); p[i * Tp + j] = e; sum += e; }
+        const inv = 1 / sum;
+        for (let j = 0; j < T; j++) p[i * Tp + j] *= inv;
+        for (let j = T; j < Tp; j++) p[i * Tp + j] = 0;
+      }
+      kernel.linear(work.p.off, T, Tp, work.vt.off, D, work.zero.off, work.ch.off);
+      for (let t = 0; t < T; t++) for (let d = 0; d < D; d++) ctx[t * H + hd + d] = ch[t * D + d];
+    }
+  };
+
+  return {
+    hidden: H,
+    layers: layers.length,
+    /** Whether the WebAssembly kernel runs the linear layers. */
+    fast: !!kernel,
+    embed(input) {
+      const ids = input.length > maxLen ? [...input.slice(0, maxLen - 1), input[input.length - 1]] : input;
+      const T = ids.length;
+      let xw = work.x, nw = work.next;
+      let x = xw.a;
+      for (let t = 0; t < T; t++) {
+        const id = ids[t], at = t * H, s = wordScale ? wordScale[id] : 1;
+        for (let i = 0; i < H; i++) x[at + i] = word.data[id * H + i] * s + pos[t * H + i] + type0[i];
+      }
+      addNorm(x, null, T, lnE);
+      const q = work.q.a, k = work.k.a, v = work.v.a, ctx = work.ctx.a, att = work.att.a;
+      const scores = new Float32Array(T), scale = 1 / Math.sqrt(D);
+      for (const L of layers) {
+        linear(xw, T, L.q, work.q);
+        linear(xw, T, L.k, work.k);
+        linear(xw, T, L.v, work.v);
+        if (kernel) attendFast(T, q, k, v, ctx);
+        else {
+          for (let h = 0; h < heads; h++) {
+            const hd = h * D;
+            for (let i = 0; i < T; i++) {
+              let max = -Infinity;
+              for (let j = 0; j < T; j++) {
+                let s = 0;
+                for (let d = 0; d < D; d++) s += q[i * H + hd + d] * k[j * H + hd + d];
+                scores[j] = s * scale;
+                if (scores[j] > max) max = scores[j];
+              }
+              let sum = 0;
+              for (let j = 0; j < T; j++) { scores[j] = Math.exp(scores[j] - max); sum += scores[j]; }
+              for (let d = 0; d < D; d++) {
+                let s = 0;
+                for (let j = 0; j < T; j++) s += scores[j] * v[j * H + hd + d];
+                ctx[i * H + hd + d] = s / sum;
+              }
+            }
+          }
+        }
+        linear(work.ctx, T, L.o, work.att);
+        addNorm(att, x, T, L.ln1);
+        const inter = linear(work.att, T, L.i, work.inter);
+        for (let i = 0, n = T * L.i.out; i < n; i++) inter[i] = 0.5 * inter[i] * (1 + erf(inter[i] * Math.SQRT1_2));
+        const next = linear(work.inter, T, L.f, nw);
+        addNorm(next, att, T, L.ln2);
+        [xw, nw] = [nw, xw];
+        x = xw.a;
+      }
+      const out = new Float32Array(H);
+      for (let t = 0; t < T; t++) for (let i = 0; i < H; i++) out[i] += x[t * H + i];
+      let norm = 0;
+      for (let i = 0; i < H; i++) norm += out[i] * out[i];
+      norm = Math.sqrt(norm) || 1;
+      for (let i = 0; i < H; i++) out[i] /= norm;
+      return out;
+    },
+  };
+}
+
+// The safetensors file format, read and written: an 8-byte little-endian header length, a JSON header naming each
+// tensor's dtype, shape and byte range, then the tensors' bytes. Read, each tensor is a typed array over the file's own
+// bytes where its alignment allows (no copy), else a copy. Written, the header is padded with spaces so the data starts
+// on an 8-byte boundary, as the reference writer does.
+
+const SAFE_TYPES = { F32: Float32Array, F16: Uint16Array, I8: Int8Array, U8: Uint8Array, I32: Int32Array, I64: BigInt64Array };
+
+/**
+ * @typedef {{ dtype: string, shape: number[], data: Float32Array | Uint16Array | Int8Array | Uint8Array | Int32Array | BigInt64Array }} Tensor
+ */
+
+/**
+ * @param {ArrayBuffer} buffer
+ * @returns {{ tensors: Map<string, Tensor>, metadata: Record<string, string> }}
+ */
+function readSafetensors(buffer) {
+  if (buffer.byteLength < 8) throw new Error("not a safetensors file: too short");
+  const view = new DataView(buffer);
+  const n = Number(view.getBigUint64(0, true));
+  if (n <= 0 || 8 + n > buffer.byteLength) throw new Error("not a safetensors file: bad header length");
+  const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, n)));
+  const base = 8 + n, tensors = new Map();
+  for (const [name, t] of Object.entries(header)) {
+    if (name === "__metadata__") continue;
+    const Type = SAFE_TYPES[t.dtype];
+    if (!Type) throw new Error("tensor " + name + " has a dtype not read here: " + t.dtype);
+    const [a, b] = t.data_offsets, count = (b - a) / Type.BYTES_PER_ELEMENT;
+    if (t.shape.reduce((x, y) => x * y, 1) !== count) throw new Error("tensor " + name + ": shape and size disagree");
+    const at = base + a;
+    const data = at % Type.BYTES_PER_ELEMENT === 0 ? new Type(buffer, at, count) : new Type(buffer.slice(at, base + b));
+    tensors.set(name, { dtype: t.dtype, shape: t.shape, data });
+  }
+  return { tensors, metadata: header.__metadata__ || {} };
+}
+
+/**
+ * @param {Map<string, Tensor>} tensors
+ * @param {Record<string, string>} [metadata]
+ * @returns {Uint8Array}
+ */
+function writeSafetensors(tensors, metadata = {}) {
+  const header = { __metadata__: metadata };
+  let at = 0;
+  for (const [name, t] of tensors) {
+    const size = t.data.byteLength;
+    header[name] = { dtype: t.dtype, shape: t.shape, data_offsets: [at, at + size] };
+    at += size;
+  }
+  let json = JSON.stringify(header);
+  json += " ".repeat((8 - ((8 + new TextEncoder().encode(json).length) % 8)) % 8);
+  const head = new TextEncoder().encode(json);
+  const out = new Uint8Array(8 + head.length + at);
+  new DataView(out.buffer).setBigUint64(0, BigInt(head.length), true);
+  out.set(head, 8);
+  let p = 8 + head.length;
+  for (const t of tensors.values()) {
+    out.set(new Uint8Array(t.data.buffer, t.data.byteOffset, t.data.byteLength), p);
+    p += t.data.byteLength;
+  }
+  return out;
+}
+
+// A tokenizer read from a model's tokenizer.json, as the Hugging Face tokenizers library runs it, for the SentencePiece
+// Unigram tokenizers of XLM-RoBERTa and the models built on it (multilingual-e5). The steps:
+// - Normalize: SentencePiece's precompiled character map, a double-array trie (darts-clone) over UTF-8 bytes whose
+//   values point into a table of replacement strings, applied a grapheme at a time (a character at a time when the
+//   grapheme is long or not in the map); then runs of spaces become one.
+// - Pre-tokenize: the text is split at whitespace, and each word gets a "▁" in front (Metaspace), as SentencePiece
+//   itself does and the transformers library does for these models; tokenizer.json alone would keep a lone "▁" for a
+//   trailing space, which the model never saw in training.
+// - Unigram: each piece cut into the vocabulary's pieces with the highest total log-probability (Viterbi). A character
+//   no piece covers is unknown, at the lowest score less 10; unknown characters in a row become one unknown token.
+// - Template: <s> … </s>, cut to the model's length.
+
+const UNK_PENALTY = 10;
+
+/** The precompiled character map: `normalize(text)`. */
+function charsmapOf(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const trieSize = dv.getUint32(0, true);
+  const units = new Uint32Array(trieSize / 4);
+  for (let i = 0; i < units.length; i++) units[i] = dv.getUint32(4 + i * 4, true);
+  const table = bytes.subarray(4 + trieSize);
+  const offset = (u) => (u >>> 10) << ((u & (1 << 9)) >>> 6);
+  const label = (u) => u & 0x800000ff;
+  const hasLeaf = (u) => ((u >>> 8) & 1) === 1;
+  const value = (u) => u & 0x7fffffff;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  /* the first entry whose key is a prefix of `key`, as the reference takes it */
+  const transform = (key) => {
+    let pos = offset(units[0]);
+    for (const c of key) {
+      if (c === 0) break;
+      pos ^= c;
+      const u = units[pos];
+      if (u === undefined || label(u) !== c) return null;
+      pos ^= offset(u);
+      if (hasLeaf(u)) {
+        const at = value(units[pos]);
+        let end = at;
+        while (end < table.length && table[end] !== 0) end++;
+        return dec.decode(table.subarray(at, end));
+      }
+    }
+    return null;
+  };
+  const graphemes = new Intl.Segmenter("und", { granularity: "grapheme" });
+  return {
+    normalize(text) {
+      let out = "";
+      for (const { segment } of graphemes.segment(text)) {
+        const b = enc.encode(segment);
+        if (b.length < 6) {
+          const n = transform(b);
+          if (n !== null) { out += n; continue; }
+        }
+        for (const ch of segment) {
+          const n = transform(enc.encode(ch));
+          out += n !== null ? n : ch;
+        }
+      }
+      return out;
+    },
+  };
+}
+
+const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/**
+ * A tokenizer from the parsed tokenizer.json.
+ * @param {any} spec
+ * @returns {{ encode: (text: string, maxLength?: number) => number[], size: number }}
+ */
+function tokenizerOf(spec) {
+  const m = spec.model;
+  if (!m || m.type !== "Unigram") throw new Error("tokenizer.json: only a Unigram model is read here, not " + (m && m.type));
+  const norms = spec.normalizer ? (spec.normalizer.type === "Sequence" ? spec.normalizer.normalizers : [spec.normalizer]) : [];
+  const steps = norms.map((n) => {
+    if (n.type === "Precompiled") { const map = charsmapOf(fromBase64(n.precompiled_charsmap)); return (t) => map.normalize(t); }
+    if (n.type === "Replace" && n.pattern && n.pattern.Regex) { const re = new RegExp(n.pattern.Regex, "gu"); return (t) => t.replace(re, n.content); }
+    if (n.type === "Replace" && n.pattern && n.pattern.String !== undefined) return (t) => t.split(n.pattern.String).join(n.content);
+    if (n.type === "NFKC") return (t) => t.normalize("NFKC");
+    throw new Error("tokenizer.json: a normalizer not read here: " + n.type);
+  });
+  const pre = spec.pre_tokenizer || {};
+  const mark = pre.replacement || "▁";
+  const ids = new Map(), scores = new Float64Array(m.vocab.length);
+  let maxLen = 1, minScore = Infinity;
+  m.vocab.forEach(([piece, score], id) => {
+    if (!ids.has(piece)) ids.set(piece, id);
+    scores[id] = score;
+    maxLen = Math.max(maxLen, [...piece].length);
+    if (score < minScore) minScore = score;
+  });
+  const unk = m.unk_id ?? 3, unkScore = minScore - UNK_PENALTY;
+  const special = (name, fallback) => { const t = (spec.added_tokens || []).find((x) => x.content === name); return t ? t.id : fallback; };
+  const bos = special("<s>", 0), eos = special("</s>", 2);
+
+  /** One pre-token cut into pieces, best path first (Viterbi), unknowns in a row fused. */
+  const pieces = (word, out) => {
+    const cs = [...word], n = cs.length;
+    const best = new Float64Array(n + 1).fill(-Infinity), from = new Int32Array(n + 1).fill(-1), idAt = new Int32Array(n + 1).fill(-1);
+    best[0] = 0;
+    for (let s = 0; s < n; s++) {
+      if (best[s] === -Infinity) continue;
+      let single = false, key = "";
+      for (let len = 1; len <= maxLen && s + len <= n; len++) {
+        key += cs[s + len - 1];
+        const id = ids.get(key);
+        if (id === undefined) continue;
+        if (len === 1) single = true;
+        const sc = best[s] + scores[id];
+        if (from[s + len] < 0 || sc > best[s + len]) { best[s + len] = sc; from[s + len] = s; idAt[s + len] = id; }
+      }
+      if (!single) {
+        const sc = best[s] + unkScore;
+        if (from[s + 1] < 0 || sc > best[s + 1]) { best[s + 1] = sc; from[s + 1] = s; idAt[s + 1] = unk; }
+      }
+    }
+    const path = [];
+    for (let e = n; e > 0; e = from[e]) {
+      const id = idAt[e];
+      if (id === unk && path.length && path[path.length - 1] === unk) continue;
+      path.push(id);
+    }
+    for (let k = path.length - 1; k >= 0; k--) out.push(path[k]);
+  };
+
+  return {
+    size: m.vocab.length,
+    encode(text, maxLength = 512) {
+      let t = String(text);
+      for (const step of steps) t = step(t);
+      const out = [];
+      for (const w of t.split(/\s+/)) {
+        if (!w) continue;
+        /* a "▁" in the text itself also starts a piece */
+        let word = "";
+        for (const ch of w.startsWith(mark) ? w : mark + w) {
+          if (ch === mark && word) { pieces(word, out); word = ""; }
+          word += ch;
+        }
+        if (word) pieces(word, out);
+      }
+      return [bos, ...out.slice(0, Math.max(0, maxLength - 2)), eos];
+    },
+  };
+}
+
+// A sentence-embedding model from the files kept on the PC: its weights (model.safetensors, in 32-bit floats as
+// published, or 8-bit as `compact` writes them), its tokenizer.json and its config.json. `embed(text, role)` gives a
+// unit vector; e5 models are told what a text is by a prefix, "query: " for what is asked and "passage: " for what is
+// searched.
+
+
+const ROLE_PREFIX = { query: "query: ", passage: "passage: " };
+
+/**
+ * @param {{ weights: ArrayBuffer, tokenizer: any, config?: any, kernel?: boolean }} files the tokenizer and config as
+ *   parsed JSON; a compact file carries its config in its metadata
+ */
+function loadModel(files) {
+  const { tensors, metadata } = readSafetensors(files.weights);
+  const cfg = files.config || {};
+  const heads = Number(cfg.num_attention_heads || metadata.heads);
+  if (!heads) throw new Error("the model's config.json (num_attention_heads) is needed");
+  const eps = Number(cfg.layer_norm_eps || metadata.eps || 1e-12), maxLength = Number(cfg.max_position_embeddings || metadata.maxLength || 512);
+  const tok = tokenizerOf(files.tokenizer);
+  const enc = encoderOf(tensors, { heads, eps, maxLength, kernel: files.kernel });
+  return {
+    dims: enc.hidden,
+    fast: enc.fast,
+    compact: tensors.has("embeddings.word_embeddings.weight.scale"),
+    /** Tokens a text makes, its prefix included. */
+    tokens: (text, role = "passage") => tok.encode((ROLE_PREFIX[role] || "") + text, maxLength).length,
+    /** @param {string} text @param {"query" | "passage"} [role] */
+    embed: (text, role = "passage") => enc.embed(tok.encode((ROLE_PREFIX[role] || "") + text, maxLength)),
+    /** The weights as an 8-bit safetensors file, a quarter of the size, its config in its metadata. */
+    compactFile: () => writeSafetensors(quantize(tensors), { heads: String(heads), eps: String(eps), maxLength: String(maxLength), format: "fuzzydocs-int8" }),
+  };
+}
+
+// The embedding model run in a worker of its own, started from the page's worker script (bootstrap/worker.js), so the
+// page never waits on it: the weights are handed over once (transferred, not copied), then texts go in and unit
+// vectors come back. A model is a file the person keeps on the PC; nothing is fetched.
+
+/**
+ * @param {string} script the worker script's text
+ * @returns {{ load: (files: { weights: ArrayBuffer, tokenizer: string, config?: string }) => Promise<{ dims: number, fast: boolean, compact: boolean }>, embed: (texts: string[], role: "query" | "passage") => Promise<Float32Array[]>, compact: () => Promise<Uint8Array>, stop: () => void }}
+ */
+function modelRunner(script) {
+  const worker = new Worker(URL.createObjectURL(new Blob([script], { type: "text/javascript" })));
+  let seq = 0;
+  const waiting = new Map();
+  worker.onmessage = (e) => {
+    const w = waiting.get(e.data.id);
+    if (!w) return;
+    waiting.delete(e.data.id);
+    if (e.data.error) w.reject(new Error(e.data.error));
+    else w.resolve(e.data.result);
+  };
+  worker.onerror = (e) => { for (const w of waiting.values()) w.reject(new Error(e.message || "model worker")); waiting.clear(); };
+  const call = (msg, transfer = []) => new Promise((resolve, reject) => { const id = ++seq; waiting.set(id, { resolve, reject }); worker.postMessage({ id, ...msg }, transfer); });
+  return {
+    load: (files) => call({ op: "model-load", files }, [files.weights]),
+    embed: (texts, role) => call({ op: "embed", texts, role }),
+    compact: () => call({ op: "model-compact" }),
+    stop: () => worker.terminate(),
+  };
+}
+
+// A sentence-embedding model run by the page's own code from files on the PC. Other modules import from here only.
 
 // The trace's sink: one console line a call, under a coloured badge with the producer's name and the milliseconds
 // since the page started. Only strings, numbers, booleans and null are printed as they are; anything else prints as
@@ -5685,9 +6276,23 @@ const IN_WORKER = typeof WorkerGlobalScope !== "undefined" && typeof self !== "u
 
 if (IN_WORKER) {
   traceInstall(consoleSink);
+  /* the model, in the one worker the page starts for it (infrastructure/model/runner.js) */
+  let model = null;
   self.onmessage = async (e) => {
-    const { id, file } = e.data || {};
+    const { id, file, op } = e.data || {};
     try {
+      if (op === "model-load") {
+        const f = e.data.files;
+        model = loadModel({ weights: f.weights, tokenizer: JSON.parse(f.tokenizer), config: f.config ? JSON.parse(f.config) : undefined });
+        self.postMessage({ id, result: { dims: model.dims, fast: model.fast, compact: model.compact } });
+        return;
+      }
+      if (op === "embed") {
+        const vs = e.data.texts.map((t) => model.embed(t, e.data.role));
+        self.postMessage({ id, result: vs }, vs.map((v) => v.buffer));
+        return;
+      }
+      if (op === "model-compact") { const b = model.compactFile(); self.postMessage({ id, result: b }, [b.buffer || b]); return; }
       self.postMessage({ id, result: await readOne(file) });
     } catch (err) {
       self.postMessage({ id, error: String((err && err.message) || err) });
@@ -8013,6 +8618,9 @@ function linkEdges(docs) {
 
 const meaningTrace = traceFor("meaning");
 
+/** How near a document's vector must be to a query's to count: at least MODEL_MIN, within MODEL_SPREAD of the best. */
+const MODEL_MIN = 0.8, MODEL_SPREAD = 0.06;
+
 /** How many documents' neighbours are found between two pauses. */
 const SLICE = 150;
 
@@ -8161,11 +8769,41 @@ class Corpus {
    * marked `semantic`.
    * @param {string} query
    */
-  searchFused(query, limit = 50) {
+  searchFused(query, limit = 50, queryVector = null) {
     const words = this.search(query, Math.max(limit, 100)), meaning = this.semantic(query, Math.max(limit, 100));
-    if (!meaning.length) return words.slice(0, limit);
+    /* with an embedding model, its ranking too: words, LSA and the model fused (R-precision 0.780 → 0.883, tests/eval) */
+    const model = queryVector ? this.nearestByVectors(queryVector, Math.max(limit, 100)) : [];
+    if (!meaning.length && !model.length) return words.slice(0, limit);
     const byDoc = new Map(words.map((r) => [r.doc, r]));
-    return fuseRanks([words, meaning]).slice(0, limit).map((r) => byDoc.get(r.doc) || { doc: r.doc, score: r.score, semantic: true, terms: [] });
+    return fuseRanks([words, meaning, model].filter((x) => x.length)).slice(0, limit).map((r) => byDoc.get(r.doc) || { doc: r.doc, score: r.score, semantic: true, terms: [] });
+  }
+
+  /**
+   * A document's passages' vectors from an embedding model (made in its worker, kept with the folder).
+   * @param {number} d
+   * @param {{ at: string, v: Float32Array }[]} list
+   */
+  setVectors(d, list) {
+    if (!this.vectors) this.vectors = new Map();
+    this.vectors.set(d, list);
+  }
+
+  /**
+   * The documents nearest a query's vector, each by its nearest passage: those near the best, since a model ranks
+   * every document however unlike (an e5 model's cosines of unrelated texts are near 0.75): within MODEL_SPREAD of the
+   * best, and MODEL_MIN at least.
+   */
+  nearestByVectors(qv, limit = 50) {
+    if (!this.vectors || !this.vectors.size) return [];
+    const out = [];
+    for (const [d, list] of this.vectors) {
+      let best = -2;
+      for (const { v } of list) { let s = 0; for (let i = 0; i < v.length; i++) s += qv[i] * v[i]; if (s > best) best = s; }
+      out.push({ doc: d, score: best });
+    }
+    out.sort((a, b) => b.score - a.score || a.doc - b.doc);
+    const floor = out.length ? Math.max(MODEL_MIN, out[0].score - MODEL_SPREAD) : 1;
+    return out.filter((r) => r.score >= floor).slice(0, limit);
   }
 
   /**
@@ -8184,6 +8822,7 @@ class Corpus {
    */
   async build(o = {}) {
     this.passageCache = new Map();
+    this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
     this.docs = order.map((i) => this.docs[i]);
@@ -8522,7 +9161,7 @@ function applySchema(docs, schema) {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "settings.privacy": "Personal data", "settings.masking": "Mask", "settings.masking.why": "Values in columns the dictionary marks as personal data (개인정보) are masked wherever they are shown or exported, for this session unless turned off.", "settings.masking.none": "No term of the dictionary in use is marked as personal data (a 개인정보 field).", "kept.title": "Kept in this browser", "kept.line": "The folder as read {when}, shown again after the page was reloaded.", "kept.picker": "Read again to see what changed: the browser asks first, and only changed files are read.", "kept.input": "Open the folder again to see what changed: only changed files are read.", "kept.again": "Read again", "kept.forget": "Forget", "kept.denied": "The browser was not allowed to read {folder} again.", "settings.kept": "Folder kept", "settings.kept.store": "This browser", "settings.kept.used": "{used} used of {quota}", "settings.kept.persisted": "kept under storage pressure", "settings.kept.unknown": "how much is used is not known", "settings.kept.forget": "Forget this folder", "settings.kept.why": "The folder read is kept in this browser, never sent anywhere, so a reload shows it again.", "reader.ocrfix": "{to} ← {from} (read by OCR, corrected)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "Named once a word OCR misread was corrected toward a known word.", "settings.ocrfix": "Correct misreads", "settings.ocrfix.0": "Off", "settings.ocrfix.0.5": "Cautious", "settings.ocrfix.1": "Usual", "settings.ocrfix.1.5": "Bold", "settings.ocrfix.why": "A word read from an image that no document and no term has is put as the known word nearest it, the dictionary's first. Bolder reaches further.", "settings.ai": "AI", "ai.kind.off": "Off", "ai.kind.handoff": "Hand off", "ai.kind.pc": "This PC's server", "ai.kind.api": "API", "ai.kind.off.why": "No AI: Ask answers from the search alone, and the page sends nothing anywhere.", "ai.kind.handoff.why": "Ask writes a prompt of the question and the passages found, to copy into any AI (Copilot too) and paste its reply back. Nothing is sent by the page.", "ai.kind.pc.why": "A model server on this computer (Ollama, LM Studio, Foundry Local): requests go to localhost only.", "ai.kind.api.why": "A company gateway, OpenAI-compatible or Anthropic: requests go to the address set, and only after you see what is sent.", "settings.ai.api": "Speaks", "ai.api.openai": "OpenAI-compatible", "settings.ai.base": "Address", "settings.ai.model": "Answer model", "settings.ai.embed": "Embedding model", "settings.ai.key": "API key", "settings.ai.keySet": "set (type to replace)", "settings.ai.keep": "Keep the key", "settings.ai.keep.session": "This session", "settings.ai.keep.browser": "In this browser", "settings.ai.apply": "Apply", "ai.state.off": "AI is off.", "ai.state.on": "On: {where}.", "ai.where.handoff": "handed off by you", "ai.where.pc": "this PC ({base})", "ai.where.api": "the API at {base}", "ai.err.base": "{base} is not an address.", "ai.err.pc": "{base} is not on this PC: this PC's server is localhost only.", "ai.err.key": "An API key is needed.", "ai.err.model": "Name a model.", "ai.badge.handoff": "AI: hand off", "ai.badge.pc": "AI: this PC", "ai.badge.api": "AI: API ⚠", "ai.badge.why": "AI is on: {where}. Click to turn it off.", "ai.handoff": "For an AI of your own: the question and {n} passages, numbered. Copy it into the AI, then paste its reply here.", "ai.what": "What would be sent: the question and {n} passages", "ai.copy": "Copy the prompt", "ai.save": "Save as .md", "ai.copied": "Copied.", "ai.copyFailed": "Could not copy: open the prompt above and copy it.", "ai.paste": "The AI's reply", "ai.paste.hint": "Paste the reply; its [1], [2] become links to the passages.", "ai.paste.show": "Show with links", "ai.pasted": "pasted back", "ai.send": "To be sent to {where}: the question and {n} passages, with personal data masked.", "ai.sendNow": "Send", "ai.skip": "Don't send", "ai.skipped": "Not sent.", "ai.sending": "Waiting for {where}…", "ai.error": "The AI did not answer: {why}", "ai.again": "Send again", "ai.refused": "The AI declined to answer this.", "ai.unsupported": "This answer cites none of the passages sent: it may not come from the folder.", "ai.unknown": "It cites [{n}], which was not sent.", "pivot.counting": "Counting {n} terms in {docs} documents…", "registry.sensitive": "Sensitive columns", "registry.permission": "Permissions", "registry.entries": "{n} entries", "registry.open": "Open…", "registry.replace": "Replace…", "registry.clear": "Clear", "registry.sensitive.why": "The company's sensitive.json or .csv (server, catalog, schema, table, column, enc_type, rule): its columns are masked wherever they are read, by their type and rule.", "registry.permission.why": "permission.json or .csv (employee_id, server, schema, table, column): what an employee may see unmasked.", "registry.employee": "Employee id", "registry.employee.why": "Whose permissions apply in this browser.", "settings.matching": "Matching", "registry.loose": "By name", "registry.strict": "Strictly", "registry.loose.why": "A column is sensitive wherever its name is a sensitive one, case, _ and - aside, or one letter off it.", "registry.strict.why": "An entry naming a table matches only in that table.", "registry.err": "{name} was not read: {why}", "registry.schema": "Database schema", "registry.schema.why": "schema.json or the managed CSV (SERVER, SCHEMA, TABLE, COLNAME, TYPENAME, LENGTH, SCALE): ties the folder's sheets and queries to the company's tables.", "schema.err.empty": "no table found in it", "schema.title": "Schema", "schema.sub": "{n} database tables", "schema.find": "Find a table or a column", "schema.none": "Open the company's schema in Settings › Personal data.", "schema.why": "The company's database tables, from its schema file: what the folder's sheets are extracts of, what its queries read, what the dictionary names and what is masked.", "schema.tables": "tables", "schema.columns": "columns", "schema.touched": "tables the folder uses", "schema.named": "columns named by a term", "schema.sensitive": "columns masked", "schema.used": "Tables the folder uses", "schema.usedBy": "{e} extracts, {q} queries", "schema.unused": "No sheet is an extract of these tables and no query reads them.", "schema.column": "Column", "schema.type": "Type", "schema.term": "Term", "schema.masked": "Masked", "schema.maskedYes": "masked", "schema.extracts": "Sheets and tables that are extracts of it", "schema.queries": "Queries that read or write it", "schema.inDb": "In the database", "schema.notInDb": "No column of the schema is named by this term.", "schema.table": "Table", "gov.title": "Governance", "gov.sub": "{n} sensitive columns", "gov.why": "The company's registry files (after metchurial) and what they mean for the folder open: what is masked, how it was matched, what may be missing, what queries expose.", "gov.employee": "Employee id: {id} · matching: {how} (Settings › Personal data)", "gov.masked": "columns masked", "gov.near": "near names", "gov.suspects": "suspects", "gov.exposed": "query outputs exposing one", "gov.granted": "unmasked by a permission", "gov.columns": "Sensitive columns in the folder", "gov.type": "Type · rule", "gov.how": "Matched", "gov.sample": "Shown as", "gov.dictionary": "the dictionary's 개인정보", "gov.how.name": "by name", "gov.how.near": "a near name", "gov.how.table": "its table's *", "gov.how.dictionary": "the dictionary", "gov.grantedTo": "unmasked for {id}", "gov.noColumns": "No column of the folder is sensitive.", "gov.noFile": "Open the company's sensitive file, or mark terms 개인정보 in the dictionary.", "gov.nearTitle": "Near names, to check", "gov.nearWhy": "Columns one letter off a sensitive name, masked so a typo hides nothing; one that only looks like one can be given an entry of its own.", "gov.suspectsTitle": "Suspects", "gov.suspectsWhy": "Columns no entry names whose values look sensitive. Save them as entries and add them to the sensitive file.", "gov.share": "{p}% of its values", "gov.save": "Save as sensitive.json entries", "gov.exposedTitle": "What the folder's queries expose", "gov.exposedWhy": "Output columns whose lineage comes from a sensitive column: what a query returns that the masking must cover.", "gov.staleTitle": "Entries the schema does not know", "gov.staleWhy": "Entries naming a column their table does not have in the schema: stale, or misspelt.", "ossie.sensitive": "Personal data", "try.button": "Try the example company folder", "try.why": "Documents, sheets, slides, SQL queries, a dictionary and the company's sensitive, permission and schema files, all invented, opened at once.", "try.tour": "What to try", "try.step1": "Search 메출 (a typo of 매출), ㅁㅊ, or aocnf (매출 typed in English mode); search 신규 고객 and open the slide's notes where it was said.", "try.step2": "Ask: 예산 집행은 어때? then 그 중 파워포인트만.", "try.step3": "Graph: the documents grouped by topic and folder; Tree and Radial; click a document, then a related one.", "try.step4": "Terms › 예제 사전: the pivot by folder; drill down; open 집행률 to see its formula run on the slide's table.", "try.step5": "Terms › Ossie: accept a relationship, then Export as Ossie; the fields carry terms, database types and personal data.", "try.step6": "Open 영업/쿼리/monthly_revenue.sql: its SQL tab shows what it reads and writes and where each column comes from.", "try.step7": "Terms › Governance: what is masked and why, the near names, the suspects (campaign_list.csv's 메일주소), what the queries expose; open 인사/staff.csv to see it masked.", "try.step8": "Settings › Personal data: set the employee id E1004 and staff.csv is shown unmasked; Terms › Schema shows the database tables the folder uses.", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "settings.privacy": "Personal data", "settings.masking": "Mask", "settings.masking.why": "Values in columns the dictionary marks as personal data (개인정보) are masked wherever they are shown or exported, for this session unless turned off.", "settings.masking.none": "No term of the dictionary in use is marked as personal data (a 개인정보 field).", "kept.title": "Kept in this browser", "kept.line": "The folder as read {when}, shown again after the page was reloaded.", "kept.picker": "Read again to see what changed: the browser asks first, and only changed files are read.", "kept.input": "Open the folder again to see what changed: only changed files are read.", "kept.again": "Read again", "kept.forget": "Forget", "kept.denied": "The browser was not allowed to read {folder} again.", "settings.kept": "Folder kept", "settings.kept.store": "This browser", "settings.kept.used": "{used} used of {quota}", "settings.kept.persisted": "kept under storage pressure", "settings.kept.unknown": "how much is used is not known", "settings.kept.forget": "Forget this folder", "settings.kept.why": "The folder read is kept in this browser, never sent anywhere, so a reload shows it again.", "reader.ocrfix": "{to} ← {from} (read by OCR, corrected)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "Named once a word OCR misread was corrected toward a known word.", "settings.ocrfix": "Correct misreads", "settings.ocrfix.0": "Off", "settings.ocrfix.0.5": "Cautious", "settings.ocrfix.1": "Usual", "settings.ocrfix.1.5": "Bold", "settings.ocrfix.why": "A word read from an image that no document and no term has is put as the known word nearest it, the dictionary's first. Bolder reaches further.", "settings.ai": "AI", "ai.kind.off": "Off", "ai.kind.handoff": "Hand off", "ai.kind.pc": "This PC's server", "ai.kind.api": "API", "ai.kind.off.why": "No AI: Ask answers from the search alone, and the page sends nothing anywhere.", "ai.kind.handoff.why": "Ask writes a prompt of the question and the passages found, to copy into any AI (Copilot too) and paste its reply back. Nothing is sent by the page.", "ai.kind.pc.why": "A model server on this computer (Ollama, LM Studio, Foundry Local): requests go to localhost only.", "ai.kind.api.why": "A company gateway, OpenAI-compatible or Anthropic: requests go to the address set, and only after you see what is sent.", "settings.ai.api": "Speaks", "ai.api.openai": "OpenAI-compatible", "settings.ai.base": "Address", "settings.ai.model": "Answer model", "settings.ai.embed": "Embedding model", "settings.ai.key": "API key", "settings.ai.keySet": "set (type to replace)", "settings.ai.keep": "Keep the key", "settings.ai.keep.session": "This session", "settings.ai.keep.browser": "In this browser", "settings.ai.apply": "Apply", "ai.state.off": "AI is off.", "ai.state.on": "On: {where}.", "ai.where.handoff": "handed off by you", "ai.where.pc": "this PC ({base})", "ai.where.api": "the API at {base}", "ai.err.base": "{base} is not an address.", "ai.err.pc": "{base} is not on this PC: this PC's server is localhost only.", "ai.err.key": "An API key is needed.", "ai.err.model": "Name a model.", "ai.badge.handoff": "AI: hand off", "ai.badge.pc": "AI: this PC", "ai.badge.api": "AI: API ⚠", "ai.badge.why": "AI is on: {where}. Click to turn it off.", "ai.handoff": "For an AI of your own: the question and {n} passages, numbered. Copy it into the AI, then paste its reply here.", "ai.what": "What would be sent: the question and {n} passages", "ai.copy": "Copy the prompt", "ai.save": "Save as .md", "ai.copied": "Copied.", "ai.copyFailed": "Could not copy: open the prompt above and copy it.", "ai.paste": "The AI's reply", "ai.paste.hint": "Paste the reply; its [1], [2] become links to the passages.", "ai.paste.show": "Show with links", "ai.pasted": "pasted back", "ai.send": "To be sent to {where}: the question and {n} passages, with personal data masked.", "ai.sendNow": "Send", "ai.skip": "Don't send", "ai.skipped": "Not sent.", "ai.sending": "Waiting for {where}…", "ai.error": "The AI did not answer: {why}", "ai.again": "Send again", "ai.refused": "The AI declined to answer this.", "ai.unsupported": "This answer cites none of the passages sent: it may not come from the folder.", "ai.unknown": "It cites [{n}], which was not sent.", "pivot.counting": "Counting {n} terms in {docs} documents…", "registry.sensitive": "Sensitive columns", "registry.permission": "Permissions", "registry.entries": "{n} entries", "registry.open": "Open…", "registry.replace": "Replace…", "registry.clear": "Clear", "registry.sensitive.why": "The company's sensitive.json or .csv (server, catalog, schema, table, column, enc_type, rule): its columns are masked wherever they are read, by their type and rule.", "registry.permission.why": "permission.json or .csv (employee_id, server, schema, table, column): what an employee may see unmasked.", "registry.employee": "Employee id", "registry.employee.why": "Whose permissions apply in this browser.", "settings.matching": "Matching", "registry.loose": "By name", "registry.strict": "Strictly", "registry.loose.why": "A column is sensitive wherever its name is a sensitive one, case, _ and - aside, or one letter off it.", "registry.strict.why": "An entry naming a table matches only in that table.", "registry.err": "{name} was not read: {why}", "registry.schema": "Database schema", "registry.schema.why": "schema.json or the managed CSV (SERVER, SCHEMA, TABLE, COLNAME, TYPENAME, LENGTH, SCALE): ties the folder's sheets and queries to the company's tables.", "schema.err.empty": "no table found in it", "schema.title": "Schema", "schema.sub": "{n} database tables", "schema.find": "Find a table or a column", "schema.none": "Open the company's schema in Settings › Personal data.", "schema.why": "The company's database tables, from its schema file: what the folder's sheets are extracts of, what its queries read, what the dictionary names and what is masked.", "schema.tables": "tables", "schema.columns": "columns", "schema.touched": "tables the folder uses", "schema.named": "columns named by a term", "schema.sensitive": "columns masked", "schema.used": "Tables the folder uses", "schema.usedBy": "{e} extracts, {q} queries", "schema.unused": "No sheet is an extract of these tables and no query reads them.", "schema.column": "Column", "schema.type": "Type", "schema.term": "Term", "schema.masked": "Masked", "schema.maskedYes": "masked", "schema.extracts": "Sheets and tables that are extracts of it", "schema.queries": "Queries that read or write it", "schema.inDb": "In the database", "schema.notInDb": "No column of the schema is named by this term.", "schema.table": "Table", "gov.title": "Governance", "gov.sub": "{n} sensitive columns", "gov.why": "The company's registry files (after metchurial) and what they mean for the folder open: what is masked, how it was matched, what may be missing, what queries expose.", "gov.employee": "Employee id: {id} · matching: {how} (Settings › Personal data)", "gov.masked": "columns masked", "gov.near": "near names", "gov.suspects": "suspects", "gov.exposed": "query outputs exposing one", "gov.granted": "unmasked by a permission", "gov.columns": "Sensitive columns in the folder", "gov.type": "Type · rule", "gov.how": "Matched", "gov.sample": "Shown as", "gov.dictionary": "the dictionary's 개인정보", "gov.how.name": "by name", "gov.how.near": "a near name", "gov.how.table": "its table's *", "gov.how.dictionary": "the dictionary", "gov.grantedTo": "unmasked for {id}", "gov.noColumns": "No column of the folder is sensitive.", "gov.noFile": "Open the company's sensitive file, or mark terms 개인정보 in the dictionary.", "gov.nearTitle": "Near names, to check", "gov.nearWhy": "Columns one letter off a sensitive name, masked so a typo hides nothing; one that only looks like one can be given an entry of its own.", "gov.suspectsTitle": "Suspects", "gov.suspectsWhy": "Columns no entry names whose values look sensitive. Save them as entries and add them to the sensitive file.", "gov.share": "{p}% of its values", "gov.save": "Save as sensitive.json entries", "gov.exposedTitle": "What the folder's queries expose", "gov.exposedWhy": "Output columns whose lineage comes from a sensitive column: what a query returns that the masking must cover.", "gov.staleTitle": "Entries the schema does not know", "gov.staleWhy": "Entries naming a column their table does not have in the schema: stale, or misspelt.", "ossie.sensitive": "Personal data", "try.button": "Try the example company folder", "try.why": "Documents, sheets, slides, SQL queries, a dictionary and the company's sensitive, permission and schema files, all invented, opened at once.", "try.tour": "What to try", "try.step1": "Search 메출 (a typo of 매출), ㅁㅊ, or aocnf (매출 typed in English mode); search 신규 고객 and open the slide's notes where it was said.", "try.step2": "Ask: 예산 집행은 어때? then 그 중 파워포인트만.", "try.step3": "Graph: the documents grouped by topic and folder; Tree and Radial; click a document, then a related one.", "try.step4": "Terms › 예제 사전: the pivot by folder; drill down; open 집행률 to see its formula run on the slide's table.", "try.step5": "Terms › Ossie: accept a relationship, then Export as Ossie; the fields carry terms, database types and personal data.", "try.step6": "Open 영업/쿼리/monthly_revenue.sql: its SQL tab shows what it reads and writes and where each column comes from.", "try.step7": "Terms › Governance: what is masked and why, the near names, the suspects (campaign_list.csv's 메일주소), what the queries expose; open 인사/staff.csv to see it masked.", "try.step8": "Settings › Personal data: set the employee id E1004 and staff.csv is shown unmasked; Terms › Schema shows the database tables the folder uses.", "model.title": "Embedding model", "model.file": "Model", "model.none": "None. Pick the folder of a model kept on this PC (multilingual-e5-small: model.safetensors, tokenizer.json, config.json).", "model.loading": "Reading {name}…", "model.ready": "{name} · {dims} dimensions · {done} of {total} documents embedded", "model.error": "Not read: {why}", "model.err.files": "the folder needs a .safetensors file and tokenizer.json", "model.open": "Open the model's folder…", "model.replace": "Another model…", "model.compact": "Save as 8-bit (a quarter the size)", "model.why": "Run by the page's own code in a worker of its own; nothing is fetched. The folder's passages are embedded in the background and kept with the folder; pick the model again after a reload.", "settings.modelOn": "In Ask", "model.on.why": "Ask fuses the words' search, LSA and the model (R-precision 0.780 → 0.883 on the evaluation set).", "model.badge.loading": "Model: reading…", "model.badge.embedding": "Model: {done}/{total}", "model.badge.on": "Model", "model.badge.off": "Model: off", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -8574,7 +9213,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "settings.privacy": "개인정보", "settings.masking": "가리기", "settings.masking.why": "사전이 개인정보로 표시한 열의 값은 보이는 곳과 내보내는 곳 어디서나 가립니다. 끄면 이 세션 동안만 보입니다.", "settings.masking.none": "쓰고 있는 사전에 개인정보로 표시된 용어가 없습니다.", "kept.title": "이 브라우저에 보관한 사본", "kept.line": "{when}에 읽은 폴더를 새로고침 뒤 다시 보여 줍니다.", "kept.picker": "다시 읽으면 바뀐 것을 봅니다. 브라우저가 먼저 묻고, 바뀐 파일만 읽습니다.", "kept.input": "폴더를 다시 열면 바뀐 것을 봅니다. 바뀐 파일만 읽습니다.", "kept.again": "다시 읽기", "kept.forget": "잊기", "kept.denied": "브라우저가 {folder}을(를) 다시 읽도록 허락하지 않았습니다.", "settings.kept": "폴더 보관", "settings.kept.store": "이 브라우저", "settings.kept.used": "{quota} 중 {used} 사용", "settings.kept.persisted": "저장 공간이 부족해도 보관", "settings.kept.unknown": "사용량을 알 수 없습니다", "settings.kept.forget": "이 폴더 잊기", "settings.kept.why": "읽은 폴더를 이 브라우저에만 보관해서 새로고침해도 다시 보여 줍니다. 어디로도 보내지 않습니다.", "reader.ocrfix": "{to} ← {from} (OCR로 읽고 고침)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "OCR이 잘못 읽은 낱말을 아는 낱말로 고친 뒤에 나온 언급입니다.", "settings.ocrfix": "잘못 읽은 글자 고치기", "settings.ocrfix.0": "끄기", "settings.ocrfix.0.5": "조심스럽게", "settings.ocrfix.1": "보통", "settings.ocrfix.1.5": "과감하게", "settings.ocrfix.why": "그림에서 읽은 낱말이 어느 문서에도 사전에도 없으면, 사전부터 찾아 가장 가까운 아는 낱말로 고칩니다. 과감할수록 더 멀리까지 고칩니다.", "settings.ai": "AI", "ai.kind.off": "끄기", "ai.kind.handoff": "넘겨주기", "ai.kind.pc": "이 PC의 서버", "ai.kind.api": "API", "ai.kind.off.why": "AI 없이 검색만으로 답하며, 페이지는 아무 데도 보내지 않습니다.", "ai.kind.handoff.why": "질문과 찾은 문단으로 프롬프트를 만들어 줍니다. 아무 AI(Copilot 포함)에 붙여 넣고 답을 다시 붙여 넣으세요. 페이지는 아무것도 보내지 않습니다.", "ai.kind.pc.why": "이 컴퓨터의 모델 서버(Ollama, LM Studio, Foundry Local): localhost로만 요청합니다.", "ai.kind.api.why": "회사 게이트웨이, OpenAI 호환 또는 Anthropic: 정한 주소로만, 보낼 내용을 보여 드린 뒤에 요청합니다.", "settings.ai.api": "방식", "ai.api.openai": "OpenAI 호환", "settings.ai.base": "주소", "settings.ai.model": "답 모델", "settings.ai.embed": "임베딩 모델", "settings.ai.key": "API 키", "settings.ai.keySet": "설정됨 (바꾸려면 입력)", "settings.ai.keep": "키 보관", "settings.ai.keep.session": "이 세션만", "settings.ai.keep.browser": "이 브라우저에", "settings.ai.apply": "적용", "ai.state.off": "AI가 꺼져 있습니다.", "ai.state.on": "켜짐: {where}.", "ai.where.handoff": "직접 넘겨주기", "ai.where.pc": "이 PC ({base})", "ai.where.api": "{base}의 API", "ai.err.base": "{base}은(는) 주소가 아닙니다.", "ai.err.pc": "{base}은(는) 이 PC가 아닙니다. 이 PC의 서버는 localhost만 됩니다.", "ai.err.key": "API 키가 필요합니다.", "ai.err.model": "모델 이름을 적어 주세요.", "ai.badge.handoff": "AI: 넘겨주기", "ai.badge.pc": "AI: 이 PC", "ai.badge.api": "AI: API ⚠", "ai.badge.why": "AI 켜짐: {where}. 누르면 끕니다.", "ai.handoff": "쓰시는 AI에 넘길 프롬프트입니다. 질문과 번호 붙은 문단 {n}개. AI에 붙여 넣은 뒤 답을 여기에 붙여 넣으세요.", "ai.what": "보낼 내용: 질문과 문단 {n}개", "ai.copy": "프롬프트 복사", "ai.save": ".md로 저장", "ai.copied": "복사했습니다.", "ai.copyFailed": "복사하지 못했습니다. 위의 프롬프트를 열어 복사하세요.", "ai.paste": "AI의 답", "ai.paste.hint": "답을 붙여 넣으면 [1], [2]가 문단으로 가는 링크가 됩니다.", "ai.paste.show": "링크로 보기", "ai.pasted": "붙여 넣은 답", "ai.send": "{where}에 보낼 내용: 질문과 문단 {n}개 (개인정보는 가림).", "ai.sendNow": "보내기", "ai.skip": "보내지 않기", "ai.skipped": "보내지 않았습니다.", "ai.sending": "{where}의 답을 기다리는 중…", "ai.error": "AI가 답하지 못했습니다: {why}", "ai.again": "다시 보내기", "ai.refused": "AI가 이 질문에 답하기를 거절했습니다.", "ai.unsupported": "이 답은 보낸 문단을 하나도 인용하지 않습니다. 폴더에서 나온 답이 아닐 수 있습니다.", "ai.unknown": "보내지 않은 [{n}]을(를) 인용합니다.", "pivot.counting": "문서 {docs}개에서 용어 {n}개를 세는 중…", "registry.sensitive": "민감 컬럼", "registry.permission": "권한", "registry.entries": "항목 {n}개", "registry.open": "열기…", "registry.replace": "바꾸기…", "registry.clear": "지우기", "registry.sensitive.why": "회사의 sensitive.json 또는 .csv(server, catalog, schema, table, column, enc_type, rule). 그 컬럼은 어디서 읽히든 유형과 규칙대로 가립니다.", "registry.permission.why": "permission.json 또는 .csv(employee_id, server, schema, table, column). 직원이 가리지 않고 볼 수 있는 것.", "registry.employee": "사번", "registry.employee.why": "이 브라우저에서 적용할 권한의 주인.", "settings.matching": "맞추는 방식", "registry.loose": "이름으로", "registry.strict": "엄격하게", "registry.loose.why": "컬럼 이름이 민감한 이름이면(대소문자, _, - 무시, 한 글자 차이까지) 어디서든 민감합니다.", "registry.strict.why": "표를 지정한 항목은 그 표에서만 맞춥니다.", "registry.err": "{name}을(를) 읽지 못했습니다: {why}", "registry.schema": "DB 스키마", "registry.schema.why": "schema.json 또는 관리용 CSV(SERVER, SCHEMA, TABLE, COLNAME, TYPENAME, LENGTH, SCALE). 폴더의 시트와 쿼리를 회사의 테이블과 잇습니다.", "schema.err.empty": "테이블이 하나도 없습니다", "schema.title": "스키마", "schema.sub": "DB 테이블 {n}개", "schema.find": "테이블이나 컬럼 찾기", "schema.none": "설정 › 개인정보에서 회사의 스키마를 여세요.", "schema.why": "스키마 파일에서 읽은 회사의 DB 테이블. 폴더의 시트가 어느 테이블에서 뽑은 것인지, 쿼리가 무엇을 읽는지, 사전이 무엇을 이름 붙이고 무엇을 가리는지.", "schema.tables": "테이블", "schema.columns": "컬럼", "schema.touched": "폴더가 쓰는 테이블", "schema.named": "용어가 이름 붙인 컬럼", "schema.sensitive": "가리는 컬럼", "schema.used": "폴더가 쓰는 테이블", "schema.usedBy": "추출본 {e}개, 쿼리 {q}개", "schema.unused": "이 테이블들에서 뽑은 시트도, 읽는 쿼리도 없습니다.", "schema.column": "컬럼", "schema.type": "타입", "schema.term": "용어", "schema.masked": "가림", "schema.maskedYes": "가림", "schema.extracts": "이 테이블에서 뽑은 시트와 표", "schema.queries": "이 테이블을 읽거나 쓰는 쿼리", "schema.inDb": "DB에서", "schema.notInDb": "스키마에 이 용어가 이름 붙인 컬럼이 없습니다.", "schema.table": "테이블", "gov.title": "거버넌스", "gov.sub": "민감 컬럼 {n}개", "gov.why": "회사의 레지스트리 파일(metchurial과 같은)과 지금 연 폴더에서 그것이 뜻하는 것: 무엇을 가리는지, 어떻게 맞췄는지, 무엇이 빠졌을지, 쿼리가 무엇을 드러내는지.", "gov.employee": "사번: {id} · 맞추는 방식: {how} (설정 › 개인정보)", "gov.masked": "가리는 컬럼", "gov.near": "비슷한 이름", "gov.suspects": "의심 컬럼", "gov.exposed": "민감 컬럼을 드러내는 쿼리 출력", "gov.granted": "권한으로 보이는 컬럼", "gov.columns": "폴더의 민감 컬럼", "gov.type": "유형 · 규칙", "gov.how": "맞춘 방식", "gov.sample": "보이는 모양", "gov.dictionary": "사전의 개인정보", "gov.how.name": "이름으로", "gov.how.near": "비슷한 이름", "gov.how.table": "테이블의 *", "gov.how.dictionary": "사전", "gov.grantedTo": "{id}에게 보임", "gov.noColumns": "폴더에 민감한 컬럼이 없습니다.", "gov.noFile": "회사의 민감 컬럼 파일을 열거나, 사전에서 용어를 개인정보로 표시하세요.", "gov.nearTitle": "확인할 비슷한 이름", "gov.nearWhy": "민감한 이름과 한 글자 다른 컬럼. 오타로 드러나지 않게 가립니다. 비슷하기만 한 컬럼이면 따로 항목을 두세요.", "gov.suspectsTitle": "의심 컬럼", "gov.suspectsWhy": "어느 항목에도 없지만 값이 민감해 보이는 컬럼. 항목으로 저장해 민감 컬럼 파일에 더하세요.", "gov.share": "값의 {p}%", "gov.save": "sensitive.json 항목으로 저장", "gov.exposedTitle": "폴더의 쿼리가 드러내는 것", "gov.exposedWhy": "리니지가 민감 컬럼에서 오는 출력 컬럼. 쿼리가 돌려주는 것 가운데 가림이 덮어야 하는 것.", "gov.staleTitle": "스키마가 모르는 항목", "gov.staleWhy": "테이블에 그 컬럼이 스키마상 없는 항목. 오래됐거나 철자가 틀렸습니다.", "ossie.sensitive": "개인정보", "try.button": "예제 회사 폴더로 둘러보기", "try.why": "문서, 시트, 슬라이드, SQL 쿼리, 사전, 회사의 민감 컬럼·권한·스키마 파일(모두 지어낸 것)을 한 번에 엽니다.", "try.tour": "해 볼 것", "try.step1": "메출(매출의 오타), ㅁㅊ, aocnf(영문 상태로 친 매출)를 검색하고, 신규 고객을 검색해 그 말이 나온 슬라이드 노트를 여세요.", "try.step2": "묻기: 예산 집행은 어때? 다음에 그 중 파워포인트만.", "try.step3": "그래프: 주제와 폴더로 묶인 문서, 트리와 방사형. 문서를 누르고 관련 문서를 누르세요.", "try.step4": "용어 › 예제 사전: 폴더별 피벗, 드릴다운. 집행률을 열어 계산식이 슬라이드의 표에서 실행되는 것을 보세요.", "try.step5": "용어 › Ossie: 관계 하나를 수락하고 Ossie로 내보내기. 필드에 용어, DB 타입, 개인정보가 담깁니다.", "try.step6": "영업/쿼리/monthly_revenue.sql을 열어 SQL 탭에서 읽고 쓰는 테이블과 각 컬럼이 어디서 오는지 보세요.", "try.step7": "용어 › 거버넌스: 무엇을 왜 가리는지, 비슷한 이름, 의심 컬럼(campaign_list.csv의 메일주소), 쿼리가 드러내는 것. 인사/staff.csv를 열어 가려진 모습을 보세요.", "try.step8": "설정 › 개인정보에서 사번을 E1004로 하면 staff.csv가 그대로 보입니다. 용어 › 스키마에서 폴더가 쓰는 DB 테이블을 보세요.", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "settings.privacy": "개인정보", "settings.masking": "가리기", "settings.masking.why": "사전이 개인정보로 표시한 열의 값은 보이는 곳과 내보내는 곳 어디서나 가립니다. 끄면 이 세션 동안만 보입니다.", "settings.masking.none": "쓰고 있는 사전에 개인정보로 표시된 용어가 없습니다.", "kept.title": "이 브라우저에 보관한 사본", "kept.line": "{when}에 읽은 폴더를 새로고침 뒤 다시 보여 줍니다.", "kept.picker": "다시 읽으면 바뀐 것을 봅니다. 브라우저가 먼저 묻고, 바뀐 파일만 읽습니다.", "kept.input": "폴더를 다시 열면 바뀐 것을 봅니다. 바뀐 파일만 읽습니다.", "kept.again": "다시 읽기", "kept.forget": "잊기", "kept.denied": "브라우저가 {folder}을(를) 다시 읽도록 허락하지 않았습니다.", "settings.kept": "폴더 보관", "settings.kept.store": "이 브라우저", "settings.kept.used": "{quota} 중 {used} 사용", "settings.kept.persisted": "저장 공간이 부족해도 보관", "settings.kept.unknown": "사용량을 알 수 없습니다", "settings.kept.forget": "이 폴더 잊기", "settings.kept.why": "읽은 폴더를 이 브라우저에만 보관해서 새로고침해도 다시 보여 줍니다. 어디로도 보내지 않습니다.", "reader.ocrfix": "{to} ← {from} (OCR로 읽고 고침)", "terms.viaOcr": "OCR", "terms.viaOcr.why": "OCR이 잘못 읽은 낱말을 아는 낱말로 고친 뒤에 나온 언급입니다.", "settings.ocrfix": "잘못 읽은 글자 고치기", "settings.ocrfix.0": "끄기", "settings.ocrfix.0.5": "조심스럽게", "settings.ocrfix.1": "보통", "settings.ocrfix.1.5": "과감하게", "settings.ocrfix.why": "그림에서 읽은 낱말이 어느 문서에도 사전에도 없으면, 사전부터 찾아 가장 가까운 아는 낱말로 고칩니다. 과감할수록 더 멀리까지 고칩니다.", "settings.ai": "AI", "ai.kind.off": "끄기", "ai.kind.handoff": "넘겨주기", "ai.kind.pc": "이 PC의 서버", "ai.kind.api": "API", "ai.kind.off.why": "AI 없이 검색만으로 답하며, 페이지는 아무 데도 보내지 않습니다.", "ai.kind.handoff.why": "질문과 찾은 문단으로 프롬프트를 만들어 줍니다. 아무 AI(Copilot 포함)에 붙여 넣고 답을 다시 붙여 넣으세요. 페이지는 아무것도 보내지 않습니다.", "ai.kind.pc.why": "이 컴퓨터의 모델 서버(Ollama, LM Studio, Foundry Local): localhost로만 요청합니다.", "ai.kind.api.why": "회사 게이트웨이, OpenAI 호환 또는 Anthropic: 정한 주소로만, 보낼 내용을 보여 드린 뒤에 요청합니다.", "settings.ai.api": "방식", "ai.api.openai": "OpenAI 호환", "settings.ai.base": "주소", "settings.ai.model": "답 모델", "settings.ai.embed": "임베딩 모델", "settings.ai.key": "API 키", "settings.ai.keySet": "설정됨 (바꾸려면 입력)", "settings.ai.keep": "키 보관", "settings.ai.keep.session": "이 세션만", "settings.ai.keep.browser": "이 브라우저에", "settings.ai.apply": "적용", "ai.state.off": "AI가 꺼져 있습니다.", "ai.state.on": "켜짐: {where}.", "ai.where.handoff": "직접 넘겨주기", "ai.where.pc": "이 PC ({base})", "ai.where.api": "{base}의 API", "ai.err.base": "{base}은(는) 주소가 아닙니다.", "ai.err.pc": "{base}은(는) 이 PC가 아닙니다. 이 PC의 서버는 localhost만 됩니다.", "ai.err.key": "API 키가 필요합니다.", "ai.err.model": "모델 이름을 적어 주세요.", "ai.badge.handoff": "AI: 넘겨주기", "ai.badge.pc": "AI: 이 PC", "ai.badge.api": "AI: API ⚠", "ai.badge.why": "AI 켜짐: {where}. 누르면 끕니다.", "ai.handoff": "쓰시는 AI에 넘길 프롬프트입니다. 질문과 번호 붙은 문단 {n}개. AI에 붙여 넣은 뒤 답을 여기에 붙여 넣으세요.", "ai.what": "보낼 내용: 질문과 문단 {n}개", "ai.copy": "프롬프트 복사", "ai.save": ".md로 저장", "ai.copied": "복사했습니다.", "ai.copyFailed": "복사하지 못했습니다. 위의 프롬프트를 열어 복사하세요.", "ai.paste": "AI의 답", "ai.paste.hint": "답을 붙여 넣으면 [1], [2]가 문단으로 가는 링크가 됩니다.", "ai.paste.show": "링크로 보기", "ai.pasted": "붙여 넣은 답", "ai.send": "{where}에 보낼 내용: 질문과 문단 {n}개 (개인정보는 가림).", "ai.sendNow": "보내기", "ai.skip": "보내지 않기", "ai.skipped": "보내지 않았습니다.", "ai.sending": "{where}의 답을 기다리는 중…", "ai.error": "AI가 답하지 못했습니다: {why}", "ai.again": "다시 보내기", "ai.refused": "AI가 이 질문에 답하기를 거절했습니다.", "ai.unsupported": "이 답은 보낸 문단을 하나도 인용하지 않습니다. 폴더에서 나온 답이 아닐 수 있습니다.", "ai.unknown": "보내지 않은 [{n}]을(를) 인용합니다.", "pivot.counting": "문서 {docs}개에서 용어 {n}개를 세는 중…", "registry.sensitive": "민감 컬럼", "registry.permission": "권한", "registry.entries": "항목 {n}개", "registry.open": "열기…", "registry.replace": "바꾸기…", "registry.clear": "지우기", "registry.sensitive.why": "회사의 sensitive.json 또는 .csv(server, catalog, schema, table, column, enc_type, rule). 그 컬럼은 어디서 읽히든 유형과 규칙대로 가립니다.", "registry.permission.why": "permission.json 또는 .csv(employee_id, server, schema, table, column). 직원이 가리지 않고 볼 수 있는 것.", "registry.employee": "사번", "registry.employee.why": "이 브라우저에서 적용할 권한의 주인.", "settings.matching": "맞추는 방식", "registry.loose": "이름으로", "registry.strict": "엄격하게", "registry.loose.why": "컬럼 이름이 민감한 이름이면(대소문자, _, - 무시, 한 글자 차이까지) 어디서든 민감합니다.", "registry.strict.why": "표를 지정한 항목은 그 표에서만 맞춥니다.", "registry.err": "{name}을(를) 읽지 못했습니다: {why}", "registry.schema": "DB 스키마", "registry.schema.why": "schema.json 또는 관리용 CSV(SERVER, SCHEMA, TABLE, COLNAME, TYPENAME, LENGTH, SCALE). 폴더의 시트와 쿼리를 회사의 테이블과 잇습니다.", "schema.err.empty": "테이블이 하나도 없습니다", "schema.title": "스키마", "schema.sub": "DB 테이블 {n}개", "schema.find": "테이블이나 컬럼 찾기", "schema.none": "설정 › 개인정보에서 회사의 스키마를 여세요.", "schema.why": "스키마 파일에서 읽은 회사의 DB 테이블. 폴더의 시트가 어느 테이블에서 뽑은 것인지, 쿼리가 무엇을 읽는지, 사전이 무엇을 이름 붙이고 무엇을 가리는지.", "schema.tables": "테이블", "schema.columns": "컬럼", "schema.touched": "폴더가 쓰는 테이블", "schema.named": "용어가 이름 붙인 컬럼", "schema.sensitive": "가리는 컬럼", "schema.used": "폴더가 쓰는 테이블", "schema.usedBy": "추출본 {e}개, 쿼리 {q}개", "schema.unused": "이 테이블들에서 뽑은 시트도, 읽는 쿼리도 없습니다.", "schema.column": "컬럼", "schema.type": "타입", "schema.term": "용어", "schema.masked": "가림", "schema.maskedYes": "가림", "schema.extracts": "이 테이블에서 뽑은 시트와 표", "schema.queries": "이 테이블을 읽거나 쓰는 쿼리", "schema.inDb": "DB에서", "schema.notInDb": "스키마에 이 용어가 이름 붙인 컬럼이 없습니다.", "schema.table": "테이블", "gov.title": "거버넌스", "gov.sub": "민감 컬럼 {n}개", "gov.why": "회사의 레지스트리 파일(metchurial과 같은)과 지금 연 폴더에서 그것이 뜻하는 것: 무엇을 가리는지, 어떻게 맞췄는지, 무엇이 빠졌을지, 쿼리가 무엇을 드러내는지.", "gov.employee": "사번: {id} · 맞추는 방식: {how} (설정 › 개인정보)", "gov.masked": "가리는 컬럼", "gov.near": "비슷한 이름", "gov.suspects": "의심 컬럼", "gov.exposed": "민감 컬럼을 드러내는 쿼리 출력", "gov.granted": "권한으로 보이는 컬럼", "gov.columns": "폴더의 민감 컬럼", "gov.type": "유형 · 규칙", "gov.how": "맞춘 방식", "gov.sample": "보이는 모양", "gov.dictionary": "사전의 개인정보", "gov.how.name": "이름으로", "gov.how.near": "비슷한 이름", "gov.how.table": "테이블의 *", "gov.how.dictionary": "사전", "gov.grantedTo": "{id}에게 보임", "gov.noColumns": "폴더에 민감한 컬럼이 없습니다.", "gov.noFile": "회사의 민감 컬럼 파일을 열거나, 사전에서 용어를 개인정보로 표시하세요.", "gov.nearTitle": "확인할 비슷한 이름", "gov.nearWhy": "민감한 이름과 한 글자 다른 컬럼. 오타로 드러나지 않게 가립니다. 비슷하기만 한 컬럼이면 따로 항목을 두세요.", "gov.suspectsTitle": "의심 컬럼", "gov.suspectsWhy": "어느 항목에도 없지만 값이 민감해 보이는 컬럼. 항목으로 저장해 민감 컬럼 파일에 더하세요.", "gov.share": "값의 {p}%", "gov.save": "sensitive.json 항목으로 저장", "gov.exposedTitle": "폴더의 쿼리가 드러내는 것", "gov.exposedWhy": "리니지가 민감 컬럼에서 오는 출력 컬럼. 쿼리가 돌려주는 것 가운데 가림이 덮어야 하는 것.", "gov.staleTitle": "스키마가 모르는 항목", "gov.staleWhy": "테이블에 그 컬럼이 스키마상 없는 항목. 오래됐거나 철자가 틀렸습니다.", "ossie.sensitive": "개인정보", "try.button": "예제 회사 폴더로 둘러보기", "try.why": "문서, 시트, 슬라이드, SQL 쿼리, 사전, 회사의 민감 컬럼·권한·스키마 파일(모두 지어낸 것)을 한 번에 엽니다.", "try.tour": "해 볼 것", "try.step1": "메출(매출의 오타), ㅁㅊ, aocnf(영문 상태로 친 매출)를 검색하고, 신규 고객을 검색해 그 말이 나온 슬라이드 노트를 여세요.", "try.step2": "묻기: 예산 집행은 어때? 다음에 그 중 파워포인트만.", "try.step3": "그래프: 주제와 폴더로 묶인 문서, 트리와 방사형. 문서를 누르고 관련 문서를 누르세요.", "try.step4": "용어 › 예제 사전: 폴더별 피벗, 드릴다운. 집행률을 열어 계산식이 슬라이드의 표에서 실행되는 것을 보세요.", "try.step5": "용어 › Ossie: 관계 하나를 수락하고 Ossie로 내보내기. 필드에 용어, DB 타입, 개인정보가 담깁니다.", "try.step6": "영업/쿼리/monthly_revenue.sql을 열어 SQL 탭에서 읽고 쓰는 테이블과 각 컬럼이 어디서 오는지 보세요.", "try.step7": "용어 › 거버넌스: 무엇을 왜 가리는지, 비슷한 이름, 의심 컬럼(campaign_list.csv의 메일주소), 쿼리가 드러내는 것. 인사/staff.csv를 열어 가려진 모습을 보세요.", "try.step8": "설정 › 개인정보에서 사번을 E1004로 하면 staff.csv가 그대로 보입니다. 용어 › 스키마에서 폴더가 쓰는 DB 테이블을 보세요.", "model.title": "임베딩 모델", "model.file": "모델", "model.none": "없음. 이 PC에 둔 모델 폴더를 고르세요(multilingual-e5-small: model.safetensors, tokenizer.json, config.json).", "model.loading": "{name} 읽는 중…", "model.ready": "{name} · {dims}차원 · 문서 {total}개 중 {done}개 임베딩", "model.error": "읽지 못함: {why}", "model.err.files": "폴더에 .safetensors 파일과 tokenizer.json이 있어야 합니다", "model.open": "모델 폴더 열기…", "model.replace": "다른 모델…", "model.compact": "8비트로 저장 (크기 1/4)", "model.why": "페이지의 코드가 따로 된 워커에서 돌립니다. 아무것도 내려받지 않습니다. 폴더의 문단은 뒤에서 임베딩해 폴더와 함께 보관하며, 새로고침 뒤에는 모델을 다시 고르세요.", "settings.modelOn": "묻기에", "model.on.why": "묻기가 단어 검색, LSA, 모델을 합칩니다(평가에서 R-precision 0.780 → 0.883).", "model.badge.loading": "모델: 읽는 중…", "model.badge.embedding": "모델: {done}/{total}", "model.badge.on": "모델", "model.badge.off": "모델: 꺼짐", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -8995,11 +9634,11 @@ function dictionaryStore(fallback) {
 // Writes go in batches, a transaction each, with a pause between, so a folder of thousands of files is kept without
 // holding the page. Where IndexedDB cannot be opened, nothing is kept.
 
-const FOLDER_DB = "fuzzydocs-folder", FOLDER_DB_VERSION = 1, KEEP_FORMAT = 1, KEEP_BATCH = 100;
+const FOLDER_DB = "fuzzydocs-folder", FOLDER_DB_VERSION = 2, KEEP_FORMAT = 1, KEEP_BATCH = 100;
 
 /**
  * @typedef {{ format: number, roots: { name: string, records: { path: string, name: string, size: number, modified: number }[] }[], readAt: number, how: "picker" | "input" | "drop", handles?: Record<string, any> }} KeptState
- * @returns {{ available: () => Promise<boolean>, load: () => Promise<{ state: KeptState, reads: Map<string, any> } | null>, keep: (state: KeptState, reads: Map<string, any>, pause?: () => Promise<void>) => Promise<void>, forget: () => Promise<void>, usage: () => Promise<{ used: number, quota: number, persisted: boolean } | null> }}
+ * @returns {{ available: () => Promise<boolean>, load: () => Promise<{ state: KeptState, reads: Map<string, any> } | null>, keep: (state: KeptState, reads: Map<string, any>, pause?: () => Promise<void>) => Promise<void>, forget: () => Promise<void>, vectors: (key: string) => Promise<any>, keepVectors: (key: string, list: any) => Promise<void>, usage: () => Promise<{ used: number, quota: number, persisted: boolean } | null> }}
  */
 function folderStore() {
   let db = null;
@@ -9011,6 +9650,8 @@ function folderStore() {
         const d = req.result;
         if (!d.objectStoreNames.contains("reads")) d.createObjectStore("reads");
         if (!d.objectStoreNames.contains("state")) d.createObjectStore("state");
+        /* an embedding model's passage vectors, by the model and the file's read key (version 2) */
+        if (!d.objectStoreNames.contains("vectors")) d.createObjectStore("vectors");
       };
       req.onsuccess = () => { db = req.result; resolve(); };
       req.onerror = () => resolve();
@@ -9066,10 +9707,13 @@ function folderStore() {
       /* asked once: the browser may keep the data under storage pressure */
       try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (_e) { /* not granted */ }
     },
+    /** A file's passage vectors from a model, kept; null when none. */
+    async vectors(key) { await opened; return db ? (await tx("vectors", "readonly", (t) => t.objectStore("vectors").get(key))) || null : null; },
+    async keepVectors(key, list) { await opened; if (db) await tx("vectors", "readwrite", (t) => t.objectStore("vectors").put(list, key)); },
     async forget() {
       await opened;
       if (!db) return;
-      await tx(["reads", "state"], "readwrite", (t) => { t.objectStore("reads").clear(); t.objectStore("state").clear(); });
+      await tx(["reads", "state", "vectors"], "readwrite", (t) => { t.objectStore("reads").clear(); t.objectStore("state").clear(); t.objectStore("vectors").clear(); });
       keptKeys = new Set();
     },
     async usage() {
@@ -9753,11 +10397,11 @@ function askerOf(app) {
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
    * when no document holds them all, those holding the most of them (`relaxed`). */
-  const searchFor = (c, words, terms) => {
+  const searchFor = (c, words, terms, qv = null) => {
     const best = new Map();
     const take = (list) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score > had.score) best.set(r.doc, r); } };
     /* the words' search joined to the search by meaning, the dictionary folded in (LSA) */
-    take(c.searchFused ? c.searchFused(words.join(" "), 300) : c.search(words.join(" "), 300));
+    take(c.searchFused ? c.searchFused(words.join(" "), 300, qv) : c.search(words.join(" "), 300));
     for (const t of terms) {
       const names = [t.name, t.korean, ...t.synonyms].filter(Boolean);
       const at = words.findIndex((w) => names.some((n) => n.replace(/\s+/g, "").toLowerCase() === w.replace(/\s+/g, "").toLowerCase()));
@@ -9782,7 +10426,7 @@ function askerOf(app) {
   const holds = (d, w) => (d.name + "\n" + (d.text || "")).toLowerCase().includes(w);
 
   /** The answer to one turn, as HTML; the conversation's last answer becomes this one's documents. */
-  const answer = (text) => {
+  const answer = (text, qv = null) => {
     const c = app.corpus;
     if (!c) return esc(app.t("ask.noFolder"));
     const q = readTurn(text);
@@ -9793,7 +10437,7 @@ function askerOf(app) {
     let results, relaxed = false;
     if (onLast && !q.words.length) results = last.results;
     else {
-      ({ results, relaxed } = searchFor(c, q.words, g.terms));
+      ({ results, relaxed } = searchFor(c, q.words, g.terms, qv));
       if (onLast) { const before = new Set(last.results.map((r) => r.doc)); results = results.filter((r) => before.has(r.doc)); }
     }
     if (q.families.length) results = results.filter((r) => q.families.includes(c.docs[r.doc].family));
@@ -9842,14 +10486,20 @@ function askerOf(app) {
       const t = String(text || "").trim();
       if (!t) return "";
       log.push({ who: "me", html: esc(t), text: t, at: Date.now() });
-      const before = last;
-      const html = answer(t);
-      /* an answer that found documents this turn may be answered by an AI too */
-      const id = last && last !== before ? aiTurns.start(t, last.results) : "";
-      log.push({ who: "bot", html: html + (id ? aiTurns.html(id) : ""), base: html, ai: id, at: Date.now() });
-      remember();
-      app.emit("asked");
-      return html;
+      const reply = (qv) => {
+        const before = last;
+        const html = answer(t, qv);
+        /* an answer that found documents this turn may be answered by an AI too */
+        const id = last && last !== before ? aiTurns.start(t, last.results) : "";
+        log.push({ who: "bot", html: html + (id ? aiTurns.html(id) : ""), base: html, ai: id, at: Date.now() });
+        remember();
+        app.emit("asked");
+      };
+      /* with an embedding model ready, the question embedded first (in the model's worker), then searched three ways */
+      const m = app.model;
+      if (m && m.state === "ready" && m.on && app.corpus && app.corpus.vectors && app.corpus.vectors.size) { app.emit("asked"); app.actions.embedQuery(t).then(reply, () => reply(null)); }
+      else reply(null);
+      return "";
     },
     /** A button of an AI turn's block. */
     aiAct: (id, act, box) => aiTurns.act(id, act, box),
@@ -12842,6 +13492,14 @@ function mountSettings(app, values) {
       `<input type="file" data-reg-file accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>`;
   };
   let registryKind = "";
+  /* Settings › Model: an embedding model's folder on the PC, how far the folder is embedded, on or off */
+  const modelHtml = () => {
+    const m = app.model, n = (v) => Number(v).toLocaleString(app.lang);
+    const state = m.state === "ready" ? app.t("model.ready", { name: m.name, dims: m.dims, done: n(m.done), total: n(m.total) }) : m.state === "loading" ? app.t("model.loading", { name: m.name }) : m.state === "error" ? app.t("model.error", { why: m.error }) : app.t("model.none");
+    return `<div class="dlgrow"><span class="lbl">${esc(app.t("model.file"))}</span><span class="modelstate">${esc(state)}</span><button type="button" data-model-open="1">${esc(app.t(m.state === "ready" ? "model.replace" : "model.open"))}</button>${m.state === "ready" && !m.compact ? `<button type="button" data-model-compact="1">${esc(app.t("model.compact"))}</button>` : ""}<span class="dlgwhy">${esc(app.t("model.why"))}</span></div>` +
+      (m.state === "ready" ? row("modelOn", choicesHtml("modelon", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], m.on ? "1" : "0", { label: app.t("settings.modelOn") }), "model.on.why") : "") +
+      `<input type="file" data-model-file webkitdirectory multiple hidden>`;
+  };
   const render = () => {
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
@@ -12855,6 +13513,7 @@ function mountSettings(app, values) {
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
       `<fieldset class="aiset"><legend>AI</legend>${aiHtml()}</fieldset>` +
+      `<fieldset class="modelset"><legend>${esc(app.t("model.title"))}</legend>${modelHtml()}</fieldset>` +
       `<fieldset><legend>OCR</legend>` +
       row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
       "</fieldset>" +
@@ -12897,6 +13556,8 @@ function mountSettings(app, values) {
     const ro = e.target.closest("button[data-reg-open]"), rc = e.target.closest("button[data-reg-clear]");
     if (ro) { registryKind = ro.dataset.regOpen; body.querySelector("input[data-reg-file]").click(); return; }
     if (rc) { app.actions.clearRegistry(rc.dataset.regClear).then(() => { registryProblem = ""; render(); }); return; }
+    if (e.target.closest("button[data-model-open]")) { body.querySelector("input[data-model-file]").click(); return; }
+    if (e.target.closest("button[data-model-compact]")) { app.actions.saveCompactModel(); return; }
     if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }
     const ex = e.target.closest("button[data-export]");
     if (ex) { app.actions.exportPassages(); return; }
@@ -12913,6 +13574,7 @@ function mountSettings(app, values) {
       return;
     }
     if (name === "strict") { app.actions.setPrivacy({ strict: v === "1" }); render(); return; }
+    if (name === "modelon") { app.actions.setModelOn(v === "1"); return; }
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
     set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
@@ -12929,6 +13591,7 @@ function mountSettings(app, values) {
   body.addEventListener("change", async (e) => {
     const el = e.target;
     if (el.dataset && el.dataset.employee !== undefined) { app.actions.setPrivacy({ employeeId: el.value }); return; }
+    if (el.matches && el.matches("input[data-model-file]")) { const files = Array.from(el.files || []); el.value = ""; if (files.length) app.actions.loadModel(files); return; }
     if (el.matches && el.matches("input[data-reg-file]")) {
       const f = el.files && el.files[0];
       el.value = "";
@@ -12955,6 +13618,16 @@ function mountSettings(app, values) {
   };
   badge.addEventListener("click", () => { app.actions.setAi({ ...app.ai.conf, kind: "off" }); });
   app.on("ai", showBadge);
+  /* the model's state, in Settings while open, and as a badge while the folder is embedded */
+  const modelBadge = document.getElementById("modelbadge");
+  app.on("model", () => {
+    const set = body.querySelector(".modelset");
+    if (dlg.open && set) set.innerHTML = `<legend>${esc(app.t("model.title"))}</legend>${modelHtml()}`;
+    const m = app.model;
+    modelBadge.hidden = m.state !== "ready" && m.state !== "loading";
+    modelBadge.textContent = m.state === "loading" ? app.t("model.badge.loading") : m.done < m.total ? app.t("model.badge.embedding", { done: m.done, total: m.total }) : app.t(m.on ? "model.badge.on" : "model.badge.off");
+    modelBadge.title = m.name;
+  });
   app.on("lang", showBadge);
   showBadge();
   document.getElementById("setclose").addEventListener("click", () => dlg.close());
@@ -15126,6 +15799,7 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
   opened = roots;
   filesByPath = new Map(all.map((x) => [x.path, x.rec.file]));
+  for (const x of all) keyByPath.set(x.path, cacheKey(roots[x.root].name, x.rec));
   app.corpus = corpus;
   const labels = rootLabels(roots);
   Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length })), selected: -1, folder: "", query: "", matches: null });
@@ -15304,6 +15978,77 @@ app.actions.openExamples = async () => {
   await terms.importJson(ex.dictionary, "예제 사전");
   await load(async () => folderFromInput(files), "input");
 };
+
+/*
+ * An embedding model from a folder on the PC (docs/concepts/ai.md, #60): run in a worker of its own; the folder's
+ * passages embedded in the background, a batch at a time, their vectors kept with the folder so a reload does not
+ * embed them again; Ask's search fuses words, LSA and the model. A model is picked again each session: its weights are
+ * not kept in the browser.
+ */
+let runner = null, embedding = 0;
+const keyByPath = new Map();
+app.model = { state: "none", name: "", dims: 0, done: 0, total: 0, on: true };
+const modelChanged = () => app.emit("model");
+app.actions.loadModel = async (list) => {
+  const files = Array.from(list || []), find = (re) => files.find((f) => re.test(f.name));
+  const weights = find(/\.safetensors$/i), tokenizer = find(/^tokenizer\.json$/i), config = find(/^config\.json$/i);
+  if (!weights || !tokenizer) { Object.assign(app.model, { state: "error", error: app.t("model.err.files") }); modelChanged(); return; }
+  const folder = (files[0].webkitRelativePath || "").split("/")[0] || weights.name;
+  Object.assign(app.model, { state: "loading", name: folder, error: "", done: 0, total: 0 });
+  modelChanged();
+  try {
+    if (runner) runner.stop();
+    runner = modelRunner(document.getElementById("fdworker").textContent);
+    const cfg = config ? await config.text() : undefined;
+    const info = await runner.load({ weights: await weights.arrayBuffer(), tokenizer: await tokenizer.text(), config: cfg });
+    let name = folder;
+    /* the config's name when it is one (intfloat/multilingual-e5-small), else the folder's */
+    try { const n = cfg && JSON.parse(cfg)._name_or_path; if (/^[\w.-]+\/[\w.-]+$/.test(n || "")) name = n; } catch (_e) { /* the folder's name */ }
+    Object.assign(app.model, { state: "ready", name, dims: info.dims, fast: info.fast, compact: info.compact });
+    modelChanged();
+    embedFolder();
+  } catch (e) {
+    Object.assign(app.model, { state: "error", error: String((e && e.message) || e) });
+    modelChanged();
+  }
+};
+app.actions.setModelOn = (on) => { app.model.on = !!on; modelChanged(); };
+app.actions.embedQuery = async (q) => (await runner.embed([q], "query"))[0];
+app.actions.saveCompactModel = async () => {
+  const bytes = await runner.compact(), url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })), a = document.createElement("a");
+  a.href = url;
+  a.download = "model.int8.safetensors";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+/** Every passage of the folder embedded, those kept taken as they are; a newer folder or model stops it. */
+async function embedFolder() {
+  const c = app.corpus, m = app.model;
+  if (!c || m.state !== "ready") return;
+  const run = ++embedding, docs = c.docs.map((_d, i) => i).filter((i) => !c.docs[i].unreadable);
+  Object.assign(m, { done: 0, total: docs.length });
+  modelChanged();
+  for (const i of docs) {
+    if (run !== embedding || app.corpus !== c) return;
+    const key = m.name + "|" + m.dims + "|" + (keyByPath.get(c.docs[i].path) || c.docs[i].path);
+    let list = await keptStore.vectors(key);
+    if (!list) {
+      const ps = c.passages(i).slice(0, 64), batch = 8;
+      list = [];
+      for (let k = 0; k < ps.length; k += batch) {
+        const part = ps.slice(k, k + batch), vs = await runner.embed(part.map((p) => p.text), "passage");
+        for (const [j, p] of part.entries()) list.push({ at: p.at, v: vs[j] });
+      }
+      if (list.length) keptStore.keepVectors(key, list);
+    }
+    if (list.length) c.setVectors(i, list);
+    m.done++;
+    if (m.done % 4 === 0 || m.done === m.total) modelChanged();
+  }
+}
+app.on("corpus", () => embedFolder());
 
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {

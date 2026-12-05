@@ -58,11 +58,11 @@ export function askerOf(app) {
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
    * when no document holds them all, those holding the most of them (`relaxed`). */
-  const searchFor = (c, words, terms) => {
+  const searchFor = (c, words, terms, qv = null) => {
     const best = new Map();
     const take = (list) => { for (const r of list) { const had = best.get(r.doc); if (!had || r.score > had.score) best.set(r.doc, r); } };
     /* the words' search joined to the search by meaning, the dictionary folded in (LSA) */
-    take(c.searchFused ? c.searchFused(words.join(" "), 300) : c.search(words.join(" "), 300));
+    take(c.searchFused ? c.searchFused(words.join(" "), 300, qv) : c.search(words.join(" "), 300));
     for (const t of terms) {
       const names = [t.name, t.korean, ...t.synonyms].filter(Boolean);
       const at = words.findIndex((w) => names.some((n) => n.replace(/\s+/g, "").toLowerCase() === w.replace(/\s+/g, "").toLowerCase()));
@@ -87,7 +87,7 @@ export function askerOf(app) {
   const holds = (d, w) => (d.name + "\n" + (d.text || "")).toLowerCase().includes(w);
 
   /** The answer to one turn, as HTML; the conversation's last answer becomes this one's documents. */
-  const answer = (text) => {
+  const answer = (text, qv = null) => {
     const c = app.corpus;
     if (!c) return esc(app.t("ask.noFolder"));
     const q = readTurn(text);
@@ -98,7 +98,7 @@ export function askerOf(app) {
     let results, relaxed = false;
     if (onLast && !q.words.length) results = last.results;
     else {
-      ({ results, relaxed } = searchFor(c, q.words, g.terms));
+      ({ results, relaxed } = searchFor(c, q.words, g.terms, qv));
       if (onLast) { const before = new Set(last.results.map((r) => r.doc)); results = results.filter((r) => before.has(r.doc)); }
     }
     if (q.families.length) results = results.filter((r) => q.families.includes(c.docs[r.doc].family));
@@ -147,14 +147,20 @@ export function askerOf(app) {
       const t = String(text || "").trim();
       if (!t) return "";
       log.push({ who: "me", html: esc(t), text: t, at: Date.now() });
-      const before = last;
-      const html = answer(t);
-      /* an answer that found documents this turn may be answered by an AI too */
-      const id = last && last !== before ? aiTurns.start(t, last.results) : "";
-      log.push({ who: "bot", html: html + (id ? aiTurns.html(id) : ""), base: html, ai: id, at: Date.now() });
-      remember();
-      app.emit("asked");
-      return html;
+      const reply = (qv) => {
+        const before = last;
+        const html = answer(t, qv);
+        /* an answer that found documents this turn may be answered by an AI too */
+        const id = last && last !== before ? aiTurns.start(t, last.results) : "";
+        log.push({ who: "bot", html: html + (id ? aiTurns.html(id) : ""), base: html, ai: id, at: Date.now() });
+        remember();
+        app.emit("asked");
+      };
+      /* with an embedding model ready, the question embedded first (in the model's worker), then searched three ways */
+      const m = app.model;
+      if (m && m.state === "ready" && m.on && app.corpus && app.corpus.vectors && app.corpus.vectors.size) { app.emit("asked"); app.actions.embedQuery(t).then(reply, () => reply(null)); }
+      else reply(null);
+      return "";
     },
     /** A button of an AI turn's block. */
     aiAct: (id, act, box) => aiTurns.act(id, act, box),

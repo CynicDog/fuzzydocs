@@ -31,3 +31,22 @@ test("every passage as a line of JSON: file, place, line, date, author, text, th
   assert.ok(slide.terms.includes("집행") && slide.terms.includes("예산"), slide.terms.join());
   assert.ok(lines.every((l) => typeof l.text === "string" && l.text && Number.isInteger(l.line)));
 });
+
+test("an embedding model's vectors: a document by its nearest passage, only those near the best; fused with the words and LSA", () => {
+  const c = new Corpus();
+  for (const [p, t] of [["a.txt", "budget plan approved"], ["b.txt", "hiring interviews"], ["c.txt", "server outage"]]) c.add({ path: p, name: p, family: "text", meta: {}, blocks: [{ type: "paragraph", text: t }], text: t, tables: [], unreadable: null }, termsOf(t));
+  return c.build({}).then(() => {
+    const unit = (a) => { const n = Math.hypot(...a); return Float32Array.from(a, (x) => x / n); };
+    const at = (name) => c.docs.findIndex((d) => d.name === name);
+    c.setVectors(at("a.txt"), [{ at: "0", v: unit([1, 0, 0]) }, { at: "1", v: unit([0.2, 1, 0]) }]);
+    c.setVectors(at("b.txt"), [{ at: "0", v: unit([0.95, 0.3, 0]) }]);
+    c.setVectors(at("c.txt"), [{ at: "0", v: unit([0, 0, 1]) }]);
+    const q = unit([1, 0.05, 0]);
+    const near = c.nearestByVectors(q, 10);
+    assert.deepEqual(near.map((r) => c.docs[r.doc].name), ["a.txt", "b.txt"], "c.txt, far from the best, left out");
+    /* fused: a document only the model finds is in the list, marked as found by meaning */
+    const fused = c.searchFused("budget", 10, q);
+    assert.ok(fused.some((r) => c.docs[r.doc].name === "b.txt" && r.semantic));
+    assert.equal(c.docs[fused[0].doc].name, "a.txt");
+  });
+});

@@ -18,6 +18,7 @@ import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { aiGate, anthropicProvider, openaiProvider } from "../infrastructure/ai/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
+import { modelRunner } from "../infrastructure/model/index.js";
 import { sqlAnalyzer } from "../infrastructure/sql/index.js";
 import { dictionaryStore, folderStore, registryStore } from "../infrastructure/store/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
@@ -294,6 +295,7 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
   opened = roots;
   filesByPath = new Map(all.map((x) => [x.path, x.rec.file]));
+  for (const x of all) keyByPath.set(x.path, cacheKey(roots[x.root].name, x.rec));
   app.corpus = corpus;
   const labels = rootLabels(roots);
   Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length })), selected: -1, folder: "", query: "", matches: null });
@@ -472,6 +474,77 @@ app.actions.openExamples = async () => {
   await terms.importJson(ex.dictionary, "예제 사전");
   await load(async () => folderFromInput(files), "input");
 };
+
+/*
+ * An embedding model from a folder on the PC (docs/concepts/ai.md, #60): run in a worker of its own; the folder's
+ * passages embedded in the background, a batch at a time, their vectors kept with the folder so a reload does not
+ * embed them again; Ask's search fuses words, LSA and the model. A model is picked again each session: its weights are
+ * not kept in the browser.
+ */
+let runner = null, embedding = 0;
+const keyByPath = new Map();
+app.model = { state: "none", name: "", dims: 0, done: 0, total: 0, on: true };
+const modelChanged = () => app.emit("model");
+app.actions.loadModel = async (list) => {
+  const files = Array.from(list || []), find = (re) => files.find((f) => re.test(f.name));
+  const weights = find(/\.safetensors$/i), tokenizer = find(/^tokenizer\.json$/i), config = find(/^config\.json$/i);
+  if (!weights || !tokenizer) { Object.assign(app.model, { state: "error", error: app.t("model.err.files") }); modelChanged(); return; }
+  const folder = (files[0].webkitRelativePath || "").split("/")[0] || weights.name;
+  Object.assign(app.model, { state: "loading", name: folder, error: "", done: 0, total: 0 });
+  modelChanged();
+  try {
+    if (runner) runner.stop();
+    runner = modelRunner(document.getElementById("fdworker").textContent);
+    const cfg = config ? await config.text() : undefined;
+    const info = await runner.load({ weights: await weights.arrayBuffer(), tokenizer: await tokenizer.text(), config: cfg });
+    let name = folder;
+    /* the config's name when it is one (intfloat/multilingual-e5-small), else the folder's */
+    try { const n = cfg && JSON.parse(cfg)._name_or_path; if (/^[\w.-]+\/[\w.-]+$/.test(n || "")) name = n; } catch (_e) { /* the folder's name */ }
+    Object.assign(app.model, { state: "ready", name, dims: info.dims, fast: info.fast, compact: info.compact });
+    modelChanged();
+    embedFolder();
+  } catch (e) {
+    Object.assign(app.model, { state: "error", error: String((e && e.message) || e) });
+    modelChanged();
+  }
+};
+app.actions.setModelOn = (on) => { app.model.on = !!on; modelChanged(); };
+app.actions.embedQuery = async (q) => (await runner.embed([q], "query"))[0];
+app.actions.saveCompactModel = async () => {
+  const bytes = await runner.compact(), url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })), a = document.createElement("a");
+  a.href = url;
+  a.download = "model.int8.safetensors";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+/** Every passage of the folder embedded, those kept taken as they are; a newer folder or model stops it. */
+async function embedFolder() {
+  const c = app.corpus, m = app.model;
+  if (!c || m.state !== "ready") return;
+  const run = ++embedding, docs = c.docs.map((_d, i) => i).filter((i) => !c.docs[i].unreadable);
+  Object.assign(m, { done: 0, total: docs.length });
+  modelChanged();
+  for (const i of docs) {
+    if (run !== embedding || app.corpus !== c) return;
+    const key = m.name + "|" + m.dims + "|" + (keyByPath.get(c.docs[i].path) || c.docs[i].path);
+    let list = await keptStore.vectors(key);
+    if (!list) {
+      const ps = c.passages(i).slice(0, 64), batch = 8;
+      list = [];
+      for (let k = 0; k < ps.length; k += batch) {
+        const part = ps.slice(k, k + batch), vs = await runner.embed(part.map((p) => p.text), "passage");
+        for (const [j, p] of part.entries()) list.push({ at: p.at, v: vs[j] });
+      }
+      if (list.length) keptStore.keepVectors(key, list);
+    }
+    if (list.length) c.setVectors(i, list);
+    m.done++;
+    if (m.done % 4 === 0 || m.done === m.total) modelChanged();
+  }
+}
+app.on("corpus", () => embedFolder());
 
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {
