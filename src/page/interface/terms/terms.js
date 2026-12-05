@@ -16,9 +16,10 @@
 //   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, ossieModel, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, ossieModel, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
+import { mountPivot } from "./pivot.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { mountShapeEditor } from "./shape.js";
 
@@ -38,6 +39,9 @@ export function mountTerms(app, store, dicts) {
   /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
   let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
   const open = new Set();
+  /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
+  const pivotStates = new Map();
+  let usesCache = null;
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
@@ -154,6 +158,14 @@ export function mountTerms(app, store, dicts) {
     const unusedList = counts.filter(([, n]) => !n).slice(0, 40);
     if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))}</h3><div class="tchips">${unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`).join("")}</div></section>`;
     main.innerHTML = html;
+    /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
+    const d = dictOf(current);
+    if (d) {
+      if (!usesCache || usesCache.corpus !== app.corpus || usesCache.glossary !== glossary) usesCache = { corpus: app.corpus, glossary, uses: termUses(terms, app.corpus, ix) };
+      if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "docs", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
+      main.querySelector(".tcards").insertAdjacentHTML("afterend", '<div class="tpivot-host"></div>');
+      mountPivot(main.querySelector(".tpivot-host"), app, { levels: d.levels, terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
+    }
   };
 
   const renderTerm = (t) => {
