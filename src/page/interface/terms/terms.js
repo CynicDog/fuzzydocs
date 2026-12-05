@@ -17,7 +17,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, ossieModel, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind } from "../../domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { mountShapeEditor } from "./shape.js";
@@ -366,7 +366,7 @@ export function mountTerms(app, store, dicts) {
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
      text) becomes a dictionary of the list */
   const ready = (async () => {
-    list = await dicts.list();
+    list = (await dicts.list()).map(upgrade);
     const old = store.remembered(OLD_KEY, "");
     if (old) {
       try { list.push(fromText(old, app.t("dict.sampleName"))); await dicts.put(list[list.length - 1]); } catch (_e) { /* not a dictionary */ }

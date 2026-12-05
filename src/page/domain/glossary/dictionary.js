@@ -2,42 +2,67 @@
 // A dictionary made in the page: a shape, then records filled into it.
 //
 // The shape:
-// - **Levels:** the groups a term sits under, outermost first (대분류 → 중분류 → 소분류), as many as the person
-//   wants, each named by them.
-// - **Term label:** what a term itself is called (용어).
-// - **Fields:** what a term carries, each with a kind that says what it means to the page.
+// - **Levels:** the groups a term sits under, outermost first (대분류 → 중분류 → 소분류 → …), as many as the person
+//   wants, each named by them. A level is written in JSON as an object keyed by its groups' names, or as an array of
+//   groups each naming itself (`type`). A level can carry its own **attributes** (fields of the group itself: a 소분류's
+//   owner, its description), beside the level under it.
+// - **Term label:** what a term, the last level, is called (용어).
+// - **Fields** of a term.
+//
+// A field has a JSON **type** (string, number, boolean, date, array, object) and may have a **role** that tells the
+// page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive. A field with no role is
+// the person's own (a custom field): kept, shown and exported, but not read for meaning.
 //
 // A record is one term: its place under the levels (a name a level, "" where it has none), its name, and its fields'
-// values. The rest of the page (usage, Ask, the space of meaning, the pivot) reads a dictionary as terms
-// (`dictionaryTerms`), the field kinds saying which value is the synonyms, the formula, and so on.
+// values. A group's attributes are kept apart, by the level and the names above it (`groups`). The rest of the page
+// (usage, Ask, the space of meaning, the pivot, Ossie) reads a dictionary as terms (`dictionaryTerms`), each role
+// saying which value is the synonyms, the formula, and so on.
 
-/** The kinds of field, and what the page takes each for. */
-export const FIELD_KINDS = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "text", "list"]);
-const LIST_KINDS = new Set(["synonyms", "list"]);
+/** What a field can mean to the page. */
+export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive"]);
+/** The JSON types of a field's values. */
+export const FIELD_TYPES = Object.freeze(["string", "number", "boolean", "date", "array", "object"]);
+/** The type a role's values have. */
+export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean" });
+/* the kinds of the first version, as role and type */
+const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"], formula: ["formula", "string"], type: ["type", "string"], about: ["about", "string"], owner: ["owner", "string"], sensitive: ["sensitive", "boolean"], text: ["", "string"], list: ["", "array"] };
 
 /**
- * @typedef {{ key: string, name: string }} Level
- * @typedef {{ key: string, name: string, kind: string }} Field
- * @typedef {{ id: number, path: string[], name: string, values: Record<string, string | string[] | boolean> }} DictRecord
- * @typedef {{ id: string, name: string, version: 1, levels: Level[], termLabel: string, fields: Field[], records: DictRecord[],
- *   created: number, changed: number }} Dictionary
+ * @typedef {{ key: string, name: string, type: string, role: string }} Field
+ * @typedef {{ key: string, name: string, type: "object" | "array", fields: Field[] }} Level
+ * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
+ * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
+ * @typedef {{ id: string, name: string, version: 2, levels: Level[], termLabel: string, fields: Field[], records: DictRecord[],
+ *   groups: Group[], created: number, changed: number }} Dictionary
  */
 
 let keySeq = 0;
 /** A key for a new level or field, unique within the page's run. */
 export const newKey = (prefix) => prefix + Date.now().toString(36) + (keySeq++).toString(36);
 
+/** A field as this version keeps it: one of the first version (a `kind`) given its role and type. */
+export function fieldOf(f) {
+  if (f.type && FIELD_TYPES.includes(f.type)) return { key: f.key, name: f.name, type: f.type, role: FIELD_ROLES.includes(f.role) ? f.role : "" };
+  const [role, type] = V1_KIND[f.kind] || ["", "string"];
+  return { key: f.key, name: f.name, type, role };
+}
+/** A level as this version keeps it. */
+export function levelOf(l) {
+  return { key: l.key, name: l.name, type: l.type === "array" ? "array" : "object", fields: (l.fields || []).map(fieldOf) };
+}
+
 /** The shape a company's dictionary of terms usually has, to start from. */
 export function defaultShape() {
+  const lv = (key, name) => ({ key, name, type: "object", fields: [] });
   return {
-    levels: [{ key: "l1", name: "대분류" }, { key: "l2", name: "중분류" }, { key: "l3", name: "소분류" }],
+    levels: [lv("l1", "대분류"), lv("l2", "중분류"), lv("l3", "소분류")],
     termLabel: "용어",
     fields: [
-      { key: "synonyms", name: "유사어", kind: "synonyms" },
-      { key: "formula", name: "계산식", kind: "formula" },
-      { key: "korean", name: "한글명", kind: "korean" },
-      { key: "type", name: "데이터타입", kind: "type" },
-      { key: "about", name: "정의", kind: "about" },
+      { key: "synonyms", name: "유사어", type: "array", role: "synonyms" },
+      { key: "formula", name: "계산식", type: "string", role: "formula" },
+      { key: "korean", name: "한글명", type: "string", role: "korean" },
+      { key: "type", name: "데이터타입", type: "string", role: "type" },
+      { key: "about", name: "정의", type: "string", role: "about" },
     ],
   };
 }
@@ -45,37 +70,68 @@ export function defaultShape() {
 /**
  * A new, empty dictionary.
  * @param {string} name
- * @param {{ levels: Level[], termLabel: string, fields: Field[] }} [shape]
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} [shape]
  * @returns {Dictionary}
  */
 export function newDictionary(name, shape = defaultShape(), now = Date.now()) {
-  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 1, levels: shape.levels.map((l) => ({ ...l })), termLabel: shape.termLabel || "용어", fields: shape.fields.map((f) => ({ ...f })), records: [], created: now, changed: now };
+  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 2, levels: shape.levels.map(levelOf), termLabel: shape.termLabel || "용어", fields: shape.fields.map(fieldOf), records: [], groups: [], created: now, changed: now };
+}
+
+/** A dictionary kept by an earlier version, as this one keeps it. */
+export function upgrade(dict) {
+  if (dict.version === 2) return dict;
+  return { ...dict, version: 2, levels: dict.levels.map(levelOf), fields: dict.fields.map(fieldOf), groups: dict.groups || [] };
 }
 
 /**
- * A dictionary with a new shape, its records kept: each record keeps its place at the levels that stay (by key), a
- * new level is empty, and a field taken away takes its values with it.
+ * A value as a field of `type` keeps it: a list for arrays, true or false for booleans, a number or null for numbers,
+ * YYYY-MM-DD for a date it can read, an object for objects (read from JSON when it is text), else text.
+ * @param {any} v
+ * @param {string} type
+ */
+export function valueAs(v, type) {
+  if (type === "array") return (Array.isArray(v) ? v : String(v ?? "").split(/[,;/、·\n]/)).map((s) => String(s).trim()).filter(Boolean);
+  if (type === "boolean") return v === true || /^(y|yes|true|1|o|예|네|민감|있음)$/i.test(String(v ?? "").trim());
+  if (type === "number") {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    const t = String(v ?? "").replace(/[,\s₩$]/g, "");
+    return t === "" || Number.isNaN(Number(t)) ? null : Number(t);
+  }
+  if (type === "date") {
+    const t = String(v ?? "").trim(), m = /^(\d{4})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})/.exec(t);
+    return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : t;
+  }
+  if (type === "object") {
+    if (v && typeof v === "object" && !Array.isArray(v)) return v;
+    try { const o = JSON.parse(String(v ?? "")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (_e) { return {}; }
+  }
+  return Array.isArray(v) ? v.join(", ") : String(v ?? "").trim();
+}
+const valuesFor = (fields, values) => {
+  const typeOf = new Map(fields.map((f) => [f.key, f.type]));
+  return Object.fromEntries(Object.entries(values || {}).filter(([k]) => typeOf.has(k)).map(([k, v]) => [k, valueAs(v, typeOf.get(k))]));
+};
+
+/**
+ * A dictionary with a new shape, its records and groups kept: each record keeps its place at the levels that stay (by
+ * key), a new level is empty, a field taken away takes its values with it, and a value whose field changed type is
+ * read again as the new type.
  * @param {Dictionary} dict
- * @param {{ levels: Level[], termLabel: string, fields: Field[] }} shape
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} shape
  * @returns {Dictionary}
  */
 export function reshape(dict, shape, now = Date.now()) {
+  dict = upgrade(dict);
+  const levels = shape.levels.map(levelOf), fields = shape.fields.map(fieldOf);
   const at = new Map(dict.levels.map((l, i) => [l.key, i]));
-  const keep = new Set(shape.fields.map((f) => f.key));
-  const kindOf = new Map(shape.fields.map((f) => [f.key, f.kind]));
-  const records = dict.records.map((r) => ({
-    ...r,
-    path: shape.levels.map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")),
-    values: Object.fromEntries(Object.entries(r.values).filter(([k]) => keep.has(k)).map(([k, v]) => [k, valueAs(v, kindOf.get(k))])),
-  }));
-  return { ...dict, levels: shape.levels.map((l) => ({ ...l })), termLabel: shape.termLabel || dict.termLabel, fields: shape.fields.map((f) => ({ ...f })), records, changed: now };
-}
-
-/** A value as a field of `kind` keeps it: a list for synonyms and lists, true or false for sensitive, else text. */
-export function valueAs(v, kind) {
-  if (LIST_KINDS.has(kind)) return (Array.isArray(v) ? v : String(v ?? "").split(/[,;/、·\n]/)).map((s) => String(s).trim()).filter(Boolean);
-  if (kind === "sensitive") return v === true || /^(y|yes|true|1|o|예|네|민감)$/i.test(String(v ?? "").trim());
-  return Array.isArray(v) ? v.join(", ") : String(v ?? "").trim();
+  const records = dict.records.map((r) => ({ ...r, path: levels.map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")), values: valuesFor(fields, r.values) }));
+  const byKey = new Map(levels.map((l) => [l.key, l]));
+  const groups = dict.groups.filter((g) => byKey.has(g.level)).map((g) => {
+    const old = new Map(dict.levels.map((l, i) => [l.key, g.at[i] || ""]));
+    const depth = levels.findIndex((l) => l.key === g.level);
+    return { level: g.level, at: levels.slice(0, depth + 1).map((l) => old.get(l.key) || ""), values: valuesFor(byKey.get(g.level).fields, g.values) };
+  });
+  return { ...dict, levels, termLabel: shape.termLabel || dict.termLabel, fields, records, groups, changed: now };
 }
 
 /**
@@ -85,12 +141,12 @@ export function valueAs(v, kind) {
  * @returns {Dictionary}
  */
 export function putRecord(dict, rec, now = Date.now()) {
-  const kindOf = new Map(dict.fields.map((f) => [f.key, f.kind]));
+  dict = upgrade(dict);
   const clean = {
     id: rec.id !== undefined && rec.id >= 0 ? rec.id : dict.records.reduce((m, r) => Math.max(m, r.id + 1), 0),
     path: dict.levels.map((_l, i) => String((rec.path || [])[i] || "").trim()),
     name: String(rec.name || "").trim(),
-    values: Object.fromEntries(Object.entries(rec.values || {}).filter(([k]) => kindOf.has(k)).map(([k, v]) => [k, valueAs(v, kindOf.get(k))])),
+    values: valuesFor(dict.fields, rec.values),
   };
   if (!clean.name) throw new Error("no-name");
   const records = dict.records.some((r) => r.id === clean.id) ? dict.records.map((r) => (r.id === clean.id ? clean : r)) : [...dict.records, clean];
@@ -99,18 +155,42 @@ export function putRecord(dict, rec, now = Date.now()) {
 
 /** The dictionary without a record. */
 export function removeRecord(dict, id, now = Date.now()) {
-  return { ...dict, records: dict.records.filter((r) => r.id !== id), changed: now };
+  return { ...upgrade(dict), records: dict.records.filter((r) => r.id !== id), changed: now };
 }
 
 /**
- * The dictionary's records as the page's terms (domain/glossary's Term): the first field of each kind gives the term's
- * synonyms, 한글명, formula, type and definition; the record's path is the term's categories.
+ * Sets a group's attributes: the group of `level` named by `at` (its name and those above it, outermost first).
+ * @param {Dictionary} dict
+ * @param {string} level a level's key
+ * @param {string[]} at
+ * @param {Record<string, any>} values
+ */
+export function putGroup(dict, level, at, values, now = Date.now()) {
+  dict = upgrade(dict);
+  const l = dict.levels.find((x) => x.key === level);
+  if (!l) throw new Error("no-level");
+  const key = at.join("\u0000"), clean = { level, at: at.map((s) => String(s || "").trim()), values: valuesFor(l.fields, values) };
+  const groups = dict.groups.filter((g) => !(g.level === level && g.at.join("\u0000") === key)).concat([clean]);
+  return { ...dict, groups, changed: now };
+}
+/** A group's attributes, or {}. */
+export function groupValues(dict, level, at) {
+  const key = at.join("\u0000"), g = (dict.groups || []).find((x) => x.level === level && x.at.join("\u0000") === key);
+  return g ? g.values : {};
+}
+
+/**
+ * The dictionary's records as the page's terms (domain/glossary's Term): the first field of each role gives the term's
+ * synonyms, 한글명, formula, type and definition; the record's path is the term's categories; its custom fields ride
+ * along as `extra`.
  * @param {Dictionary} dict
  * @returns {import("./glossary.js").Term[]}
  */
 export function dictionaryTerms(dict) {
-  const byKind = (kind) => dict.fields.find((f) => f.kind === kind);
-  const get = (r, kind) => { const f = byKind(kind); return f ? r.values[f.key] : undefined; };
+  dict = upgrade(dict);
+  const byRole = (role) => dict.fields.find((f) => f.role === role);
+  const get = (r, role) => { const f = byRole(role); return f ? r.values[f.key] : undefined; };
+  const custom = dict.fields.filter((f) => !f.role);
   return dict.records.map((r, i) => {
     const syn = get(r, "synonyms");
     return {
@@ -118,6 +198,7 @@ export function dictionaryTerms(dict) {
       synonyms: [...new Set(Array.isArray(syn) ? syn : [])].filter((s) => s !== r.name),
       formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
       owner: String(get(r, "owner") || ""), sensitive: get(r, "sensitive") === true, record: r.id,
+      extra: Object.fromEntries(custom.filter((f) => r.values[f.key] !== undefined).map((f) => [f.name, r.values[f.key]])),
     };
   });
 }
@@ -141,6 +222,7 @@ export function dictionaryFromTerms(name, terms, now = Date.now()) {
  * @returns {{ dict: Dictionary, added: number, unknown: string[] }}
  */
 export function recordsFromPaste(dict, pasted, now = Date.now()) {
+  dict = upgrade(dict);
   const lines = String(pasted || "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return { dict, added: 0, unknown: [] };
   const sep = lines[0].includes("\t") ? "\t" : ",";
@@ -173,13 +255,34 @@ export function recordsFromPaste(dict, pasted, now = Date.now()) {
   return { dict, added, unknown };
 }
 
+/** A sample value of a type, for previews. */
+export function sampleOf(type) {
+  return { string: "…", number: 0, boolean: false, date: "2025-01-01", array: ["…"], object: {} }[type] ?? "…";
+}
+
 /**
- * The dictionary as JSON to save or move: the shape and the records. Read back by `dictionaryFromJson`, which also
- * reads any file `parseGlossary` reads.
+ * The JSON a dictionary's shape makes, nested by its levels (an object level keyed by its groups' names, an array level
+ * a list of groups naming themselves), each group with its attributes beside the level under it.
+ * @param {{ levels: any[], termLabel: string, fields: any[] }} shape
+ */
+export function shapeJson(shape) {
+  const fields = (fs) => Object.fromEntries(fs.map(fieldOf).map((f) => [f.name || "…", sampleOf(f.type)]));
+  let inner = { [shape.termLabel || "용어"]: fields(shape.fields) };
+  for (let i = shape.levels.length - 1; i >= 0; i--) {
+    const l = levelOf(shape.levels[i]), body = { ...fields(l.fields), ...inner };
+    inner = l.type === "array" ? { [l.name || "…"]: [{ name: "…", ...body }] } : { [l.name || "…"]: body };
+  }
+  return inner;
+}
+
+/**
+ * The dictionary as JSON to save or move: the shape, the records and the groups. Read back by `dictionaryFromJson`,
+ * which also reads any file `parseGlossary` reads.
  * @param {Dictionary} dict
  */
 export function dictionaryJson(dict) {
-  return { fuzzydocs: "dictionary", version: 1, name: dict.name, levels: dict.levels, termLabel: dict.termLabel, fields: dict.fields, records: dict.records };
+  dict = upgrade(dict);
+  return { fuzzydocs: "dictionary", version: 2, name: dict.name, levels: dict.levels, termLabel: dict.termLabel, fields: dict.fields, records: dict.records, groups: dict.groups };
 }
 
 /**
@@ -188,7 +291,8 @@ export function dictionaryJson(dict) {
  */
 export function dictionaryFromJson(json, now = Date.now()) {
   if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || !Array.isArray(json.fields)) return null;
-  let dict = newDictionary(json.name, { levels: json.levels, termLabel: json.termLabel, fields: json.fields.filter((f) => FIELD_KINDS.includes(f.kind)) }, now);
+  let dict = newDictionary(json.name, { levels: json.levels, termLabel: json.termLabel, fields: json.fields }, now);
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
+  for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
   return dict;
 }
