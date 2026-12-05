@@ -306,7 +306,19 @@ export function shapeJson(shape) {
  */
 export function dictionaryJson(dict) {
   dict = upgrade(dict);
-  return { fuzzydocs: "dictionary", version: 3, name: dict.name, levels: dict.levels, top: dict.top, termAt: dict.termAt, termLabel: dict.termLabel, fields: dict.fields, records: dict.records, groups: dict.groups };
+  return { ...definitionJson(dict.name, dict), records: dict.records, groups: dict.groups };
+}
+
+/**
+ * A dictionary's definition as its file writes it: what it is, its version, its name and its shape (levels, top,
+ * where its term is, its fields), without its records. The 설정 view shows this, so what is configured is what is
+ * saved, to the letter.
+ * @param {string} name
+ * @param {{ levels: any[], top?: any[], termAt?: number, termLabel?: string, fields?: any[] }} shape
+ */
+export function definitionJson(name, shape) {
+  const s = shapeOf(shape);
+  return { fuzzydocs: "dictionary", version: 3, name: String(name || ""), levels: s.levels, top: s.top, termAt: s.termAt, termLabel: s.termLabel, fields: s.fields };
 }
 
 /**

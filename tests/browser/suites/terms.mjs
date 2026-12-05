@@ -102,16 +102,19 @@ export const tests = [
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "모델");
     await page.click('#termsview [data-move="levels:1:-1"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "제품군");
-    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군": \{\s*"모델": \{\s*"용어": \{/);
+    /* the preview is the dictionary's definition, as its file writes it */
+    const def = async () => JSON.parse(await page.textContent("#termsview .shprev pre"));
+    let d = await def();
+    assert.deepEqual([d.fuzzydocs, d.version, d.levels.map((l) => l.name), d.termAt, d.termLabel], ["dictionary", 3, ["제품군", "모델"], 1, "용어"]);
     /* 모델 written as an array; a field of my own, a number, dropped onto 제품군 */
     await page.click('#termsview [data-ltype="1:array"]');
-    assert.match(await page.textContent("#termsview .shprev pre"), /"모델": \[/);
+    assert.equal((await def()).levels[1].type, "array");
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:0"]', "제품군 설명");
     await page.click('#termsview [data-libtype="c:0:number"]');
     await page.dragAndDrop('#termsview .shlib[data-lib="c:0"]', '#termsview .shlist[data-drop="L0"]');
     assert.equal(await page.inputValue('#termsview [data-name="L0:0"]'), "제품군 설명");
-    assert.match(await page.textContent("#termsview .shprev pre"), /"제품군 설명": 0/);
+    assert.deepEqual((await def()).levels[0].fields.map((f) => [f.name, f.type]), [["제품군 설명", "number"]]);
     /* an object of my own in the term, holding a field of its own */
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:1"]', "출처");
@@ -120,14 +123,15 @@ export const tests = [
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:2"]', "시스템");
     await page.dragAndDrop('#termsview .shlib[data-lib="c:2"]', '#termsview .shlist[data-drop="L1/0/2"]');
-    assert.match(await page.textContent("#termsview .shprev pre"), /"출처": \{\s*"시스템": "…"/);
+    d = await def();
+    assert.deepEqual(d.fields.filter((f) => f.name === "출처").map((f) => [f.type, f.children.map((c) => c.name)]), [["object", ["시스템"]]]);
     /* a field moved from the term onto 모델 itself */
     await page.dragAndDrop('#termsview .shrow[data-list="L1/0"][data-i="1"] > .shgrip', '#termsview .shrow[data-list="L1"][data-i="0"] > .shgrip');
     assert.equal(await page.locator('#termsview .shlist[data-drop="L1"] > .shrow').count(), 2);
     /* a field the page reads keeps the type its meaning needs; the term renamed in place */
     assert.ok(await page.isDisabled('#termsview [data-type="L1/1:0:number"]'), "synonyms stay a list");
     await page.fill('#termsview [data-name="L1:1"]', "제품");
-    assert.match(await page.textContent("#termsview .shprev pre"), /"제품": \{/);
+    assert.equal((await def()).termLabel, "제품");
     await page.click("#termsview [data-save]");
     assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
     /* kept in this browser */
@@ -141,7 +145,12 @@ export const tests = [
     assert.match(await page.textContent('#termsview .shlist[data-drop="L1"]'), /Owner|담당자/);
     assert.equal(await page.inputValue('#termsview [data-name="L0:0"]'), "제품군 설명");
     assert.equal(await page.getAttribute('#termsview [data-type="L0:0:number"]', "aria-pressed"), "true");
-    assert.match(await page.textContent("#termsview .shprev pre"), /"출처": \{\s*"시스템"/);
+    d = JSON.parse(await page.textContent("#termsview .shprev pre"));
+    assert.equal(d.name, "제품 사전", "its name, as saved");
+    assert.ok(d.fields.some((f) => f.name === "출처" && f.children.some((c) => c.name === "시스템")));
+    /* to the letter what JSON으로 보기 writes, but the records */
+    const whole = await page.evaluate(() => { const dict = FUZZYDOCS.terms.list().find((x) => x.name === "제품 사전"); return JSON.parse(JSON.stringify({ levels: dict.levels, top: dict.top, termAt: dict.termAt, termLabel: dict.termLabel, fields: dict.fields })); });
+    assert.deepEqual({ levels: d.levels, top: d.top, termAt: d.termAt, termLabel: d.termLabel, fields: d.fields }, whole);
     assert.equal(await page.getAttribute('#termsview [data-ltype="1:array"]', "aria-pressed"), "true");
     assert.deepEqual(errors, []);
     await context.close();

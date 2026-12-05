@@ -23,8 +23,7 @@ jobs:
           node-version: 24
       # the build check needs only node: no packages installed
       - run: npm run check:build
-      # the page served is the release page with the example company folder inlined (examples/), to try every feature
-      - run: node tools/build/compose.mjs --examples examples --out site/index.html
+      - run: mkdir -p site && cp index.html site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

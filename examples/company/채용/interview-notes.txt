@@ -1,6 +1,0 @@
-Interview notes, backend engineer candidates
-
-Candidate A: strong technical interview, good questions about the hiring manager's team.
-Candidate B: phone screen passed; technical interview next week.
-
-The hiring plan allows two backend engineers this year.

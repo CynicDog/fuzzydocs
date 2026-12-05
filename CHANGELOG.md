@@ -9,8 +9,6 @@ Semantic Versioning.
 
 - An embedding model from a folder on the PC (multilingual-e5-small), run by the page's own code in a worker:
   the folder embedded in the background and kept, Ask fusing words, LSA and the model (R-precision 0.780 → 0.871).
-- The page on GitHub Pages carries an example company folder (documents, sheets, slides, SQL queries, a dictionary,
-  and sensitive, permission and schema files, all invented): it opens by itself when no folder is open. The release page carries none of it.
 - Ossie marks sensitive fields with their type, rule and source; the passages export and AI prompts are masked by
   type and by form.
 - Terms › Governance: the registry files and what they mean for the folder: sensitive columns and how each was
