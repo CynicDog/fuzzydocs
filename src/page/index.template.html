@@ -250,13 +250,59 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .pvtog{border:0;background:none;color:var(--dim);width:20px;height:20px;padding:0;margin-right:2px;border-radius:5px;cursor:pointer;font-size:11px}
 #termsview .pvtog:hover{background:var(--line2);color:var(--accent)}
 #termsview .pvt td{background:color-mix(in srgb,var(--accent) calc(var(--h,0) * 38%),transparent);font-variant-numeric:tabular-nums}
-#termsview .pvt td button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;padding:0 2px;border-radius:4px}
-#termsview .pvt td button:hover,#termsview .pvt td button[aria-pressed="true"]{outline:1.5px solid var(--accent);color:var(--accent)}
+#termsview .pvt td[data-cell]{cursor:pointer}
+#termsview .pvt td[data-cell]:hover,#termsview .pvt td[data-cell][aria-pressed="true"],#termsview .pvt td[data-cell]:focus{outline:1.5px solid var(--accent);outline-offset:-2px;color:var(--accent)}
+#termsview .pvdrill{display:inline-flex;align-items:center;gap:4px}
+#termsview .pvdrill button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:7px;padding:4px 9px;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
+#termsview .pvdrill button:hover{border-color:var(--accent);color:var(--accent)}
 #termsview .pvt .pvtot{font-weight:600;background:var(--line2)}
 #termsview .pvt tfoot td,#termsview .pvt tfoot th{font-weight:600;border-top:1px solid var(--line);background:var(--line2)}
 #termsview .pvcell{margin-top:10px}
 #termsview .pvcell h4{margin:0 0 6px;font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .pvcell .tdoc .n{margin-left:6px;font:10.5px var(--mono);color:var(--faint)}
+/* putting terms in */
+#termsview .entry{display:grid;grid-template-columns:minmax(320px,1.2fr) minmax(260px,1fr);gap:22px;align-items:start}
+@media (max-width:960px){#termsview .entry{grid-template-columns:1fr}}
+#termsview .entry h3,#termsview .enlist h3{margin:0 0 10px;font:600 12px var(--mono);letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+#termsview .enform{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px}
+#termsview .enrow{display:grid;grid-template-columns:9em 1fr;gap:10px;align-items:start;margin:0 0 8px;font-size:13px}
+#termsview .enrow>span{padding-top:6px;color:var(--dim)}
+#termsview .enrow>span small{font:10.5px var(--mono);color:var(--accent)}
+#termsview .enrow input[type=text],#termsview .enrow input[type=number],#termsview .enrow input[type=date],#termsview .enrow textarea{width:100%;box-sizing:border-box;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:13.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .enrow textarea{font:12px var(--mono)}
+#termsview .enrow textarea.bad{border-color:#c0392b}
+#termsview .enname input{font-weight:600;border-color:var(--accent)!important}
+#termsview .enchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+#termsview .enchips input{flex:1;min-width:8em;border:0!important;background:none!important;padding:3px 5px!important}
+#termsview .enchips .tchip button{border:0;background:none;color:var(--faint);cursor:pointer;margin-left:3px}
+#termsview .enattrs{margin:-2px 0 10px 9em;padding:6px 10px;border-left:2px solid var(--line2)}
+#termsview .enattrs .enrow{grid-template-columns:8em 1fr}
+#termsview .ensaid{align-self:center;font-size:12px;color:var(--dim)}
+#termsview .enhelp{border:1px dashed var(--line);border-radius:12px;padding:14px 16px;position:sticky;top:0}
+#termsview .enhelp section{margin:0 0 14px}
+#termsview .enhelp h4{margin:0 0 6px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .enhelp p{margin:4px 0}
+#termsview .enhelp .tchip{cursor:pointer}
+#termsview .enlist{margin-top:22px}
+#termsview .enlist tr.on td{background:var(--accent-soft)}
+#termsview .enacts{white-space:nowrap;text-align:right}
+#termsview .enacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;padding:2px 8px;margin-left:4px;cursor:pointer;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .enpaste{margin-top:12px}
+#termsview .enpaste summary{cursor:pointer;color:var(--accent);font-size:13px}
+#termsview .enpaste textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
+/* the dictionary as code */
+#termsview .tcode{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+#termsview .tcodeacts{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2);background:var(--bg)}
+#termsview .tcodelang{flex:1;font:11.5px var(--mono);color:var(--faint)}
+#termsview .tcodeacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:7px;padding:4px 12px;cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tcodeacts button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#termsview .tcode pre{margin:0;padding:14px 16px;max-height:72vh;overflow:auto;font:12.5px/1.55 var(--mono);color:var(--ink)}
+#termsview .tcode .ck{color:var(--accent)}
+#termsview .tcode .cs{color:#2e8b57}
+#termsview .tcode .cn{color:#c26a12}
+#termsview .tcode .cl{color:#8e44ad}
+#termsview .tcode .cv{color:var(--ink)}
+#termsview .tcode .cc{color:var(--faint);font-style:italic}
 #termsview .tfind{margin:12px 14px 10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
 #termsview .ttree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
 #termsview .tcat,#termsview .tterm{display:flex;align-items:center;gap:6px;height:26px;padding-right:12px;font:12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}

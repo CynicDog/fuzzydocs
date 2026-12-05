@@ -2,15 +2,16 @@
 // The dictionary's pivot, on its front page (application/glossary/pivot.js): rows are the dictionary's layers down to
 // its terms, columns a dimension of the corpus, cells a count. In the manner of Power BI's matrix:
 // - a row's ▸ opens it to the layer under it, ▾ folds it; a column's ▸ opens a folder to its subfolders, a year to its
-//   months; each axis also opens or folds whole;
-// - what is counted (documents, columns, mentions) and by what (folder, kind of file, year changed) are toggles;
+//   months; each axis also drills down or up one level at a time, every row (or column) of that level at once;
+// - what is counted is the documents whose text mentions the row's terms; by what (folder, kind of file, year
+//   changed) is a toggle;
 // - each cell is shaded by its share of the largest; a click on a cell lists its documents, each opening in the reader.
 // What is open is kept for the dictionary while the page is open.
 
 import { pivotCell, pivotTable } from "../../application/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 
-const MEASURES = ["docs", "columns", "mentions"], DIMS = ["folder", "family", "year"];
+const DIMS = ["folder", "family", "year"];
 
 /**
  * @param {HTMLElement} host
@@ -38,8 +39,8 @@ export function mountPivot(host, app, o) {
     const heat = (v) => (v && table.max ? ` style="--h:${(v / table.max).toFixed(3)}"` : "");
     const head = table.cols.map((c, j) => `<th scope="col" class="pvcol" data-j="${j}" style="--d:${c.depth}">${c.kids ? `<button type="button" class="pvtog" data-col="${esc(c.key)}" aria-expanded="${c.open}" aria-label="${esc(app.t(c.open ? "pivot.fold" : "pivot.open", { name: colLabel(c) }))}">${c.open ? "▾" : "▸"}</button>` : ""}<span>${esc(colLabel(c))}</span></th>`).join("");
     const body = table.rows.map((r, i) => `<tr class="${r.kids ? "pvgroup" : "pvterm"}"><th scope="row" style="--d:${r.depth}">${r.kids ? `<button type="button" class="pvtog" data-row="${esc(r.key)}" aria-expanded="${r.open}" aria-label="${esc(app.t(r.open ? "pivot.fold" : "pivot.open", { name: r.label }))}">${r.open ? "▾" : "▸"}</button>` : `<span class="pvleaf" aria-hidden="true">·</span>`}<span class="pvname">${esc(r.label)}</span>${r.level ? `<small>${esc(r.level)}</small>` : ""}</th>` +
-      table.cols.map((c, j) => { const v = r.values.get(c.key) || 0; return `<td${heat(v)}>${v ? `<button type="button" data-cell="${i}:${j}" aria-pressed="${st.cell && st.cell.row === r.key && st.cell.col === c.key}">${n(v)}</button>` : ""}</td>`; }).join("") +
-      `<td class="pvtot">${r.total ? `<button type="button" data-cell="${i}:-1" aria-pressed="${st.cell && st.cell.row === r.key && st.cell.col === ""}">${n(r.total)}</button>` : ""}</td></tr>`).join("");
+      table.cols.map((c, j) => { const v = r.values.get(c.key) || 0; return `<td${heat(v)}${v ? ` data-cell="${i}:${j}" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === c.key)}"` : ""}>${n(v)}</td>`; }).join("") +
+      `<td class="pvtot"${r.total ? ` data-cell="${i}:-1" tabindex="0" role="button" aria-pressed="${!!(st.cell && st.cell.row === r.key && st.cell.col === "")}"` : ""}>${n(r.total)}</td></tr>`).join("");
     const foot = `<tr><th scope="row">${esc(app.t("pivot.total"))}</th>${table.cols.map((c) => `<td>${n(table.total.values.get(c.key) || 0)}</td>`).join("")}<td class="pvtot">${n(table.total.total)}</td></tr>`;
     const toggles = (name, list, value) => `<div class="tseg" role="group" aria-label="${esc(app.t("pivot." + name))}"><span class="pvlab">${esc(app.t("pivot." + name))}</span>${list.map((k) => `<button type="button" data-${name}="${k}" aria-pressed="${value === k}">${esc(app.t("pivot." + name + "." + k))}</button>`).join("")}</div>`;
     let cellHtml = "";
@@ -51,30 +52,50 @@ export function mountPivot(host, app, o) {
       }
     }
     host.innerHTML = `<section class="tpivot"><h3>${esc(app.t("pivot.title"))}</h3><p class="thint">${esc(app.t("pivot.why"))}</p>` +
-      `<div class="pvbar">${toggles("measure", MEASURES, st.measure)}${toggles("dim", DIMS, st.dim)}<span class="grow"></span>` +
-      `<button type="button" data-all="rows-open">${esc(app.t("pivot.rowsOpen"))}</button><button type="button" data-all="rows-fold">${esc(app.t("pivot.rowsFold"))}</button>` +
-      `<button type="button" data-all="cols-open">${esc(app.t("pivot.colsOpen"))}</button><button type="button" data-all="cols-fold">${esc(app.t("pivot.colsFold"))}</button></div>` +
+      `<div class="pvbar">${toggles("dim", DIMS, st.dim)}<span class="grow"></span>` +
+      `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.rows"))}"><span class="pvlab">${esc(app.t("pivot.rows"))}</span><button type="button" data-drill="rows-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="rows-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div>` +
+      `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.cols"))}"><span class="pvlab">${esc(app.t("pivot.cols"))}</span><button type="button" data-drill="cols-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="cols-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div></div>` +
       (table.rows.length ? `<div class="pvwrap"><table class="pvt"><thead><tr><th class="pvcorner" scope="col">${esc(o.levels.map((l) => l.name).join(" › ") || app.t("terms.stat.terms"))}</th>${head}<th scope="col" class="pvtot">${esc(app.t("pivot.total"))}</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
       cellHtml + "</section>";
   };
+  /* drill a whole axis one level: down opens every shown row (or column) of the shallowest level that has more under it;
+     up folds every open one of the deepest level */
+  const drill = (axis, down) => {
+    const list = axis === "rows" ? table.rows : table.cols, open = axis === "rows" ? st.rowsOpen : st.colsOpen;
+    if (down) {
+      const closed = list.filter((x) => x.kids && !x.open);
+      if (!closed.length) return;
+      const depth = Math.min(...closed.map((x) => x.depth));
+      for (const x of closed) if (x.depth === depth) open.add(x.key);
+    } else {
+      const opened = list.filter((x) => x.open);
+      if (!opened.length) return;
+      const depth = Math.max(...opened.map((x) => x.depth));
+      for (const x of opened) if (x.depth === depth) open.delete(x.key);
+    }
+  };
+  const pickCell = (el) => {
+    const [i, j] = el.dataset.cell.split(":").map(Number), r = table.rows[i], c = j >= 0 ? table.cols[j] : null;
+    const same = st.cell && st.cell.row === r.key && st.cell.col === (c ? c.key : "");
+    st.cell = same ? null : { row: r.key, col: c ? c.key : "" };
+    render();
+  };
   host.addEventListener("click", (e) => {
+    const cell = e.target.closest("td[data-cell]");
+    if (cell && host.contains(cell)) { e.stopPropagation(); pickCell(cell); return; }
     const b = e.target.closest("button");
     if (!b || !host.contains(b)) return;
-    if (b.dataset.measure) { st.measure = b.dataset.measure; st.cell = null; }
-    else if (b.dataset.dim) { st.dim = b.dataset.dim; st.colsOpen.clear(); st.cell = null; }
+    if (b.dataset.dim) { st.dim = b.dataset.dim; st.colsOpen.clear(); st.cell = null; }
     else if (b.dataset.row !== undefined) { if (st.rowsOpen.has(b.dataset.row)) st.rowsOpen.delete(b.dataset.row); else st.rowsOpen.add(b.dataset.row); }
     else if (b.dataset.col !== undefined) { if (st.colsOpen.has(b.dataset.col)) st.colsOpen.delete(b.dataset.col); else st.colsOpen.add(b.dataset.col); }
-    else if (b.dataset.all === "rows-open") { for (const k of allRows()) st.rowsOpen.add(k); }
-    else if (b.dataset.all === "rows-fold") st.rowsOpen.clear();
-    else if (b.dataset.all === "cols-open") { for (let pass = 0; pass < 8; pass++) { const t = pivotTable({ levels: o.levels, terms: o.terms, uses: o.uses, docs, measure: st.measure, dim: st.dim, rowsOpen: new Set(), colsOpen: st.colsOpen }); let added = false; for (const c of t.cols) if (c.kids && !st.colsOpen.has(c.key)) { st.colsOpen.add(c.key); added = true; } if (!added) break; } }
-    else if (b.dataset.all === "cols-fold") st.colsOpen.clear();
-    else if (b.dataset.cell) {
-      const [i, j] = b.dataset.cell.split(":").map(Number), r = table.rows[i], c = j >= 0 ? table.cols[j] : null;
-      const same = st.cell && st.cell.row === r.key && st.cell.col === (c ? c.key : "");
-      st.cell = same ? null : { row: r.key, col: c ? c.key : "" };
-    } else return;
+    else if (b.dataset.drill) { const [axis, way] = b.dataset.drill.split("-"); drill(axis, way === "down"); }
+    else return;
     e.stopPropagation();
     render();
+  });
+  host.addEventListener("keydown", (e) => {
+    const cell = e.target.closest("td[data-cell]");
+    if (cell && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickCell(cell); host.querySelector(`td[data-cell="${cell.dataset.cell}"]`)?.focus(); }
   });
   render();
 }

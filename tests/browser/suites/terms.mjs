@@ -39,7 +39,10 @@ export const tests = [
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.selected >= 0));
     /* the tables and the dictionary as an Ossie semantic model */
     await page.click('#navbar button[data-view="terms"]');
-    const [file] = await Promise.all([page.waitForEvent("download"), page.click('#termsview button[data-act="ossie"]')]);
+    await page.click('#termsview button[data-tab="ossie"]');
+    assert.match(await page.textContent("#termsview .tcode pre"), /semantic_model/);
+    assert.ok((await page.locator("#termsview .tcode .ck").count()) > 5, "keys coloured");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click('#termsview .tcode [data-code="save"]')]);
     assert.equal(file.suggestedFilename(), "sample.ossie.yaml");
     const yaml = await (await import("node:fs/promises")).readFile(await file.path(), "utf8");
     assert.match(yaml, /^# Apache Ossie/);
@@ -117,7 +120,7 @@ export const tests = [
     await page.click('#navbar button[data-view="terms"]');
     await page.waitForSelector('#termsview .tdict:has-text("제품 사전")');
     await page.click('#termsview .tdict:has-text("제품 사전")');
-    await page.click('#termsview button[data-tab="shape"]');
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:1"]'), "모델");
     assert.match(await page.textContent('#termsview .shlist[data-drop="attrs-1"]'), /Owner|담당자/);
     assert.equal(await page.inputValue('#termsview [data-name="attrs-0:0"]'), "제품군 설명");
@@ -142,18 +145,65 @@ export const tests = [
     assert.ok((await rows()).length > top.length);
     await page.click("#termsview .pvt tbody button[data-row] >> nth=0");
     assert.deepEqual(await rows(), top);
-    /* every row opened: down to the terms */
-    await page.click('#termsview .pvbar button[data-all="rows-open"]');
-    assert.ok((await page.locator("#termsview .pvt tr.pvterm").count()) >= 10);
-    /* by kind of file; the columns measure */
+    /* rows drilled down a level at a time, then up */
+    await page.click('#termsview .pvbar button[data-drill="rows-down"]');
+    const one = (await rows()).length;
+    assert.ok(one > top.length, "down one level");
+    await page.click('#termsview .pvbar button[data-drill="rows-down"]');
+    await page.click('#termsview .pvbar button[data-drill="rows-down"]');
+    assert.ok((await page.locator("#termsview .pvt tr.pvterm").count()) >= 10, "down to the terms");
+    await page.click('#termsview .pvbar button[data-drill="rows-up"]');
+    await page.click('#termsview .pvbar button[data-drill="rows-up"]');
+    assert.equal((await rows()).length, one, "up two levels");
+    /* columns drilled down one level */
+    const colsBefore = await page.locator("#termsview .pvt thead th.pvcol").count();
+    await page.click('#termsview .pvbar button[data-drill="cols-down"]');
+    assert.ok((await page.locator("#termsview .pvt thead th.pvcol").count()) >= colsBefore);
+    /* by kind of file */
     await page.click('#termsview .pvbar button[data-dim="family"]');
-    assert.match(await page.textContent("#termsview .pvt thead"), /Excel|CSV/);
-    await page.click('#termsview .pvbar button[data-measure="columns"]');
-    /* a cell: its documents, each opening in the reader */
-    await page.click("#termsview .pvt tbody td button >> nth=0");
+    assert.match(await page.textContent("#termsview .pvt thead"), /Excel|CSV|Text|Word/);
+    /* a cell, clicked anywhere in it: its documents, each opening in the reader */
+    await page.click("#termsview .pvt tbody td[data-cell] >> nth=0", { position: { x: 4, y: 4 } });
     assert.ok((await page.locator("#termsview .pvcell .tdoc").count()) >= 1);
     await page.click("#termsview .pvcell .tdoc >> nth=0");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Terms: terms put in by hand, helped by the folder: a column name taken, a synonym and a type suggested, the place kept; as JSON", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.fill("#termsview .tname-in", "영업 용어");
+    await page.click('#termsview button[data-start="default"]');
+    await page.click("#termsview [data-save]");
+    await page.click('#termsview button[data-tab="entry"]');
+    /* a column name the dictionary lacks, taken as the term's name */
+    assert.ok((await page.locator("#termsview .enhelp [data-take]").count()) > 0);
+    await page.fill('#termsview [data-level="0"]', "영업");
+    await page.fill("#termsview [data-name]", "Revenue");
+    await page.waitForTimeout(400);
+    /* its columns' kind suggests a type; a synonym typed in the list */
+    const suggest = page.locator("#termsview [data-type-suggest]");
+    if (await suggest.count()) await suggest.first().click();
+    await page.fill('#termsview [data-list][data-f="synonyms"]', "매출, sales");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator('#termsview [data-f-chips="synonyms"] .tchip').count(), 2);
+    await page.click("#termsview [data-save-rec]");
+    assert.match(await page.textContent("#termsview .ensaid"), /Revenue/);
+    assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업", "the place kept for the next");
+    assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 1);
+    /* the term is the page's: the dictionary in use has it */
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.map((t) => [t.name, t.synonyms])), [["Revenue", ["매출", "sales"]]]);
+    /* pasted rows */
+    await page.click("#termsview .enpaste summary");
+    await page.fill("#termsview [data-paste]", "대분류\t용어\t유사어\n인사\t입사일\thire date");
+    await page.click("#termsview [data-paste-add]");
+    assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 2);
+    /* as JSON, coloured, saved */
+    await page.click('#termsview button[data-tab="json"]');
+    assert.match(await page.textContent("#termsview .tcode pre"), /"입사일"/);
     assert.deepEqual(errors, []);
     await context.close();
   }],

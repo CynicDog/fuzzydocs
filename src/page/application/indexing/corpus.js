@@ -102,6 +102,26 @@ export class Corpus {
     return out;
   }
 
+  /**
+   * How near a word sits to a set of words in the space of meaning: the cosine of its vector and their mean's (0 when
+   * either is not in the space).
+   * @param {string} word
+   * @param {string[]} others
+   */
+  closeness(word, others) {
+    if (!this.lsa) return 0;
+    const vec = (w) => lsaQuery(this.lsa, queryWords(w), this.index.df, this.index.n);
+    const a = vec(word);
+    if (!a) return 0;
+    const mean = new Float32Array(this.lsa.k);
+    let n = 0;
+    for (const o of others) { const v = vec(o); if (!v) continue; for (let i = 0; i < mean.length; i++) mean[i] += v[i]; n++; }
+    if (!n) return 0;
+    let dot = 0, len = 0;
+    for (let i = 0; i < mean.length; i++) { dot += a[i] * mean[i]; len += mean[i] * mean[i]; }
+    return len ? dot / Math.sqrt(len) : 0;
+  }
+
   /** Words near a word in the space: the folder's candidates for a term's synonyms. */
   nearWords(word, limit = 10) {
     if (!this.lsa) return [];
