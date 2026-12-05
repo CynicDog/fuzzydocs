@@ -26,7 +26,7 @@ const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--do
 const GLYPH = { word: "W", excel: "X", powerpoint: "P", pdf: "A", chat: "✦", image: "▣", text: "T", data: "▦", none: "" };
 const FRAME_BUDGET = 6;
 const R_MIN = 5, R_MAX = 12.5;
-const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420;
+const EASE_MS = 180, FLY_MS = 380, SHAPE_MS = 520, BORN_MS = 420, PULSE_MS = 900;
 const LABEL_TOP = 30;
 /* the most links drawn in a frame behind the lit ones, the strongest in view first, and the most lit ones */
 const EDGE_BUDGET = 2500, LIT_BUDGET = 900;
@@ -116,6 +116,8 @@ export function mountGraph(app, values) {
   /* the links strongest first, so a frame that cannot draw them all draws the ones that matter; and those it drew, with
      their paths, for the pointer to find */
   let edgeOrder = [], drawnEdges = [];
+  /** the document picked last, and when: its ring widens for PULSE_MS */
+  let pulse = null;
   /* a node grows in when a folder is read, the most related first */
   const grow = (i) => {
     if (!born) return 1;
@@ -271,7 +273,7 @@ export function mountGraph(app, values) {
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
-    if (moving || easing || flight || tween || growing) request();
+    if (moving || easing || flight || tween || growing || (pulse && performance.now() - pulse.t0 < PULSE_MS)) request();
     else lastT = 0;
   }
 
@@ -838,6 +840,19 @@ export function mountGraph(app, values) {
       if (r <= 0.3 || x < -r - 40 || y < -r - 40 || x > size.w + r + 40 || y > size.h + r + 40) continue;
       drawNode(i, x, y, r);
     }
+    /* the document just picked from elsewhere (a related document, the search, the side tree): a ring that widens and
+       fades, so the eye finds where the view went */
+    if (pulse && pulse.i === app.state.selected) {
+      const f = (performance.now() - pulse.t0) / PULSE_MS;
+      if (f < 1) {
+        const [x, y] = toScreen(pulse.i), r = screenR(pulse.i);
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4 + f * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = rgba(rgb.accent || [200, 30, 50], 0.85 * (1 - f));
+        ctx.lineWidth = 3 * (1 - f) + 1;
+        ctx.stroke();
+      }
+    }
     if (showLabels) nodeLabels(order, labels);
     else if (app.state.selected >= 0 || hover >= 0) {
       const i = app.state.selected >= 0 ? app.state.selected : hover;
@@ -1295,7 +1310,7 @@ export function mountGraph(app, values) {
        unless it is near the middle already */
     if (shape === "tree" && tree) {
       const [, y] = toScreen(ids[0]);
-      if (y > size.h * 0.3 && y < size.h * 0.7) return;
+      if (Math.abs(y - size.h / 2) < size.h * 0.08) return;
       follow = false;
       fly({ k: view.k, tx: view.tx, ty: view.ty + size.h / 2 - y }, true);
       return;
@@ -1352,6 +1367,7 @@ export function mountGraph(app, values) {
       live.textContent = app.corpus.docs[i].name + ". " + app.t("graph.related", { n: near.length }) + (near.length ? ": " + near.slice(0, 5).map((x) => app.corpus.docs[x.doc].name).join(", ") : "");
     } else live.textContent = "";
     retarget();
+    if (i >= 0) pulse = { i, t0: performance.now() };
     reveal(i);
   });
   app.on("corpus", () => rebuild(false));

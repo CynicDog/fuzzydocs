@@ -262,7 +262,7 @@ export function mountTree(host, tools, app, store) {
       if (changed) keep();
     }
     render();
-    if (i >= 0) scroll.querySelector(`li[data-doc="${i}"] > .trow`)?.scrollIntoView({ block: "nearest" });
+    if (i >= 0) scroll.querySelector(`li[data-doc="${i}"] > .trow`)?.scrollIntoView({ block: "center" });
   });
   app.on("corpus", () => {
     root = app.corpus ? folderTree(app.corpus.docs, app.state.folderName) : null;
