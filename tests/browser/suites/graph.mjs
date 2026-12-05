@@ -404,4 +404,19 @@ export const tests = [
     for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i] - sorted[i - 1] >= 11, "apart: " + sorted.join(", "));
     await context.close();
   }],
+  ["Tree: a click picks a file only on its dot or name, a folder only on its name; the empty rest of a row is not either", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await settled(page);
+    await page.evaluate(() => FUZZYDOCS.graph.setShape("tree"));
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled());
+    const box = await page.locator("#graph").boundingBox();
+    const at = await page.evaluate(() => { const i = FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "customer-onboarding.docx"); return { i, xy: FUZZYDOCS.graph.screenOf(i) }; });
+    /* far to the right of the name: nothing */
+    await page.mouse.click(box.x + Math.min(box.width - 60, at.xy[0] + 600), box.y + at.xy[1]);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1, "the row's empty right is not the file");
+    /* on the name: the file */
+    await page.mouse.click(box.x + at.xy[0] + 40, box.y + at.xy[1]);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), at.i);
+    await context.close();
+  }],
 ];

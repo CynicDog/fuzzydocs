@@ -113,7 +113,10 @@ export const tests = [
     await page.click('#sidetreetools button[data-all="collapse"]');
     assert.equal(await page.locator('#sidetree li[aria-expanded="true"]').count(), 0, "every folder closed");
     await page.click('#sidetree li[data-path="채용"] > .trow .tchev');
-    await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow');
+    /* the row's empty right does nothing; its name picks it */
+    await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow', { position: { x: 270, y: 10 } });
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1);
+    await page.click('#sidetree li.tfile:has-text("interview-notes.txt") > .trow .tname');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     assert.equal(await page.getAttribute('#sidetree li.tfile:has-text("interview-notes.txt")', "aria-selected"), "true");
     assert.ok((await page.locator('#sidetree li.tfile.near').count()) >= 2, "its related files marked");

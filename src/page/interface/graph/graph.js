@@ -1021,20 +1021,32 @@ export function mountGraph(app, values) {
       const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
       if (d <= r * r && d < bestD) { best = i; bestD = d; }
     }
-    /* in the tree a click anywhere on a file's row is that file */
+    /* in the tree a click on a file's dot or name is that file; the rest of its row is not */
     if (best < 0 && shape === "tree" && tree && !tween) {
-      const [wx, wy] = toWorld(sx, sy);
+      const [, wy] = toWorld(sx, sy);
       const row = tree.rows[Math.round(wy / TREE_ROW)];
-      if (row && row.kind === "file" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 12) best = row.doc;
+      if (row && row.kind === "file" && Math.abs(row.y - wy) < TREE_ROW / 2) {
+        const [x] = toScreen(row.doc), r = screenR(row.doc), name = app.corpus.docs[row.doc].name;
+        ctx.font = `500 12.5px ${SANS}`;
+        const w = TREE_ROW * view.k >= 13 || row.doc === app.state.selected ? Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) : 0;
+        if (sx >= x - r - 4 && sx <= x + r + 5 + w + 4) best = row.doc;
+      }
     }
     return best;
   };
   /** The tree's folder row under a point, or null. */
   const folderRowAt = (sx, sy) => {
     if (shape !== "tree" || !tree || tween) return null;
-    const [wx, wy] = toWorld(sx, sy);
+    const [, wy] = toWorld(sx, sy);
     const row = tree.rows[Math.round(wy / TREE_ROW)];
-    return row && row.kind === "folder" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 16 ? row : null;
+    if (!row || row.kind !== "folder" || Math.abs(row.y - wy) >= TREE_ROW / 2) return null;
+    /* only on its name as written: from its fold mark to the end of its count */
+    const [fx] = w2s(TREE_LEFT + row.depth * TREE_INDENT, 0), fs = Math.max(9, Math.min(13, 12.5 * Math.sqrt(view.k)));
+    ctx.font = `600 ${fs}px ${SANS}`;
+    let w = ctx.measureText((row.folded ? "▸ " : "▾ ") + row.name).width;
+    ctx.font = `${fs - 1.5}px ${SANS}`;
+    w += ctx.measureText(" " + row.count).width;
+    return sx >= fx - 10 && sx <= fx - 6 + w + 4 ? row : null;
   };
   /** The group (in Network) whose outline holds a point, the smallest if several: its kind, name and members; or null. */
   const groupAt = (sx, sy) => {

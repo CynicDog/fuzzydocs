@@ -4,7 +4,9 @@
 // 1. Each word of the query is matched against the vocabulary of the documents, not against their text: the word
 //    itself, the terms it begins (budg finds budget), the terms it is a tight subsequence of (fzf's scoring, ./fuzzy.js)
 //    and, for a word of five letters or more, the terms one typo away (budjet finds budget). Each match keeps a weight,
-//    1 for the word itself and less for the rest.
+//    1 for the word itself and less for the rest. A Korean word is read as it is typed (./korean.js): a typo is counted
+//    by letters (jamo), the vowels people mix up at half (메출 finds 매출); initial consonants alone find the words
+//    they start (ㅁㅊ finds 매출); a word typed in the other keyboard layout is read in this one (aocnf finds 매출).
 // 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
 //    each term's score times its weight. A Korean word is also looked up by its two-syllable pieces, at half weight,
 //    so 고객정보 finds 고객 정보.
@@ -16,6 +18,7 @@
 
 import { BM25_B, BM25_K1, bm25 } from "./bm25.js";
 import { FZ_TYPO_MIN, fuzzyEntry, fuzzyOneEdit, fuzzyScore, fuzzySearch } from "./fuzzy.js";
+import { chosungOf, compatJamo, hasHangul, isChosung, jamoDistance, jamoOf, koreanEdits, syllablesOf, toHangul, toQwerty } from "./korean.js";
 
 const EXPAND_MAX = 12;
 const BIGRAM_WEIGHT = 0.5;
@@ -50,7 +53,9 @@ export function searchSetup(docs, index, terms, bigramsOf) {
   });
   const avgBigrams = docs.length ? bigramLengths.reduce((a, b) => a + b, 0) / docs.length : 0;
   const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
-  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf };
+  /* the Korean words of the vocabulary, with their letters, syllables and initial consonants, for typos and 초성 */
+  const korean = vocab.filter(hasHangul).map((t) => ({ t, jamo: jamoOf(t), syllables: syllablesOf(t), chosung: chosungOf(t) }));
+  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean };
 }
 
 /** The first index in sorted `list` whose item is not less than `key`. */
@@ -64,9 +69,10 @@ function lowerBound(list, key) {
  * The vocabulary's terms a query word stands for, each with a weight from 0 to 1, best first.
  * @param {ReturnType<typeof searchSetup>} s
  * @param {string} q a normalised query word
+ * @param {boolean} [layouts] whether a word typed in the other keyboard layout is read in this one (once, not back)
  * @returns {[string, number][]}
  */
-export function expandWord(s, q) {
+export function expandWord(s, q, layouts = true) {
   const found = new Map();
   const put = (t, w) => { if ((found.get(t) || 0) < w) found.set(t, w); };
   if (s.index.df.has(q)) put(q, 1);
@@ -87,6 +93,28 @@ export function expandWord(s, q) {
       if (t.length < q.length - 1 || found.has(t)) continue;
       if (fuzzyOneEdit(q, t) || (t.length > q.length && fuzzyOneEdit(q, t.slice(0, q.length)))) put(t, 0.55);
     }
+  }
+  /* Korean, as typed: a typo counted by letters (the vowels mixed up at half), the word or the start of a longer one */
+  const syl = syllablesOf(q);
+  if (syl >= 2 && s.korean) {
+    const max = koreanEdits(syl), qj = jamoOf(q);
+    for (const w of s.korean) {
+      if (found.has(w.t) || w.syllables < syl - 1) continue;
+      let d = w.syllables <= syl + 1 ? jamoDistance(qj, w.jamo, max) : max + 1;
+      let weight = 0.6;
+      if (d > max && w.syllables > syl) { d = jamoDistance(qj, jamoOf([...w.t].slice(0, syl).join("")), max); weight = 0.45; }
+      if (d <= max) put(w.t, weight - 0.15 * d);
+    }
+  }
+  /* initial consonants alone: the words whose syllables start with them */
+  const typed = compatJamo(q);
+  if (isChosung(typed) && s.korean) {
+    for (const w of s.korean) if (w.chosung.startsWith(typed)) put(w.t, 0.6 * Math.sqrt(typed.length / w.syllables));
+  }
+  /* typed in the other keyboard layout: read in this one, and what that finds, a little lower */
+  if (layouts && (!found.size || [...found.values()].every((w) => w < 1))) {
+    const other = /^[a-z]+$/.test(q) ? toHangul(q) : hasHangul(typed) || /^[ㄱ-ㅣ]+$/.test(typed) ? toQwerty(typed) : "";
+    if (other && other !== q) for (const [t, w] of expandWord(s, other, false)) if (w >= 0.85) put(t, 0.8 * w);
   }
   return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
 }

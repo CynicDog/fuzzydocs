@@ -5371,12 +5371,169 @@ function fuzzySearch(query, entries, o = {}) {
   return o.limit ? out.slice(0, o.limit) : out;
 }
 
+// Korean as it is typed. A Hangul syllable is two or three letters (jamo): an initial consonant, a vowel, and maybe a
+// final consonant. A one-letter slip (매출 → 메출) changes a whole character, so a search that compares characters
+// cannot forgive it. Here words are compared by their letters:
+// - `jamoOf`: a word's letters, each marked by its place in the syllable (an initial ㄱ is not a final ㄱ).
+// - `jamoDistance`: the optimal string alignment distance over the letters, where the letters people mix up cost
+//   half an edit: ㅐ/ㅔ, ㅒ/ㅖ, ㅙ/ㅚ/ㅞ, ㅓ/ㅕ, ㅗ/ㅛ, ㅜ/ㅠ (sounds alike, or a stroke missed), and a doubled consonant
+//   against its single one (ㄲ/ㄱ, ㄸ/ㄷ, ㅃ/ㅂ, ㅆ/ㅅ, ㅉ/ㅈ).
+// - `koreanEdits`: how far a word of so many syllables may be: none for one, one letter for two or three, two beyond.
+// - `chosungOf`: a word's initial consonants (초성), for queries of them only (ㅁㅊ finds 매출).
+// - `toHangul` and `toQwerty`: a query typed with the keyboard in the other layout, read through the 2-beolsik
+//   layout (aocnf → 매출, ㅠㅕㅇㅎㄷㅅ → budget).
+
+const HANGUL0 = 0xac00, HANGUL1 = 0xd7a3;
+const INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const VOWELS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+const FINALS = ["", "ㄱ", "ㄲ", "ㄳ", "ㄴ", "ㄵ", "ㄶ", "ㄷ", "ㄹ", "ㄺ", "ㄻ", "ㄼ", "ㄽ", "ㄾ", "ㄿ", "ㅀ", "ㅁ", "ㅂ", "ㅄ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+/* pairs that cost half an edit, by letter (the place in the syllable must match too) */
+const KO_CONFUSED = new Set(["ㅐㅔ", "ㅒㅖ", "ㅙㅚ", "ㅚㅞ", "ㅙㅞ", "ㅓㅕ", "ㅗㅛ", "ㅜㅠ", "ㄱㄲ", "ㄷㄸ", "ㅂㅃ", "ㅅㅆ", "ㅈㅉ"].flatMap((p) => [p, p[1] + p[0]]));
+
+/** Whether a string holds a Hangul syllable. */
+const hasHangul = (s) => /[가-힣]/.test(s);
+/** How many Hangul syllables a string holds. */
+const syllablesOf = (s) => { let n = 0; for (const ch of s) { const c = ch.codePointAt(0); if (c >= HANGUL0 && c <= HANGUL1) n++; } return n; };
+
+/**
+ * A word's letters, each marked by its place: "i" initial, "v" vowel, "f" final; any other character as itself.
+ * @param {string} s
+ * @returns {string[]}
+ */
+function jamoOf(s) {
+  const out = [];
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c < HANGUL0 || c > HANGUL1) { out.push(ch); continue; }
+    const k = c - HANGUL0, f = k % 28, v = Math.floor(k / 28) % 21, i = Math.floor(k / 588);
+    out.push("i" + INITIALS[i], "v" + VOWELS[v]);
+    if (f) out.push("f" + FINALS[f]);
+  }
+  return out;
+}
+
+const subCost = (a, b) => (a === b ? 0 : a[0] === b[0] && KO_CONFUSED.has(a.slice(1) + b.slice(1)) ? 0.5 : 1);
+
+/**
+ * The distance of two words' letters (`jamoOf`): optimal string alignment, the letters mixed up costing half. Stops
+ * early, returning more than `max`, once it cannot come under it.
+ * @param {string[]} a
+ * @param {string[]} b
+ */
+function jamoDistance(a, b, max = Infinity) {
+  const n = a.length, m = b.length;
+  if (Math.abs(n - m) > max) return max + 1;
+  let prev2 = null, prev = new Float64Array(m + 1), cur = new Float64Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i;
+    let low = cur[0];
+    for (let j = 1; j <= m; j++) {
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + subCost(a[i - 1], b[j - 1]));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+      cur[j] = d;
+      if (d < low) low = d;
+    }
+    if (low > max) return max + 1;
+    [prev2, prev, cur] = [prev, cur, prev2 || new Float64Array(m + 1)];
+  }
+  return prev[m];
+}
+
+/** How many letters a Korean word of `syllables` may be off by: none for one syllable, one for two or three, two beyond. */
+const koreanEdits = (syllables) => (syllables < 2 ? 0 : syllables < 4 ? 1 : 2);
+
+/** A word's initial consonants (초성); other characters as themselves. */
+function chosungOf(s) {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    out += c >= HANGUL0 && c <= HANGUL1 ? INITIALS[Math.floor((c - HANGUL0) / 588)] : ch;
+  }
+  return out;
+}
+/* conjoining jamo (what Unicode normalisation makes of a lone ㅁ) back to the letters as typed */
+const CONJ_FINALS = "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+/** Lone letters as typed (compatibility jamo), whatever normalisation made of them. */
+function compatJamo(s) {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    out += c >= 0x1100 && c <= 0x1112 ? INITIALS[c - 0x1100] : c >= 0x1161 && c <= 0x1175 ? VOWELS[c - 0x1161] : c >= 0x11a8 && c <= 0x11c2 ? CONJ_FINALS[c - 0x11a8] : ch;
+  }
+  return out;
+}
+/** Whether a query word is initial consonants only, two or more. */
+const isChosung = (q) => /^[ㄱ-ㅎ]{2,}$/.test(q);
+
+/* the 2-beolsik layout: a key to its letter, and back */
+const KEYS = { q: "ㅂ", w: "ㅈ", e: "ㄷ", r: "ㄱ", t: "ㅅ", y: "ㅛ", u: "ㅕ", i: "ㅑ", o: "ㅐ", p: "ㅔ", a: "ㅁ", s: "ㄴ", d: "ㅇ", f: "ㄹ", g: "ㅎ", h: "ㅗ", j: "ㅓ", k: "ㅏ", l: "ㅣ", z: "ㅋ", x: "ㅌ", c: "ㅊ", v: "ㅍ", b: "ㅠ", n: "ㅜ", m: "ㅡ", Q: "ㅃ", W: "ㅉ", E: "ㄸ", R: "ㄲ", T: "ㅆ", O: "ㅒ", P: "ㅖ" };
+const KEY_OF = Object.fromEntries(Object.entries(KEYS).filter(([k]) => k === k.toLowerCase() || "QWERTOP".includes(k)).map(([k, v]) => [v, k]));
+const VOWEL_JOIN = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+const FINAL_JOIN = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const VOWEL_SPLIT = Object.fromEntries(Object.entries(VOWEL_JOIN).map(([k, v]) => [v, k]));
+const FINAL_SPLIT = Object.fromEntries(Object.entries(FINAL_JOIN).map(([k, v]) => [v, k]));
+const isVowel = (j) => VOWELS.includes(j);
+
+/** Letters joined into syllables, as a Korean keyboard does while typing (2-beolsik). */
+function composeJamo(letters) {
+  let out = "", L = "", V = "", T = "";
+  const flush = () => {
+    if (L && V) out += String.fromCharCode(HANGUL0 + INITIALS.indexOf(L) * 588 + VOWELS.indexOf(V) * 28 + FINALS.indexOf(T));
+    else out += L + V + T;
+    L = V = T = "";
+  };
+  for (const j of letters) {
+    if (isVowel(j)) {
+      if (L && !V) V = j;
+      else if (L && V && !T && VOWEL_JOIN[V + j]) V = VOWEL_JOIN[V + j];
+      else if (L && V && T) {
+        /* the final moves to start the next syllable; of a double final, its second letter */
+        const split = FINAL_SPLIT[T];
+        const nextL = split ? split[1] : T;
+        T = split ? split[0] : "";
+        flush();
+        L = nextL;
+        V = j;
+      } else { flush(); out += j; }
+    } else if (INITIALS.includes(j) || FINALS.includes(j)) {
+      if (L && V && !T && FINALS.includes(j)) T = j;
+      else if (L && V && T && FINAL_JOIN[T + j]) T = FINAL_JOIN[T + j];
+      else { flush(); if (INITIALS.includes(j)) L = j; else out += j; }
+    } else { flush(); out += j; }
+  }
+  flush();
+  return out;
+}
+
+/** A word typed with the keyboard in English mode, read as the Korean it would have been; "" when it is not one. */
+function toHangul(s) {
+  if (!/^[a-zA-Z]{2,}$/.test(s)) return "";
+  const letters = [...s].map((ch) => KEYS[ch] || KEYS[ch.toLowerCase()]);
+  const out = composeJamo(letters);
+  return syllablesOf(out) && !/[ㄱ-ㅣ]/.test(out) ? out : "";
+}
+
+/** A word typed with the keyboard in Korean mode, read as the keys pressed (English); "" when it is not one. */
+function toQwerty(s) {
+  if (!/^[가-힣ㄱ-ㅣ]{1,}$/.test(s)) return "";
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    const parts = c >= HANGUL0 && c <= HANGUL1 ? (() => { const k = c - HANGUL0, f = FINALS[k % 28], v = VOWELS[Math.floor(k / 28) % 21], i = INITIALS[Math.floor(k / 588)]; return [i, ...(VOWEL_SPLIT[v] || v), ...(FINAL_SPLIT[f] || f)]; })() : [...(VOWEL_SPLIT[ch] || FINAL_SPLIT[ch] || ch)];
+    for (const p of parts) { if (!p) continue; const key = KEY_OF[p]; if (!key) return ""; out += key; }
+  }
+  return out.toLowerCase();
+}
+
 // The search over documents' names and contents.
 //
 // 1. Each word of the query is matched against the vocabulary of the documents, not against their text: the word
 //    itself, the terms it begins (budg finds budget), the terms it is a tight subsequence of (fzf's scoring, ./fuzzy.js)
 //    and, for a word of five letters or more, the terms one typo away (budjet finds budget). Each match keeps a weight,
-//    1 for the word itself and less for the rest.
+//    1 for the word itself and less for the rest. A Korean word is read as it is typed (./korean.js): a typo is counted
+//    by letters (jamo), the vowels people mix up at half (메출 finds 매출); initial consonants alone find the words
+//    they start (ㅁㅊ finds 매출); a word typed in the other keyboard layout is read in this one (aocnf finds 매출).
 // 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
 //    each term's score times its weight. A Korean word is also looked up by its two-syllable pieces, at half weight,
 //    so 고객정보 finds 고객 정보.
@@ -5420,7 +5577,9 @@ function searchSetup(docs, index, terms, bigramsOf) {
   });
   const avgBigrams = docs.length ? bigramLengths.reduce((a, b) => a + b, 0) / docs.length : 0;
   const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
-  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf };
+  /* the Korean words of the vocabulary, with their letters, syllables and initial consonants, for typos and 초성 */
+  const korean = vocab.filter(hasHangul).map((t) => ({ t, jamo: jamoOf(t), syllables: syllablesOf(t), chosung: chosungOf(t) }));
+  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean };
 }
 
 /** The first index in sorted `list` whose item is not less than `key`. */
@@ -5434,9 +5593,10 @@ function lowerBound(list, key) {
  * The vocabulary's terms a query word stands for, each with a weight from 0 to 1, best first.
  * @param {ReturnType<typeof searchSetup>} s
  * @param {string} q a normalised query word
+ * @param {boolean} [layouts] whether a word typed in the other keyboard layout is read in this one (once, not back)
  * @returns {[string, number][]}
  */
-function expandWord(s, q) {
+function expandWord(s, q, layouts = true) {
   const found = new Map();
   const put = (t, w) => { if ((found.get(t) || 0) < w) found.set(t, w); };
   if (s.index.df.has(q)) put(q, 1);
@@ -5457,6 +5617,28 @@ function expandWord(s, q) {
       if (t.length < q.length - 1 || found.has(t)) continue;
       if (fuzzyOneEdit(q, t) || (t.length > q.length && fuzzyOneEdit(q, t.slice(0, q.length)))) put(t, 0.55);
     }
+  }
+  /* Korean, as typed: a typo counted by letters (the vowels mixed up at half), the word or the start of a longer one */
+  const syl = syllablesOf(q);
+  if (syl >= 2 && s.korean) {
+    const max = koreanEdits(syl), qj = jamoOf(q);
+    for (const w of s.korean) {
+      if (found.has(w.t) || w.syllables < syl - 1) continue;
+      let d = w.syllables <= syl + 1 ? jamoDistance(qj, w.jamo, max) : max + 1;
+      let weight = 0.6;
+      if (d > max && w.syllables > syl) { d = jamoDistance(qj, jamoOf([...w.t].slice(0, syl).join("")), max); weight = 0.45; }
+      if (d <= max) put(w.t, weight - 0.15 * d);
+    }
+  }
+  /* initial consonants alone: the words whose syllables start with them */
+  const typed = compatJamo(q);
+  if (isChosung(typed) && s.korean) {
+    for (const w of s.korean) if (w.chosung.startsWith(typed)) put(w.t, 0.6 * Math.sqrt(typed.length / w.syllables));
+  }
+  /* typed in the other keyboard layout: read in this one, and what that finds, a little lower */
+  if (layouts && (!found.size || [...found.values()].every((w) => w < 1))) {
+    const other = /^[a-z]+$/.test(q) ? toHangul(q) : hasHangul(typed) || /^[ㄱ-ㅣ]+$/.test(typed) ? toQwerty(typed) : "";
+    if (other && other !== q) for (const [t, w] of expandWord(s, other, false)) if (w >= 0.85) put(t, 0.8 * w);
   }
   return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
 }
@@ -8226,20 +8408,32 @@ function mountGraph(app, values) {
       const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
       if (d <= r * r && d < bestD) { best = i; bestD = d; }
     }
-    /* in the tree a click anywhere on a file's row is that file */
+    /* in the tree a click on a file's dot or name is that file; the rest of its row is not */
     if (best < 0 && shape === "tree" && tree && !tween) {
-      const [wx, wy] = toWorld(sx, sy);
+      const [, wy] = toWorld(sx, sy);
       const row = tree.rows[Math.round(wy / TREE_ROW)];
-      if (row && row.kind === "file" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 12) best = row.doc;
+      if (row && row.kind === "file" && Math.abs(row.y - wy) < TREE_ROW / 2) {
+        const [x] = toScreen(row.doc), r = screenR(row.doc), name = app.corpus.docs[row.doc].name;
+        ctx.font = `500 12.5px ${SANS}`;
+        const w = TREE_ROW * view.k >= 13 || row.doc === app.state.selected ? Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) : 0;
+        if (sx >= x - r - 4 && sx <= x + r + 5 + w + 4) best = row.doc;
+      }
     }
     return best;
   };
   /** The tree's folder row under a point, or null. */
   const folderRowAt = (sx, sy) => {
     if (shape !== "tree" || !tree || tween) return null;
-    const [wx, wy] = toWorld(sx, sy);
+    const [, wy] = toWorld(sx, sy);
     const row = tree.rows[Math.round(wy / TREE_ROW)];
-    return row && row.kind === "folder" && Math.abs(row.y - wy) < TREE_ROW / 2 && wx > TREE_LEFT + row.depth * TREE_INDENT - 16 ? row : null;
+    if (!row || row.kind !== "folder" || Math.abs(row.y - wy) >= TREE_ROW / 2) return null;
+    /* only on its name as written: from its fold mark to the end of its count */
+    const [fx] = w2s(TREE_LEFT + row.depth * TREE_INDENT, 0), fs = Math.max(9, Math.min(13, 12.5 * Math.sqrt(view.k)));
+    ctx.font = `600 ${fs}px ${SANS}`;
+    let w = ctx.measureText((row.folded ? "▸ " : "▾ ") + row.name).width;
+    ctx.font = `${fs - 1.5}px ${SANS}`;
+    w += ctx.measureText(" " + row.count).width;
+    return sx >= fx - 10 && sx <= fx - 6 + w + 4 ? row : null;
   };
   /** The group (in Network) whose outline holds a point, the smallest if several: its kind, name and members; or null. */
   const groupAt = (sx, sy) => {
@@ -9642,6 +9836,8 @@ function mountTree(host, tools, app, store) {
     const li = e.target.closest("li[role=treeitem]");
     if (!li) return;
     if (e.target.closest(".tmore")) { const r = e.target.getBoundingClientRect(); openMenu(li.dataset.path, r.left, r.bottom + 2); return; }
+    /* a click counts on the name (or its dot, or the fold mark), not on the empty rest of the row */
+    if (!e.target.closest(".tname, .tchev, .dot")) return;
     const key = li.dataset.path;
     if (e.target.closest(".tchev")) { toggle(key); focus(key); return; }
     pick(key);
