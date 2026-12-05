@@ -33,7 +33,7 @@ export function governanceView(app, o) {
   const termChip = (t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`;
   const statusOf = (k) => k.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>`
     : k.status === "deviates" ? `<span class="tkind bad">${esc(k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>`
-    : `<span class="tkind bad">${esc(k.near ? app.t("gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
+    : `<span class="tkind bad">${esc(k.near ? app.t(k.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
   const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
 
 
@@ -96,7 +96,8 @@ export function governanceView(app, o) {
     const keyOfTable = (t) => [t.server, t.schema, t.table].join("|");
     const colInfo = (t, c) => {
       const k = byCol.get([t.server, t.schema, t.table, c.name].join("|"));
-      const term = terms.get(c.name.toUpperCase()) || (k && k.near ? terms.get(k.near.physical.toUpperCase()) : null) || byName.get(keyOfName(c.name)) || null;
+      /* the term: the standard's, the near standard's, else one the column's name or its description (REMARKS) names */
+      const term = terms.get(c.name.toUpperCase()) || (k && k.near ? terms.get(k.near.physical.toUpperCase()) : null) || byName.get(keyOfName(c.name)) || (c.remarks ? byName.get(keyOfName(c.remarks)) : null) || null;
       const r = app.cellRule(c.name, { tables: [t.table], schema: t.schema }, true);
       return { k, term, r };
     };
@@ -123,7 +124,7 @@ export function governanceView(app, o) {
       const tools = `<div class="gcoltools"><input type="search" class="gcolfind" data-colfind value="${esc(colFind)}" placeholder="${esc(app.t("gov.colFind", { n: t.columns.length }))}" aria-label="${esc(app.t("gov.colFind", { n: t.columns.length }))}"><span class="tseg" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${["all", "warn", "bad", "none"].filter((k) => k === "all" || counts[k] || colFilter === k).map((k) => `<button type="button" data-colfilter="${k}" aria-pressed="${colFilter === k}">${esc(app.t("gov.col.f." + k))} <small>${counts[k]}</small></button>`).join("")}</span></div>`;
       const rows = cols.map((c) => {
         const { k, term, r } = colInfo(t, c), std = k && k.standard;
-        return `<tr><td><b>${esc(c.name)}</b>${std ? `<div class="tsub">${esc(std.logical)}</div>` : ""}</td><td><code>${esc(typeText(c))}</code></td><td>${k ? statusOf(k) : "—"}</td><td>${term ? termChip(term) : "—"}</td><td>${r ? `<span class="tkind bad">${rule(r.encType, r.rule)}</span>` : "—"}</td></tr>`;
+        return `<tr><td><b>${esc(c.name)}</b>${c.remarks || std ? `<div class="tsub">${esc(c.remarks || std.logical)}</div>` : ""}</td><td><code>${esc(typeText(c))}</code></td><td>${k ? statusOf(k) : "—"}</td><td>${term ? termChip(term) : "—"}</td><td>${r ? `<span class="tkind bad">${rule(r.encType, r.rule)}</span>` : "—"}</td></tr>`;
       }).join("");
       return `<div class="gpane-head"><span class="tsub">${esc(t.server || t.catalog || "")}</span><span class="mphys big">${esc(tableName(t))}</span></div>` +
         tools + `<div class="ttable gcols"><table><thead><tr><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("gov.meta.term"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +

@@ -31,7 +31,7 @@ const BLOCKS_SHOWN = 600;
 export function mountReader(app) {
   const empty = document.getElementById("rempty"), box = document.getElementById("rdoc");
   const head = document.getElementById("rhead"), tabs = document.getElementById("rtabs"), body = document.getElementById("rbody");
-  let tab = "keywords", blocksShown = BLOCKS_SHOWN;
+  let tab = "related", blocksShown = BLOCKS_SHOWN;
 
   /** The terms the current search matched in document d, to mark; or the search it was picked from. */
   const termsFor = (d) => {
@@ -193,6 +193,36 @@ export function mountReader(app) {
       pre.textContent = String((err && err.message) || err);
     }
   }, true);
+  /* the reader's width and height, dragged by its left and bottom borders and kept in this browser */
+  const panel = document.getElementById("reader");
+  if (panel) {
+    try {
+      const kept = JSON.parse(localStorage.getItem("fuzzydocs-reader-size") || "null");
+      if (kept && kept.w) panel.style.setProperty("--rw", kept.w + "px");
+      if (kept && kept.h) panel.style.setProperty("--rh", kept.h + "px");
+    } catch (_e) { /* not kept */ }
+    for (const grip of panel.querySelectorAll(".rgrip")) {
+      grip.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        grip.setPointerCapture(e.pointerId);
+        grip.classList.add("on");
+        const r = panel.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, how = grip.dataset.grip;
+        const move = (m) => {
+          if (how.includes("w")) panel.style.setProperty("--rw", Math.round(Math.max(360, Math.min(window.innerWidth - 32, r.width + (x0 - m.clientX)))) + "px");
+          if (how.includes("s")) panel.style.setProperty("--rh", Math.round(Math.max(260, Math.min(window.innerHeight - 96, r.height + (m.clientY - y0)))) + "px");
+        };
+        const up = () => {
+          grip.classList.remove("on");
+          grip.removeEventListener("pointermove", move);
+          grip.removeEventListener("pointerup", up);
+          const b = panel.getBoundingClientRect();
+          try { localStorage.setItem("fuzzydocs-reader-size", JSON.stringify({ w: Math.round(b.width), h: how.includes("s") ? Math.round(b.height) : (JSON.parse(localStorage.getItem("fuzzydocs-reader-size") || "{}").h || 0) })); } catch (_e) { /* not kept */ }
+        };
+        grip.addEventListener("pointermove", move);
+        grip.addEventListener("pointerup", up);
+      });
+    }
+  }
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-read-again]")) { app.actions.readAgain(); return; }
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
@@ -368,6 +398,6 @@ export function mountReader(app) {
   app.on("privacy", () => { global = null; show(); });
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
-  app.on("corpus", () => { tab = "keywords"; global = null; show(); });
+  app.on("corpus", () => { tab = "related"; global = null; show(); });
   app.on("query", () => { if (app.state.pane === "keywords") for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term)); });
 }

@@ -44,7 +44,6 @@ export function termStandardHtml(app, sem, t) {
       (c.about ? `<p class="tsub">${esc(c.about)}</p>` : "") +
       (sem.asking === c.physical ? `<div class="tstd-choose"><span class="tsub">${esc(app.t("std.ask", { col: c.physical }))}</span>${termChoices(app, sem, r)}</div>` : "") + "</div>";
   }
-  for (const x of sem.issues(t)) html += `<p class="gissue">${esc(app.t("std.issue.type", { term: x.term, col: x.column }))}</p>`;
   if (maybe.length) html += `<div class="tstd maybe"><span class="tsub">${esc(app.t(rows.length ? "std.maybeMore" : "std.maybe"))}</span>${maybe.map((r) => `<div class="tstd-main"><span class="mphys">${esc(r.column.physical)}</span><span>${esc(r.column.logical)}</span><code>${esc(stdType(r.column))}</code><span class="grow"></span><button type="button" data-assign="${esc(r.column.physical)}" data-assign-term="${esc(sem.keyOfTerm(t))}">${esc(app.t("std.assign", { term: t.name }))}</button></div>`).join("")}</div>`;
   if (!rows.length && !maybe.length) html += `<p class="tsub">${esc(app.t(t.formula ? "std.metric" : "std.noneFound"))}</p>`;
   html += "</section>";
@@ -54,7 +53,7 @@ export function termStandardHtml(app, sem, t) {
     html += `<section><h3>${esc(app.t("std.inDb", { col: rows.map((r) => r.column.physical).join(", ") }))}</h3>` + (uses.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("gov.meta.server"))}</th><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>` +
       uses.map(({ u, std }) => {
         const r = app.cellRule(u.column, { tables: [u.table], schema: u.schema }, true);
-        const status = u.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>` : u.status === "deviates" ? `<span class="tkind bad">${esc(u.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>` : `<span class="tkind bad">${esc(app.t("gov.std.near", { std: std.physical }))}</span>`;
+        const status = u.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>` : u.status === "deviates" ? `<span class="tkind bad">${esc(u.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>` : `<span class="tkind bad">${esc(app.t(u.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: std.physical }))}</span>`;
         return `<tr><td>${esc(u.server || "—")}</td><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(stdType(u))}</code></td><td>${status}</td><td>${r ? `<span class="tkind bad">${stdRule(app, r.encType, r.rule)}</span>` : "—"}</td></tr>`;
       }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("std.unused"))}</p>`) + "</section>";
   }

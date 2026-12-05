@@ -13,7 +13,9 @@
 import { keyOfName, registryRows } from "../privacy/index.js";
 
 /**
- * @typedef {{ name: string, type: string, length: number | null, scale: number | null }} SchemaColumn
+ * @typedef {{ name: string, type: string, length: number | null, scale: number | null, remarks?: string }} SchemaColumn
+ * `remarks`: the column's description in the DDL (Db2's REMARKS, COMMENT ON COLUMN): the Korean name of an English
+ * physical name, by the company's convention.
  * @typedef {{ server: string, catalog: string, schema: string, table: string, columns: SchemaColumn[] }} SchemaTable
  */
 
@@ -22,10 +24,12 @@ const num = (v) => (v === null || v === undefined || v === "" || Number.isNaN(Nu
 const schemaColumnOf = (c) => {
   if (typeof c === "string") return { name: c, type: "", length: null, scale: null };
   if (!c || typeof c !== "object") return null;
-  if (c.name !== undefined) return { name: schemaStr(c.name), type: schemaStr(c.type), length: num(c.length), scale: num(c.scale) };
+  const said = (o) => schemaStr(o && (o.remarks ?? o.description ?? o.comment ?? o.REMARKS));
+  const withRemarks = (col, o) => { const r = said(o); return r ? { ...col, remarks: r } : col; };
+  if (c.name !== undefined) return withRemarks({ name: schemaStr(c.name), type: schemaStr(c.type), length: num(c.length), scale: num(c.scale) }, c);
   const [name, d] = Object.entries(c)[0] || [];
   if (!name) return null;
-  return { name, type: schemaStr(d && d.type), length: num(d && d.length), scale: num(d && d.scale) };
+  return withRemarks({ name, type: schemaStr(d && d.type), length: num(d && d.length), scale: num(d && d.scale) }, d);
 };
 /* a dotted key as CATALOG.SCHEMA.TABLE, SCHEMA.TABLE or TABLE */
 const named = (key) => { const p = String(key).split("."); return { table: p.pop() || "", schema: p.pop() || "", catalog: p.pop() || "" }; };
@@ -50,7 +54,7 @@ export function readSchema(text) {
     for (const r of rows) {
       const table = schemaStr(r.table ?? r.tabname), column = schemaStr(r.colname ?? r.column);
       if (!table || !column) continue;
-      add({ server: schemaStr(r.server), catalog: schemaStr(r.catalog), schema: schemaStr(r.schema ?? r.tabschema), table }, [{ name: column, type: schemaStr(r.typename ?? r.type), length: r.length, scale: r.scale }]);
+      add({ server: schemaStr(r.server), catalog: schemaStr(r.catalog), schema: schemaStr(r.schema ?? r.tabschema), table }, [{ name: column, type: schemaStr(r.typename ?? r.type), length: r.length, scale: r.scale, remarks: r.remarks ?? r.description ?? r.comment }]);
     }
   };
   const tableObject = (o) => add({ server: schemaStr(o.server), catalog: schemaStr(o.catalog), schema: schemaStr(o.schema), table: schemaStr(o.table) }, o.columns || []);

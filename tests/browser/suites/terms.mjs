@@ -8,7 +8,7 @@ import { openPage, openSample } from "../launcher.mjs";
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
 
 export const tests = [
-  ["Terms: a dictionary opened from JSON, its overview, and a term's columns, mentions and type agreement", async ({ browser }) => {
+  ["Terms: a dictionary opened from JSON, its overview, and a term's columns and mentions; its type the IT meta's", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -29,8 +29,9 @@ export const tests = [
     assert.ok(pointed.every((p) => p.includes("→")), pointed.join(" | "));
     await page.click('#termsview .tterm[data-term] >> text=예산');
     assert.equal(await page.locator("#termsview .ttable tbody tr").count(), 4);
-    assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 1, "Budget holds text: flagged");
-    assert.match(await page.textContent("#termsview .tdef"), /NUMBER\(18,0\)/);
+    /* the type is the IT meta's: with none open, the dictionary declares none, and nothing is flagged */
+    assert.equal(await page.locator("#termsview .ttable tbody tr.off").count(), 0);
+    assert.match(await page.textContent("#termsview .tdef"), /Data type\s*The IT meta says/);
     /* the dictionary's name leads back to its front page */
     await page.click("#termsview .tdhome");
     assert.equal(await page.locator("#termsview .tdef").count(), 0);
@@ -535,15 +536,17 @@ export const tests = [
     await page.click('#termsview button[data-govsub="catalog"]');
     await page.click('#termsview button[data-gtable*="D_CUST"]');
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO[\s\S]*length 200 → 100/);
+    /* CUST_EMAIL, described 이메일주소 in its DDL, is near EMAIL_ADDR, and its term is 이메일 */
+    assert.match(await page.textContent("#termsview .gpane"), /CUST_EMAIL[\s\S]*이메일주소[\s\S]*non-standard, described as EMAIL_ADDR[\s\S]*이메일/);
     /* a wide table's columns found by name, and filtered by standing */
     await page.fill("#termsview input[data-colfind]", "tel");
     await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 1);
     assert.match(await page.textContent("#termsview .gcols tbody"), /MBL_TELNO/);
     await page.fill("#termsview input[data-colfind]", "");
-    await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 5);
+    await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 6);
     await page.click('#termsview button[data-colfilter="bad"]');
     const shown = await page.$$eval("#termsview .gcols tbody tr", (rs) => rs.map((r) => r.querySelector("td:last-child").textContent.trim()));
-    assert.ok(shown.length > 0 && shown.length < 5 && shown.every((x) => x !== "—"), shown.join());
+    assert.ok(shown.length > 0 && shown.length < 6 && shown.every((x) => x !== "—"), shown.join());
     assert.deepEqual(errors, []);
     await context.close();
   }],

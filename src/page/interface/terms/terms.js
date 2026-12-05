@@ -63,13 +63,22 @@ export function mountTerms(app, store, dicts) {
     if (!glossary) return;
     sem.forget();
     for (const t of glossary.terms) delete t.standard;
-    for (const t of glossary.terms) delete t.standardMask;
+    for (const t of glossary.terms) { delete t.standardMask; delete t.standardType; }
     /* the IT meta is the source of truth: each standard's term answers to the standard's names, and is personal data
        as the standard is (the masking of its names follows it) */
     if (app.meta) for (const r of sem.standards()) {
       if (!r.term) continue;
       r.term.standard = [...(r.term.standard || []), r.column.physical, r.column.logical].filter(Boolean);
       if (r.column.sensitive && !r.term.standardMask) r.term.standardMask = { physical: r.column.physical, encType: r.column.encType, rule: r.column.rule };
+    }
+    /* the data type is the IT meta's too: a term's is its key standard's (else a value's, else its label's); the
+       dictionary's own is not used */
+    const ROLE_RANK = { key: 0, value: 1, label: 2 };
+    for (const t of glossary.terms) {
+      const rs = app.meta ? sem.standards().filter((r) => r.term === t).sort((a, b) => ROLE_RANK[a.role] - ROLE_RANK[b.role]) : [];
+      const c = rs[0] && rs[0].column;
+      t.type = c && c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "";
+      if (c) t.standardType = c.physical;
     }
     sem.forget();
   };
@@ -233,7 +242,7 @@ export function mountTerms(app, store, dicts) {
   const renderTerm = (t) => {
     const kind = typeKind(t.type);
     let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
-      `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span>` : "—"}</dd>` +
+      `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
       `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
       (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + termSensitiveRow(app, sem, t) + "</dl>";

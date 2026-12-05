@@ -93,7 +93,7 @@ input[type=file]{display:none}
 #side{flex:none;width:var(--sidew,300px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
 #work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
 /* the reader: a popup over the graph, at the top right until it is dragged by its head */
-#reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
+#reader{position:fixed;z-index:30;left:auto;right:24px;top:72px;width:min(var(--rw,560px),calc(100vw - 32px));height:var(--rh,auto);max-height:calc(100vh - 96px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08)}
 #reader .rbody{min-height:0;overflow:auto}
 /* the popup's document part fills what is left under its switch, so its body scrolls instead of running off */
 #rdoc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -723,6 +723,12 @@ table.docs td .why{color:var(--warn)}
 .sqlsum h4{margin:8px 0 6px;font:600 12px var(--mono);color:var(--faint)}
 .sqllin{border-collapse:collapse;width:100%}
 .sqllin td{border-top:1px solid var(--line2);padding:5px 6px;vertical-align:top}
+/* the reader resized by its left and bottom borders */
+.rgrip{position:absolute;z-index:3}
+.rgrip.w{left:-3px;top:14px;bottom:14px;width:8px;cursor:ew-resize}
+.rgrip.s{bottom:-3px;left:14px;right:14px;height:8px;cursor:ns-resize}
+.rgrip.sw{left:-3px;bottom:-3px;width:16px;height:16px;cursor:nesw-resize}
+.rgrip:hover,.rgrip.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:6px}
 .rtabs{flex:none;display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
 .rtabs button{border:1px solid transparent;border-bottom:0;border-radius:5px 5px 0 0;background:none;color:var(--dim);padding:4px 12px;margin-bottom:-1px;font:12px var(--mono)}
 .rtabs button[aria-selected="true"]{border-color:var(--line);background:var(--panel);color:var(--ink);font-weight:600}
@@ -921,13 +927,14 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
     </section>
   </main>
   <aside id="reader" data-t-label="reader.label">
+    <div class="rgrip w" data-grip="w" aria-hidden="true"></div><div class="rgrip s" data-grip="s" aria-hidden="true"></div><div class="rgrip sw" data-grip="sw" aria-hidden="true"></div>
     <div class="rswitch" id="rswitch" role="group" data-t-label="reader.label"><button type="button" data-pane="doc" aria-pressed="true" data-t="reader.pane.doc">Document</button><button type="button" data-pane="keywords" aria-pressed="false" data-t="reader.pane.keywords">Keywords</button><span class="grow"></span><button type="button" class="dismiss" id="rswitchclose" data-t-label="reader.close">×</button></div>
     <div class="rempty" id="rempty" data-t="reader.empty">Click a document in the graph or the list to read it here.</div>
     <div id="rdoc" hidden>
       <div class="rhead" id="rhead"></div>
       <div class="rtabs" role="tablist" id="rtabs">
-        <button type="button" role="tab" data-tab="keywords" aria-selected="true" data-t="reader.keywords">Keywords</button>
-        <button type="button" role="tab" data-tab="related" aria-selected="false" data-t="reader.related">Related</button>
+        <button type="button" role="tab" data-tab="related" aria-selected="true" data-t="reader.related">Related</button>
+        <button type="button" role="tab" data-tab="keywords" aria-selected="false" data-t="reader.keywords">Keywords</button>
         <button type="button" role="tab" data-tab="content" aria-selected="false" data-t="reader.content">Content</button>
         <button type="button" role="tab" data-tab="xml" aria-selected="false" data-t="reader.xml">XML</button>
       </div>

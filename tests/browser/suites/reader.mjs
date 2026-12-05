@@ -101,12 +101,23 @@ export const tests = [
     assert.equal(await page.textContent("#rbody .tnote"), "※ 단위: 백만원");
     await context.close();
   }],
-  ["the reader opens on Keywords, then Related, then Content; a keyword lights every document that holds it", async ({ browser }) => {
+  ["the reader opens on Related, then Keywords, then Content; a keyword lights every document that holds it; the reader resized by its left border, kept", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
     await pick(page, "interview-notes.txt", null);
-    assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["keywords", "related", "content", "xml"]);
-    assert.equal(await page.getAttribute('#rtabs button[data-tab="keywords"]', "aria-selected"), "true");
+    assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["related", "keywords", "content", "xml"]);
+    assert.equal(await page.getAttribute('#rtabs button[data-tab="related"]', "aria-selected"), "true");
+    /* wider by its left border */
+    const w0 = (await page.locator("#reader").boundingBox()).width;
+    const g = await page.locator("#reader .rgrip.w").boundingBox();
+    await page.mouse.move(g.x + 3, g.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(g.x - 97, g.y + 40, { steps: 4 });
+    await page.mouse.up();
+    const w1 = (await page.locator("#reader").boundingBox()).width;
+    assert.ok(w1 > w0 + 60, w0 + " → " + w1);
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem("fuzzydocs-reader-size")).w > 0));
+    await page.click('#rtabs button[data-tab="keywords"]');
     await page.click('#rbody button[data-term="interview"]');
     const lit = await page.evaluate(() => [...FUZZYDOCS.app.state.matches].map((i) => FUZZYDOCS.app.corpus.docs[i].name).sort());
     assert.deepEqual(lit, ["Hiring plan 2027.pptx", "candidates.tsv", "interview-notes.txt"]);
