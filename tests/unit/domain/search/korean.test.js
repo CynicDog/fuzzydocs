@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Corpus } from "../../../../src/page/application/indexing/index.js";
-import { chosungOf, compatJamo, isChosung, jamoDistance, jamoOf, koreanEdits, toHangul, toQwerty } from "../../../../src/page/domain/search/index.js";
+import { chosungOf, compatJamo, isChosung, jamoDistance, jamoOf, koreanEdits, splitCompound, toHangul, toQwerty, unshiftedKey } from "../../../../src/page/domain/search/index.js";
 import { termsOf } from "../../../../src/page/domain/text/index.js";
 
 const d = (a, b) => jamoDistance(jamoOf(a), jamoOf(b));
@@ -50,4 +50,20 @@ test("the search finds Korean typed with a slip, by its initials, or in the wron
   assert.equal(found("매출")[0], "매출 보고서.md");
   assert.deepEqual(found("매"), ["매출 보고서.md", "매입 정리.md"].filter((n) => found("매").includes(n)));
   assert.ok(!found("메출").includes("매입 정리.md"), "매입 is three letters from 매출");
+});
+
+test("a compound cut at the vocabulary's words: fewest pieces, each two syllables or more; none when it cannot be", () => {
+  const has = (w) => ["매출", "보고서", "보고", "고객", "정보", "관리", "시스템"].includes(w);
+  assert.deepEqual(splitCompound("매출보고서", has), ["매출", "보고서"]);
+  assert.deepEqual(splitCompound("고객정보관리", has), ["고객", "정보", "관리"]);
+  assert.equal(splitCompound("매출", has), null, "too short");
+  assert.equal(splitCompound("매출분석서", has), null, "a piece the vocabulary lacks");
+  assert.equal(splitCompound("sales report", has), null, "Hangul only");
+});
+
+test("typed in English mode, Shift is lost to lower case: the same keys, Shift aside", () => {
+  assert.equal(toHangul("dptks"), "에산");
+  assert.equal(unshiftedKey(jamoOf("에산")), unshiftedKey(jamoOf("예산")));
+  assert.equal(unshiftedKey(jamoOf(toHangul("Rkqt"))), unshiftedKey(jamoOf(toHangul("rkqt"))), "까 and 가 by the same keys");
+  assert.notEqual(unshiftedKey(jamoOf("매출")), unshiftedKey(jamoOf("메출")));
 });

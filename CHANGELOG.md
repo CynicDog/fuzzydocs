@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- Korean compounds are one whether spaced or not (매출보고서, 매출 보고서), each listing only the documents that hold
+  it; a word typed in English mode with a Shift letter (dptks for 예산) is found; a Korean evaluation set measures
+  each way Korean is typed.
 - SQL files (`.sql`) as documents, read by metchurial-js (inlined as text, started in a worker only for SQL files):
   - the dialect (Db2, Spark, PostgreSQL, T-SQL), guessed from its marks, else the one that reads with fewest errors;
   - the tables a script reads and writes, its CTEs, the columns it names through aliases, its joins and aggregates;

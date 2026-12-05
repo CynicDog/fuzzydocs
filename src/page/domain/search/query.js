@@ -8,21 +8,28 @@
 //    by letters (jamo), the vowels people mix up at half (메출 finds 매출); initial consonants alone find the words
 //    they start (ㅁㅊ finds 매출); a word typed in the other keyboard layout is read in this one (aocnf finds 매출).
 // 2. The documents holding those terms are scored by BM25 (Robertson and Zaragoza's Okapi BM25, k1 = 1.2, b = 0.75),
-//    each term's score times its weight. A Korean word is also looked up by its two-syllable pieces, at half weight,
-//    so 고객정보 finds 고객 정보.
+//    each term's score times its weight. A Korean word the folder does not hold, and its vocabulary cannot cut (4.), is
+//    also looked up by its two-syllable pieces, at half weight.
 // 3. The file's name, its folder and its title are matched by fzf's scoring too, and a match there counts for more than
 //    one in the content: a person who remembers a file's name is looking for that file.
+//
+// 4. Korean compounds are one whether spaced or not: a query word the vocabulary does not hold as it is is cut at the
+//    words it does (매출보고서 → 매출 + 보고서), and a document holding every piece matches it; query words next to
+//    each other are joined (매출 보고서 → 매출보고서), and a document holding the joined word matches them all; and a
+//    word finds the compounds of the folder it is a piece of (보고서 finds 월간보고서).
 //
 // Every word of the query must match, in the name or the content. Each result carries a line of the document with the
 // matched words marked.
 
 import { BM25_B, BM25_K1, bm25 } from "./bm25.js";
 import { FZ_TYPO_MIN, fuzzyEntry, fuzzyOneEdit, fuzzyScore, fuzzySearch } from "./fuzzy.js";
-import { chosungOf, compatJamo, hasHangul, isChosung, jamoDistance, jamoOf, koreanEdits, syllablesOf, toHangul, toQwerty } from "./korean.js";
+import { chosungOf, compatJamo, hasHangul, isChosung, jamoDistance, jamoOf, koreanEdits, splitCompound, syllablesOf, toHangul, toQwerty, unshiftedKey } from "./korean.js";
 
 const EXPAND_MAX = 12;
 const BIGRAM_WEIGHT = 0.5;
 const NAME_WEIGHT = 6;
+/* a compound found by its pieces, or spaced words found written as one: a little under the word itself */
+const COMPOUND_WEIGHT = 0.8;
 
 /**
  * What the search needs, made once after the index: the vocabulary sorted and by first character, the Korean pieces'
@@ -55,7 +62,18 @@ export function searchSetup(docs, index, terms, bigramsOf) {
   const names = docs.map((d, i) => fuzzyEntry(i, [d.name, d.title || "", d.path]));
   /* the Korean words of the vocabulary, with their letters, syllables and initial consonants, for typos and 초성 */
   const korean = vocab.filter(hasHangul).map((t) => ({ t, jamo: jamoOf(t), syllables: syllablesOf(t), chosung: chosungOf(t) }));
-  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean };
+  /* the folder's compounds, by the words they are made of: 월간보고서 under 월간 and 보고서 */
+  const compounds = new Map();
+  const has = (p) => index.df.has(p);
+  for (const w of korean) {
+    const parts = splitCompound(w.t, has);
+    if (!parts) continue;
+    for (const p of new Set(parts)) {
+      if (!compounds.has(p)) compounds.set(p, []);
+      compounds.get(p).push(w.t);
+    }
+  }
+  return { index, vocab, byFirst, bigram, bigramLengths, avgBigrams, names, bigramsOf, korean, compounds };
 }
 
 /** The first index in sorted `list` whose item is not less than `key`. */
@@ -97,7 +115,8 @@ export function expandWord(s, q, layouts = true) {
   /* Korean, as typed: a typo counted by letters (the vowels mixed up at half), the word or the start of a longer one */
   const syl = syllablesOf(q);
   if (syl >= 2 && s.korean) {
-    const max = koreanEdits(syl), qj = jamoOf(q);
+    /* a word the folder holds as typed is taken at its word: one letter off at most, not two */
+    const max = s.index.df.has(q) ? Math.min(1, koreanEdits(syl)) : koreanEdits(syl), qj = jamoOf(q);
     for (const w of s.korean) {
       if (found.has(w.t) || w.syllables < syl - 1) continue;
       let d = w.syllables <= syl + 1 ? jamoDistance(qj, w.jamo, max) : max + 1;
@@ -106,6 +125,8 @@ export function expandWord(s, q, layouts = true) {
       if (d <= max) put(w.t, weight - 0.15 * d);
     }
   }
+  /* a piece of the folder's compounds: the compounds it is in (보고서 finds 월간보고서) */
+  for (const t of (s.compounds && s.compounds.get(q)) || []) put(t, 0.7);
   /* initial consonants alone: the words whose syllables start with them */
   const typed = compatJamo(q);
   if (isChosung(typed) && s.korean) {
@@ -115,6 +136,15 @@ export function expandWord(s, q, layouts = true) {
   if (layouts && (!found.size || [...found.values()].every((w) => w < 1))) {
     const other = /^[a-z]+$/.test(q) ? toHangul(q) : hasHangul(typed) || /^[ㄱ-ㅣ]+$/.test(typed) ? toQwerty(typed) : "";
     if (other && other !== q) for (const [t, w] of expandWord(s, other, false)) if (w >= 0.85) put(t, 0.8 * w);
+    /* typed in English mode, Shift is lost to lower case: the words with the same keys, Shift aside, or starting so */
+    if (other && /^[a-z]+$/.test(q) && s.korean) {
+      const key = unshiftedKey(jamoOf(other));
+      for (const w of s.korean) {
+        const wk = w.unshifted || (w.unshifted = unshiftedKey(w.jamo));
+        if (wk === key) put(w.t, 0.8);
+        else if (wk.startsWith(key) && key.length >= 4) put(w.t, 0.8 * 0.85 * Math.sqrt(key.length / wk.length));
+      }
+    }
   }
   return [...found].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, EXPAND_MAX);
 }
@@ -151,7 +181,26 @@ export function searchDocs(s, query, o) {
         mark(d, wi, t);
       }
     }
-    for (const g of q.length >= 2 ? s.bigramsOf(q) : []) {
+    /* a compound the folder writes apart: every piece in the document (매출보고서 finds 매출 보고서) */
+    const parts = s.compounds ? splitCompound(q, (p) => index.df.has(p)) : null;
+    if (parts) {
+      let docsOf = null;
+      for (const p of parts) {
+        const here = new Set(index.postings.get(p));
+        docsOf = docsOf ? new Set([...docsOf].filter((d) => here.has(d))) : here;
+      }
+      for (const p of parts) {
+        const docs = index.postings.get(p), tfs = index.tf.get(p);
+        for (let i = 0; i < docs.length; i++) {
+          if (!docsOf.has(docs[i])) continue;
+          content[docs[i]] += COMPOUND_WEIGHT * bm25(tfs[i], docs.length, n, index.lengths[docs[i]], index.avgLength, BM25_K1, BM25_B);
+          mark(docs[i], wi, p);
+        }
+      }
+    }
+    /* the two-syllable pieces, only for a word the folder does not hold and the vocabulary could not cut: they are
+       looser than its words (회의록's piece 회의 is in every minute's heading) */
+    for (const g of q.length >= 2 && !parts && !index.df.has(q) ? s.bigramsOf(q) : []) {
       const m = s.bigram.get(g);
       if (!m) continue;
       for (const [d, tf] of m) {
@@ -160,6 +209,25 @@ export function searchDocs(s, query, o) {
       }
     }
   });
+  /* Korean words next to each other, joined: 매출 보고서 finds 매출보고서; a document holding the joined word (or a
+     compound it begins) matches every word joined */
+  for (let i = 0; i < words.length; i++) {
+    if (!hasHangul(words[i])) continue;
+    let joined = words[i];
+    for (let j = i + 1; j < words.length && j < i + 4 && hasHangul(words[j]); j++) {
+      joined += words[j];
+      const found = [];
+      if (index.df.has(joined)) found.push([joined, 1]);
+      for (let k = lowerBound(s.vocab, joined); k < s.vocab.length && s.vocab[k].startsWith(joined) && found.length < 12; k++) if (s.vocab[k] !== joined) found.push([s.vocab[k], 0.85 * Math.sqrt(joined.length / s.vocab[k].length)]);
+      for (const [t, w] of found) {
+        const docs = index.postings.get(t), tfs = index.tf.get(t);
+        for (let x = 0; x < docs.length; x++) {
+          content[docs[x]] += COMPOUND_WEIGHT * w * (j - i + 1) * bm25(tfs[x], docs.length, n, index.lengths[docs[x]], index.avgLength, BM25_K1, BM25_B);
+          for (let wi = i; wi <= j; wi++) mark(docs[x], wi, t);
+        }
+      }
+    }
+  }
   const byName = new Map();
   words.forEach((q, wi) => {
     for (const r of fuzzySearch(q, s.names)) {

@@ -9,7 +9,7 @@
 // - `koreanEdits`: how far a word of so many syllables may be: none for one, one letter for two or three, two beyond.
 // - `chosungOf`: a word's initial consonants (초성), for queries of them only (ㅁㅊ finds 매출).
 // - `toHangul` and `toQwerty`: a query typed with the keyboard in the other layout, read through the 2-beolsik
-//   layout (aocnf → 매출, ㅠㅕㅇㅎㄷㅅ → budget).
+//   layout (aocnf → 매출, ㅠㅕㅇㅎㄷㅅ → budget); `unshiftedKey` matches it with Shift aside (dptks → 예산).
 
 const HANGUL0 = 0xac00, HANGUL1 = 0xd7a3;
 const INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
@@ -134,6 +134,16 @@ export function composeJamo(letters) {
   return out;
 }
 
+/* the letters typed with Shift on a Korean keyboard, and the key's letter without it */
+const UNSHIFT = { "ㅃ": "ㅂ", "ㅉ": "ㅈ", "ㄸ": "ㄷ", "ㄲ": "ㄱ", "ㅆ": "ㅅ", "ㅒ": "ㅐ", "ㅖ": "ㅔ" };
+/**
+ * A word's letters (`jamoOf`) with Shift taken off, as one string: a word typed in English mode reaches the search in
+ * lower case, so ㅖ (Shift+P) comes as ㅔ, and 예산 typed so is dptks, read as 에산. Two words with the same key are
+ * the same keys pressed, Shift aside.
+ * @param {string[]} jamo
+ */
+export const unshiftedKey = (jamo) => jamo.map((j) => j[0] + (UNSHIFT[j.slice(1)] || j.slice(1))).join("");
+
 /** A word typed with the keyboard in English mode, read as the Korean it would have been; "" when it is not one. */
 export function toHangul(s) {
   if (!/^[a-zA-Z]{2,}$/.test(s)) return "";
@@ -152,4 +162,33 @@ export function toQwerty(s) {
     for (const p of parts) { if (!p) continue; const key = KEY_OF[p]; if (!key) return ""; out += key; }
   }
   return out.toLowerCase();
+}
+
+/**
+ * A Korean compound cut at the words a vocabulary has: 매출보고서 → 매출 + 보고서. Of the ways to cut it into known
+ * words of two syllables or more, the one with fewest pieces (then the longest first piece); null when there is none
+ * with two pieces or more.
+ * @param {string} word
+ * @param {(piece: string) => boolean} has
+ * @returns {string[] | null}
+ */
+export function splitCompound(word, has) {
+  const s = [...word], n = s.length;
+  if (n < 4 || n > 16 || !s.every((c) => c >= "가" && c <= "힣")) return null;
+  /* best[i]: the fewest pieces covering the first i syllables, and where the last piece starts */
+  const best = Array.from({ length: n + 1 }, () => ({ pieces: Infinity, from: -1 }));
+  best[0].pieces = 0;
+  for (let i = 0; i < n; i++) {
+    if (best[i].pieces === Infinity) continue;
+    for (let j = i + 2; j <= n; j++) {
+      if (i === 0 && j === n) continue;
+      if (!has(s.slice(i, j).join(""))) continue;
+      const p = best[i].pieces + 1;
+      if (p < best[j].pieces || (p === best[j].pieces && i < best[j].from)) best[j] = { pieces: p, from: i };
+    }
+  }
+  if (best[n].pieces === Infinity) return null;
+  const out = [];
+  for (let j = n; j > 0; j = best[j].from) out.unshift(s.slice(best[j].from, j).join(""));
+  return out.length >= 2 ? out : null;
 }
