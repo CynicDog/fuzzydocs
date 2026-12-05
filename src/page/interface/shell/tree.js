@@ -101,9 +101,10 @@ export function mountTree(host, tools, app, store) {
       const kids = n.children.size > 0 || n.files.length > 0;
       const expanded = isOpen(n);
       const label = n === root ? n.name || app.t("side.all") : n.name;
+      const more = `<button type="button" class="tmore" tabindex="-1" aria-label="${esc(app.t("tree.menu", { name: label }))}">⋯</button>`;
       html.push(`<li role="treeitem" data-path="${esc(n.path)}" aria-level="${n.depth + 1}" aria-selected="${n.path === sel}"${kids && n !== root ? ` aria-expanded="${expanded}"` : ""} tabindex="${n.path === focused ? 0 : -1}">` +
         `<div class="trow" style="padding-left:${PAD + n.depth * INDENT}px"><span class="tchev" aria-hidden="true">${kids && n !== root ? (expanded ? "▾" : "▸") : ""}</span>` +
-        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span></div>`);
+        `<span class="tname" title="${esc(n.path || label)}">${esc(label)}</span>${bar(n)}<span class="n">${n.count.toLocaleString(app.lang)}</span>${more}</div>`);
       if (expanded) {
         html.push('<ul role="group">');
         for (const k of sorted(n)) item(k);
@@ -112,7 +113,7 @@ export function mountTree(host, tools, app, store) {
           const words = d.unreadable ? "" : c.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
           html.push(`<li role="treeitem" class="tfile${near.has(i) ? " near" : ""}" data-doc="${i}" data-path="${key}" aria-level="${n.depth + 2}" aria-selected="${i === doc}" tabindex="${key === focused ? 0 : -1}">` +
             `<div class="trow" style="padding-left:${PAD + (n.depth + 1) * INDENT}px"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}" aria-hidden="true"></span>` +
-            `<span class="tname" title="${esc(d.path)}">${esc(d.name)}</span><span class="tkw" aria-hidden="true">${words}</span></div></li>`);
+            `<span class="tname" title="${esc(d.path)}">${esc(d.name)}</span><span class="tkw" aria-hidden="true">${words}</span><button type="button" class="tmore" tabindex="-1" aria-label="${esc(app.t("tree.menu", { name: d.name }))}">⋯</button></div></li>`);
         }
         html.push("</ul>");
       }
@@ -155,9 +156,68 @@ export function mountTree(host, tools, app, store) {
     render();
   };
 
+  /* a row's menu, by a right click, its ⋯, or the context-menu key: open in Explorer (its path copied: a page cannot
+     start Explorer), copy the path, show only this folder, fold or unfold, and where the opened folder is on the disk */
+  const menu = document.createElement("div");
+  menu.className = "tmenu";
+  menu.setAttribute("role", "menu");
+  menu.hidden = true;
+  document.body.appendChild(menu);
+  let menuKey = "";
+  const closeMenu = () => { menu.hidden = true; menuKey = ""; };
+  const pathOfKey = (key) => (key.startsWith("#") ? app.corpus.docs[Number(key.slice(1))].path : key);
+  const openMenu = (key, x, y) => {
+    menuKey = key;
+    const file = key.startsWith("#"), n = file ? null : nodeAt(key), label = app.actions.rootOf ? app.actions.rootOf(pathOfKey(key) || "").label || app.state.folderName : app.state.folderName;
+    const item = (act, text) => `<button type="button" role="menuitem" data-menu="${act}">${esc(text)}</button>`;
+    menu.innerHTML = item("explorer", app.t(file ? "tree.menu.explorerFile" : "tree.menu.explorer")) + item("copy", app.t("tree.menu.copy")) +
+      (file ? item("open", app.t("reader.openFile")) : item("only", app.t("tree.menu.only")) + (n && n !== root && (n.children.size || n.files.length) ? item(open.has(key) ? "fold" : "unfold", app.t(open.has(key) ? "tree.menu.fold" : "tree.menu.unfold")) : "")) +
+      `<div class="tmsep"></div>` + item("where", app.t("tree.menu.where", { name: label })) +
+      `<p class="tmnote">${esc(app.actions.diskLocation && app.actions.diskLocation(label) ? app.actions.diskLocation(label) : app.t("tree.where.unknown"))}</p>`;
+    menu.hidden = false;
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.min(x, window.innerWidth - r.width - 8) + "px";
+    menu.style.top = Math.min(y, window.innerHeight - r.height - 8) + "px";
+    menu.querySelector("button")?.focus();
+  };
+  const copyText = async (text, said) => {
+    try { await navigator.clipboard.writeText(text); app.actions.notice(app.t(said, { path: text })); } catch (_e) { app.actions.notice(app.t("tree.copyBy", { path: text })); }
+  };
+  menu.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-menu]");
+    if (!b) return;
+    const key = menuKey, act = b.dataset.menu, path = pathOfKey(key);
+    if (act === "where") {
+      const { label } = app.actions.rootOf(path);
+      menu.innerHTML = `<label class="tmwhere"><span>${esc(app.t("tree.where.ask", { name: label }))}</span><input type="text" value="${esc(app.actions.diskLocation(label))}" placeholder="D:\\공유\\${esc(label)}"></label><div class="tmacts"><button type="button" data-where-save>${esc(app.t("tree.where.save"))}</button></div>`;
+      const inp = menu.querySelector("input");
+      inp.focus();
+      const save = () => { app.actions.setDiskLocation(label, inp.value); closeMenu(); app.actions.notice(app.t("tree.where.saved", { name: label, at: app.actions.diskLocation(label) || "—" })); };
+      menu.querySelector("[data-where-save]").addEventListener("click", save);
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") save(); if (ev.key === "Escape") closeMenu(); });
+      return;
+    }
+    closeMenu();
+    const full = app.actions.diskPath(path), known = !!app.actions.diskLocation(app.actions.rootOf(path).label);
+    if (act === "explorer") await copyText(full, known ? "tree.copied.explorer" : "tree.copied.explorerNoWhere");
+    else if (act === "copy") await copyText(full, "tree.copied");
+    else if (act === "open") { app.select(Number(key.slice(1))); }
+    else if (act === "only") pick(key);
+    else if (act === "fold" || act === "unfold") toggle(key, act === "unfold");
+  });
+  document.addEventListener("mousedown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (!menu.hidden && e.key === "Escape") closeMenu(); });
+  scroll.addEventListener("contextmenu", (e) => {
+    const li = e.target.closest("li[role=treeitem]");
+    if (!li || !app.corpus) return;
+    e.preventDefault();
+    openMenu(li.dataset.path, e.clientX, e.clientY);
+  });
+
   scroll.addEventListener("click", (e) => {
     const li = e.target.closest("li[role=treeitem]");
     if (!li) return;
+    if (e.target.closest(".tmore")) { const r = e.target.getBoundingClientRect(); openMenu(li.dataset.path, r.left, r.bottom + 2); return; }
     const key = li.dataset.path;
     if (e.target.closest(".tchev")) { toggle(key); focus(key); return; }
     pick(key);
@@ -185,7 +245,11 @@ export function mountTree(host, tools, app, store) {
       if (n && n !== root && open.has(n.path)) { toggle(n.path, false); focus(n.path); } else {
         for (let k = at - 1; k >= 0; k--) if (list[k].node && list[k].depth < r.depth) { focus(list[k].key); break; }
       }
-    } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(key); focus(key); }
+    } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(key); focus(key); } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      const rr = li.querySelector(".trow").getBoundingClientRect();
+      openMenu(key, rr.left + 40, rr.bottom);
+    }
   });
   /* a document selected elsewhere is shown here: its folders opened, its row in view */
   app.on("select", (i) => {

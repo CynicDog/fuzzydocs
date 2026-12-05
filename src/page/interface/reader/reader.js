@@ -83,8 +83,7 @@ export function mountReader(app) {
     const doc = app.corpus.docs[d], said = head.querySelector(".racted");
     if (b.dataset.file === "copy") {
       /* on Windows, as Explorer writes a path; from the folder opened, as a browser never says where it is on disk */
-      const windows = /Windows/i.test(navigator.userAgent || "");
-      const full = [app.state.folderName, doc.path].filter(Boolean).join("/").replaceAll("/", windows ? "\\" : "/");
+      const full = app.actions.diskPath ? app.actions.diskPath(doc.path) : doc.path;
       try { await navigator.clipboard.writeText(full); said.textContent = app.t("reader.copied"); } catch (_e) { said.textContent = full; }
       return;
     }

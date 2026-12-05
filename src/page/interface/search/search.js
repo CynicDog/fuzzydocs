@@ -18,8 +18,9 @@ let searchIds = 0;
  * Mounts a search box in `host`.
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean, onLeave?: () => void }} o `onEscape` returns true
- *   when it handled Esc; `onLeave` is called before an answer takes the page to another view
+ * @param {{ onPick: (doc: number) => void, onEscape?: () => boolean, onLeave?: () => void, onActive?: (on: boolean) => void }} o
+ *   `onEscape` returns true when it handled Esc; `onLeave` is called before an answer takes the page to another view;
+ *   `onActive` is told whether the box is in use (something typed, or a conversation open)
  */
 export function mountSearch(host, app, o) {
   const id = "srch" + ++searchIds;
@@ -47,9 +48,16 @@ export function mountSearch(host, app, o) {
     thread.querySelector('[data-ask="reset"]').textContent = app.t("ask.new");
   };
   /* the conversation under the box: shown in Ask once there is one, or a hello when there is none yet */
+  let wasActive = false;
+  const tellActive = () => {
+    const on = asking() ? threadOpen : !!input.value.trim();
+    if (on !== wasActive && o.onActive) o.onActive(on);
+    wasActive = on;
+  };
   const renderThread = () => {
     const msgs = asker.log();
     thread.hidden = !asking() || !threadOpen;
+    tellActive();
     if (thread.hidden) return;
     log.innerHTML = (msgs.length ? msgs : [{ who: "bot", html: esc(app.t("ask.hello")) }]).map((m) => `<div class="askmsg ${m.who}">${m.html}</div>`).join("");
     fitThread();
@@ -130,6 +138,7 @@ export function mountSearch(host, app, o) {
   const run = () => {
     const q = input.value.trim();
     clearX.hidden = !input.value;
+    tellActive();
     if (asking()) return;
     if (!q || !app.corpus) {
       results = [];

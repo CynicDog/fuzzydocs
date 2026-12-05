@@ -102,6 +102,24 @@ export function mountShell(app) {
   /* a word about what happened, not an error: said in the same place, in the plain colour */
   app.actions.notice = (text) => { $("errtext").textContent = text; err.classList.add("note"); err.hidden = false; };
 
+  /* a path on the disk, as Explorer writes it: the folder's location on the disk, when the person has said it (a page
+     is never told where a folder is), then the path below it; else from the folder's name */
+  const windows = /Windows/i.test(navigator.userAgent || "");
+  const locKey = (label) => "disk-location:" + label;
+  app.actions.diskLocation = (label) => remembered(locKey(label), "");
+  app.actions.setDiskLocation = (label, where) => remember(locKey(label), String(where || "").trim().replace(/[\\/]+$/, ""));
+  /** The root a path is under, and the path below it. */
+  app.actions.rootOf = (path) => {
+    const roots = app.state.roots || [];
+    if (roots.length > 1) { const label = roots.map((r) => r.name).find((n) => path === n || path.startsWith(n + "/")) || ""; return { label, rest: path.slice(label.length).replace(/^\//, "") }; }
+    return { label: app.state.folderName || "", rest: path };
+  };
+  app.actions.diskPath = (path) => {
+    const { label, rest } = app.actions.rootOf(path), at = app.actions.diskLocation(label);
+    const sep = windows || /^[A-Za-z]:|\\/.test(at) ? "\\" : "/";
+    return [at || label, rest].filter(Boolean).join("/").replaceAll("/", sep);
+  };
+
   /* opening folders, from the bar: each added beside those open; the open ones listed, each closed by its × */
   $("openbtn").addEventListener("click", () => app.actions.openFolder());
   const rootsBtn = $("rootsbtn"), rootsPop = $("rootspop");
