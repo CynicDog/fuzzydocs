@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- Terms › Governance: the registry files and what they mean for the folder: sensitive columns and how each was
+  matched, near names to check, suspects saved as entries, what the folder's queries expose, stale entries.
 - Sensitive values found by their form in running text (주민번호, 이메일, 전화번호, 여권번호, …) for the types the
   sensitive file lists; columns that look sensitive but no entry names, proposed as entries.
 - The company's database schema (schema.json or the managed CSV, after metchurial): sheets tied to the tables they

@@ -69,3 +69,44 @@ export function suspectEntries(suspects) {
   }
   return out;
 }
+
+/**
+ * What the folder's queries expose: each output column whose lineage comes from a sensitive column (the final
+ * projection a query returns, as metchurial's reshape sees it).
+ * @param {{ path: string, sql?: { lineage: { statement: number, target: string, columns: { name: string, from: string[] }[] }[] } }[]} docs
+ * @param {(column: string, at: { tables: string[], schema?: string }) => { encType: string, rule: string } | null} ruleOf
+ * @returns {{ doc: number, statement: number, target: string, output: string, from: string, encType: string, rule: string }[]}
+ */
+export function queryExposures(docs, ruleOf) {
+  const out = [];
+  docs.forEach((d, i) => {
+    if (!d.sql) return;
+    for (const l of d.sql.lineage || []) {
+      for (const c of l.columns) {
+        for (const f of c.from) {
+          const parts = f.split("."), col = parts.pop(), table = parts.pop() || "", schema = parts.pop() || "";
+          if (!col || col === "*") continue;
+          const r = ruleOf(col, { tables: table && table !== "?" ? [table] : [], ...(schema ? { schema } : {}) });
+          if (r) out.push({ doc: i, statement: l.statement, target: l.target, output: c.name, from: f, encType: r.encType, rule: r.rule });
+        }
+      }
+    }
+  });
+  return out;
+}
+
+/**
+ * Entries of the sensitive file that name a column their table does not have in the company's schema: stale, or
+ * misspelt.
+ * @param {{ table: string, schema: string, column: string }[]} entries
+ * @param {{ find: (name: string) => { columns: { name: string }[] }[] } | null} schema
+ * @param {(s: string) => string} key how names are compared
+ */
+export function staleEntries(entries, schema, key) {
+  if (!schema) return [];
+  return entries.filter((e) => {
+    if (!e.table || e.column === "*") return false;
+    const ts = schema.find(e.schema ? e.schema + "." + e.table : e.table);
+    return ts.length > 0 && !ts.some((t) => t.columns.some((c) => key(c.name) === key(e.column)));
+  });
+}
