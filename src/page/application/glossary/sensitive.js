@@ -16,7 +16,8 @@ import { granted, matchColumn } from "../../domain/privacy/index.js";
  */
 export function placeOfTable(doc, t) {
   if (t.sql) { const parts = String(t.title).split("."); return { tables: [parts[parts.length - 1]], ...(parts.length > 1 ? { schema: parts[parts.length - 2] } : {}) }; }
-  return { tables: [doc.name.replace(/\.[^.]+$/, ""), t.sheet, t.title].filter(Boolean) };
+  /* an extract of a database table (application/schema) goes by that table's name too, in its schema */
+  return { tables: [doc.name.replace(/\.[^.]+$/, ""), t.sheet, t.title, t.db && t.db.table].filter(Boolean), ...(t.db && t.db.schema ? { schema: t.db.schema } : {}) };
 }
 
 /**

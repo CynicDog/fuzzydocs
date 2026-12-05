@@ -46,8 +46,9 @@ export function ossieModel(docs, terms, name, accepted = []) {
       datasetAt.set(d.path + "#" + k, dsName);
       datasets.push({
         name: dsName,
-        source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
-        description: t.sql ? `Used by the query ${d.path}` : [t.title, where].filter(Boolean).join(" · ") || d.name,
+        /* an extract of a database table (the company's schema) has that table as its source; the file is its provenance */
+        source: t.sql ? t.title : t.db ? t.db.name : d.path + (where ? "#" + where : ""),
+        description: t.sql ? `Used by the query ${d.path}` : t.db ? `${t.db.name}, as extracted in ${d.path}${where ? " (" + where + ")" : ""}: ${t.db.found} of its ${t.db.of} columns are the table's` : [t.title, where].filter(Boolean).join(" · ") || d.name,
         /* where the dataset came from: the file, the place in it, when it was changed and by whom */
         custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ provenance: { file: d.path, place: where || (t.slide ? "slide " + t.slide : ""), modified: (d.meta && (d.meta.modified || d.meta.created)) || (d.modified ? new Date(d.modified).toISOString() : null), author: (d.meta && (d.meta.lastModifiedBy || d.meta.creator)) || null } }) }],
         fields: t.columns.map((c, j) => {
@@ -56,6 +57,8 @@ export function ossieModel(docs, terms, name, accepted = []) {
           fieldNames.add(f);
           const term = hits[j], field = { name: f, expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name };
           if (c.type === "date") field.dimension = { is_time: true };
+          const dbType = t.db && t.db.types ? t.db.types[normalName(c.name)] : "";
+          if (dbType) field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ database_type: dbType }) }];
           if (term) {
             const declared = typeKind(term.type);
             field.description = term.korean || term.name;
@@ -63,7 +66,7 @@ export function ossieModel(docs, terms, name, accepted = []) {
               instructions: [`Term ${term.name} (${term.path.join(" > ")})`, term.type ? `declared ${term.type}` : "", term.about].filter(Boolean).join("; "),
               synonyms: termNames(term),
             };
-            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type }) }];
+            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type, ...(dbType ? { database_type: dbType } : {}) }) }];
           }
           return field;
         }),

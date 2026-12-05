@@ -18,11 +18,14 @@
 
 import { columnIndex, formulaRuns, ossieModel, placeOfTable, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { keyOfName } from "../../domain/privacy/index.js";
+import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
+import { schemaView } from "./schema.js";
 import { mountShapeEditor } from "./shape.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
@@ -39,7 +42,8 @@ export function mountTerms(app, store, dicts) {
   /** @type {any[]} */
   let list = [];
   /* what is shown: "ossie", "new", or a dictionary's id; the dictionary in use is the last one picked */
-  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null;
+  let current = "ossie", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false, ossiePicked = null, schemaPicked = -1;
+  const schemaPage = schemaView(app, () => glossary);
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map();
@@ -211,6 +215,13 @@ export function mountTerms(app, store, dicts) {
     const ix = cols();
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
     if (t.formula) html += formulaHtml(t);
+    /* the term in the company's database: the columns its names head, with their types, against the type declared */
+    if (app.schema && app.schema.size) {
+      const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
+      const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
+      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th></tr></thead><tbody>` +
+        inDb.slice(0, 80).map(({ x, c }) => { const agrees = !declared || !c.type || typeKind(c.type) === declared; return `<tr class="${agrees ? "" : "off"}"><td>${esc(tableName(x))}</td><td><b>${esc(c.name)}</b></td><td><span class="tkind${agrees ? "" : " bad"}">${agrees ? "" : "⚠ "}${esc(c.type || "—")}</span></td></tr>`; }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
+    }
     const u = usageOf(t, app.corpus, ix);
     const files = new Set(u.columns.map((c) => c.doc)).size;
     html += `<div class="tcards"><div class="tcard"><b>${u.columns.length}</b><span>${esc(app.t("terms.stat.columns", { files }))}</span></div><div class="tcard"><b>${u.mentions.length}</b><span>${esc(app.t("terms.stat.mentions"))}</span></div><div class="tcard"><b>${u.documents}</b><span>${esc(app.t("terms.stat.documents"))}</span></div>` +
@@ -355,6 +366,7 @@ export function mountTerms(app, store, dicts) {
 
   const renderList = () => {
     listEl.innerHTML = `<button type="button" class="tdict${current === "ossie" ? " on" : ""}" data-dict="ossie" role="listitem"><b>Ossie</b><small>${esc(app.t("ossie.sub"))}</small></button>` +
+      (app.schema && app.schema.size ? `<button type="button" class="tdict${current === "schema" ? " on" : ""}" data-dict="schema" role="listitem"><b>${esc(app.t("schema.title"))}</b><small>${esc(app.t("schema.sub", { n: app.schema.size.toLocaleString(app.lang) }))}</small></button>` : "") +
       list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
       `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
   };
@@ -363,12 +375,14 @@ export function mountTerms(app, store, dicts) {
     side.querySelector("h2").textContent = app.t("dict.title");
     const d = dictOf(current);
     side.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
-    find.placeholder = app.t(current === "ossie" ? "ossie.find" : "terms.find");
+    if (current === "schema" && !(app.schema && app.schema.size)) current = "ossie";
+    find.placeholder = app.t(current === "ossie" ? "ossie.find" : current === "schema" ? "schema.find" : "terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || (current !== "ossie" && !d);
+    find.hidden = current === "new" || (current !== "ossie" && current !== "schema" && !d);
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "ossie") renderOssie();
+    else if (current === "schema") { tree.innerHTML = schemaPage.tree(filter, schemaPicked); main.innerHTML = schemaPage.main(schemaPicked); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
   };
@@ -381,6 +395,7 @@ export function mountTerms(app, store, dicts) {
       current = dd.dataset.dict;
       picked = -1;
       ossiePicked = null;
+      schemaPicked = -1;
       tab = "overview";
       confirmDelete = false;
       const d = dictOf(current);
@@ -456,6 +471,8 @@ export function mountTerms(app, store, dicts) {
     const doc = e.target.closest("[data-doc]");
     if (doc) { app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
     const term = e.target.closest("[data-term]");
+    /* a term named from the schema view opens in the dictionary in use */
+    if (term && current === "schema") { app.actions.openTerm(Number(term.dataset.term)); return; }
     if (term) { picked = Number(term.dataset.term); render(); }
   });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") draftName = e.target.value; });
@@ -473,7 +490,15 @@ export function mountTerms(app, store, dicts) {
     e.stopPropagation();
     await importText(await f.text(), f.name.replace(/\.json$/i, ""));
   });
-  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
+  find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else if (current === "schema") tree.innerHTML = schemaPage.tree(filter, schemaPicked); else renderTree(); });
+  /* a table of the schema picked, in the side tree or the overview */
+  host.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-dbtable]");
+    if (!t || current !== "schema") return;
+    schemaPicked = Number(t.dataset.dbtable);
+    render();
+  });
+  app.on("schema", () => render());
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
   app.on("privacy", render);

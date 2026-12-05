@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The company's database schema (schema.json or the managed CSV, after metchurial): sheets tied to the tables they
+  are extracts of, queries' columns resolved, Ossie sources and types from the database, a Schema view, and a term's
+  columns in the database.
 - The company's sensitive.json and permission.json (after metchurial), opened in Settings: columns matched by name,
   near name or strictly, wherever they are read, masked by their type and rule; an employee's permissions unmask
   what they grant.

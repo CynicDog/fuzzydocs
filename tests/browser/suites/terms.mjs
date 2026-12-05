@@ -394,4 +394,35 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Schema: the company's schema opened in Settings; the Schema view lists its tables and what the folder uses; a table's columns, types, terms and its extract; a term's columns in the database", async ({ browser }) => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-schema-"));
+    writeFileSync(path.join(dir, "schema.csv"), "SERVER,SCHEMA,TABLE,COLNAME,TYPENAME,LENGTH,SCALE\ngold,CRM,TBCUST,고객번호,VARCHAR,10,\ngold,CRM,TBCUST,이름,VARCHAR,100,\ngold,CRM,TBCUST,지역,VARCHAR,20,\ngold,CRM,TBETC,X,INTEGER,,\n");
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click("#setbtn");
+    const chooser = page.waitForEvent("filechooser");
+    await page.click('#setbody button[data-reg-open="schema"]');
+    await (await chooser).setFiles(path.join(dir, "schema.csv"));
+    await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size === 2);
+    await page.click("#setclose");
+    await page.click('#termsview .tdict[data-dict="schema"]');
+    assert.match(await page.textContent("#termsview .tcards"), /2\s*tables[\s\S]*1\s*tables the folder uses/);
+    await page.click('#termsview .ttree [data-dbtable="0"]');
+    const main = await page.textContent("#termsview .tmain");
+    assert.match(main, /gold\.CRM\.TBCUST/);
+    assert.match(main, /VARCHAR\(10\)/);
+    assert.match(main, /customers\.csv/);
+    /* a term named from the schema opens on its page, with its columns in the database */
+    await page.click('#termsview .tmain button.tchip[data-term] >> text=고객번호');
+    assert.match(await page.textContent("#termsview .tmain"), /In the database[\s\S]*gold\.CRM\.TBCUST[\s\S]*고객번호/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
