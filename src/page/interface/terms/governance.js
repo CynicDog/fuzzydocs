@@ -1,101 +1,89 @@
 // SPDX-License-Identifier: Apache-2.0
-// 거버넌스: the business dictionary, the IT meta, the schema and personal data on one page, joined by the semantic
-// bridge (application/semantic). Four tabs, chosen by toggle buttons:
-// - 다리 (the bridge): each term of the dictionary in use with its standard column. A sure link applies by itself; an
-//   uncertain one asks for a choice among its candidates (or none), kept with the dictionary. Where a linked term and
-//   its standard disagree (personal data on one side, types), it says so, with the fix at hand.
-// - 데이터셋: every table of the schema, by server, with its columns: the standard each is or strays from, its term
-//   through the bridge, whether and how it is masked, and the folder's sheets and queries that use the table.
-// - 개인정보: the folder's sensitive columns and how each was matched, the near names, the suspects (marked as
-//   personal data here), and what the folder's queries expose.
+// 거버넌스: the company's data as its business terms define it. A business term defines a standard column of the IT
+// meta (its physical name, type, and whether it is personal data under which masking rule); the standard is used in
+// the tables of every server (the schema, from SYSCAT); the masking follows the standard wherever it is found. Four tabs,
+// chosen by toggle buttons:
+// - IT 메타: every standard column with the business term it is, whether it is personal data and how it is masked, and
+//   the servers and tables that use it (as named, deviating, or under a near, non-standard name);
+// - 스키마: every table of every server, its columns each with its standard, its term and its masking, and the folder's
+//   sheets and queries that use the table;
+// - 개인정보: the folder's sensitive columns and how each was matched, the near names, the suspects, what queries expose;
 // - 파일: the registry files (IT meta, standard words, schema, sensitive, permission), opened or replaced here.
+// A term and its standard are joined by ./semantic.js; the joining is chosen or confirmed on the term's own page.
 
 import { queryExposures, staleEntries, suspectEntries } from "../../application/glossary/index.js";
-import { bridgeIssues, conformance, proposeBridge } from "../../application/semantic/index.js";
-import { typeKind } from "../../domain/glossary/index.js";
 import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
 
-const GOV_TABS = ["bridge", "datasets", "privacy", "files"];
+const GOV_TABS = ["meta", "schema", "privacy", "files"];
+const META_FILTERS = ["all", "sensitive", "noTerm", "unused", "off"];
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ glossary: () => { terms: any[] } | null, dictionary: () => any }} o the dictionary in use, and its record
+ * @param {{ glossary: () => { terms: any[] } | null, semantic: ReturnType<import("./semantic.js").createSemantic> }} o
  */
 export function governanceView(app, o) {
-  let tab = "bridge", cache = null;
+  let tab = "meta", filter = "all", pickedStd = "", pickedTable = "";
+  const sem = o.semantic;
   const docLink = (i) => { const d = app.corpus.docs[i]; return `<button type="button" class="tdoc" data-doc="${i}" title="${esc(d.path)}"><span class="dot ${familyClass(d.family)}"></span>${esc(d.name)}</button>`; };
   const typeText = (c) => (c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "—");
   const rule = (encType, r) => esc([encType, r].filter(Boolean).join(" · ") || app.t("gov.dictionary"));
-  const termKey = (t) => String(t.record ?? t.name);
-
-  /* the bridge, made again when the dictionary, the meta or the folder changes */
-  const bridge = () => {
-    const g = o.glossary(), meta = app.meta;
-    if (!g || !meta) return null;
-    if (cache && cache.g === g && cache.meta === meta && cache.corpus === app.corpus) return cache.list;
-    const meaning = app.corpus && app.corpus.closeness ? (names, logical) => app.corpus.closeness(logical, names) : null;
-    const list = proposeBridge(g.terms, { columns: meta.columns, words: meta.words }, { docs: app.corpus ? app.corpus.docs : [], meaning });
-    cache = { g, meta, corpus: app.corpus, list };
-    return list;
-  };
-  /* a term's standard column: the person's choice, else a sure link */
-  const linkOf = (b) => {
-    /* (as application/semantic's bridgeLink, with how the link came to be) */
-    const d = o.dictionary(), chosen = d && d.bridge ? d.bridge[termKey(b.term)] : undefined;
-    if (chosen === "") return { column: null, how: "none" };
-    if (chosen) { const l = b.links.find((x) => x.column.physical === chosen); const c = l ? l.column : app.meta.physical(chosen); return c ? { column: c, how: "chosen", link: l } : { column: null, how: "none" }; }
-    return b.sure ? { column: b.links[0].column, how: "sure", link: b.links[0] } : { column: null, how: b.links.length ? "ask" : "none" };
-  };
-  /* the term each standard column is, through the bridge */
-  const termByPhysical = () => {
-    const out = new Map(), list = bridge() || [];
-    for (const b of list) { const l = linkOf(b); if (l.column) out.set(l.column.physical.toUpperCase(), b.term); }
-    return out;
-  };
+  const termChip = (t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`;
+  const statusOf = (k) => k.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>`
+    : k.status === "deviates" ? `<span class="tkind bad">${esc(k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>`
+    : `<span class="tkind bad">${esc(k.near ? app.t("gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
+  const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
 
   const tabsHtml = () => `<div class="tseg govtabs" role="group" aria-label="${esc(app.t("gov.title"))}">${GOV_TABS.map((k) => `<button type="button" data-govtab="${k}" aria-pressed="${tab === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>`;
 
-  const bridgeHtml = () => {
-    const g = o.glossary();
-    if (!g) return `<p class="tnone">${esc(app.t("gov.needDict"))}</p>`;
-    if (!app.meta) return `<p class="tnone">${esc(app.t("gov.needMeta"))}</p>`;
-    const list = bridge(), byGroup = new Map();
-    let linked = 0, ask = 0;
-    for (const b of list) { const l = linkOf(b); if (l.column) linked++; if (l.how === "ask") ask++; const k = b.term.path[0] || "—"; if (!byGroup.has(k)) byGroup.set(k, []); byGroup.get(k).push([b, l]); }
-    const signal = (s) => `<span class="gsig" title="${esc(s.why)}">${esc(app.t("gov.sig." + s.name))} ${Math.round(s.score * 100)}</span>`;
-    const row = ([b, l]) => {
-      const t = b.term, issues = l.column ? bridgeIssues(t, l.column, typeKind) : [];
-      const right = l.column
-        ? `<span class="gstd"><b>${esc(l.column.physical)}</b> <span class="tsub">${esc(l.column.logical)} · ${esc(typeText(l.column))}</span>${l.column.sensitive ? ` <span class="tkind bad">${esc(rule(l.column.encType, l.column.rule))}</span>` : ""}</span>` +
-          `<span class="gsigs">${l.how === "sure" ? `<span class="gauto">${esc(app.t("gov.auto"))}</span>` : `<span class="gauto">${esc(app.t("gov.chosen"))}</span>`}${(l.link ? l.link.signals : []).map(signal).join("")}</span>`
-        : l.how === "ask"
-          ? `<span class="tseg gchoose" role="group" aria-label="${esc(app.t("gov.choose", { term: t.name }))}">${b.links.map((x) => `<button type="button" data-bridge="${esc(termKey(t))}" data-col="${esc(x.column.physical)}" aria-pressed="false" title="${esc(x.signals.map((s) => app.t("gov.sig." + s.name) + ": " + s.why).join("\n"))}">${esc(x.column.physical)} <small>${Math.round(x.score * 100)}</small></button>`).join("")}<button type="button" data-bridge="${esc(termKey(t))}" data-col="" aria-pressed="false">${esc(app.t("gov.noneOf"))}</button></span>`
-          : `<span class="tsub">${esc(app.t(b.term.formula ? "gov.metric" : "gov.noStandard"))}</span>`;
-      const fixes = issues.map((x) => x.what === "sensitive-term" ? `<span class="gissue">${esc(app.t("gov.issue.sensitiveTerm", { col: x.column }))} <button type="button" data-term-sensitive="${esc(String(t.record))}">${esc(app.t("gov.fix.markTerm"))}</button></span>`
-        : x.what === "sensitive-meta" ? `<span class="gissue">${esc(app.t("gov.issue.sensitiveMeta", { col: x.column }))} <button type="button" data-col-sensitive="${esc(x.column)}">${esc(app.t("gov.fix.markColumn", { col: x.column }))}</button></span>`
-        : `<span class="gissue">${esc(app.t("gov.issue.type", { term: x.term, col: x.column }))}</span>`).join("");
-      const undo = l.how === "chosen" || l.how === "none" && b.links.length ? `<button type="button" class="asklink" data-bridge="${esc(termKey(t))}" data-col="?">${esc(app.t("gov.reconsider"))}</button>` : "";
-      return `<div class="grow2"><span class="gterm"><button type="button" class="asklink" data-term="${t.id}"><b>${esc(t.name)}</b></button>${t.sensitive ? ` <span class="tkind bad">${esc(app.t("ossie.sensitive"))}</span>` : ""}</span><span class="garrow" aria-hidden="true">→</span>${right}${undo}${fixes ? `<div class="gfixes">${fixes}</div>` : ""}</div>`;
+  /* IT 메타: the standards on the left, each with its term and how it is used; the one picked on the right in full */
+  const metaHtml = () => {
+    const meta = app.meta;
+    if (!meta) return `<div class="govempty"><p>${esc(app.t("gov.meta.none"))}</p>${openFile("meta")}</div>`;
+    const terms = sem.termByPhysical(), conf = sem.conformance(), g = o.glossary();
+    const rows = meta.columns.map((c) => {
+      const uses = sem.usesOf(c.physical);
+      return { c, term: terms.get(c.physical.toUpperCase()) || null, uses, off: uses.filter((u) => u.status !== "standard").length };
+    });
+    const pass = { all: () => true, sensitive: (r) => r.c.sensitive, noTerm: (r) => !r.term, unused: (r) => conf && !r.uses.length, off: (r) => r.off > 0 };
+    const n = Object.fromEntries(META_FILTERS.map((k) => [k, rows.filter(pass[k]).length]));
+    const shown = rows.filter(pass[filter]);
+    const sel = shown.find((r) => r.c.physical === pickedStd) || shown[0];
+    let html = `<div class="tcards"><div class="tcard"><b>${meta.size}</b><span>${esc(app.t("gov.meta.standards"))}</span></div>` +
+      `<div class="tcard${g && n.noTerm ? " warn" : ""}"><b>${g ? meta.size - n.noTerm : "—"}</b><span>${esc(app.t("gov.meta.named"))}</span></div>` +
+      `<div class="tcard"><b>${n.sensitive}</b><span>${esc(app.t("gov.meta.sensitive"))}</span></div>` +
+      (conf ? `<div class="tcard"><b>${meta.size - n.unused}</b><span>${esc(app.t("gov.meta.used", { s: new Set(app.schema.tables.map((t) => t.server)).size }))}</span></div><div class="tcard${n.off ? " warn" : ""}"><b>${n.off}</b><span>${esc(app.t("gov.meta.off"))}</span></div>` : "") + "</div>";
+    if (!g) html += `<p class="thint">${esc(app.t("gov.meta.needDict"))}</p>`;
+    if (!conf) html += `<p class="thint">${esc(app.t("gov.meta.needSchema"))} ${openFile("schema")}</p>`;
+    html += `<div class="tseg gfilter" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${META_FILTERS.filter((k) => k === "all" || k === filter || n[k]).filter((k) => (k !== "unused" && k !== "off") || conf).filter((k) => k !== "noTerm" || g).map((k) => `<button type="button" data-metafilter="${k}" aria-pressed="${filter === k}">${esc(app.t("gov.meta.f." + k))} <small>${n[k]}</small></button>`).join("")}</div>`;
+    const item = ({ c, term, uses, off }) => `<button type="button" class="gitem${sel && sel.c === c ? " on" : ""}" data-gstd="${esc(c.physical)}" aria-pressed="${!!(sel && sel.c === c)}"><span class="gitem-top"><span class="mphys">${esc(c.physical)}</span>${c.sensitive ? `<span class="gdot bad" title="${esc(app.t("ossie.sensitive"))}"></span>` : ""}<span class="grow"></span>${conf ? `<span class="tsub">${uses.length ? esc(app.t("gov.meta.inTables", { n: uses.length })) : esc(app.t("gov.meta.unusedOne"))}</span>${off ? `<span class="gdot warn" title="${esc(app.t("gov.meta.offN", { n: off }))}"></span>` : ""}` : ""}</span><span class="gitem-sub">${esc(c.logical)}${term ? ` · <b>${esc(term.name)}</b>` : ""}</span></button>`;
+    const pane = (r) => {
+      if (!r) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+      const { c, term, uses } = r;
+      const by = new Map();
+      for (const u of uses) { const k = u.server || "—"; if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
+      return `<div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div>` +
+        (c.about ? `<p>${esc(c.about)}</p>` : "") +
+        `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${term ? `${termChip(term)}${term.about ? ` <span class="tsub">${esc(term.about)}</span>` : ""}` : `<span class="tsub">${esc(app.t(g ? "gov.meta.noTerm" : "gov.meta.needDict"))}</span>`}</dd>` +
+        `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : term && term.sensitive ? `<span class="tkind bad">${esc(app.t("gov.meta.byTerm", { term: term.name }))}</span>` : "—"}</dd></dl>` +
+        (conf ? (uses.length ? [...by].map(([server, us]) => `<h4 class="gsrvh">${esc(server)} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: us.length }))}</span></h4><div class="ttable"><table><tbody>${us.map((u) => `<tr><td>${esc([u.schema, u.table].filter(Boolean).join("."))}</td><td><b>${esc(u.column)}</b></td><td><code>${esc(typeText(u))}</code></td><td>${statusOf(u)}</td></tr>`).join("")}</tbody></table></div>`).join("") : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
     };
-    /* the terms whose standard column is personal data but are not marked so: one button for them all */
-    const unmarked = list.map((b) => [b, linkOf(b)]).filter(([b, l]) => l.column && l.column.sensitive && !b.term.sensitive).map(([b]) => b.term.record);
-    const bulk = unmarked.length > 1 ? `<div class="gbulk"><span>${esc(app.t("gov.bulk.sensitive", { n: unmarked.length }))}</span><button type="button" class="primary" data-terms-sensitive="${esc(unmarked.join(","))}">${esc(app.t("gov.bulk.apply"))}</button></div>` : "";
-    return bulk + `<div class="tcards"><div class="tcard"><b>${linked}/${list.length}</b><span>${esc(app.t("gov.linked"))}</span></div><div class="tcard${ask ? " warn" : ""}"><b>${ask}</b><span>${esc(app.t("gov.toChoose"))}</span></div><div class="tcard"><b>${app.meta.size}</b><span>${esc(app.t("gov.standards"))}</span></div></div>` +
-      `<p class="thint">${esc(app.t("gov.bridge.why"))}</p>` +
-      (ask ? `<section><h3>${esc(app.t("gov.askTitle"))}</h3>${list.map((b) => [b, linkOf(b)]).filter(([, l]) => l.how === "ask").map(row).join("")}</section>` : "") +
-      [...byGroup].map(([k, rows]) => `<section><h3>${esc(k)}</h3>${rows.filter(([, l]) => l.how !== "ask").map(row).join("")}</section>`).join("");
+    html += `<div class="gsplit"><div class="glist" role="list">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}</div><div class="gpane">${pane(sel)}</div></div>`;
+    if (meta.words && meta.words.length) html += `<section><h3>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</h3><div class="tchips">${meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`).join("")}</div></section>`;
+    return html;
   };
 
-  const datasetsHtml = () => {
+  /* 스키마: the servers' tables on the left, each with a square a column coloured by its standing; the one picked on
+     the right, its columns with their standard, term and masking, and the folder's files that use it */
+  const schemaHtml = () => {
     const s = app.schema;
-    if (!s || !s.size) return `<p class="tnone">${esc(app.t("schema.none"))}</p>`;
-    const conf = app.meta ? conformance(s, app.meta) : null, terms = termByPhysical();
-    /* without a bridge, a column is named by the dictionary's names alone */
+    if (!s || !s.size) return `<div class="govempty"><p>${esc(app.t("schema.none"))}</p>${openFile("schema")}</div>`;
+    const conf = sem.conformance(), terms = sem.termByPhysical();
+    const byCol = new Map(conf ? conf.columns.map((c) => [[c.server, c.schema, c.table, c.column].join("|"), c]) : []);
+    /* without the meta, a column is named by the dictionary's names alone */
     const byName = new Map();
     for (const t of (o.glossary() || { terms: [] }).terms) for (const n of [t.name, t.korean, ...t.synonyms].filter(Boolean)) if (!byName.has(keyOfName(n))) byName.set(keyOfName(n), t);
-    const byCol = new Map(conf ? conf.columns.map((c) => [[c.server, c.schema, c.table, c.column].join("|"), c]) : []);
     const docs = app.corpus ? app.corpus.docs : [];
     const usesOf = (t) => {
       const name = keyOfName(t.table), out = { extracts: [], queries: [] };
@@ -105,21 +93,31 @@ export function governanceView(app, o) {
       });
       return out;
     };
+    const keyOfTable = (t) => [t.server, t.schema, t.table].join("|");
+    const colInfo = (t, c) => {
+      const k = byCol.get([t.server, t.schema, t.table, c.name].join("|"));
+      const term = terms.get(c.name.toUpperCase()) || (k && k.near ? terms.get(k.near.physical.toUpperCase()) : null) || byName.get(keyOfName(c.name)) || null;
+      const r = app.cellRule(c.name, { tables: [t.table], schema: t.schema }, true);
+      return { k, term, r };
+    };
+    const sel = s.tables.find((t) => keyOfTable(t) === pickedTable) || s.tables[0];
     const servers = new Map();
     for (const t of s.tables) { const k = t.server || t.catalog || "—"; if (!servers.has(k)) servers.set(k, []); servers.get(k).push(t); }
-    const cards = conf ? `<div class="tcards"><div class="tcard"><b>${s.size}</b><span>${esc(app.t("schema.tables"))}</span></div><div class="tcard"><b>${conf.standard}</b><span>${esc(app.t("gov.std.standard"))}</span></div><div class="tcard${conf.deviates ? " warn" : ""}"><b>${conf.deviates}</b><span>${esc(app.t("gov.std.deviates"))}</span></div><div class="tcard${conf.nonstandard ? " warn" : ""}"><b>${conf.nonstandard}</b><span>${esc(app.t("gov.std.nonstandard"))}</span></div><div class="tcard"><b>${terms.size}</b><span>${esc(app.t("gov.std.named"))}</span></div></div>` : `<p class="thint">${esc(app.t("gov.needMeta"))}</p>`;
-    return cards + [...servers].map(([server, tables]) => `<section><h3>${esc(server)}</h3>` + tables.map((t) => {
+    const cards = conf ? `<div class="tcards"><div class="tcard"><b>${s.size}</b><span>${esc(app.t("schema.tables"))}</span></div><div class="tcard"><b>${conf.standard}</b><span>${esc(app.t("gov.std.standard"))}</span></div><div class="tcard${conf.deviates ? " warn" : ""}"><b>${conf.deviates}</b><span>${esc(app.t("gov.std.deviates"))}</span></div><div class="tcard${conf.nonstandard ? " warn" : ""}"><b>${conf.nonstandard}</b><span>${esc(app.t("gov.std.nonstandard"))}</span></div></div>` : `<p class="thint">${esc(app.t("gov.meta.forSchema"))} ${openFile("meta")}</p>`;
+    const strip = (t) => `<span class="gstrip" aria-hidden="true">${t.columns.map((c) => { const { k, r } = colInfo(t, c); const cls = r ? "bad" : !k ? "" : k.status === "standard" ? "ok" : "warn"; return `<i class="${cls}"></i>`; }).join("")}</span>`;
+    const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span>${strip(t)}</button>`; };
+    const legend = `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
+    const pane = (t) => {
       const u = usesOf(t);
       const rows = t.columns.map((c) => {
-        const k = byCol.get([t.server, t.schema, t.table, c.name].join("|")), std = k && k.standard, term = terms.get(c.name.toUpperCase()) || (k && k.near ? terms.get(k.near.physical.toUpperCase()) : null) || byName.get(keyOfName(c.name));
-        const r = app.cellRule(c.name, { tables: [t.table], schema: t.schema }, true);
-        const status = !k ? "" : k.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>` : k.status === "deviates" ? `<span class="tkind bad">${esc(k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>` : `<span class="tkind bad">${esc(k.near ? app.t("gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
-        return `<tr><td><b>${esc(c.name)}</b></td><td><code>${esc(typeText(c))}</code></td><td>${status}</td><td>${std ? esc(std.logical) : "—"}</td><td>${term ? `<button type="button" class="tchip" data-term="${term.id}">${esc(term.name)}</button>` : "—"}</td><td>${r ? `<span class="tkind bad">${rule(r.encType, r.rule)}</span>` : "—"}</td></tr>`;
+        const { k, term, r } = colInfo(t, c), std = k && k.standard;
+        return `<tr><td><b>${esc(c.name)}</b>${std ? `<div class="tsub">${esc(std.logical)}</div>` : ""}</td><td><code>${esc(typeText(c))}</code></td><td>${k ? statusOf(k) : "—"}</td><td>${term ? termChip(term) : "—"}</td><td>${r ? `<span class="tkind bad">${rule(r.encType, r.rule)}</span>` : "—"}</td></tr>`;
       }).join("");
-      return `<details class="gtable"><summary><b>${esc(tableName(t))}</b> <span class="tsub">${esc(app.t("gov.tableSum", { n: t.columns.length, e: u.extracts.length, q: u.queries.length }))}</span></summary>` +
-        `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("gov.logical"))}</th><th>${esc(app.t("schema.term"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-        (u.extracts.length || u.queries.length ? `<div class="tmentions">${[...u.extracts, ...u.queries].map(docLink).join("")}</div>` : "") + "</details>";
-    }).join("") + "</section>").join("");
+      return `<div class="gpane-head"><span class="tsub">${esc(t.server || t.catalog || "")}</span><span class="mphys big">${esc(tableName(t))}</span></div>` +
+        `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("gov.meta.term"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+        (u.extracts.length || u.queries.length ? `<h4 class="gsrvh">${esc(app.t("gov.usedBy"))}</h4><div class="tmentions">${[...u.extracts, ...u.queries].map(docLink).join("")}</div>` : `<p class="tsub">${esc(app.t("gov.notUsed"))}</p>`);
+    };
+    return cards + legend + `<div class="gsplit"><div class="glist" role="list">${[...servers].map(([server, tables]) => `<div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>` + tables.map(item).join("")).join("")}</div><div class="gpane">${pane(sel)}</div></div>`;
   };
 
   const privacyHtml = () => {
@@ -150,14 +148,14 @@ export function governanceView(app, o) {
 
   return {
     main() {
-      const body = tab === "bridge" ? bridgeHtml() : tab === "datasets" ? datasetsHtml() : tab === "privacy" ? privacyHtml() : filesHtml();
+      const body = tab === "meta" ? metaHtml() : tab === "schema" ? schemaHtml() : tab === "privacy" ? privacyHtml() : filesHtml();
       return `<div class="tbar1"><h2>${esc(app.t("gov.title"))}</h2><span class="grow"></span>${tabsHtml()}</div><p class="thint">${esc(app.t("gov.why"))}</p>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
     },
     setTab(t) { if (GOV_TABS.includes(t)) tab = t; },
+    setFilter(f) { if (META_FILTERS.includes(f)) filter = f; },
+    pickStandard(p) { pickedStd = p; },
+    pickTable(k) { pickedTable = k; },
     tab: () => tab,
     markSuspect(i) { const s = app.privacy.suspects[i]; if (!s) return; const [e] = suspectEntries([s]); app.actions.markSensitive({ ...e, encType: e.enc_type }); },
-    /** A standard column marked as personal data in the page, by its physical and logical names, with the type its term says. */
-    markColumn(physical) { const c = app.meta && app.meta.physical(physical); if (!c) return; for (const column of [c.physical, c.logical].filter(Boolean)) app.actions.markSensitive({ column, encType: c.encType }); },
-    forget() { cache = null; },
   };
 }
