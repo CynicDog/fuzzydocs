@@ -96,6 +96,39 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: 컬럼으로 사용된 문서 a page at a time: 10 rows first, then 30, 50, 100 or all; the pages turned", async ({ browser }) => {
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-cols-")), "매출들");
+    mkdirSync(dir);
+    for (let i = 1; i <= 23; i++) writeFileSync(path.join(dir, `지점${String(i).padStart(2, "0")}.csv`), `지점,매출\n본점,${i * 100}\n분점,${i * 120}\n`);
+    const { page, context, errors } = await openPage(browser);
+    await page.setInputFiles("#picker", dir);
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 23, null, { timeout: 60000 });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "매출").id);
+    await page.click(`#termsview .ttree [data-term="${id}"]`);
+    const rows = () => page.locator("#termsview .tcolsof tbody tr").count();
+    assert.equal(await rows(), 10);
+    assert.equal(await page.getAttribute('#termsview button[data-cols-per="10"]', "aria-pressed"), "true");
+    await page.click('#termsview button[data-cols-page="1"]');
+    assert.equal(await rows(), 10);
+    await page.click('#termsview button[data-cols-page="2"]');
+    assert.equal(await rows(), 3, "the last page holds the rest");
+    await page.click('#termsview button[data-cols-per="30"]');
+    assert.equal(await rows(), 23);
+    assert.equal(await page.locator("#termsview button[data-cols-page]").count(), 0, "one page, no turning");
+    await page.click('#termsview button[data-cols-per="0"]');
+    assert.equal(await rows(), 23);
+    await page.click('#termsview button[data-cols-per="10"]');
+    assert.equal(await rows(), 10);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a term in the space of meaning: its nearest words on a plane with their cosines; one picked, the cosine worked out from the two vectors", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
@@ -121,6 +154,9 @@ export const tests = [
     await page.click('#termsview button[data-space-dims="3"]');
     const s3 = page.locator("#termsview svg[data-space-3d]");
     await s3.waitFor();
+    assert.equal(await s3.locator(".spgizmo line").count(), 3, "x, y, z in the corner");
+    const gizmo = () => s3.locator(".spgizmo line.gx").getAttribute("x2");
+    const gBefore = await gizmo();
     const before = await s3.locator(".sppt circle").first().getAttribute("cx");
     const box = await s3.boundingBox();
     await page.mouse.move(box.x + 20, box.y + 20);
@@ -128,7 +164,13 @@ export const tests = [
     await page.mouse.move(box.x + 120, box.y + 40, { steps: 4 });
     await page.mouse.up();
     assert.notEqual(await s3.locator(".sppt circle").first().getAttribute("cx"), before, "a drag turns the 3D view");
+    assert.notEqual(await gizmo(), gBefore, "and the corner's axes with it");
     assert.equal(await page.locator("#termsview .spword").count(), await s3.locator(".sppt").count(), "every word in 3D too");
+    /* a word clicked in 3D: the view turns until it faces the viewer, drawn whole */
+    const last = (await page.locator("#termsview .spword .spname").last().textContent()).trim();
+    await page.click(`#termsview .spword[data-space-pick="${last}"]`);
+    await page.waitForTimeout(700);
+    assert.equal(await s3.locator(`.sppt.on[data-space-pick="${last}"]`).getAttribute("style"), "opacity:1.00", "the word picked comes to the front");
     await page.click('#termsview button[data-space-dims="2"]');
     assert.deepEqual(errors, []);
     await context.close();

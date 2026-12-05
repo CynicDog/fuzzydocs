@@ -27,7 +27,7 @@ import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
-import { space3dInner, spaceHtml, spaceLayout } from "./space.js";
+import { space3dInner, spaceFacing, spaceHtml, spaceLayout, spaceSize } from "./space.js";
 import { termPickerResults, termSensitiveRow, termStandardHtml } from "./standard.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
@@ -52,7 +52,10 @@ export function mountTerms(app, store, dicts) {
   const pivotStates = new Map(), entryStates = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
   let spacePick = "", spaceDims = 2, spaceLast = null;
+  /* 컬럼으로 사용된 문서, a page at a time: its size (0 all) and page, the page going back to the first for another term */
+  let colsPer = 10, colsPage = 0, colsOf = null;
   const spaceRot = { yaw: 0.6, pitch: -0.35 };
+  let spaceTurn = 0;
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
   let codeNow = null;
   let usesCache = null;
@@ -263,16 +266,21 @@ export function mountTerms(app, store, dicts) {
         u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
     }
     html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    if (colsOf !== t.id) { colsOf = t.id; colsPage = 0; }
+    const colPages = colsPer ? Math.max(1, Math.ceil(u.columns.length / colsPer)) : 1;
+    if (colsPage >= colPages) colsPage = colPages - 1;
+    const colsShown = colsPer ? u.columns.slice(colsPage * colsPer, (colsPage + 1) * colsPer) : u.columns;
+    const colsPager = u.columns.length > 10 ? `<div class="rpager tcolpager"><span class="tseg" role="group" aria-label="${esc(app.t("terms.perPage"))}">${[10, 30, 50, 100, 0].map((n) => `<button type="button" data-cols-per="${n}" aria-pressed="${colsPer === n}">${n ? n : esc(app.t("terms.all"))}</button>`).join("")}</span>${colPages > 1 ? `<button type="button" data-cols-page="${colsPage - 1}" ${colsPage ? "" : "disabled"} aria-label="${esc(app.t("terms.prevPage"))}">‹</button><span class="tsub">${esc(app.t("reg.page", { p: colsPage + 1, of: colPages, n: u.columns.length }))}</span><button type="button" data-cols-page="${colsPage + 1}" ${colsPage + 1 < colPages ? "" : "disabled"} aria-label="${esc(app.t("terms.nextPage"))}">›</button>` : `<span class="tsub">${esc(app.t("terms.rows", { n: u.columns.length }))}</span>`}</div>` : "";
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable tcolsof"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
-      "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
+      colsShown.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
+      "</tbody></table></div>" + colsPager : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     /* the folder's own candidates for synonyms: the words near the term in the space of meaning (LSA), shown with
        their numbers: on a plane, their cosines, and one worked out */
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
     const ex = app.corpus.explainNear ? app.corpus.explainNear(t.name, 30) : null;
     if (ex) ex.near = ex.near.filter((x) => x.cos > 0.3 && !names.has(normalName(x.name))).slice(0, 14);
     spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
-    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p>${spaceHtml(app, ex, spacePick, { dims: spaceDims, rot: spaceRot })}</section>`;
+    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { dims: spaceDims, rot: spaceRot })}</div></section>`;
     main.innerHTML = html;
   };
 
@@ -371,7 +379,16 @@ export function mountTerms(app, store, dicts) {
     if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); codeNow = governancePage.code(); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
+    fitSpace();
   };
+  /* the map drawn again at the width its column has, when that is not the width it was drawn at; and so on every resize */
+  function fitSpace() {
+    const body = main.querySelector(".tspace .spbody"), svg = body && body.querySelector("svg.spmap");
+    if (!svg || !spaceLast || !svg.clientWidth) return;
+    if (spaceSize(svg.clientWidth)) body.innerHTML = spaceHtml(app, spaceLast.ex, spacePick, { dims: spaceDims, rot: spaceRot });
+  }
+  let fitting = 0;
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitSpace); }).observe(main);
 
   side.addEventListener("click", (e) => {
     const a = e.target.closest("button[data-act]");
@@ -476,6 +493,7 @@ export function mountTerms(app, store, dicts) {
   main.addEventListener("pointerdown", (e) => {
     const svg = e.target.closest && e.target.closest("svg[data-space-3d]");
     if (!svg || !spaceLast || e.target.closest("[data-space-pick]")) return;
+    spaceTurn++;
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
     let x0 = e.clientX, y0 = e.clientY;
@@ -512,10 +530,49 @@ export function mountTerms(app, store, dicts) {
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
+    const cp = e.target.closest("button[data-cols-per], button[data-cols-page]");
+    if (cp) {
+      e.stopPropagation();
+      if (cp.dataset.colsPer !== undefined) { colsPer = Number(cp.dataset.colsPer); colsPage = 0; }
+      else colsPage = Math.max(0, Number(cp.dataset.colsPage));
+      const sec = cp.closest("section"), top = sec ? sec.getBoundingClientRect().top : 0, y = main.scrollTop;
+      render();
+      main.scrollTop = y;
+      /* the table's heading kept where it was on screen */
+      const again = main.querySelector(".tcolsof")?.closest("section");
+      if (again && sec) main.scrollTop += again.getBoundingClientRect().top - top;
+      return;
+    }
     const dm = e.target.closest("button[data-space-dims]");
     if (dm) { e.stopPropagation(); spaceDims = Number(dm.dataset.spaceDims); const y = main.scrollTop; render(); main.scrollTop = y; return; }
     const sp = e.target.closest("[data-space-pick]");
-    if (sp) { e.stopPropagation(); spacePick = sp.dataset.spacePick; const y = main.scrollTop; render(); main.scrollTop = y; return; }
+    if (sp) {
+      e.stopPropagation();
+      spacePick = sp.dataset.spacePick;
+      const y = main.scrollTop;
+      render();
+      main.scrollTop = y;
+      /* in 3D, the view turned (eased, half a second; at once under reduced motion) until the word picked faces the viewer */
+      const to = spaceDims === 3 && spaceLast ? spaceFacing(spaceLast.ex, spaceLast.layout, spacePick) : null;
+      const svg = to && main.querySelector("svg[data-space-3d]");
+      if (svg) {
+        const pick = spaceLast.ex.near.find((x) => x.name === spacePick), from = { ...spaceRot };
+        let dy = (to.yaw - from.yaw) % (Math.PI * 2);
+        if (dy > Math.PI) dy -= Math.PI * 2;
+        if (dy < -Math.PI) dy += Math.PI * 2;
+        const quick = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now(), turnId = ++spaceTurn;
+        const step = (now) => {
+          if (turnId !== spaceTurn) return;
+          const k = quick ? 1 : Math.min(1, (now - t0) / 500), ease = 1 - (1 - k) ** 3;
+          spaceRot.yaw = from.yaw + dy * ease;
+          spaceRot.pitch = from.pitch + (to.pitch - from.pitch) * ease;
+          svg.innerHTML = space3dInner(spaceLast.ex, pick, spaceRot, spaceLast.layout);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+      return;
+    }
     const go = e.target.closest("button[data-goto-std]");
     if (go) { e.stopPropagation(); current = "governance"; governancePage.setTab("meta"); governancePage.setFilter("all"); governancePage.pickStandard(go.dataset.gotoStd); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
     const as = e.target.closest("button[data-assign]");

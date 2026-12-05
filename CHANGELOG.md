@@ -12,6 +12,9 @@ Semantic Versioning.
 
 ### Changed
 
+- A term's 컬럼으로 사용된 문서 a page at a time: 10 rows first, or 30, 50, 100 or all. Its map of words as wide as its
+  column (its text and dots their own size), drawn again as the window changes; in 3D a small x, y, z in the corner
+  showing the angle looked at, and a word clicked turned to the front. No colour legend.
 - A term's map of its words in 2D or 3D: 3D along the vectors' three main directions, turned by a drag; in both, each
   word coloured by one more direction (blue to red), so that two words close on the map but far in colour are told
   apart. In 2D the links are straight. A SQL file's tables are 원천 테이블 and 타겟 테이블.
