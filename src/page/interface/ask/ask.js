@@ -5,6 +5,9 @@
 // narrow it (그 중 …, among them …), drop what holds a word (초안은 빼고, except drafts), keep kinds of file (엑셀만, only
 // PDFs), or ask the last answer something (최신은?, 누가 썼어?, 몇 개?). The answer says what was found in sentences made
 // from what the search returns. One conversation per page: the box on Home and the one in the dialog share it.
+//
+// Past conversations are kept in this browser, by their questions (the answers depend on the folder open, so a
+// conversation opened again is asked again, question by question).
 
 import { readTurn, widen } from "../../domain/ask/index.js";
 import { dateText, esc, familyClass, folderOf } from "../app/index.js";
@@ -21,6 +24,22 @@ export function askerOf(app) {
   let log = [];
   /** @type {{ results: any[], words: string[] } | null} */
   let last = null;
+  /* the past conversations: { id, title, at, questions } */
+  const HISTORY_KEY = "fuzzydocs-ask-history";
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_e) { history = []; }
+  let currentId = "";
+  const keepHistory = () => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50))); } catch (_e) { /* not kept */ } };
+  const questions = () => log.filter((m) => m.who === "me").map((m) => m.text);
+  /* the conversation going on, written into the history as it grows */
+  const remember = () => {
+    const qs = questions();
+    if (!qs.length) return;
+    if (!currentId) currentId = "c" + Date.now().toString(36);
+    const entry = { id: currentId, title: qs[0].slice(0, 60), at: Date.now(), questions: qs };
+    history = [entry, ...history.filter((h) => h.id !== currentId)];
+    keepHistory();
+  };
 
   const markSnippet = (s) => {
     let out = "", at = 0;
@@ -119,14 +138,36 @@ export function askerOf(app) {
     ask(text) {
       const t = String(text || "").trim();
       if (!t) return "";
-      log.push({ who: "me", html: esc(t) });
+      log.push({ who: "me", html: esc(t), text: t });
       const html = answer(t);
       log.push({ who: "bot", html });
+      remember();
       app.emit("asked");
       return html;
     },
-    /** Starts over: no messages, no last answer. */
-    reset() { log = []; last = null; app.emit("asked"); },
+    /** Starts over: no messages, no last answer; the conversation stays in the history. */
+    reset() { log = []; last = null; currentId = ""; app.emit("asked"); },
+    /** The past conversations, newest first. */
+    history: () => history,
+    /** The conversation shown, if it is one of the history's. */
+    current: () => currentId,
+    /** A past conversation opened again: its questions asked again, one by one, against the folder open now. */
+    open(id) {
+      const h = history.find((x) => x.id === id);
+      if (!h) return;
+      log = [];
+      last = null;
+      currentId = h.id;
+      for (const q of h.questions) { log.push({ who: "me", html: esc(q), text: q }); log.push({ who: "bot", html: answer(q) }); }
+      app.emit("asked");
+    },
+    /** A past conversation forgotten. */
+    forget(id) {
+      history = history.filter((h) => h.id !== id);
+      if (currentId === id) currentId = "";
+      keepHistory();
+      app.emit("asked");
+    },
   };
   app.on("corpus", () => { last = null; });
   askers.set(app, asker);

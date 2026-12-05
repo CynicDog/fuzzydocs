@@ -119,7 +119,22 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .homesearch .askthread{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .askthead{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2)}
 .askthead .asknote{font:11px var(--mono);color:var(--faint);flex:1;min-width:0}
-.asklog{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.askbody{flex:1;min-height:0;display:flex}
+/* the newest at the bottom, the older scrolled up to: the first message pushed down when there is room */
+.asklog{flex:1;min-width:0;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.asklog>:first-child{margin-top:auto}
+.askhist{flex:none;width:240px;border-left:1px solid var(--line2);overflow:auto;padding:10px 8px}
+.askhist h4{margin:2px 6px 8px;font:600 11px var(--mono);letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+.askhist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.askhist li{display:flex;align-items:flex-start;border-radius:8px}
+.askhist li.on,.askhist li:hover{background:var(--line2)}
+.askhist li.none{padding:6px;font-size:12px;color:var(--faint)}
+.askpast{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;border:0;background:none;padding:6px 8px;cursor:pointer;color:var(--ink);font:inherit}
+.askpast .t{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askpast .m{font:10.5px var(--mono);color:var(--faint)}
+.askforget{border:0;background:none;color:var(--faint);cursor:pointer;width:22px;height:22px;margin:4px 4px 0 0;border-radius:5px;opacity:0}
+.askhist li:hover .askforget,.askforget:focus{opacity:1}
+@media (max-width:700px){.askhist{display:none}}
 .askmsg{max-width:92%;padding:8px 11px;border-radius:12px}
 .askmsg.me{align-self:flex-end;background:var(--accent);color:#fff}
 .askmsg.bot{align-self:flex-start;background:var(--line2)}
@@ -212,7 +227,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tacts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px 10px}
 #termsview .tacts button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:8px;padding:4px 10px;font:500 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 #termsview .tacts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-#termsview .tfind{margin:0 14px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
+#termsview .tfind{margin:12px 14px 10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
 #termsview .ttree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
 #termsview .tcat,#termsview .tterm{display:flex;align-items:center;gap:6px;height:26px;padding-right:12px;font:12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden}
 #termsview .tcat{color:var(--dim);font-weight:600}
@@ -270,6 +285,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tmentions{display:flex;flex-wrap:wrap;gap:6px 14px}
 #termsview .tmentions .n{font:10.5px var(--mono);color:var(--faint);margin-left:2px}
 #termsview .thint,#termsview .tnone{color:var(--faint);font-size:12px}
+#termsview .ttree>.tnone{margin:10px 18px}
 #termsview .tempty{max-width:640px;margin:8vh auto 0}
 #termsview .tempty h2{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tshape{font:12px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
