@@ -448,10 +448,26 @@ app.actions.openDrop = (dt) => load(() => folderFromDrop(dt), "drop");
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
 /* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
 let lastZip = { path: "", zip: null };
+/* a file of the folder by its path: as read, or, for a folder kept from an earlier visit and opened with the picker,
+   through its handle (the browser asks once); null when there is no way to it but reading the folder again */
+const fileByPath = async (path) => {
+  const had = filesByPath.get(path);
+  if (had) return had;
+  const [root, ...rest] = path.split("/"), h = handles[root];
+  if (!h || !rest.length) return null;
+  try {
+    if ((await h.queryPermission({ mode: "read" })) !== "granted" && (await h.requestPermission({ mode: "read" })) !== "granted") return null;
+    let dir = h;
+    for (const seg of rest.slice(0, -1)) dir = await dir.getDirectoryHandle(seg);
+    const file = await (await dir.getFileHandle(rest[rest.length - 1])).getFile();
+    filesByPath.set(path, file);
+    return file;
+  } catch (_e) { return null; }
+};
 app.actions.readPart = async (path, part) => {
   if (lastZip.path !== path) {
-    const file = filesByPath.get(path);
-    if (!file) throw new Error(path);
+    const file = await fileByPath(path);
+    if (!file) { const e = new Error(app.t("reader.partGone")); e.gone = true; throw e; }
     lastZip = { path, zip: zipOpen(new Uint8Array(await file.arrayBuffer())) };
   }
   return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
