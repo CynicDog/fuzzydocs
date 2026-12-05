@@ -64,7 +64,6 @@ export function mountShell(app) {
   });
 
   /* opening a folder */
-  $("homeopenbtn").addEventListener("click", () => app.actions.openFolder());
   let depth = 0;
   const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
   document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
@@ -99,7 +98,36 @@ export function mountShell(app) {
   /* errors, said once, until dismissed */
   const err = $("err");
   $("errclose").addEventListener("click", () => { err.hidden = true; });
-  app.actions.error = (text) => { $("errtext").textContent = text; err.hidden = false; };
+  app.actions.error = (text) => { $("errtext").textContent = text; err.classList.remove("note"); err.hidden = false; };
+  /* a word about what happened, not an error: said in the same place, in the plain colour */
+  app.actions.notice = (text) => { $("errtext").textContent = text; err.classList.add("note"); err.hidden = false; };
+
+  /* opening folders, from the bar: each added beside those open; the open ones listed, each closed by its × */
+  $("openbtn").addEventListener("click", () => app.actions.openFolder());
+  const rootsBtn = $("rootsbtn"), rootsPop = $("rootspop");
+  const renderRoots = () => {
+    const roots = app.state.roots || [];
+    rootsBtn.hidden = !roots.length;
+    rootsBtn.textContent = app.t("roots.button", { n: roots.length });
+    rootsBtn.setAttribute("aria-label", app.t("roots.title"));
+    rootsPop.setAttribute("aria-label", app.t("roots.title"));
+    rootsPop.innerHTML = roots.map((r, i) => `<div class="rrow"><b title="${esc(r.name)}">${esc(r.name)}</b><span>${esc(app.t("roots.files", { n: r.files.toLocaleString(app.lang) }))}</span><button type="button" data-remove="${i}" aria-label="${esc(app.t("roots.remove", { name: r.name }))}">×</button></div>`).join("") +
+      `<button type="button" class="radd" data-add>+ ${esc(app.t("roots.add"))}</button>`;
+    if (!roots.length) { rootsPop.hidden = true; rootsBtn.setAttribute("aria-expanded", "false"); }
+  };
+  rootsBtn.addEventListener("click", () => { rootsPop.hidden = !rootsPop.hidden; rootsBtn.setAttribute("aria-expanded", String(!rootsPop.hidden)); });
+  rootsPop.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    rootsPop.hidden = true;
+    rootsBtn.setAttribute("aria-expanded", "false");
+    if (b.hasAttribute("data-add")) app.actions.openFolder();
+    else if (b.dataset.remove !== undefined) app.actions.removeFolder(Number(b.dataset.remove));
+  });
+  document.addEventListener("click", (e) => { if (!rootsPop.hidden && !e.target.closest(".roots")) { rootsPop.hidden = true; rootsBtn.setAttribute("aria-expanded", "false"); } });
+  app.on("corpus", renderRoots);
+  app.on("lang", renderRoots);
+  renderRoots();
 
   /* the side panel: the types, the folder tree, the files that could not be read */
   const side = $("side");
