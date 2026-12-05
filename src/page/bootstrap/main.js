@@ -44,6 +44,9 @@ const settings = {
   /* links each document keeps: 0 is no limit, the threshold alone deciding */
   k: Number.isFinite(Number(remembered("k", "0"))) ? Number(remembered("k", "0")) : 0,
   trace: remembered("trace", "0") === "1",
+  /* the graph's shape and what it groups by, as left */
+  shape: remembered("shape", "network"),
+  groups: remembered("groups", "topics"),
 };
 const root = document.documentElement;
 const applyLook = () => {

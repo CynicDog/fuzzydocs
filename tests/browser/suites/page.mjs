@@ -308,8 +308,10 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });
     const before = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((d) => d.path).sort());
     await page.evaluate(() => FUZZYDOCS.kept.saved());
-    /* a document picked in the graph */
+    /* a document picked in the graph, shown as a tree, grouped by folders too */
     await page.click('#navbar button[data-view="graph"]');
+    await page.click('button[data-groups="folders"]');
+    await page.click('button[data-shape="tree"]');
     await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "채용/interview-notes.txt")));
     await page.reload();
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.state.kept, null, { timeout: 20000 });
@@ -317,6 +319,8 @@ export const tests = [
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.lastRead), { read: 0, kept: before.length });
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].path), "채용/interview-notes.txt");
+    assert.equal(await page.getAttribute('button[data-shape="tree"]', "aria-pressed"), "true");
+    assert.equal(await page.getAttribute('button[data-groups="folders"]', "aria-pressed"), "true");
     /* search works on the kept copy */
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("candidate").length > 0));
     await page.click('#navbar button[data-view="home"]');

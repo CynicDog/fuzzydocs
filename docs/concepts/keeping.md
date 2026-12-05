@@ -7,7 +7,8 @@ The folder read is kept in this browser's IndexedDB (database `fuzzydocs-folder`
   its terms, one record a file, keyed as the page's read cache is: folder, path, size and modified time.
 - **The folders' state**: their names and their files' paths, sizes and times (not their contents), when they were
   read, how they were opened, and the folder picker's directory handles.
-- **The view and the document picked**, in the page's own storage.
+- **The view and the document picked**, in the page's own storage, as are the graph's shape (Network, Tree, Radial)
+  and what it groups by, and the side tree's open folders.
 
 A format number is kept with the state: a later page that keeps another format starts empty rather than misreading.
 
