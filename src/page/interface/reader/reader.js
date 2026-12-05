@@ -188,10 +188,13 @@ export function mountReader(app) {
         return pad + `<span class="xt">&lt;${esc(l.name)}</span>${attrs}<span class="xt">${l.kind === "empty" ? "/&gt;" : "&gt;"}</span>`;
       }).join("\n") + (more ? `\n<span class="cut">${esc(app.t("reader.partCut", { n: lines.length, more }))}</span>` : "");
     } catch (err) {
+      /* a folder kept from an earlier visit has no files to open: said, with the way to read it again */
+      if (err && err.gone) { pre.outerHTML = `<p class="rempty">${esc(err.message)} <button type="button" data-read-again>${esc(app.t("reader.readAgain"))}</button></p>`; det.dataset.loaded = ""; return; }
       pre.textContent = String((err && err.message) || err);
     }
   }, true);
   body.addEventListener("click", (e) => {
+    if (e.target.closest("[data-read-again]")) { app.actions.readAgain(); return; }
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
     /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
     const kw = e.target.closest("button[data-term]");

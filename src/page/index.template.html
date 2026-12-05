@@ -636,6 +636,19 @@ table.docs td .why{color:var(--warn)}
 #termsview .gstrip i.ok,#termsview .glegend i.ok{background:#4f9d72}
 #termsview .gstrip i.warn,#termsview .glegend i.warn{background:#d49a2a}
 #termsview .gstrip i.bad,#termsview .glegend i.bad{background:#c4472f}
+#termsview .cbar{display:flex;width:120px;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+#termsview .cbar i{display:block;height:100%}
+#termsview .cbar i.ok,#termsview .glegend i.ok{background:#4f9d72}
+#termsview .cbar i.warn,#termsview .glegend i.warn{background:#d49a2a}
+#termsview .cbar i.bad,#termsview .glegend i.bad{background:#c4472f}
+#termsview .cbar i.none,#termsview .glegend i.none{background:var(--line)}
+#termsview .gitem .cbar-n{font:10.5px var(--mono);color:var(--faint);margin-left:6px}
+#termsview .gitem-bar{display:flex;align-items:center}
+#termsview .gcoltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+#termsview .gcolfind{flex:1;min-width:180px;max-width:300px;height:32px;padding:0 12px 0 32px;border:1px solid var(--line);border-radius:8px;background:var(--bg) no-repeat 11px 50%/13px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.8'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");font:inherit;font-size:13px;color:var(--ink);outline:none}
+#termsview .gcolfind:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+#termsview .gcols{max-height:62vh;overflow:auto}
+#termsview .gcols thead th{position:sticky;top:0;background:var(--panel);z-index:1}
 #termsview .glegend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin:6px 0}
 #termsview .glegend span{display:inline-flex;align-items:center;gap:5px}
 #termsview .gpane{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);min-width:0}
@@ -659,6 +672,8 @@ table.docs td .why{color:var(--warn)}
 #termsview .tdsubs{display:flex;flex-direction:column;margin:-2px 0 4px 14px;border-left:1px solid var(--line);padding-left:6px}
 #termsview .tdsub{text-align:left;background:none;border:0;border-radius:6px;padding:5px 9px;font:inherit;font-size:13px;color:var(--dim);cursor:pointer}
 #termsview .tdsub:hover{background:var(--hover,rgba(127,127,127,.08));color:var(--ink)}
+#termsview .tdsub small{display:block;font-size:11px;color:var(--faint);font-weight:400}
+#termsview .tdsub.add{color:var(--accent)}
 #termsview .tdsub.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);font-weight:600}
 #termsview .govtabs{margin-left:auto}
 #termsview .grow2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line2);font-size:13px}

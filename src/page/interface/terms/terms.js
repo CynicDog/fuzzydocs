@@ -400,8 +400,10 @@ export function mountTerms(app, store, dicts) {
       `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
       /* its sections, indented under it */
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
-      list.map((d) => `<button type="button" class="tdict${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" role="listitem"><b>${esc(d.name)}</b><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("") +
-      `<button type="button" class="tdict add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button>`;
+      /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
+      `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
+      `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>`;
   };
 
   const render = () => {
@@ -423,6 +425,7 @@ export function mountTerms(app, store, dicts) {
   side.addEventListener("click", (e) => {
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
+    if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d) use(d); render(); return; }
     const sub = e.target.closest("button[data-govsub]");
     if (sub) { current = "governance"; governancePage.setTab(sub.dataset.govsub); render(); return; }
     const dd = e.target.closest("[data-dict]");
@@ -551,6 +554,8 @@ export function mountTerms(app, store, dicts) {
     if (mf) { governancePage.setFilter(mf.dataset.metafilter); render(); return; }
     const gs = e.target.closest("button[data-gstd]");
     if (gs && !e.target.closest("[data-term]")) { e.stopPropagation(); const y = main.scrollTop; governancePage.pickStandard(gs.dataset.gstd); render(); main.scrollTop = y; return; }
+    const cf = e.target.closest("button[data-colfilter]");
+    if (cf) { e.stopPropagation(); const y = main.scrollTop; governancePage.setColumns({ filter: cf.dataset.colfilter }); render(); main.scrollTop = y; return; }
     const gtb = e.target.closest("button[data-gtable]");
     if (gtb) { e.stopPropagation(); const y = main.scrollTop; governancePage.pickTable(gtb.dataset.gtable); render(); main.scrollTop = y; }
   }, true);
@@ -561,6 +566,16 @@ export function mountTerms(app, store, dicts) {
     if (o) { govKind = o.dataset.govOpen; main.querySelector("input[data-gov-file]").click(); return; }
     const mk = e.target.closest("button[data-gov-mark]");
     if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
+  });
+  /* a wide table's columns found as the name is typed; the box keeps its focus and caret */
+  main.addEventListener("input", (e) => {
+    if (!e.target.matches || !e.target.matches("input[data-colfind]")) return;
+    const at = e.target.selectionStart, y = main.scrollTop;
+    governancePage.setColumns({ find: e.target.value });
+    render();
+    main.scrollTop = y;
+    const box = main.querySelector("input[data-colfind]");
+    if (box) { box.focus(); box.setSelectionRange(at, at); }
   });
   main.addEventListener("change", async (e) => {
     if (!e.target.matches("input[data-gov-file]")) return;

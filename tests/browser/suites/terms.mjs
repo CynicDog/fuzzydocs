@@ -138,8 +138,8 @@ export const tests = [
     await page.evaluate(() => FUZZYDOCS.terms.saved());
     await page.reload();
     await page.click('#navbar button[data-view="terms"]');
-    await page.waitForSelector('#termsview .tdict:has-text("제품 사전")');
-    await page.click('#termsview .tdict:has-text("제품 사전")');
+    await page.waitForSelector('#termsview .tdsub:has-text("제품 사전")');
+    await page.click('#termsview .tdsub:has-text("제품 사전")');
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     assert.equal(await page.inputValue('#termsview [data-name="levels:1"]'), "모델");
     assert.match(await page.textContent('#termsview .shlist[data-drop="L1"]'), /Owner|담당자/);
@@ -535,6 +535,15 @@ export const tests = [
     await page.click('#termsview button[data-govsub="catalog"]');
     await page.click('#termsview button[data-gtable*="D_CUST"]');
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO[\s\S]*length 200 → 100/);
+    /* a wide table's columns found by name, and filtered by standing */
+    await page.fill("#termsview input[data-colfind]", "tel");
+    await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 1);
+    assert.match(await page.textContent("#termsview .gcols tbody"), /MBL_TELNO/);
+    await page.fill("#termsview input[data-colfind]", "");
+    await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 5);
+    await page.click('#termsview button[data-colfilter="bad"]');
+    const shown = await page.$$eval("#termsview .gcols tbody tr", (rs) => rs.map((r) => r.querySelector("td:last-child").textContent.trim()));
+    assert.ok(shown.length > 0 && shown.length < 5 && shown.every((x) => x !== "—"), shown.join());
     assert.deepEqual(errors, []);
     await context.close();
   }],
