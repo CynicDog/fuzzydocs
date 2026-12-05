@@ -165,12 +165,12 @@ export const tests = [
     assert.equal(await how.locator("math").count(), 2);
     const k = await page.evaluate(() => FUZZYDOCS.app.corpus.lsa.k);
     assert.match(await how.textContent(), new RegExp(`\\b${k}\\b`), "the folder's own k");
-    /* 2D and 3D: the words coloured by one more direction; 3D turned by a drag, the cosines unchanged */
-    assert.equal(await page.locator('#termsview button[data-space-dims="2"]').getAttribute("aria-pressed"), "true");
-    assert.ok(await page.locator("#termsview .spmap .sppt circle").first().evaluate((c) => /hsl/.test(c.getAttribute("style") || "")), "a word's colour is its third direction");
-    await page.click('#termsview button[data-space-dims="3"]');
+    /* 3D only, no 2D to switch to: the words coloured by one more direction, turned by a drag, the cosines unchanged */
+    assert.equal(await page.locator("#termsview button[data-space-dims]").count(), 0, "no 2D/3D switch");
     const s3 = page.locator("#termsview svg[data-space-3d]");
     await s3.waitFor();
+    assert.equal(await page.locator("#termsview .tspace svg.spmap").count(), 1, "the one map is the 3D one");
+    assert.ok(await s3.locator(".sppt circle").first().evaluate((c) => /hsl/.test(c.getAttribute("style") || "")), "a word's colour is its fourth direction");
     assert.equal(await s3.locator(".spgizmo line").count(), 3, "x, y, z in the corner");
     const gizmo = () => s3.locator(".spgizmo line.gx").getAttribute("x2");
     const gBefore = await gizmo();
@@ -188,7 +188,6 @@ export const tests = [
     await page.click(`#termsview .spword[data-space-pick="${last}"]`);
     await page.waitForTimeout(700);
     assert.equal(await s3.locator(`.sppt.on[data-space-pick="${last}"]`).getAttribute("style"), "opacity:1.00", "the word picked comes to the front");
-    await page.click('#termsview button[data-space-dims="2"]');
     assert.deepEqual(errors, []);
     await context.close();
   }],

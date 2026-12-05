@@ -7,6 +7,7 @@ Semantic Versioning.
 
 ### Removed
 
+- A term's map in 2D: the map is 3D only, with no switch.
 - 표준 단어 and its file: the IT meta's standards take the business terms, with no list of words beside them.
 - The permission file and the employee id: the page reads the sensitive file and the schema (with the IT meta) only.
 

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// A term in the folder's space of meaning (LSA), shown with its numbers: the words nearest it, in 2D round it as the
-// graph draws (each in its direction along the vectors' two main directions, domain/relevance's projectAxes; nearer the
-// more alike), or in 3D along three, turned by a drag; one more direction as each word's colour (blue −, red +); each
-// with its cosine; for the word picked, the two vectors and the cosine worked out (the products, their sum, the
-// lengths).
+// A term in the folder's space of meaning (LSA), shown with its numbers: the words nearest it, in 3D round it (each in
+// its direction along the vectors' main directions, domain/relevance's projectAxes; nearer the more alike), turned by
+// a drag; one more direction as each word's colour (blue −, red +); each with its cosine; for the word picked, the two
+// vectors and the cosine worked out (the products, their sum, the lengths).
 
 import { projectAxes } from "../../domain/relevance/index.js";
 import { esc } from "../app/index.js";
@@ -48,7 +47,7 @@ export function spaceLayout(ex) {
       for (const v of [a, b]) { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; }
     }
   }
-  return { rel, dirs, colour2: rel.map((p) => p[2] / scale(2)), colour3: rel.map((p) => p[3] / scale(3)) };
+  return { rel, dirs, colour3: rel.map((p) => p[3] / scale(3)) };
 }
 
 /**
@@ -149,56 +148,10 @@ const math = (...xs) => `<math display="block">${mrow(...xs)}</math>`;
  */
 export function spaceHtml(app, ex, picked, o = {}) {
   if (!ex || !ex.near.length) return "";
-  const pick = ex.near.find((x) => x.name === picked) || ex.near[0], dims = o.dims === 3 ? 3 : 2, layout = spaceLayout(ex);
-  const toggle = `<div class="spbar1"><span class="tseg" role="group" aria-label="${esc(app.t("space.dims"))}">${[2, 3].map((d) => `<button type="button" data-space-dims="${d}" aria-pressed="${dims === d}">${d}D</button>`).join("")}</span></div>`;
+  const pick = ex.near.find((x) => x.name === picked) || ex.near[0], layout = spaceLayout(ex);
   const list = `<div class="splist">${ex.near.map((x) => `<button type="button" class="spword${x === pick ? " on" : ""}" data-space-pick="${esc(x.name)}"><span class="spname">${esc(x.name)}</span><span class="spbar"><i style="width:${Math.max(2, Math.round(x.cos * 100))}%"></i></span><span class="spcos">${x.cos.toFixed(2)}</span></button>`).join("")}</div>`;
-  if (dims === 3) {
-    const svg3 = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
-    return toggle + `<div class="spgrid">${svg3}${list}</div>${calcHtml(app, ex, pick)}`;
-  }
-  /* the map, drawn as the graph draws: the term in the middle, each word in its direction on the plane (the best flat
-     view of their vectors), nearer the more alike; the directions spread so no two labels meet; curved links as wide
-     as they are alike; labels on pills */
-  const cx = SP_W / 2, cy = SP_H / 2, ry = SP_H / 2 - 36, rx = Math.max(ry, Math.min(SP_W / 2 - 150, ry * 1.7)), inner = 0.42;
-  const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
-  const nodes = ex.near.map((x, i) => ({ x, a: Math.atan2(layout.rel[i][1], layout.rel[i][0]), r: inner + ((hi - x.cos) / (hi - lo || 1)) * (1 - inner), c: layout.colour2[i] }));
-  /* the directions spread: sorted round the circle, each at least a share apart, a few passes */
-  nodes.sort((p, q) => p.a - q.a);
-  const gap = (Math.PI * 2) / (nodes.length * 1.15);
-  for (let pass = 0; pass < 40; pass++) {
-    for (let i = 0; i < nodes.length; i++) {
-      const p = nodes[i], q = nodes[(i + 1) % nodes.length];
-      let d = q.a - p.a;
-      if (i === nodes.length - 1) d += Math.PI * 2;
-      if (d < gap) { const push = (gap - d) / 2; p.a -= push; q.a += push; }
-    }
-  }
-  let svg = `<svg class="spmap" viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map", { term: ex.base.name }))}"><defs><radialGradient id="sphalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>`;
-  const at = (n) => [cx + Math.cos(n.a) * n.r * rx, cy + Math.sin(n.a) * n.r * ry];
-  /* the links straight, 0.6 + 1.2 × the cosine wide (as the network weighs its links), at 0.8 */
-  for (const n of nodes) {
-    const [px, py] = at(n);
-    svg += `<line x1="${cx}" y1="${cy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" class="spline${n.x === pick ? " on" : ""}" style="stroke-width:${((0.6 + 1.2 * n.x.cos) * 1.15 * (n.x === pick ? 1.5 : 1)).toFixed(2)}"/>`;
-  }
-
-  svg += `<circle cx="${cx}" cy="${cy}" r="34" fill="url(#sphalo)"/>`;
-  /* the labels: beside their points, outward; on each side stacked so no two pills meet, a leader where one moved */
-  for (const n of nodes) {
-    const [px, py] = at(n), cos = n.x.cos.toFixed(2);
-    Object.assign(n, { px, py, right: Math.cos(n.a) >= 0, w: textW(n.x.name) + 6.6 * cos.length + 22, ly: py - 10, cosText: cos });
-  }
-  stackLabels(nodes);
-  for (const n of nodes) {
-    const lx = n.right ? n.px + 12 : n.px - 12 - n.w, mid = n.ly + 10;
-    const lead = Math.abs(mid - n.py) > 4 ? `<line class="splead" x1="${n.px.toFixed(1)}" y1="${n.py.toFixed(1)}" x2="${(n.right ? lx : lx + n.w).toFixed(1)}" y2="${mid.toFixed(1)}"/>` : "";
-    svg += `<g class="sppt${n.x === pick ? " on" : ""}" data-space-pick="${esc(n.x.name)}" tabindex="0" role="button"><title>${esc(n.x.name)}: cos ${f3(n.x.cos)}</title>${lead}` +
-      `<circle cx="${n.px.toFixed(1)}" cy="${n.py.toFixed(1)}" r="${(4 + n.x.cos * 3).toFixed(1)}" style="fill:${spColour(n.c)}"/>` +
-      `<rect class="sppill" x="${lx.toFixed(1)}" y="${n.ly.toFixed(1)}" width="${n.w.toFixed(1)}" height="20" rx="10"/>` +
-      `<text x="${(lx + 9).toFixed(1)}" y="${(n.ly + 14).toFixed(1)}">${esc(n.x.name)} <tspan class="spcos">${n.cosText}</tspan></text></g>`;
-  }
-  const bw = textW(ex.base.name) + 22;
-  svg += `<g class="spbase"><circle cx="${cx}" cy="${cy}" r="9"/><rect class="sppill" x="${(cx - bw / 2).toFixed(1)}" y="${cy + 14}" width="${bw.toFixed(1)}" height="22" rx="11"/><text x="${cx}" y="${cy + 29}" text-anchor="middle">${esc(ex.base.name)}</text></g></svg>`;
-  return toggle + `<div class="spgrid">${svg}${list}</div>${calcHtml(app, ex, pick)}`;
+  const svg = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
+  return `<div class="spgrid">${svg}${list}</div>${calcHtml(app, ex, pick)}`;
 }
 
 /** The cosine worked out for the word picked: the two vectors' first numbers, their products, the sum over all k. */
