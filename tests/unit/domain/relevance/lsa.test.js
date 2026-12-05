@@ -4,7 +4,7 @@
 // placed in the space; rank fusion.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildIndex, buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearTerms, lsaQuery } from "../../../../src/page/domain/relevance/index.js";
+import { buildIndex, buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery } from "../../../../src/page/domain/relevance/index.js";
 
 const cos = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 
@@ -70,4 +70,29 @@ test("the dictionary leads: a term's synonyms folded into one concept before the
 test("rank fusion: a document high in both rankings first, one in a single ranking after", () => {
   const fused = fuseRanks([[{ doc: 1 }, { doc: 2 }, { doc: 3 }], [{ doc: 2 }, { doc: 4 }, { doc: 1 }]]);
   assert.deepEqual(fused.map((r) => r.doc), [2, 1, 4, 3]);
+});
+
+test("passages as the rows: a document is the mean of its passages; one of two topics is found by its best passage; rows of no document take part but are none", () => {
+  const docs = [];
+  for (let i = 0; i < 20; i++) docs.push(["budget", "예산", "cost", "plan" + (i % 3)]);
+  for (let i = 0; i < 20; i++) docs.push(["hiring", "채용", "interview", "plan" + (i % 3)]);
+  /* document 40 is minutes of two things: a budget part and a hiring part */
+  docs.push(["budget", "cost", "x1", "hiring", "interview", "x2"]);
+  const index = buildIndex(docs);
+  const vec = (terms) => { const v = new Map(terms.map((t) => [t, 1 / Math.sqrt(terms.length)])); return v; };
+  const units = index.vectors.slice(0, 40).map((vector, doc) => ({ doc, vector }));
+  units.push({ doc: 40, vector: vec(["budget", "cost", "x1"]) }, { doc: 40, vector: vec(["hiring", "interview", "x2"]) });
+  /* a definition, no document's: ties 예산 to cost */
+  units.push({ doc: -1, vector: vec(["예산", "cost", "budget"]) });
+  const lsa = buildLsa(index, { k: 4, maxShare: 0.6, units });
+  assert.equal(lsa.docs.length, 41 * lsa.k, "one vector a document, none for the definition");
+  assert.equal(lsa.units.doc.length, 43);
+  const near = (d, e) => cos(lsaDoc(lsa, d), lsaDoc(lsa, e));
+  /* the mean of a budget passage and a hiring passage sits between the two topics */
+  assert.ok(near(40, 0) > 0.3 && near(40, 20) > 0.3, `${near(40, 0)} ${near(40, 20)}`);
+  const q = lsaQuery(lsa, ["예산"], index.df, index.n);
+  const byPassage = lsaNearestByPassage(lsa, q, 41), byMean = lsaNearest(lsa, q, 41);
+  const at = (list) => list.find((r) => r.doc === 40).score;
+  assert.ok(at(byPassage) > at(byMean), "scored by its budget passage, higher than by its mean");
+  assert.ok(at(byPassage) > 0.9);
 });

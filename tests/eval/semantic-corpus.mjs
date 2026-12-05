@@ -21,7 +21,9 @@ const TOPICS = [
 ];
 
 /**
- * @param {{ docs?: number, seed?: number }} [o]
+ * @param {{ docs?: number, seed?: number, mixed?: number }} [o] `mixed`: the share of documents written in three
+ *   sections, each on another topic (minutes of a meeting that went through three things); such a document is a
+ *   right answer for each of its topics
  */
 export function semanticCorpus(o = {}) {
   const N = o.docs ?? 480;
@@ -32,21 +34,33 @@ export function semanticCorpus(o = {}) {
   const SYL = "ka ke ki ko ku ra re ri ro ru ma me mi mo mu ta te ti to tu na ne ni no nu".split(" ");
   const TAIL = Array.from({ length: 3000 }, (_v, k) => SYL[k % 25] + SYL[Math.floor(k / 25) % 25] + SYL[Math.floor(k / 625) % 25]);
   const docs = [];
+  const sectionOf = (t, lang, length) => {
+    const vocab = lang === "both" ? (TOPICS[t].ko + " " + TOPICS[t].en).split(" ") : TOPICS[t][lang].split(" ");
+    return Array.from({ length }, () => { const u = rnd(); return u < 0.3 ? pick(vocab) : u < 0.45 ? pick(COMMON) : pick(TAIL); }).join(" ");
+  };
   for (let i = 0; i < N; i++) {
     const t = i % TOPICS.length, lang = rnd() < 0.1 ? "both" : rnd() < 0.5 ? "ko" : "en";
-    const vocab = lang === "both" ? (TOPICS[t].ko + " " + TOPICS[t].en).split(" ") : TOPICS[t][lang].split(" ");
-    const words = Array.from({ length: 60 }, () => { const u = rnd(); return u < 0.3 ? pick(vocab) : u < 0.45 ? pick(COMMON) : pick(TAIL); });
-    const text = words.join(" ");
-    docs.push({ doc: { path: `t${t}/${lang}/${i}.txt`, name: `${i}.txt`, meta: {}, text }, terms: termsOf(text), topic: t, lang });
+    if (o.mixed && rnd() < o.mixed) {
+      /* three sections: this topic and two others, each under its heading */
+      const topics = [t, (t + 1 + Math.floor(rnd() * 5)) % TOPICS.length, (t + 6 + Math.floor(rnd() * 5)) % TOPICS.length];
+      const sections = topics.map((x) => sectionOf(x, lang, 60));
+      const blocks = sections.flatMap((text, k) => [{ type: "heading", level: 2, text: `${k + 1}.` }, { type: "paragraph", text }]);
+      const text = sections.join("\n");
+      docs.push({ doc: { path: `t${t}/${lang}/${i}.txt`, name: `${i}.txt`, meta: {}, text, blocks }, terms: termsOf(text), topic: t, topics, lang });
+      continue;
+    }
+    const text = sectionOf(t, lang, 60);
+    docs.push({ doc: { path: `t${t}/${lang}/${i}.txt`, name: `${i}.txt`, meta: {}, text, blocks: [{ type: "paragraph", text }] }, terms: termsOf(text), topic: t, topics: [t], lang });
   }
-  const dictionary = TOPICS.map((tp, id) => ({ id, name: tp.term[0], korean: tp.term[0], synonyms: tp.term.slice(1), path: ["eval"], formula: "", type: "", about: "" }));
+  /* `definitions`: each term defined in a line of its topic's words in both languages, as a dictionary's 설명 would */
+  const dictionary = TOPICS.map((tp, id) => ({ id, name: tp.term[0], korean: tp.term[0], synonyms: tp.term.slice(1), path: ["eval"], formula: "", type: "", about: o.definitions ? tp.ko.split(" ").slice(1, 4).join(" ") + " / " + tp.en.split(" ").slice(1, 4).join(" ") : "" }));
   /* questions: each topic asked about in Korean and in English, by its dictionary word and by two of its own words */
   const questions = [];
   TOPICS.forEach((tp, t) => {
     const ko = tp.ko.split(" "), en = tp.en.split(" ");
     questions.push({ q: tp.term[0], lang: "ko", topic: t }, { q: tp.term[1], lang: "en", topic: t }, { q: ko[1] + " " + ko[2], lang: "ko", topic: t }, { q: en[1] + " " + en[2], lang: "en", topic: t });
   });
-  const relevant = (topic) => new Set(docs.map((d, i) => [d, i]).filter(([d]) => d.topic === topic).map(([, i]) => i));
+  const relevant = (topic) => new Set(docs.map((d, i) => [d, i]).filter(([d]) => d.topics.includes(topic)).map(([, i]) => i));
   return { docs, dictionary, questions, relevant };
 }
 

@@ -15,3 +15,13 @@ test("search by meaning with the dictionary finds more right answers than the wo
   assert.ok(r.led["words + meaning (fused)"].recall >= led - 0.02, "fused keeps what meaning found");
   assert.ok(r.led["meaning (LSA)"].recall > r.plain["meaning (LSA)"].recall + 0.15, "the dictionary lifts LSA");
 });
+
+test("passages as the rows: where documents go through several topics, scoring by the best passage finds more; definitions tie the dictionary's words (#51)", async () => {
+  const docs = (await evaluate({ docs: 480, mixed: 0.5, units: "documents" })).led["meaning (LSA)"].recall;
+  const mean = (await evaluate({ docs: 480, mixed: 0.5, pool: "mean" })).led["meaning (LSA)"].recall;
+  const best = (await evaluate({ docs: 480, mixed: 0.5 })).led["meaning (LSA)"].recall;
+  const defined = (await evaluate({ docs: 480, mixed: 0.5, definitions: true })).led["meaning (LSA)"].recall;
+  assert.ok(mean >= docs && best > docs, `documents ${docs}, passages by mean ${mean}, by best ${best}`);
+  assert.ok(defined > best, `with definitions ${defined} against ${best}`);
+  assert.ok(defined >= 0.8, "with definitions " + defined);
+});

@@ -124,6 +124,13 @@ The dictionary leads. Before the decomposition, each term's name, 한글명 and 
 매출액, revenue and sales become one column. Every word that keeps company with any of them is pulled toward all of
 them. A concept is kept however common it is.
 
+**Passages are the rows.** A document of two passages or more (see Passages above) is not one row but one a passage,
+weighted as a document is (1 + log tf, times idf, scaled to 1); a shorter document is its own row. A document's vector
+is the mean of its passages' rows, and that is what related documents use. A query scores a document by its nearest
+passage, so minutes that went through three things are found for each of them, not for their blur. Each dictionary
+term with a definition (설명) adds a row of no document, its names and its definition, which ties their words together
+in the decomposition and is never a result.
+
 The space is used by:
 - **Search:** documents near in meaning that the words did not find, under their own heading.
 - **Ask:** the words' search and the meaning's, joined by reciprocal rank fusion. A document found only by meaning
@@ -142,9 +149,20 @@ many there are.
 | The words, the dictionary's synonyms tried in their place (Ask before) | 0.713 |
 | **Meaning, the dictionary folded in** | **0.780** |
 
+With half the documents written in three sections, each on another topic (`semanticCorpus({ mixed: 0.5 })`; such a
+document is a right answer for each of its topics), meaning with the dictionary folded in scores:
+
+| rows | R-precision |
+|---|---|
+| whole documents | 0.783 |
+| passages, a document by the mean of its passages | 0.787 |
+| **passages, a document by its nearest passage** | **0.795** |
+| the same, each term defined in a line of its topic's words | 0.807 |
+
 A unit test holds these to floors.
 
-**Time:** making the space takes about 0.5 s for 1,000 documents and 0.85 s for 3,000 (Node, one thread). A query takes
+**Time:** making the space takes about 0.5 s for 1,000 documents and 0.85 s for 3,000 (Node, one thread). With half
+of 3,000 documents in three sections (5,926 rows) it takes 1.7 s, against 1.0 s with whole documents as rows. A query takes
 under 1 ms.
 
 **Seeing it work.** In Settings, turn 기록 (Trace) on. The DevTools console then shows, under `meaning`:
