@@ -8,9 +8,10 @@ import { normalName, termNames } from "../../domain/glossary/index.js";
 /**
  * @param {import("./corpus.js").Corpus} corpus
  * @param {import("../../domain/glossary/glossary.js").Term[]} [terms] the dictionary in use
+ * @param {(text: string) => string} [mask] the sensitive values masked (domain/privacy), unless masking is off
  * @returns {string}
  */
-export function passagesJsonl(corpus, terms = []) {
+export function passagesJsonl(corpus, terms = [], mask = (s) => s) {
   /* each term by its names as matched: spaces and punctuation aside, two characters or more */
   const names = terms.map((t) => ({ t, keys: termNames(t).map(normalName).filter((k) => k.length >= 2) }));
   const lines = [];
@@ -20,7 +21,7 @@ export function passagesJsonl(corpus, terms = []) {
     for (const p of corpus.passages(i)) {
       const key = normalName(p.text);
       const found = names.filter((x) => x.keys.some((k) => key.includes(k))).map((x) => x.t.name);
-      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: p.text, terms: found }));
+      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found }));
     }
   });
   return lines.join("\n") + (lines.length ? "\n" : "");

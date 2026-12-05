@@ -18,7 +18,7 @@
 
 import { columnIndex, formulaRuns, ossieModel, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
-import { esc, familyClass, folderOf } from "../app/index.js";
+import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
@@ -209,7 +209,7 @@ export function mountTerms(app, store, dicts) {
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc(folderOf(app.corpus.docs[c.doc].path) || app.state.folderName)}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div></td></tr>`).join("") +
+      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
       "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     if (u.near.length) {
       html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
@@ -252,7 +252,7 @@ export function mountTerms(app, store, dicts) {
     const side = (x) => `<span class="trel-t"><b>${esc(x.header)}</b> <span class="tsub">${esc(docs[x.doc].name)}${docs[x.doc].tables.length > 1 ? " #" + (x.table + 1) : ""}</span></span>`;
     return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: list.length, a: list.filter((c) => dec[c.key] === "accepted").length }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>` +
       (list.length ? list.slice(0, 60).map((c) => `<div class="trel" data-state="${esc(dec[c.key] || "")}">${side(c.from)}<span class="trel-arrow" aria-hidden="true">→</span>${side(c.to)}<span class="tchip">${esc(c.term)}</span>${c.oneToOne ? `<span class="tsub" title="${esc(app.t("ossie.rel.oneToOne.why"))}">1:1</span>` : ""}` +
-        `<span class="trel-ev" title="${esc(c.samples.join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
+        `<span class="trel-ev" title="${esc(c.samples.map((v) => app.maskCell(c.from.header, v)).join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
         `<span class="tseg" role="group" aria-label="${esc(app.t("ossie.rel.decide"))}">${["accepted", "rejected"].map((k) => `<button type="button" data-rel="${esc(c.key)}" data-decide="${k}" aria-pressed="${dec[c.key] === k}">${esc(app.t("ossie.rel." + k))}</button>`).join("")}</span></div>`).join("")
         : `<p class="tnone">${esc(app.t("ossie.rel.none"))}</p>`) + "</section>";
   };
@@ -465,6 +465,7 @@ export function mountTerms(app, store, dicts) {
   find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
+  app.on("privacy", render);
   app.on("view", (v) => { if (v === "terms") render(); });
 
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON

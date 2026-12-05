@@ -5,10 +5,12 @@
 // while one is being read drops the first: its late answers are ignored.
 
 import { allRecords, placeFolder, rootLabels } from "../application/folders/index.js";
+import { sensitiveOf } from "../application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
+import { masker } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
@@ -67,7 +69,16 @@ mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember }, dictionaryStore({ remembered, remember }));
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); });
+/* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
+const refreshPrivacy = () => {
+  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : []);
+  Object.assign(app.privacy, { names: s.names, masker: masker(s.values), columns: s.columns });
+  app.emit("privacy");
+};
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); });
+app.on("corpus", refreshPrivacy);
+/* masking is on unless turned off, for this session only */
+app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
 
 let pool = null;
 const getPool = () => {
@@ -259,7 +270,7 @@ app.actions.readPart = async (path, part) => {
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {
   if (!app.corpus) return;
-  const text = passagesJsonl(app.corpus, app.state.glossary ? app.state.glossary.terms : []);
+  const text = passagesJsonl(app.corpus, app.state.glossary ? app.state.glossary.terms : [], (s) => app.mask(s));
   const url = URL.createObjectURL(new Blob([text], { type: "application/jsonl" })), a = document.createElement("a");
   a.href = url;
   a.download = (app.state.folderName || "folder") + ".passages.jsonl";

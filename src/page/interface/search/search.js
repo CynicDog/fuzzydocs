@@ -138,7 +138,7 @@ export function mountSearch(host, app, o) {
       for (const r of group) {
         const d = docs[r.doc];
         const name = r.field === 0 ? marked(d.name, { positions: r.positions }) : esc(d.name);
-        const snip = r.snippet ? marked(r.snippet.text, { ranges: r.snippet.marks, tag: "mark" }) : "";
+        const snip = r.snippet ? marked(app.mask(r.snippet.text), { ranges: r.snippet.marks, tag: "mark" }) : "";
         html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
           `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${r.passage ? `<span class="splace">${esc(placeText(app, r.passage.place))}</span>` : ""}${snip}</span>` : ""}</span></div>`;
         order.push(r);

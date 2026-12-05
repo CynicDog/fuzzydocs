@@ -20,13 +20,16 @@ const FIELDS = {
   korean: ["한글명", "koreanName", "korean", "nameKo"],
   type: ["데이터타입", "데이터 타입", "타입", "dataType", "type"],
   about: ["설명", "정의", "description", "definition"],
+  sensitive: ["개인정보", "민감정보", "민감", "sensitive", "pii"],
 };
+/* a sensitivity marked as true, Y, 예, yes or 1 */
+const truthy = (v) => v === true || v === 1 || /^(true|y|yes|예|o|1)$/i.test(String(v ?? "").trim());
 const TERM_SIGNS = [...FIELDS.synonyms, ...FIELDS.formula, ...FIELDS.korean, ...FIELDS.type, ...FIELDS.about];
 const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "items", "middle", "minor"];
 
 /**
  * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
- *   about: string }} Term
+ *   about: string, sensitive?: boolean }} Term
  */
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -49,6 +52,7 @@ export function parseGlossary(json) {
     terms.push({
       id: terms.length, path: path.filter(Boolean).slice(0, 3), name: n, synonyms: [...new Set(listOf(first(o, FIELDS.synonyms)))].filter((s) => s !== n),
       formula: text(first(o, FIELDS.formula)), korean: text(first(o, FIELDS.korean)), type: text(first(o, FIELDS.type)), about: text(first(o, FIELDS.about)),
+      sensitive: truthy(first(o, FIELDS.sensitive)),
     });
   };
   /* an item of a list: a term (with its categories, in a flat list), or a level naming itself and holding the next */

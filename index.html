@@ -490,6 +490,7 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 .srcho .sc{display:flex;flex-direction:column;gap:1px;flex:1 1 0;min-width:0}
 .srcho .sl{font:12px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srcho .sp{font:11px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc td.masked{color:var(--dim);letter-spacing:.04em}
 .splace{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
 .doc .atpassage{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;transition:outline-color 1.2s}
 .srcho .sx{font-size:12px;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -4847,6 +4848,238 @@ function allRecords(roots) {
 
 // Folders opened one after another into one view. Other modules import from here only.
 
+// A term's 계산식 as a small expression the page can run over a table's columns. It is not SQL:
+// - numbers, 'text', column names (a name of letters, digits and _, or any name in [brackets]: [예산(백만원)]);
+// - arithmetic + - * / (also × ÷), comparisons = <> != < <= > >=, AND, OR, NOT, parentheses;
+// - SUM, AVG, COUNT, MIN, MAX over a column or a row's expression, Σ x as SUM(x); IF(condition, then, else).
+// A formula with an aggregate gives one value for the table; one without gives a value for each row.
+// Errors name the place (the character the parser stopped at) and the cause, as a code and its values, for the page to
+// say in its language.
+
+const AGGREGATES = new Set(["SUM", "AVG", "COUNT", "MIN", "MAX"]);
+const FUNCTIONS = new Set([...AGGREGATES, "IF"]);
+const KEYWORDS = new Set(["AND", "OR", "NOT"]);
+
+/** An error of a formula: a code (formula.err.*), its values, and where in the formula. */
+class FormulaError extends Error {
+  /** @param {string} code @param {Record<string, any>} [params] @param {number} [at] */
+  constructor(code, params = {}, at = -1) {
+    super(code + " " + JSON.stringify(params) + (at >= 0 ? " at " + at : ""));
+    this.code = code;
+    this.params = params;
+    this.at = at;
+  }
+}
+
+/** The tokens of a formula, each with where it starts. */
+function tokens(src) {
+  const out = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (/\s/.test(c)) { i++; continue; }
+    const at = i, rest = src.slice(i);
+    /* Σ is a letter too: taken as the sum before names */
+    if (c === "Σ" || c === "∑") { out.push({ t: "op", v: "Σ", at }); i++; continue; }
+    /* a number; a comma only as a thousands separator (1,200), so IF(a > 400, …) keeps its comma */
+    const num = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?(?![\p{L}\d_])/u.exec(rest);
+    if (num) { out.push({ t: "num", v: Number(num[0].replace(/,/g, "")), at }); i += num[0].length; continue; }
+    const name = /^[\p{L}\d_][\p{L}\p{N}_]*/u.exec(rest);
+    if (name) {
+      const up = name[0].toUpperCase();
+      out.push(KEYWORDS.has(up) ? { t: "op", v: up, at } : { t: "name", v: name[0], at });
+      i += name[0].length;
+      continue;
+    }
+    if (c === "[") {
+      const end = src.indexOf("]", i);
+      if (end < 0) throw new FormulaError("formula.err.bracket", {}, at);
+      out.push({ t: "name", v: src.slice(i + 1, end).trim(), at, quoted: true });
+      i = end + 1;
+      continue;
+    }
+    if (c === "'" || c === "‘") {
+      const close = c === "'" ? "'" : "’", end = src.indexOf(close, i + 1);
+      if (end < 0) throw new FormulaError("formula.err.quote", {}, at);
+      out.push({ t: "str", v: src.slice(i + 1, end), at });
+      i = end + 1;
+      continue;
+    }
+    const op = /^(<=|>=|<>|!=|[-+*/×÷=<>(),%])/.exec(rest);
+    if (op) {
+      const v = { "×": "*", "÷": "/" }[op[0]] || op[0];
+      out.push({ t: "op", v, at });
+      i += op[0].length;
+      continue;
+    }
+    throw new FormulaError("formula.err.char", { char: c }, at);
+  }
+  out.push({ t: "end", v: "", at: src.length });
+  return out;
+}
+
+const BINDING = { OR: 1, AND: 2, "=": 3, "<>": 3, "!=": 3, "<": 3, "<=": 3, ">": 3, ">=": 3, "+": 4, "-": 4, "*": 5, "/": 5 };
+
+/**
+ * A formula read into a tree.
+ * @param {string} src
+ * @returns {any} the tree: { k: "num" | "str" | "col" | "bin" | "not" | "neg" | "call", … , at }
+ */
+function parseFormula(src) {
+  const ts = tokens(String(src || ""));
+  let p = 0;
+  const peek = () => ts[p], next = () => ts[p++];
+  const expect = (v) => { const t = next(); if (t.t !== "op" || t.v !== v) throw new FormulaError(t.t === "end" ? "formula.err.end" : "formula.err.expected", { want: v, got: t.v }, t.at); };
+  const primary = () => {
+    const t = next();
+    if (t.t === "num") return { k: "num", v: t.v, at: t.at };
+    if (t.t === "str") return { k: "str", v: t.v, at: t.at };
+    if (t.t === "op" && t.v === "(") { const e = expr(0); expect(")"); return e; }
+    if (t.t === "op" && t.v === "-") return { k: "neg", e: expr(6), at: t.at };
+    if (t.t === "op" && t.v === "NOT") return { k: "not", e: expr(2), at: t.at };
+    if (t.t === "op" && t.v === "Σ") return { k: "call", fn: "SUM", args: [expr(6)], at: t.at };
+    if (t.t === "name") {
+      const up = t.v.toUpperCase();
+      if (!t.quoted && peek().t === "op" && peek().v === "(") {
+        if (!FUNCTIONS.has(up)) throw new FormulaError("formula.err.function", { name: t.v }, t.at);
+        next();
+        const args = [];
+        if (!(peek().t === "op" && peek().v === ")")) { args.push(expr(0)); while (peek().t === "op" && peek().v === ",") { next(); args.push(expr(0)); } }
+        expect(")");
+        const want = up === "IF" ? 3 : 1;
+        if (args.length !== want) throw new FormulaError("formula.err.args", { name: up, want, got: args.length }, t.at);
+        return { k: "call", fn: up, args, at: t.at };
+      }
+      return { k: "col", name: t.v, at: t.at };
+    }
+    throw new FormulaError(t.t === "end" ? "formula.err.end" : "formula.err.unexpected", { got: t.v }, t.at);
+  };
+  const expr = (min) => {
+    let left = primary();
+    for (;;) {
+      const t = peek();
+      if (t.t !== "op") {
+        /* two values side by side: words, not a formula (부서별 배정액 합계) */
+        if (t.t !== "end") throw new FormulaError("formula.err.words", { got: t.v }, t.at);
+        return left;
+      }
+      if (t.v === "%") { next(); left = { k: "bin", op: "/", l: left, r: { k: "num", v: 100, at: t.at }, at: t.at }; continue; }
+      const b = BINDING[t.v];
+      if (!b || b <= min) return left;
+      next();
+      left = { k: "bin", op: t.v, l: left, r: expr(b), at: t.at };
+    }
+  };
+  const tree = expr(0);
+  if (peek().t !== "end") throw new FormulaError("formula.err.unexpected", { got: peek().v }, peek().at);
+  return tree;
+}
+
+/** The column names a formula reads, in order, once each. */
+function formulaColumns(tree) {
+  const out = [];
+  const walk = (n) => {
+    if (!n) return;
+    if (n.k === "col") { if (!out.includes(n.name)) out.push(n.name); return; }
+    for (const x of [n.l, n.r, n.e, ...(n.args || [])]) walk(x);
+  };
+  walk(tree);
+  return out;
+}
+
+const hasAggregate = (n) => !!n && ((n.k === "call" && AGGREGATES.has(n.fn)) || [n.l, n.r, n.e, ...(n.args || [])].some(hasAggregate));
+
+/* a cell as a number: thousands separators, spaces and currency signs aside; "" and "-" are blank */
+const numberOf = (v) => {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number") return v;
+  const s = String(v).trim().replace(/[,\s₩$€£원]/g, "");
+  if (s === "" || s === "-" || s === "—") return null;
+  if (/^-?\d+(\.\d+)?%$/.test(s)) return Number(s.slice(0, -1)) / 100;
+  return /^-?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN;
+};
+
+/**
+ * A formula run over a table.
+ * @param {any} tree from `parseFormula`
+ * @param {{ columns: { name: string }[], rows: any[][] }} table
+ * @param {(name: string) => number} columnOf the index of the column a name in the formula stands for, or -1
+ * @returns {{ kind: "value", value: number | null } | { kind: "rows", values: (number | boolean | string | null)[], blank: number }}
+ */
+function runFormula(tree, table, columnOf) {
+  const at = new Map();
+  for (const name of formulaColumns(tree)) {
+    const j = columnOf(name);
+    if (j < 0) throw new FormulaError("formula.err.noColumn", { name });
+    at.set(name, j);
+  }
+  /* a row's value of an expression: null when a cell it needs is blank */
+  const row = (n, r, i) => {
+    switch (n.k) {
+      case "num": case "str": return n.v;
+      case "col": {
+        const raw = r[at.get(n.name)], v = numberOf(raw);
+        if (Number.isNaN(v)) throw new FormulaError("formula.err.text", { name: table.columns[at.get(n.name)].name, row: i + 1, value: String(raw) }, n.at);
+        return v;
+      }
+      case "neg": { const v = row(n.e, r, i); return v === null ? null : -v; }
+      case "not": { const v = row(n.e, r, i); return v === null ? null : !v; }
+      case "call": {
+        if (n.fn !== "IF") throw new FormulaError("formula.err.nested", { name: n.fn }, n.at);
+        const c = row(n.args[0], r, i);
+        return c === null ? null : row(n.args[c ? 1 : 2], r, i);
+      }
+      case "bin": return binary(n.op, row(n.l, r, i), row(n.r, r, i));
+    }
+    return null;
+  };
+  /* the table's value of an expression with aggregates */
+  const whole = (n) => {
+    switch (n.k) {
+      case "num": case "str": return n.v;
+      case "col": throw new FormulaError("formula.err.outside", { name: n.name }, n.at);
+      case "neg": { const v = whole(n.e); return v === null ? null : -v; }
+      case "not": { const v = whole(n.e); return v === null ? null : !v; }
+      case "bin": return binary(n.op, whole(n.l), whole(n.r));
+      case "call": {
+        if (n.fn === "IF") { const c = whole(n.args[0]); return c === null ? null : whole(n.args[c ? 1 : 2]); }
+        if (hasAggregate(n.args[0])) throw new FormulaError("formula.err.nested", { name: n.fn }, n.at);
+        const vs = table.rows.map((r, i) => row(n.args[0], r, i)).filter((v) => v !== null);
+        if (n.fn === "COUNT") return vs.length;
+        if (!vs.length) return null;
+        if (n.fn === "SUM") return vs.reduce((a, b) => a + b, 0);
+        if (n.fn === "AVG") return vs.reduce((a, b) => a + b, 0) / vs.length;
+        return n.fn === "MIN" ? Math.min(...vs) : Math.max(...vs);
+      }
+    }
+    return null;
+  };
+  if (hasAggregate(tree)) return { kind: "value", value: whole(tree) };
+  const values = table.rows.map((r, i) => row(tree, r, i));
+  return { kind: "rows", values, blank: values.filter((v) => v === null).length };
+}
+
+function binary(op, a, b) {
+  if (a === null || b === null) return op === "AND" ? (a === false || b === false ? false : null) : op === "OR" ? (a === true || b === true ? true : null) : null;
+  switch (op) {
+    case "+": return a + b;
+    case "-": return a - b;
+    case "*": return a * b;
+    case "/": return b === 0 ? null : a / b;
+    case "=": return a === b;
+    case "<>": case "!=": return a !== b;
+    case "<": return a < b;
+    case "<=": return a <= b;
+    case ">": return a > b;
+    case ">=": return a >= b;
+    case "AND": return !!a && !!b;
+    case "OR": return !!a || !!b;
+  }
+  return null;
+}
+
+// A term's 계산식, read and run over a table's columns. Other modules import from here only.
+
 // A dictionary made in the page: a shape, then records filled into it.
 //
 // The shape:
@@ -4918,6 +5151,7 @@ function defaultShape() {
       { key: "korean", name: "한글명", type: "string", role: "korean" },
       { key: "type", name: "데이터타입", type: "string", role: "type" },
       { key: "about", name: "정의", type: "string", role: "about" },
+      { key: "sensitive", name: "개인정보", type: "boolean", role: "sensitive" },
     ],
   };
 }
@@ -5078,7 +5312,7 @@ function dictionaryTerms(dict) {
  */
 function dictionaryFromTerms(name, terms, now = Date.now()) {
   let dict = newDictionary(name, defaultShape(), now);
-  for (const t of terms) dict = putRecord(dict, { path: t.path, name: t.name, values: { synonyms: t.synonyms, formula: t.formula, korean: t.korean, type: t.type, about: t.about } }, now);
+  for (const t of terms) dict = putRecord(dict, { path: t.path, name: t.name, values: { synonyms: t.synonyms, formula: t.formula, korean: t.korean, type: t.type, about: t.about, ...(t.sensitive ? { sensitive: true } : {}) } }, now);
   return dict;
 }
 
@@ -5189,13 +5423,16 @@ const FIELDS = {
   korean: ["한글명", "koreanName", "korean", "nameKo"],
   type: ["데이터타입", "데이터 타입", "타입", "dataType", "type"],
   about: ["설명", "정의", "description", "definition"],
+  sensitive: ["개인정보", "민감정보", "민감", "sensitive", "pii"],
 };
+/* a sensitivity marked as true, Y, 예, yes or 1 */
+const truthy = (v) => v === true || v === 1 || /^(true|y|yes|예|o|1)$/i.test(String(v ?? "").trim());
 const TERM_SIGNS = [...FIELDS.synonyms, ...FIELDS.formula, ...FIELDS.korean, ...FIELDS.type, ...FIELDS.about];
 const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "items", "middle", "minor"];
 
 /**
  * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
- *   about: string }} Term
+ *   about: string, sensitive?: boolean }} Term
  */
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -5218,6 +5455,7 @@ function parseGlossary(json) {
     terms.push({
       id: terms.length, path: path.filter(Boolean).slice(0, 3), name: n, synonyms: [...new Set(listOf(first(o, FIELDS.synonyms)))].filter((s) => s !== n),
       formula: text(first(o, FIELDS.formula)), korean: text(first(o, FIELDS.korean)), type: text(first(o, FIELDS.type)), about: text(first(o, FIELDS.about)),
+      sensitive: truthy(first(o, FIELDS.sensitive)),
     });
   };
   /* an item of a list: a term (with its categories, in a flat list), or a level naming itself and holding the next */
@@ -5322,6 +5560,613 @@ function editsAllowed(spelledLength) {
 }
 
 // The company's dictionary of terms. Other modules import from here only.
+
+// A term's 계산식 run over the folder's tables (domain/formula). Each name in the formula stands for a column: a name
+// the dictionary knows stands for every name of its term (집행 for 집행, 집행액, 집행 금액), any other name for itself.
+// The formula runs on every table that has a column for each of its names. Where none has them all, the table that
+// has the most is named with the names it lacks; a formula written as words, not as an expression, is said to be so.
+
+
+/**
+ * @typedef {{ code: string, params: Record<string, any>, at: number }} FormulaProblem
+ * @typedef {{ doc: number, table: number, columns: string[], result?: ReturnType<typeof runFormula>, problem?: FormulaProblem }} FormulaRun
+ */
+
+const problemOf = (e) => (e instanceof FormulaError ? { code: e.code, params: e.params, at: e.at } : { code: "formula.err.other", params: { why: String((e && e.message) || e) }, at: -1 });
+
+/**
+ * @param {{ formula: string }} term
+ * @param {{ path: string, tables?: { columns: { name: string }[], rows: any[][], sql?: boolean }[] }[]} docs
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms the dictionary, for the names a formula's names stand for
+ * @returns {{ problem?: FormulaProblem, names: string[], runs: FormulaRun[], nearest?: { doc: number, table: number, missing: string[] } }}
+ */
+function formulaRuns(term, docs, terms) {
+  let tree;
+  try { tree = parseFormula(term.formula); } catch (e) { return { problem: problemOf(e), names: [], runs: [] }; }
+  const names = formulaColumns(tree);
+  const byName = new Map();
+  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
+  /* each name of the formula, as the names of columns it may be */
+  const wants = new Map(names.map((n) => { const t = byName.get(normalName(n)); return [n, new Set(t ? termNames(t).map(normalName) : [normalName(n)])]; }));
+  const runs = [];
+  let nearest = null;
+  docs.forEach((d, i) => {
+    (d.tables || []).forEach((t, k) => {
+      if (t.sql || !t.rows || !t.rows.length) return;
+      const at = new Map();
+      for (const [n, set] of wants) { const j = t.columns.findIndex((c) => set.has(normalName(c.name))); if (j >= 0) at.set(n, j); }
+      if (at.size < names.length) {
+        if (at.size && (!nearest || at.size > nearest.found)) nearest = { doc: i, table: k, found: at.size, missing: names.filter((n) => !at.has(n)) };
+        return;
+      }
+      const run = { doc: i, table: k, columns: names.map((n) => t.columns[at.get(n)].name) };
+      try { run.result = runFormula(tree, t, (n) => (at.has(n) ? at.get(n) : -1)); } catch (e) { run.problem = problemOf(e); }
+      runs.push(run);
+    });
+  });
+  return { names, runs, ...(nearest && !runs.length ? { nearest: { doc: nearest.doc, table: nearest.table, missing: nearest.missing } } : {}) };
+}
+
+// The folder's tables and the company's dictionary as an Apache Ossie semantic model (formerly Open Semantic
+// Interchange, OSI; core-spec 0.1.1): a vendor-neutral YAML file a semantic layer, a BI tool or an AI agent can read.
+// - datasets: each table found whose columns the dictionary names (or every table, with no dictionary), its source the
+//   file and where in it; its fields every column, the expression its quoted name (ANSI SQL), its label the column's
+//   name as written, a date column a time dimension;
+// - a field named by a term carries the term: its names and synonyms as ai_context.synonyms, its place in the
+//   dictionary, declared type and definition as ai_context.instructions, and in a COMMON custom extension the declared
+//   type, the kind of values seen and whether they agree;
+// - metrics: each term with a formula, the formula as the dictionary writes it; one the page ran on a table of the
+//   folder (./formulas.js) is marked checked, with the tables it ran on;
+// - relationships: the joins the folder's queries make, and the ones proposed from the dictionary (./relationships.js)
+//   that a person accepted, each with its evidence.
+// What is written is what the page read; nothing is invented.
+
+
+const ident = (s) => normalName(s).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
+const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+
+/**
+ * @param {{ path: string, name: string, tables?: object[] }[]} docs
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @param {string} name the model's name (the folder's)
+ * @param {import("./relationships.js").RelCandidate[]} [accepted] relationships proposed and accepted
+ */
+function ossieModel(docs, terms, name, accepted = []) {
+  const byName = new Map();
+  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
+  const datasets = [], used = new Set(), datasetAt = new Map();
+  docs.forEach((d) => {
+    (d.tables || []).forEach((t, k) => {
+      const hits = t.columns.map((c) => byName.get(normalName(c.name)) || null);
+      if (terms && terms.length && !hits.some(Boolean)) return;
+      /* a table a query uses is a dataset by its own name, one however many queries use it: its fields gathered */
+      if (t.sql) {
+        const sqlName = ident(t.title), had = datasets.find((x) => x.name === sqlName);
+        if (had) { for (const c of t.columns) if (!had.fields.some((f) => f.label === c.name)) had.fields.push({ name: ident(c.name), expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name }); return; }
+      }
+      let dsName = t.sql ? ident(t.title) : ident(d.name.replace(/\.[^.]+$/, "") + (d.tables.length > 1 ? "_" + (k + 1) : ""));
+      while (used.has(dsName)) dsName += "_";
+      used.add(dsName);
+      const where = [t.sheet, t.range].filter(Boolean).join("!");
+      const fieldNames = new Set();
+      datasetAt.set(d.path + "#" + k, dsName);
+      datasets.push({
+        name: dsName,
+        source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
+        description: t.sql ? `Used by the query ${d.path}` : [t.title, where].filter(Boolean).join(" · ") || d.name,
+        /* where the dataset came from: the file, the place in it, when it was changed and by whom */
+        custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ provenance: { file: d.path, place: where || (t.slide ? "slide " + t.slide : ""), modified: (d.meta && (d.meta.modified || d.meta.created)) || (d.modified ? new Date(d.modified).toISOString() : null), author: (d.meta && (d.meta.lastModifiedBy || d.meta.creator)) || null } }) }],
+        fields: t.columns.map((c, j) => {
+          let f = ident(c.name);
+          while (fieldNames.has(f)) f += "_";
+          fieldNames.add(f);
+          const term = hits[j], field = { name: f, expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name };
+          if (c.type === "date") field.dimension = { is_time: true };
+          if (term) {
+            const declared = typeKind(term.type);
+            field.description = term.korean || term.name;
+            field.ai_context = {
+              instructions: [`Term ${term.name} (${term.path.join(" > ")})`, term.type ? `declared ${term.type}` : "", term.about].filter(Boolean).join("; "),
+              synonyms: termNames(term),
+            };
+            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type }) }];
+          }
+          return field;
+        }),
+      });
+    });
+  });
+  /* the queries' aggregates as metrics, and their joins as relationships (read by metchurial-js) */
+  const fromQueries = [], relationships = [], relSeen = new Set();
+  const dsOf = (table) => ident(table);
+  for (const d of docs) {
+    if (!d.sql) continue;
+    for (const a of d.sql.aggregates) {
+      const col = a.over ? a.over.split(".").pop() : "*", name = ident(a.as || a.fn.toLowerCase() + "_" + col);
+      if (fromQueries.some((m) => m.name === name)) continue;
+      fromQueries.push({ name, expression: { dialects: [{ dialect: "ANSI_SQL", expression: `${a.fn}(${col === "*" ? "*" : quoted(col)})` }] }, description: `${a.fn} over ${a.over || "*"}, in ${d.path}` });
+    }
+    for (const j of d.sql.joins) {
+      if (!j.on.length) continue;
+      const side = (s) => s.split(".").slice(0, -1).join(".");
+      const from = side(j.on[0][0]), to = side(j.on[0][1]);
+      if (!from || !to || from === to) continue;
+      const key = [from, to].sort().join("|");
+      if (relSeen.has(key)) continue;
+      relSeen.add(key);
+      relationships.push({ name: ident(from.split(".").pop() + "_" + to.split(".").pop()), from: dsOf(from), to: dsOf(to), from_columns: j.on.map(([l]) => l.split(".").pop()), to_columns: j.on.map(([, r]) => r.split(".").pop()), ai_context: { instructions: `Joined so in ${d.path}` } });
+    }
+  }
+  /* proposed from the dictionary and accepted: from the column that points, to the key */
+  for (const r of accepted) {
+    const from = datasetAt.get(r.from.path + "#" + r.from.table), to = datasetAt.get(r.to.path + "#" + r.to.table);
+    if (!from || !to) continue;
+    const fieldOf = (ds, header) => (datasets.find((x) => x.name === ds).fields.find((f) => f.label === header) || {}).name || ident(header);
+    relationships.push({
+      name: ident(from + "_" + to),
+      from, to,
+      from_columns: [fieldOf(from, r.from.header)],
+      to_columns: [fieldOf(to, r.to.header)],
+      ai_context: { instructions: `Both columns name the term ${r.term}; ${r.shared} of ${r.from.distinct} distinct values of ${r.from.header} are keys of ${r.to.header} (${Math.round(r.coverage * 100)}%). Proposed by fuzzydocs, accepted by a person.` },
+    });
+  }
+  const metrics = (terms || []).filter((t) => t.formula).map((t) => {
+    const r = formulaRuns(t, docs, terms), ran = r.runs.filter((x) => !x.problem);
+    const where = [...new Set(ran.map((x) => docs[x.doc].path))];
+    return {
+      name: ident(t.name),
+      expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
+      description: (t.korean || t.name) + (t.about ? " — " + t.about : ""),
+      ai_context: {
+        instructions: ran.length ? `The dictionary's formula, checked: fuzzydocs ran it on ${where.join(", ")}, over the columns ${ran[0].columns.join(", ")}. Not checked as SQL.` : r.problem ? "The dictionary's formula as written, in words: not run." : "The dictionary's formula as written; no table of the folder has its columns, so it was not run.",
+        synonyms: termNames(t),
+      },
+      custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ checked: ran.length > 0, ran_on: where }) }],
+    };
+  });
+  return {
+    semantic_model: [{
+      name: ident(name || "folder"),
+      description: `Tables found in ${name || "the folder"}, named by the company's dictionary of terms.`,
+      ai_context: { instructions: "Built by fuzzydocs from the files read and the dictionary of terms; a field's synonyms are the term's names." },
+      datasets,
+      ...(relationships.length ? { relationships } : {}),
+      ...(metrics.length || fromQueries.length ? { metrics: [...metrics, ...fromQueries.filter((m) => !metrics.some((x) => x.name === m.name))] } : {}),
+    }],
+  };
+}
+
+/** A value as YAML: maps and lists in block style, strings quoted when they need to be. */
+function toYaml(v, indent = 0) {
+  const pad = " ".repeat(indent);
+  const scalar = (x) => {
+    if (x === null || x === undefined) return "null";
+    if (typeof x === "number" || typeof x === "boolean") return String(x);
+    const s = String(x);
+    return /^[\p{L}\p{N}_][\p{L}\p{N}_ .\-/]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.-]+$/.test(s) && !/\s$/.test(s) ? s : JSON.stringify(s);
+  };
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    return v.map((x) => {
+      if (x && typeof x === "object" && !Array.isArray(x)) {
+        const body = toYaml(x, indent + 2);
+        return pad + "- " + body.slice(indent + 2);
+      }
+      return pad + "- " + (Array.isArray(x) ? "\n" + toYaml(x, indent + 2) : scalar(x));
+    }).join("\n");
+  }
+  if (v && typeof v === "object") {
+    return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => {
+      if (x && typeof x === "object" && (!Array.isArray(x) || x.length)) return `${pad}${k}:\n${toYaml(x, indent + 2)}`;
+      return `${pad}${k}: ${Array.isArray(x) ? "[]" : scalar(x)}`;
+    }).join("\n");
+  }
+  return pad + scalar(v);
+}
+
+// The corpus counted by the dictionary, as a pivot table in the manner of Power BI's matrix:
+// - **Rows** are the dictionary's own layers, outermost first, down to its terms: 대분류 › 중분류 › … › 용어. A row opens
+//   to the layer under it and folds back (drill down and up).
+// - **Columns** are a dimension of the corpus: the folders (a folder opens to its subfolders), the kinds of file, or the
+//   year a file was changed (a year opens to its months).
+// - **Cells** count, for the terms under the row and the files under the column: the documents that use them (as a
+//   column's name or in their text), the columns they name, or the documents whose text mentions them.
+// A row is a set of terms; its documents are the union of theirs, so a document using two terms of a 소분류 counts once
+// for it. The columns are ranked by their totals, the first `maxCols` shown and the rest gathered in one.
+
+
+/**
+ * How each term is used: the documents naming it as a column (and how many such columns each has), and those whose
+ * text holds one of its names (each name's words all in the document, through the index's postings).
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @param {{ docs: any[], index: { postings: Map<string, Int32Array> } }} corpus
+ * @param {Map<string, { doc: number }[]>} colIndex application/glossary's columnIndex
+ * @returns {Map<number, { columns: Map<number, number>, mentions: Set<number> }>}
+ */
+function termUses(terms, corpus, colIndex) {
+  const out = new Map();
+  for (const t of terms) {
+    const columns = new Map(), mentions = new Set();
+    for (const name of termNames(t)) {
+      for (const c of colIndex.get(normalName(name)) || []) columns.set(c.doc, (columns.get(c.doc) || 0) + 1);
+      const words = [...new Set(termsOf(name))];
+      if (!words.length || !corpus.index) continue;
+      let docs = null;
+      for (const w of words) {
+        const p = corpus.index.postings.get(w);
+        if (!p) { docs = new Set(); break; }
+        docs = docs ? new Set([...p].filter((d) => docs.has(d))) : new Set(p);
+      }
+      for (const d of docs || []) mentions.add(d);
+    }
+    out.set(t.id, { columns, mentions });
+  }
+  return out;
+}
+
+/** A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. */
+function columnPath(doc, dim) {
+  if (dim === "family") return [doc.family || "none"];
+  if (dim === "year") {
+    if (!doc.modified) return ["—"];
+    const d = new Date(doc.modified);
+    return [String(d.getFullYear()), `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`];
+  }
+  const parts = doc.path.split("/").slice(0, -1);
+  return parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
+}
+
+/**
+ * The pivot table.
+ * @param {{ levels: { name: string }[], terms: import("../../domain/glossary/glossary.js").Term[], uses: ReturnType<typeof termUses>, docs: any[],
+ *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number }} o
+ */
+function pivotTable(o) {
+  const measure = o.measure || "docs", dim = o.dim || "folder", rowsOpen = o.rowsOpen || new Set(), colsOpen = o.colsOpen || new Set(), maxCols = o.maxCols ?? 12;
+  const depthOf = o.levels.length;
+  /* a document's weight for one term: 1 when it uses the term (docs), its columns naming it (columns), 1 when it mentions it */
+  const weightOf = (u) => {
+    const w = new Map();
+    if (measure === "columns") for (const [d, n] of u.columns) w.set(d, n);
+    else if (measure === "mentions") for (const d of u.mentions) w.set(d, 1);
+    else { for (const d of u.columns.keys()) w.set(d, 1); for (const d of u.mentions) w.set(d, 1); }
+    return w;
+  };
+  const termWeights = new Map(o.terms.map((t) => [t.id, weightOf(o.uses.get(t.id) || { columns: new Map(), mentions: new Set() })]));
+  /* a row's documents: the union of its terms' (a document once, at its largest weight; columns add up) */
+  const rowWeights = (terms) => {
+    const w = new Map();
+    for (const t of terms) for (const [d, n] of termWeights.get(t.id)) w.set(d, measure === "columns" ? (w.get(d) || 0) + n : Math.max(w.get(d) || 0, n));
+    return w;
+  };
+
+  /* the rows: the layers' groups in the dictionary's order (as first met), then the terms, as far as they are open */
+  const rows = [];
+  const walk = (prefix, terms, depth) => {
+    if (depth >= depthOf || terms.every((t) => (t.path[depth] || "") === "")) {
+      for (const t of terms.filter((x) => (x.path[depth] || "") === "" || depth >= depthOf)) rows.push({ key: "t:" + t.id, depth, label: t.name, term: t.id, terms: [t], kids: false, open: false });
+      if (depth >= depthOf) return;
+    }
+    const groups = new Map();
+    for (const t of terms) { const g = t.path[depth] || ""; if (!g) continue; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
+    for (const [g, ts] of groups) {
+      const key = [...prefix, g].join("\u0000"), open = rowsOpen.has(key);
+      rows.push({ key, depth, label: g, level: o.levels[depth] ? o.levels[depth].name : "", terms: ts, kids: true, open });
+      if (open) walk([...prefix, g], ts, depth + 1);
+    }
+  };
+  walk([], o.terms, 0);
+
+  /* the columns: the dimension's top values by their totals over every term, the open ones with their children */
+  const all = rowWeights(o.terms);
+  const paths = new Map();
+  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim));
+  const totals = new Map();
+  for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
+  const kidsOf = (parent, depth) => [...totals.keys()].filter((k) => [...paths.values()].some((p) => p[depth] === k && (depth === 0 || p[depth - 1] === parent)));
+  const label = (k) => (dim === "folder" ? k.split("/").pop() : k);
+  const cols = [];
+  const top = kidsOf("", 0).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
+  const shown = top.slice(0, maxCols), rest = top.slice(maxCols);
+  const hasKids = (k, depth) => [...paths.values()].some((p) => p[depth] === k && p.length > depth + 1);
+  const addCol = (k, depth) => {
+    const open = colsOpen.has(k), kids = hasKids(k, depth);
+    cols.push({ key: k, depth, label: label(k), kids, open });
+    if (open && kids) for (const c of kidsOf(k, depth + 1).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
+  };
+  for (const k of shown) addCol(k, 0);
+  if (rest.length) cols.push({ key: "\u0001rest", depth: 0, label: "", rest: rest.length, keys: rest, kids: false, open: false });
+  const restSet = new Set(rest);
+
+  /* the cells: a row's documents counted under each column (a column is its documents whose path passes through it) */
+  const fill = (w) => {
+    const values = new Map();
+    let total = 0;
+    for (const [d, n] of w) {
+      total += n;
+      const p = paths.get(d) || columnPath(o.docs[d], dim);
+      for (const k of p) values.set(k, (values.get(k) || 0) + n);
+      if (restSet.has(p[0])) values.set("\u0001rest", (values.get("\u0001rest") || 0) + n);
+    }
+    return { values, total };
+  };
+  for (const r of rows) Object.assign(r, fill(rowWeights(r.terms)));
+  const grand = fill(all);
+  let max = 0;
+  for (const r of rows) for (const c of cols) max = Math.max(max, r.values.get(c.key) || 0);
+  return { rows, cols, total: grand, max, measure, dim };
+}
+
+/**
+ * The documents of one cell: the row's terms' documents under the column (null for every column), most used first.
+ * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string }} o
+ * @param {{ terms: { id: number }[] }} row
+ * @param {{ key: string, keys?: string[] } | null} col
+ */
+function pivotCell(o, row, col) {
+  const docs = new Map(), add = (d, n) => docs.set(d, (docs.get(d) || 0) + n);
+  for (const term of row.terms) {
+    const u = o.uses.get(term.id);
+    if (!u) continue;
+    if (o.measure !== "mentions") for (const [d, n] of u.columns) add(d, n);
+    if (o.measure !== "columns") for (const d of u.mentions) add(d, 0.5);
+  }
+  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder"); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
+  return [...docs].filter(([d]) => under(d)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
+}
+
+// Relationships between the folder's tables, proposed from the dictionary: two columns of different tables that the
+// dictionary names by the same term (by a name or a synonym) may join them. Whether they do is in their values:
+// - one side must be a key: its values filled and each one once (the table the other points to);
+// - the other side's values are looked up in the key: the share found is the evidence (`coverage`), with how many
+//   distinct values the two share.
+// A pair whose values share nothing, or where neither side is a key, is not proposed; nor a term the dictionary types
+// as a number or a date (an amount, a deadline), unless its name says it is an identifier (번호, ID, 코드). A pair
+// where both sides are keys (1:1, often a table copied) comes after the ones where many rows point to one. A person accepts or rejects
+// each candidate on the Ossie page; only accepted ones are written to Ossie's `relationships` (./ossie.js).
+
+
+const REL_MAX_COLUMNS = 40;
+const REL_MIN_COVERAGE = 0.5;
+
+/* a cell as a key's value: trimmed, lower case, a whole number written as a decimal read as the whole number */
+/* a name that says its column identifies something */
+const ID_NAME = /(번호|코드|아이디|식별|(^|[\s_-])(id|no|code|key)$|id$)/i;
+const keyOf = (v) => String(v).trim().toLowerCase().replace(/^(-?\d+)\.0+$/, "$1");
+
+/**
+ * @typedef {{ doc: number, path: string, table: number, col: number, header: string, distinct: number, filled: number }} RelSide
+ * @typedef {{ key: string, term: string, from: RelSide, to: RelSide, shared: number, coverage: number, samples: string[], oneToOne: boolean }} RelCandidate
+ */
+
+/**
+ * @param {{ path: string, tables?: { columns: { name: string }[], rows: any[][], sql?: boolean }[] }[]} docs
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @returns {RelCandidate[]} best evidence first
+ */
+function proposeRelationships(docs, terms) {
+  const byName = new Map();
+  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
+  /* each term's columns, with their values */
+  const byTerm = new Map();
+  docs.forEach((d, i) => {
+    (d.tables || []).forEach((t, k) => {
+      if (t.sql || !t.rows || !t.rows.length) return;
+      t.columns.forEach((c, j) => {
+        const term = byName.get(normalName(c.name));
+        if (!term || c.type === "date") return;
+        const kind = typeKind(term.type);
+        if ((kind === "number" || kind === "date") && !termNames(term).some((n) => ID_NAME.test(n))) return;
+        const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined).map(keyOf);
+        if (!values.length) return;
+        const set = new Set(values);
+        if (!byTerm.has(term)) byTerm.set(term, []);
+        const list = byTerm.get(term);
+        if (list.length < REL_MAX_COLUMNS) list.push({ side: { doc: i, path: d.path, table: k, col: j, header: c.name, distinct: set.size, filled: values.length }, set, unique: set.size === values.length && values.length === t.rows.length });
+      });
+    });
+  });
+  const out = [];
+  for (const [term, cols] of byTerm) {
+    for (let a = 0; a < cols.length; a++) {
+      for (let b = a + 1; b < cols.length; b++) {
+        const A = cols[a], B = cols[b];
+        if (A.side.doc === B.side.doc && A.side.table === B.side.table) continue;
+        /* the key is the side whose values are each once; both: the larger (the other is a subset of it) */
+        let from = A, to = B;
+        if (A.unique && (!B.unique || A.set.size > B.set.size)) { from = B; to = A; }
+        if (!to.unique) continue;
+        let shared = 0;
+        const samples = [];
+        for (const v of from.set) if (to.set.has(v)) { shared++; if (samples.length < 5) samples.push(v); }
+        const coverage = shared / from.set.size;
+        if (!shared || coverage < REL_MIN_COVERAGE) continue;
+        const key = `${from.side.path}#${from.side.table}:${from.side.header}>${to.side.path}#${to.side.table}:${to.side.header}`;
+        out.push({ key, term: term.name, from: from.side, to: to.side, shared, coverage, samples, oneToOne: from.unique });
+      }
+    }
+  }
+  return out.sort((x, y) => Number(x.oneToOne) - Number(y.oneToOne) || y.coverage - x.coverage || y.shared - x.shared || (x.key < y.key ? -1 : 1));
+}
+
+// What the dictionary marks sensitive, in the folder: the columns whose header names a sensitive term (by its name or
+// a synonym), and every value in them. The values are masked wherever they are shown or exported (domain/privacy).
+
+
+/**
+ * @param {{ tables?: { columns: { name: string }[], rows: any[][] }[] }[]} docs
+ * @param {{ sensitive?: boolean }[]} terms
+ * @returns {{ names: Set<string>, values: Set<string>, columns: number }} `names` the headers that are sensitive, as
+ *   normalName gives them
+ */
+function sensitiveOf(docs, terms) {
+  const names = new Set();
+  for (const t of terms || []) if (t.sensitive) for (const n of termNames(t)) names.add(normalName(n));
+  const values = new Set();
+  let columns = 0;
+  if (!names.size) return { names, values, columns };
+  for (const d of docs) {
+    for (const t of d.tables || []) {
+      t.columns.forEach((c, j) => {
+        if (!names.has(normalName(c.name))) return;
+        columns++;
+        for (const r of t.rows || []) { const v = String(r[j] ?? "").trim(); if (v) values.add(v); }
+      });
+    }
+  }
+  return { names, values, columns };
+}
+
+// How the dictionary's terms are used in the folder read:
+// - as column names: every column of every table found (sheets, CSV and TSV, tables in documents), indexed once by its
+//   name as data writes it; a term's columns are those named by any of its names, each with the kind of values it
+//   holds, how many, how many distinct, a few of them, and whether that kind is the one the term declares;
+// - in text: the documents whose text holds any of its names, and how often;
+// - spread: across the top folders and the kinds of file, and across its names (which name is used where).
+// - near names: columns whose name is a few edits from one of the term's (Levenshtein, a swap of two letters one edit,
+//   Hangul counted by its letters), as a misspelling or a variant would be; apart from the columns named exactly.
+// The overview needs only the column index; a term's mentions are counted when it is opened.
+
+
+/**
+ * @typedef {{ doc: number, table: number, col: number, header: string, kind: string, filled: number, distinct: number,
+ *   rows: number, samples: string[], where: string }} ColumnUse
+ */
+
+/** Every column of every table found in the documents, by its name as data writes it. */
+function columnIndex(docs) {
+  /** @type {Map<string, ColumnUse[]>} */
+  const index = new Map();
+  docs.forEach((d, i) => {
+    (d.tables || []).forEach((t, k) => {
+      t.columns.forEach((c, j) => {
+        const key = normalName(c.name);
+        if (!key) return;
+        const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined).map(String);
+        const where = [t.sheet, t.range].filter(Boolean).join(" ") || (t.slide ? "#" + t.slide : "");
+        const use = { doc: i, table: k, col: j, header: c.name, kind: c.type, filled: values.length, distinct: new Set(values).size, rows: t.rows.length, samples: [...new Set(values)].slice(0, 5), where };
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(use);
+      });
+    });
+  });
+  return index;
+}
+
+/** The columns named by any of a term's names, each with the name it was found by. */
+function columnsOf(term, index) {
+  const out = [];
+  for (const name of termNames(term)) for (const c of index.get(normalName(name)) || []) out.push({ ...c, by: name });
+  return out;
+}
+
+/** The columns whose name is near one of a term's names but not it: each with the name it is near and how many edits. */
+function nearColumnsOf(term, index) {
+  const names = termNames(term).map((n) => ({ n, s: spelled(n), k: normalName(n) }));
+  const exact = new Set(names.map((x) => x.k));
+  const out = [];
+  for (const [key, uses] of index) {
+    if (exact.has(key)) continue;
+    const s = key.normalize("NFD");
+    let best = null;
+    for (const x of names) {
+      const allowed = editsAllowed(Math.min(x.s.length, s.length));
+      if (!allowed) continue;
+      const d = editDistance(s, x.s, allowed);
+      if (d <= allowed && (!best || d < best.d)) best = { d, by: x.n };
+    }
+    if (best) for (const u of uses) out.push({ ...u, by: best.by, distance: best.d });
+  }
+  return out.sort((a, b) => a.distance - b.distance || (a.header < b.header ? -1 : 1));
+}
+
+/** The term a column name is nearest, by edits, if any is near enough: { term, name, distance } or null. */
+function nearestTerm(header, terms) {
+  const s = spelled(header);
+  let best = null;
+  for (const t of terms) {
+    for (const n of termNames(t)) {
+      const ns = spelled(n), allowed = editsAllowed(Math.min(ns.length, s.length));
+      if (!allowed) continue;
+      const d = editDistance(s, ns, best ? Math.min(allowed, best.distance) : allowed);
+      if (d <= allowed && (!best || d < best.distance)) best = { term: t, name: n, distance: d };
+    }
+  }
+  return best;
+}
+
+/** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
+function count(hay, needle, cap = 500) {
+  let n = 0;
+  for (let at = hay.indexOf(needle); at >= 0 && n < cap; at = hay.indexOf(needle, at + needle.length)) n++;
+  return n;
+}
+
+const lowered = new WeakMap();
+const lowerOf = (doc) => {
+  if (!lowered.has(doc)) lowered.set(doc, String(doc.text || "").toLowerCase());
+  return lowered.get(doc);
+};
+const topFolder = (path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
+
+/**
+ * A term's use in full: its columns and how their kinds agree with its type, the documents mentioning it, and the spread
+ * of both across folders, kinds of file and its names.
+ * @param {import("../../domain/glossary/glossary.js").Term} term
+ * @param {{ docs: { path: string, family: string, text: string, unreadable?: object }[] }} corpus
+ * @param {Map<string, ColumnUse[]>} index
+ */
+function usageOf(term, corpus, index) {
+  const docs = corpus.docs, names = termNames(term), declared = typeKind(term.type);
+  const columns = columnsOf(term, index);
+  for (const c of columns) c.agrees = !declared || c.kind === declared;
+  /* mentions: a name of two characters or more, in the text */
+  const mentions = [];
+  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2);
+  docs.forEach((d, i) => {
+    if (d.unreadable) return;
+    const hay = lowerOf(d), by = {};
+    let total = 0;
+    for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
+    if (total) mentions.push({ doc: i, count: total, by });
+  });
+  mentions.sort((a, b) => b.count - a.count || a.doc - b.doc);
+  /* the spread: each document once, whether it names the term in a column, in text, or both */
+  const used = new Map();
+  for (const c of columns) used.set(c.doc, (used.get(c.doc) || 0) | 1);
+  for (const m of mentions) used.set(m.doc, (used.get(m.doc) || 0) | 2);
+  const byFolder = new Map(), byFamily = new Map();
+  for (const [d] of used) {
+    const f = topFolder(docs[d].path), fam = docs[d].family;
+    byFolder.set(f, (byFolder.get(f) || 0) + 1);
+    byFamily.set(fam, (byFamily.get(fam) || 0) + 1);
+  }
+  const byName = names.map((n) => ({ name: n, columns: columns.filter((c) => normalName(c.by) === normalName(n)).length, docs: mentions.filter((m) => m.by[n.toLowerCase()]).length }));
+  const kinds = new Map();
+  for (const c of columns) kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
+  return {
+    names, declared, columns, mentions, byName, near: nearColumnsOf(term, index),
+    byFolder: [...byFolder].sort((a, b) => b[1] - a[1]), byFamily: [...byFamily].sort((a, b) => b[1] - a[1]), kinds: [...kinds].sort((a, b) => b[1] - a[1]),
+    documents: used.size, agree: columns.filter((c) => c.agrees).length,
+  };
+}
+
+/** The column names used in the data that no term names: the most used first, with how many columns and documents. */
+function unknownColumns(terms, index, limit = 30) {
+  const known = new Set();
+  for (const t of terms) for (const n of termNames(t)) known.add(normalName(n));
+  const out = [];
+  for (const [key, uses] of index) {
+    if (known.has(key)) continue;
+    out.push({ header: uses[0].header, columns: uses.length, docs: new Set(uses.map((u) => u.doc)).size });
+  }
+  const top = out.sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1)).slice(0, limit);
+  /* each with the term it is nearest, if one is near: perhaps a synonym the dictionary lacks, or a misspelling */
+  for (const u of top) u.nearest = nearestTerm(u.header, terms);
+  return top;
+}
+
+// How the dictionary's terms are used in the documents read. Other modules import from here only.
 
 // The index over a set of documents: for each term, the documents it occurs in and how often (its postings), and for
 // each document a weight for each of its terms, TF-IDF (term frequency times inverse document frequency):
@@ -6828,9 +7673,10 @@ function bestPassage(passages, terms) {
 /**
  * @param {import("./corpus.js").Corpus} corpus
  * @param {import("../../domain/glossary/glossary.js").Term[]} [terms] the dictionary in use
+ * @param {(text: string) => string} [mask] the sensitive values masked (domain/privacy), unless masking is off
  * @returns {string}
  */
-function passagesJsonl(corpus, terms = []) {
+function passagesJsonl(corpus, terms = [], mask = (s) => s) {
   /* each term by its names as matched: spaces and punctuation aside, two characters or more */
   const names = terms.map((t) => ({ t, keys: termNames(t).map(normalName).filter((k) => k.length >= 2) }));
   const lines = [];
@@ -6840,7 +7686,7 @@ function passagesJsonl(corpus, terms = []) {
     for (const p of corpus.passages(i)) {
       const key = normalName(p.text);
       const found = names.filter((x) => x.keys.some((k) => key.includes(k))).map((x) => x.t.name);
-      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: p.text, terms: found }));
+      lines.push(JSON.stringify({ file: d.path, place: p.place, line: p.place.line, date, author: m.lastModifiedBy || m.creator || "", text: mask(p.text), terms: found }));
     }
   });
   return lines.join("\n") + (lines.length ? "\n" : "");
@@ -6851,7 +7697,7 @@ function passagesJsonl(corpus, terms = []) {
 // What the page says, in English. `{name}` is filled in where the message is shown.
 
 const EN = Object.freeze({
-  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "search.clear": "Clear",
+  "nav.label": "Views", "nav.home": "Home", "nav.terms": "Terms", "terms.title": "Dictionary", "terms.count": "{n} terms", "terms.open": "Open a dictionary (JSON)", "terms.replace": "Open another", "terms.sample": "Try an example", "terms.clear": "Clear", "terms.find": "Find a term, a synonym, a category", "terms.noneFound": "No term matches.", "terms.none": "None.", "terms.err.json": "That file is not JSON the page can read.", "terms.err.empty": "No term was found in that file. See the shapes below.", "terms.empty.title": "Your dictionary of terms", "terms.empty.body": "Open the company's dictionary as JSON, or drop it here: each term under its 대분류, 중분류 and 소분류, with its 유사어, 계산식, 한글명 and 데이터타입. The page then shows where each term is used in the folder's sheets and documents, and how. The dictionary stays in this browser.", "terms.empty.shapes": "Also read: the levels as arrays ([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), a flat list as a sheet exports it ([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), and English keys (synonyms, formula, koreanName, dataType).", "terms.openFolder": "Open a folder to see where the terms are used.", "terms.stat.terms": "terms", "terms.stat.categories": "categories", "terms.stat.used": "terms naming a column", "terms.stat.off": "columns holding another kind than declared", "terms.most": "Used most, as columns", "terms.coverage": "Used, by 대분류", "terms.unknown": "Column names no term names", "terms.unknown.why": "Used in the data, not in the dictionary: a term missing, or a synonym.", "terms.unused": "Terms no column names", "terms.f.type": "Data type", "terms.f.synonyms": "Synonyms", "terms.f.formula": "Formula", "terms.f.about": "Definition", "terms.stat.columns": "columns, in {files} files", "terms.stat.mentions": "documents mention it", "terms.stat.documents": "documents use it in all", "terms.stat.agree": "columns hold {kind}, as declared", "terms.byName": "By name", "terms.colsDocs": "{c} columns · {d} documents", "terms.byFolder": "By folder", "terms.byFamily": "By kind of file", "terms.kinds": "What its columns hold", "terms.columns": "Columns", "terms.c.file": "File", "terms.c.where": "Where", "terms.c.header": "Column", "terms.c.kind": "Holds", "terms.c.filled": "Filled", "terms.c.samples": "Values", "terms.as": "as {name}", "terms.distinct": "{n} distinct", "terms.noColumns": "No column is named by this term or its synonyms.", "terms.mentions": "Mentioned in", "terms.kind.number": "numbers", "terms.kind.date": "dates", "terms.kind.bool": "true/false", "terms.kind.text": "text", "terms.kind.unknown": "not known", "terms.near": "Columns with a near name", "terms.near.why": "A few edits from one of the term's names (Levenshtein; Hangul counted by its letters): a misspelling, or a variant the dictionary could list as a synonym.", "terms.c.nearTo": "Near", "terms.c.edits": "Edits", "terms.nearTip": "{d} edit(s) from {name}", "family.pdf": "PDF", "reader.page": "Page {n}", "why.scanned": "The pages hold no text, only images: a scan. Text in images is read by OCR.", "family.chat": "AI chat", "reader.chat": "Conversation", "reader.chat.numbers": "{c} conversations, {m} messages, {t} tool calls", "reader.chat.tokens": "tokens: {i} in, {o} out, {r} cache read, {w} cache written", "search.mode": "Search or ask", "ask.new": "New conversation", "ask.within": "Among the previous {n}", "ask.only": "only {kinds}", "ask.except": "without {words}", "ask.noLast": "Ask about something first; then I can narrow it down.", "ask.title": "Ask", "ask.placeholder": "Ask about the documents…", "ask.hello": "Ask in words what you are looking for: \"Where is the Q3 sales target?\", \"How many hiring files?\", \"Latest budget report\". Then build on the answer: \"among them, only Excel\", \"except drafts\", \"who wrote them?\". I turn each into a search of this folder (and of your dictionary's synonyms) and say what I find.", "ask.noFolder": "Open a folder first; then I can search it.", "ask.noWords": "I found no word to search for in that. Try naming the thing you look for.", "ask.none": "Nothing in this folder holds {words}.", "ask.found": "{n} documents hold {words}. The closest:", "ask.count": "{n} documents:", "ask.who": "Written mostly by {who}.", "ask.whoUnknown": "These documents do not say who wrote them.", "ask.latest": "The latest changed {date}:", "ask.light": "Light all {n} on the graph", "ask.openTerm": "Open the term", "ask.widened": "Searched with the dictionary's names too: {words}", "ask.relaxed": "No document holds every word; these hold the most of them.", "terms.ossie": "Export as Ossie", "terms.ossie.why": "The folder's tables and the dictionary as an Apache Ossie (OSI) semantic model, in YAML: datasets, fields with their terms' synonyms, metrics from formulas.", "family.image": "Image", "why.no-text": "No text was found in this image. The page's own OCR reads screenshots and clean print; photographs and handwriting it reads poorly.", "nav.graph": "Graph", "settings.on": "On", "settings.off": "Off", "search.meaning": "Near in meaning", "ask.byMeaning": "found by meaning", "terms.related": "Words the folder uses with it", "terms.related.why": "Near the term in the folder's space of meaning (LSA, the dictionary folded in): candidates for its synonyms.", "dict.title": "Dictionaries", "dict.add": "Add a dictionary", "dict.new": "A new dictionary", "dict.name": "Name", "dict.namePlaceholder": "e.g. Company terms", "dict.untitled": "Untitled dictionary", "dict.start": "Start from", "dict.start.default": "The usual shape", "dict.start.empty": "An empty shape", "dict.start.file": "A JSON file", "dict.start.sample": "The example", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, with 유사어, 계산식, 한글명, 데이터타입 and 정의. Change it as you like before creating.", "dict.start.empty.why": "No levels and no fields: drag in the fields you want and add the levels your terms sit under.", "dict.start.file.why": "A dictionary saved by this page, or a company dictionary as JSON in any of the shapes read.", "dict.start.sample.why": "An example dictionary of 18 terms, to try the page with.", "dict.create": "Create", "dict.view": "View", "dict.tab.overview": "Overview", "dict.tab.shape": "Shape", "dict.exportJson": "Export JSON", "dict.rename": "Rename", "dict.delete": "Delete", "dict.deleteSure": "Delete — sure?", "dict.inUse": "in use", "dict.noRecords": "No terms yet.", "dict.sampleName": "Company terms", "dict.shape.why": "Redraw the levels and fields. The {n} terms keep their places at the levels that stay; a field taken away takes its values.", "shape.levels": "Levels", "shape.levels.why": "The groups a term sits under, outermost first. Drag to reorder; type to rename.", "shape.addLevel": "Add a level", "shape.newLevel": "Level {n}", "shape.noFields": "No fields yet: drag a kind here.", "shape.palette": "Kinds of field", "shape.preview": "The JSON it makes", "shape.save": "Save the shape", "shape.cancel": "Cancel", "shape.up": "Move up", "shape.down": "Move down", "shape.remove": "Remove", "shape.levelName": "Level {n}'s name", "shape.fieldName": "Field {n}'s name", "shape.err.empty": "Every level and field needs a name.", "shape.err.same": "Two levels or fields have the same name.", "shape.kind.synonyms": "Synonyms", "shape.kind.korean": "Korean name", "shape.kind.formula": "Formula", "shape.kind.type": "Data type", "shape.kind.about": "Definition", "shape.kind.owner": "Owner", "shape.kind.sensitive": "Sensitive", "shape.kind.text": "Text", "shape.kind.list": "List", "shape.kind.synonyms.why": "Other names of the term: search, Ask and the space of meaning treat them as the term.", "shape.kind.korean.why": "The term's Korean name, also a name of it.", "shape.kind.formula.why": "How the term is calculated.", "shape.kind.type.why": "The kind of value the term holds (NUMBER, DATE…), checked against the data.", "shape.kind.about.why": "What the term means.", "shape.kind.owner.why": "Who answers for the term.", "shape.kind.sensitive.why": "Yes or no: whether the term's values are to be masked.", "shape.kind.text.why": "Any text.", "shape.kind.list.why": "Any list of words.", "ossie.sub": "the folder's semantic model", "ossie.why": "The folder's tables as an Apache Ossie semantic model: each table a dataset, each column a field, named by the dictionary in use.", "ossie.datasets": "datasets", "ossie.fields": "fields", "ossie.named": "fields named by a term", "ossie.metrics": "metrics from formulas", "ossie.dataset": "Dataset", "ossie.expression": "Expression", "ossie.term": "Term", "ossie.agrees": "holds {kind}, as declared", "ossie.disagrees": "holds {kind}, not as declared", "ossie.noTerm": "No term of the dictionary in use names this column.", "ossie.find": "Find a dataset or a field", "open.how": "Open a folder from the top right, or drop one anywhere on this page. Folders are added one after another; one already open, or inside one open, is not added twice.", "roots.button": "{n} folders", "roots.title": "Folders open", "roots.files": "{n} files", "roots.remove": "Close {name}", "roots.add": "Add a folder", "load.inside": "{folder} is already open, inside {root} ({at}).", "load.contains": "{folder} holds {n} folder(s) already open: they are now part of it.", "shape.fields": "Fields of a {name}", "shape.fields.why": "What each term carries. Drag a chip onto the term or onto a level, or click one to add it where “Add to” says.", "shape.attrs": "Attributes of a {name}", "shape.noAttrs": "None. Drop a field here to give the group its own attribute.", "shape.addTo": "Add to", "shape.type": "Type", "shape.levelType": "Form", "shape.level.object": "Object", "shape.level.array": "Array", "shape.level.object.why": "Written as an object keyed by each group's name: { \"영업\": { … } }", "shape.level.array.why": "Written as a list of groups, each naming itself: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "Custom", "shape.kind.custom.why": "A field of your own: any name, any type. Kept and exported; the page does not read it for meaning.", "shape.newField": "New field", "type.string": "Text", "type.number": "Number", "type.boolean": "Yes/no", "type.date": "Date", "type.array": "List", "type.object": "Object", "tree.menu": "More for {name}", "tree.menu.explorer": "Open in Explorer", "tree.menu.explorerFile": "Show in Explorer", "tree.menu.copy": "Copy path", "tree.menu.only": "Show only this folder", "tree.menu.fold": "Fold", "tree.menu.unfold": "Unfold", "tree.menu.where": "Where {name} is on this computer…", "tree.where.unknown": "Its place on the disk is not set: paths start at the folder's name.", "tree.where.ask": "Where is {name} on this computer? A browser is never told; say it once.", "tree.where.save": "Save", "tree.where.saved": "{name} is at {at}.", "tree.copied": "Copied: {path}", "tree.copied.explorer": "Copied {path}. Paste it into Explorer's address bar (Win+E, then Ctrl+L) to open it: a web page cannot open Explorer itself.", "tree.copied.explorerNoWhere": "Copied {path}. Its place on the disk is not set, so the path starts at the folder's name: set it from this menu to get the full path.", "tree.copyBy": "The path: {path}", "shape.library": "Fields", "shape.library.page": "Fields the page reads", "shape.library.own": "Your own fields", "shape.addCustom": "Make a field of your own", "shape.addField": "Add {name} to a layer", "shape.layers": "Layers", "ask.note": "Searches this folder and the dictionary.", "ask.history": "Conversations", "ask.historyNone": "None yet.", "ask.historyMeta": "{n} question(s) · {when}", "ask.forget": "Forget “{title}”", "pivot.title": "The folder by this dictionary", "pivot.dim": "By", "pivot.dim.folder": "Folder", "pivot.dim.family": "Kind of file", "pivot.dim.year": "Year changed", "pivot.total": "Total", "pivot.rest": "{n} more", "pivot.root": "(top)", "pivot.open": "Open {name}", "pivot.fold": "Fold {name}", "pivot.cell": "{row} × {col}: {n} documents", "dict.tab.entry": "Add terms", "dict.tab.json": "As JSON", "dict.tab.ossie": "As Ossie", "dict.settings": "Settings", "dict.json.why": "The dictionary as this page saves it: its shape, its terms and its groups' attributes. Save it to move it to another computer, or to keep it.", "dict.ossie.why": "The folder's tables named by this dictionary, as an Apache Ossie semantic model: what an AI or a BI tool reads to know what the data means.", "code.copy": "Copy", "code.save": "Save", "code.copied": "Copied", "code.copyFailed": "Could not copy", "entry.new": "A new term", "entry.editing": "Editing a term", "entry.add": "Add", "entry.saveEdit": "Save", "entry.added": "Added {name}. The place is kept for the next.", "entry.saved": "Saved {name}.", "entry.err.name": "The term needs a name.", "entry.yes": "Yes", "entry.no": "No", "entry.listHint": "Type and press Enter", "entry.edit": "Edit", "entry.values": "Values", "entry.list": "Terms ({n})", "entry.paste": "Paste rows from a sheet", "entry.paste.why": "Copy rows from Excel with a first row naming the columns, as: {head}", "entry.paste.add": "Add the rows", "entry.paste.done": "{n} terms added.", "entry.paste.unknown": "Columns not in the shape, left out: {cols}.", "entry.help": "Help from the folder", "entry.help.type": "Type a term's name: its synonyms, type and place are suggested from the folder.", "entry.help.unknown": "Column names no term names yet", "entry.help.synonyms": "Synonyms for {name}", "entry.help.near": "Near it in meaning, in this folder:", "entry.help.spelled": "Column names spelled near it:", "entry.help.columns": "Its columns in the data: {n}", "entry.help.kind": "{n} of {of} hold {kind}.", "entry.help.setType": "Set the type to {type}", "entry.help.groups": "Groups whose terms it sits nearest", "pivot.why": "Each number is how many documents mention the row's terms in their text. Rows are the dictionary's layers down to its terms; columns, the folder. ▸ opens one row or column; ▼ and ▲ drill a whole axis down or up one level. Click a cell for its documents.", "pivot.rows": "Rows", "pivot.cols": "Columns", "pivot.up": "Up", "pivot.down": "Down", "pivot.up.why": "Drill up: fold the deepest open level", "pivot.down.why": "Drill down: open the next level", "pivot.subtotal": "Subtotal", "entry.reset": "Reset", "dict.home": "Back to the dictionary's front page", "shape.top": "Top", "shape.noTop": "Fields of the whole dictionary go here.", "shape.noKids": "Drop fields here: they are this object's own.", "shape.objectFields": "Fields of {name}", "shape.termFields": "Fields of each {name}", "shape.kind.term": "Term", "shape.kind.term.why": "An object keyed by the terms' names. Put it on the layer the terms belong to, then drag the term's fields into it. One a dictionary.", "shape.placed": "placed", "shape.err.noTerm": "Put the term (용어) on a layer or at the top.", "shape.library.why": "Drag a field onto the top, a layer, or an object field (its own fields, as deep as you like).", "shape.layers.why": "Outermost first. Drag a layer to reorder; type to rename; drop fields onto any place.", "shape.termLabel": "What a term is called", "family.sql": "SQL", "reader.sql.none": "metchurial-js could not read this script; its text is still searched.", "reader.sql.dialect": "Dialect", "reader.sql.marks": "by {marks}", "reader.sql.statements": "{n} statements", "reader.sql.errors": "{n} not read", "reader.sql.reads": "Reads", "reader.sql.writes": "Writes", "reader.sql.joins": "Joins", "reader.sql.aggregates": "Aggregates", "reader.sql.lineage": "Where each column comes from", "reader.sql.result": "Result of statement {n}", "ossie.relationships": "relationships", "ossie.rel.title": "Relationships proposed", "ossie.rel.count": "{n} proposed, {a} accepted", "ossie.rel.why": "Two columns of different tables that the dictionary names by the same term, where one holds each value once (a key) and the other's values are found in it. Only the ones you accept are written to Ossie.", "ossie.rel.evidence": "{shared} of {of} values found ({p}%)", "ossie.rel.decide": "Accept or reject", "ossie.rel.accepted": "Accept", "ossie.rel.rejected": "Reject", "ossie.rel.none": "No two tables share a term whose values join them.", "ossie.rel.oneToOne.why": "Both columns hold each value once: often one table copied, rarely a relationship.", "formula.title": "The formula, run on the folder", "formula.why": "Each name stands for a column, by the dictionary's names and synonyms. The formula runs on every table that has them all.", "formula.words": "Written in words, not as an expression, so it is not run ({why}).", "formula.cannot": "Cannot be read: {why}.", "formula.nearest": "No table has every column. Nearest: {file}, which lacks {missing}.", "formula.noTable": "No table has the columns {names}.", "formula.columns": "Columns", "formula.result": "Result", "formula.rows": "{n} rows, {blank} blank", "formula.err.words": "no operator before '{got}'", "formula.err.end": "it ends where a value should follow", "formula.err.expected": "'{want}' expected, '{got}' found", "formula.err.unexpected": "'{got}' cannot come here", "formula.err.function": "unknown function {name}: SUM, AVG, COUNT, MIN, MAX and IF are known", "formula.err.args": "{name} takes {want} values, given {got}", "formula.err.bracket": "a [ is not closed", "formula.err.quote": "a quote is not closed", "formula.err.char": "'{char}' cannot be in a formula", "formula.err.noColumn": "no column for {name}", "formula.err.text": "{name} holds text in row {row}: '{value}'", "formula.err.outside": "{name} is outside an aggregate: in a formula with SUM and the like, columns go inside them", "formula.err.nested": "an aggregate inside {name}", "formula.err.other": "{why}", "place.line": "line {n}", "settings.export": "Export", "settings.passages": "Passages", "settings.passages.save": "Save as JSONL", "settings.passages.why": "Every passage of the folder, one a line: the file, its place and line, the date and author, the text and the dictionary's terms in it.", "settings.privacy": "Personal data", "settings.masking": "Mask", "settings.masking.why": "Values in columns the dictionary marks as personal data (개인정보) are masked wherever they are shown or exported, for this session unless turned off.", "settings.masking.none": "No term of the dictionary in use is marked as personal data (a 개인정보 field).", "search.clear": "Clear",
   "search.button": "Search", "search.placeholder": "Search the names and contents of your documents",
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
@@ -6903,7 +7749,7 @@ const EN = Object.freeze({
 // What the page says, in Korean. The keys are the English messages' keys.
 
 const KO = Object.freeze({
-  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "search.clear": "지우기",
+  "nav.label": "보기", "nav.home": "홈", "nav.terms": "용어", "terms.title": "용어 사전", "terms.count": "용어 {n}개", "terms.open": "사전 열기 (JSON)", "terms.replace": "다른 사전 열기", "terms.sample": "예시 사전 보기", "terms.clear": "지우기", "terms.find": "용어, 유사어, 분류로 찾기", "terms.noneFound": "맞는 용어가 없습니다.", "terms.none": "없음", "terms.err.json": "이 파일은 읽을 수 있는 JSON이 아닙니다.", "terms.err.empty": "이 파일에서 용어를 찾지 못했습니다. 아래 형식을 확인하세요.", "terms.empty.title": "용어 사전", "terms.empty.body": "회사의 용어 사전을 JSON으로 열거나 여기에 끌어다 놓으세요. 대분류, 중분류, 소분류 아래 용어마다 유사어, 계산식, 한글명, 데이터타입을 적은 사전입니다. 그러면 폴더의 시트와 문서에서 각 용어가 어디에 어떻게 쓰이는지 보여 줍니다. 사전은 이 브라우저에만 보관됩니다.", "terms.empty.shapes": "이런 형식도 읽습니다: 단계를 배열로 적은 형식([{ \"대분류\": \"…\", \"중분류\": [ … ] }]), 시트에서 내보낸 평평한 목록([{ \"대분류\": …, \"중분류\": …, \"소분류\": …, \"용어\": … }]), 영어 키(synonyms, formula, koreanName, dataType).", "terms.openFolder": "폴더를 열면 용어가 어디에 쓰이는지 볼 수 있습니다.", "terms.stat.terms": "용어", "terms.stat.categories": "분류", "terms.stat.used": "열 이름으로 쓰인 용어", "terms.stat.off": "정의와 다른 값을 담은 열", "terms.most": "열로 가장 많이 쓰인 용어", "terms.coverage": "대분류별 사용", "terms.unknown": "사전에 없는 열 이름", "terms.unknown.why": "데이터에는 쓰였지만 사전에는 없는 이름입니다. 빠진 용어이거나 유사어일 수 있습니다.", "terms.unused": "열로 쓰이지 않은 용어", "terms.f.type": "데이터타입", "terms.f.synonyms": "유사어", "terms.f.formula": "계산식", "terms.f.about": "정의", "terms.stat.columns": "열, 파일 {files}개", "terms.stat.mentions": "본문에서 언급한 문서", "terms.stat.documents": "쓰인 문서 전체", "terms.stat.agree": "정의({kind})와 맞는 열", "terms.byName": "이름별", "terms.colsDocs": "열 {c} · 문서 {d}", "terms.byFolder": "폴더별", "terms.byFamily": "파일 종류별", "terms.kinds": "열에 담긴 값", "terms.columns": "열", "terms.c.file": "파일", "terms.c.where": "위치", "terms.c.header": "열 이름", "terms.c.kind": "값", "terms.c.filled": "채움", "terms.c.samples": "값 예시", "terms.as": "{name}(으)로", "terms.distinct": "고유값 {n}", "terms.noColumns": "이 용어나 유사어로 된 열이 없습니다.", "terms.mentions": "언급한 문서", "terms.kind.number": "숫자", "terms.kind.date": "날짜", "terms.kind.bool": "참/거짓", "terms.kind.text": "문자", "terms.kind.unknown": "알 수 없음", "terms.near": "이름이 비슷한 열", "terms.near.why": "용어의 이름과 몇 글자만 다른 열입니다(레벤슈타인 거리, 한글은 자모 단위). 오타이거나, 사전에 유사어로 넣을 만한 변형입니다.", "terms.c.nearTo": "가까운 이름", "terms.c.edits": "편집 수", "terms.nearTip": "{name}에서 {d}글자 차이", "family.pdf": "PDF", "reader.page": "{n}쪽", "why.scanned": "페이지에 글자가 없고 이미지만 있습니다(스캔). 이미지 속 글자는 OCR로 읽습니다.", "family.chat": "AI 대화", "reader.chat": "대화", "reader.chat.numbers": "대화 {c}개, 메시지 {m}개, 도구 호출 {t}번", "reader.chat.tokens": "토큰: 입력 {i}, 출력 {o}, 캐시 읽기 {r}, 캐시 쓰기 {w}", "search.mode": "검색 방식", "ask.new": "새 대화", "ask.within": "앞의 {n}개 중에서", "ask.only": "{kinds}만", "ask.except": "{words} 제외", "ask.noLast": "먼저 무엇을 찾는지 물어보세요. 그다음 좁혀 드립니다.", "ask.title": "묻기", "ask.placeholder": "문서에 대해 물어보세요…", "ask.hello": "찾는 것을 말로 물어보세요. \"3분기 매출 목표는 어디 있어?\", \"채용 파일 몇 개야?\", \"최근 예산 보고서\". 이어서 좁혀 보세요: \"그 중 엑셀만\", \"초안은 빼고\", \"누가 썼어?\". 질문을 이 폴더의 검색으로 바꾸고(용어 사전의 유사어도 함께), 찾은 것을 알려 드립니다.", "ask.noFolder": "먼저 폴더를 여세요. 그러면 검색할 수 있습니다.", "ask.noWords": "질문에서 검색할 단어를 찾지 못했습니다. 찾는 것의 이름을 넣어 보세요.", "ask.none": "이 폴더에는 {words}이(가) 들어 있는 문서가 없습니다.", "ask.found": "{words}이(가) 들어 있는 문서가 {n}개입니다. 가장 가까운 문서:", "ask.count": "문서 {n}개:", "ask.who": "주로 {who}이(가) 작성했습니다.", "ask.whoUnknown": "이 문서들에는 작성자가 적혀 있지 않습니다.", "ask.latest": "가장 최근 수정: {date}", "ask.light": "그래프에서 {n}개 모두 밝히기", "ask.openTerm": "용어 보기", "ask.widened": "용어 사전의 이름으로도 찾았습니다: {words}", "ask.relaxed": "모든 단어를 담은 문서는 없어, 가장 많이 담은 문서를 찾았습니다.", "terms.ossie": "Ossie로 내보내기", "terms.ossie.why": "폴더의 표와 용어 사전을 Apache Ossie(OSI) 시맨틱 모델 YAML로 저장합니다: 데이터셋, 용어의 유사어를 담은 필드, 계산식의 지표.", "family.image": "이미지", "why.no-text": "이 이미지에서 글자를 찾지 못했습니다. 이 페이지의 OCR은 화면 캡처와 깨끗한 인쇄물을 읽으며, 사진이나 손글씨는 잘 읽지 못합니다.", "nav.graph": "그래프", "settings.on": "켜기", "settings.off": "끄기", "search.meaning": "의미가 가까운 문서", "ask.byMeaning": "의미로 찾음", "terms.related": "폴더에서 함께 쓰이는 단어", "terms.related.why": "폴더의 의미 공간(LSA, 용어 사전 반영)에서 이 용어와 가까운 단어입니다. 유사어 후보입니다.", "dict.title": "사전", "dict.add": "사전 추가", "dict.new": "새 사전", "dict.name": "이름", "dict.namePlaceholder": "예: 회사 용어", "dict.untitled": "이름 없는 사전", "dict.start": "시작", "dict.start.default": "기본 모양", "dict.start.empty": "빈 모양", "dict.start.file": "JSON 파일", "dict.start.sample": "예시 사전", "dict.start.default.why": "대분류 › 중분류 › 소분류 › 용어, 그리고 유사어, 계산식, 한글명, 데이터타입, 정의. 만들기 전에 마음대로 바꾸세요.", "dict.start.empty.why": "단계도 필드도 없습니다. 원하는 필드를 끌어다 놓고, 용어가 속할 단계를 추가하세요.", "dict.start.file.why": "이 페이지가 저장한 사전, 또는 읽을 수 있는 형식의 회사 용어 사전 JSON.", "dict.start.sample.why": "용어 18개짜리 예시 사전으로 페이지를 써 보세요.", "dict.create": "만들기", "dict.view": "보기", "dict.tab.overview": "개요", "dict.tab.shape": "모양", "dict.exportJson": "JSON 내보내기", "dict.rename": "이름 바꾸기", "dict.delete": "삭제", "dict.deleteSure": "정말 삭제할까요?", "dict.inUse": "사용 중", "dict.noRecords": "아직 용어가 없습니다.", "dict.sampleName": "회사 용어", "dict.shape.why": "단계와 필드를 다시 그립니다. 용어 {n}개는 남는 단계에서 제자리를 지키고, 지운 필드의 값은 함께 지워집니다.", "shape.levels": "단계", "shape.levels.why": "용어가 속하는 묶음, 바깥부터. 끌어서 순서를 바꾸고, 입력해 이름을 바꿉니다.", "shape.addLevel": "단계 추가", "shape.newLevel": "{n}단계", "shape.noFields": "아직 필드가 없습니다. 여기에 종류를 끌어다 놓으세요.", "shape.palette": "필드 종류", "shape.preview": "만들어지는 JSON", "shape.save": "모양 저장", "shape.cancel": "취소", "shape.up": "위로", "shape.down": "아래로", "shape.remove": "지우기", "shape.levelName": "{n}단계 이름", "shape.fieldName": "필드 {n} 이름", "shape.err.empty": "모든 단계와 필드에 이름이 필요합니다.", "shape.err.same": "이름이 같은 단계나 필드가 있습니다.", "shape.kind.synonyms": "유사어", "shape.kind.korean": "한글명", "shape.kind.formula": "계산식", "shape.kind.type": "데이터타입", "shape.kind.about": "정의", "shape.kind.owner": "담당자", "shape.kind.sensitive": "민감정보", "shape.kind.text": "텍스트", "shape.kind.list": "목록", "shape.kind.synonyms.why": "용어의 다른 이름. 검색, 묻기, 의미 공간이 용어와 같은 것으로 다룹니다.", "shape.kind.korean.why": "용어의 한글 이름. 이것도 용어의 이름입니다.", "shape.kind.formula.why": "용어를 계산하는 식.", "shape.kind.type.why": "용어가 담는 값의 종류(NUMBER, DATE…). 데이터와 비교합니다.", "shape.kind.about.why": "용어의 뜻.", "shape.kind.owner.why": "용어를 책임지는 사람.", "shape.kind.sensitive.why": "예/아니오: 값을 가려야 하는지.", "shape.kind.text.why": "아무 텍스트.", "shape.kind.list.why": "아무 단어 목록.", "ossie.sub": "폴더의 시맨틱 모델", "ossie.why": "폴더의 표를 Apache Ossie 시맨틱 모델로: 표마다 데이터셋, 열마다 필드, 사용 중인 사전의 용어로 이름 붙입니다.", "ossie.datasets": "데이터셋", "ossie.fields": "필드", "ossie.named": "용어로 이름 붙은 필드", "ossie.metrics": "계산식으로 만든 지표", "ossie.dataset": "데이터셋", "ossie.expression": "표현식", "ossie.term": "용어", "ossie.agrees": "{kind} 값, 정의와 같음", "ossie.disagrees": "{kind} 값, 정의와 다름", "ossie.noTerm": "사용 중인 사전에 이 열을 가리키는 용어가 없습니다.", "ossie.find": "데이터셋이나 필드 찾기", "open.how": "오른쪽 위에서 폴더를 열거나, 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요. 폴더는 하나씩 더해집니다. 이미 열린 폴더나 그 안의 폴더는 두 번 들어가지 않습니다.", "roots.button": "폴더 {n}", "roots.title": "열린 폴더", "roots.files": "파일 {n}개", "roots.remove": "{name} 닫기", "roots.add": "폴더 추가", "load.inside": "{folder}은(는) 이미 열려 있습니다. {root} 안({at})에 있습니다.", "load.contains": "{folder} 안에 이미 열린 폴더 {n}개가 있어, 이제 그 일부가 되었습니다.", "shape.fields": "{name}의 필드", "shape.fields.why": "각 용어가 담는 값. 칩을 용어나 단계에 끌어다 놓거나, 눌러서 ‘추가할 곳’에 더하세요.", "shape.attrs": "{name}의 속성", "shape.noAttrs": "없음. 여기에 필드를 끌어다 놓으면 이 묶음 자체의 속성이 됩니다.", "shape.addTo": "추가할 곳", "shape.type": "타입", "shape.levelType": "형태", "shape.level.object": "객체", "shape.level.array": "배열", "shape.level.object.why": "묶음 이름을 키로 하는 객체: { \"영업\": { … } }", "shape.level.array.why": "스스로 이름을 가진 묶음의 목록: [ { \"name\": \"영업\", … } ]", "shape.kind.custom": "커스텀", "shape.kind.custom.why": "직접 만드는 필드: 이름도 타입도 자유. 저장되고 내보내지지만, 페이지가 뜻으로 읽지는 않습니다.", "shape.newField": "새 필드", "type.string": "문자", "type.number": "숫자", "type.boolean": "참/거짓", "type.date": "날짜", "type.array": "배열", "type.object": "객체", "tree.menu": "{name} 더 보기", "tree.menu.explorer": "탐색기에서 열기", "tree.menu.explorerFile": "탐색기에서 보기", "tree.menu.copy": "경로 복사", "tree.menu.only": "이 폴더만 보기", "tree.menu.fold": "접기", "tree.menu.unfold": "펼치기", "tree.menu.where": "{name}의 컴퓨터 위치…", "tree.where.unknown": "디스크 위치를 정하지 않았습니다. 경로가 폴더 이름부터 시작합니다.", "tree.where.ask": "{name}은(는) 이 컴퓨터의 어디에 있나요? 브라우저는 알 수 없으니 한 번만 알려 주세요.", "tree.where.save": "저장", "tree.where.saved": "{name}의 위치: {at}", "tree.copied": "복사했습니다: {path}", "tree.copied.explorer": "{path}을(를) 복사했습니다. 탐색기 주소창(Win+E, Ctrl+L)에 붙여넣으면 열립니다. 웹 페이지는 탐색기를 직접 열 수 없습니다.", "tree.copied.explorerNoWhere": "{path}을(를) 복사했습니다. 디스크 위치를 정하지 않아 폴더 이름부터의 경로입니다. 이 메뉴에서 위치를 정하면 전체 경로가 됩니다.", "tree.copyBy": "경로: {path}", "shape.library": "필드", "shape.library.page": "페이지가 읽는 필드", "shape.library.own": "내 필드", "shape.addCustom": "내 필드 만들기", "shape.addField": "{name}을(를) 단계에 추가", "shape.layers": "단계", "ask.note": "이 폴더와 용어 사전에서 찾습니다.", "ask.history": "대화 기록", "ask.historyNone": "아직 없습니다.", "ask.historyMeta": "질문 {n}개 · {when}", "ask.forget": "“{title}” 지우기", "pivot.title": "이 사전으로 본 폴더", "pivot.dim": "기준", "pivot.dim.folder": "폴더", "pivot.dim.family": "파일 종류", "pivot.dim.year": "수정 연도", "pivot.total": "합계", "pivot.rest": "그 외 {n}", "pivot.root": "(최상위)", "pivot.open": "{name} 펼치기", "pivot.fold": "{name} 접기", "pivot.cell": "{row} × {col}: 문서 {n}개", "dict.tab.entry": "용어 입력", "dict.tab.json": "JSON으로 보기", "dict.tab.ossie": "Ossie로 보기", "dict.settings": "설정", "dict.json.why": "이 페이지가 저장하는 사전 그대로입니다: 모양, 용어, 묶음의 속성. 다른 컴퓨터로 옮기거나 보관하려면 저장하세요.", "dict.ossie.why": "이 사전으로 이름 붙인 폴더의 표를 Apache Ossie 시맨틱 모델로 보여 줍니다. AI나 BI 도구가 데이터의 뜻을 알기 위해 읽는 형식입니다.", "code.copy": "복사", "code.save": "저장", "code.copied": "복사했습니다", "code.copyFailed": "복사하지 못했습니다", "entry.new": "새 용어", "entry.editing": "용어 고치기", "entry.add": "추가", "entry.saveEdit": "저장", "entry.added": "{name}을(를) 추가했습니다. 다음 용어도 같은 자리에 들어갑니다.", "entry.saved": "{name}을(를) 저장했습니다.", "entry.err.name": "용어 이름이 필요합니다.", "entry.yes": "예", "entry.no": "아니오", "entry.listHint": "입력하고 Enter", "entry.edit": "고치기", "entry.values": "값", "entry.list": "용어 ({n})", "entry.paste": "시트에서 행 붙여넣기", "entry.paste.why": "Excel에서 첫 행에 열 이름이 있는 행들을 복사해 붙여넣으세요. 예: {head}", "entry.paste.add": "행 추가", "entry.paste.done": "용어 {n}개를 추가했습니다.", "entry.paste.unknown": "모양에 없는 열은 뺐습니다: {cols}.", "entry.help": "폴더가 돕는 것", "entry.help.type": "용어 이름을 입력하면 유사어, 타입, 자리를 폴더에서 찾아 제안합니다.", "entry.help.unknown": "아직 어떤 용어도 가리키지 않는 열 이름", "entry.help.synonyms": "{name}의 유사어 후보", "entry.help.near": "이 폴더에서 뜻이 가까운 단어:", "entry.help.spelled": "철자가 비슷한 열 이름:", "entry.help.columns": "데이터에서 이 용어의 열: {n}개", "entry.help.kind": "{of}개 중 {n}개가 {kind} 값입니다.", "entry.help.setType": "타입을 {type}(으)로", "entry.help.groups": "용어들이 가장 가까운 묶음", "pivot.why": "숫자는 행의 용어를 본문에서 언급한 문서 수입니다. 행은 사전의 단계부터 용어까지, 열은 폴더입니다. ▸로 행이나 열 하나를 펼치고, ▼와 ▲로 한 축 전체를 한 단계씩 드릴다운·드릴업합니다. 칸을 누르면 그 문서들이 나옵니다.", "pivot.rows": "행", "pivot.cols": "열", "pivot.up": "위로", "pivot.down": "아래로", "pivot.up.why": "드릴업: 가장 깊이 펼친 단계를 접습니다", "pivot.down.why": "드릴다운: 다음 단계를 펼칩니다", "pivot.subtotal": "소계", "entry.reset": "초기화", "dict.home": "사전의 첫 화면으로", "shape.top": "맨 위", "shape.noTop": "사전 전체의 필드를 여기에 놓습니다.", "shape.noKids": "여기에 필드를 놓으면 이 객체의 필드가 됩니다.", "shape.objectFields": "{name}의 필드", "shape.termFields": "{name}마다의 필드", "shape.kind.term": "용어", "shape.kind.term.why": "용어 이름을 키로 하는 객체입니다. 용어가 속할 단계에 놓고, 용어의 필드를 그 안에 끌어다 놓으세요. 사전마다 하나입니다.", "shape.placed": "놓임", "shape.err.noTerm": "용어를 한 단계나 맨 위에 놓으세요.", "shape.library.why": "필드를 맨 위, 단계, 또는 객체 필드(그 안의 필드로, 얼마든지 깊게)에 끌어다 놓으세요.", "shape.layers.why": "바깥부터. 단계를 끌어 순서를 바꾸고, 입력해 이름을 바꾸고, 어디에나 필드를 놓으세요.", "shape.termLabel": "용어를 부르는 이름", "family.sql": "SQL", "reader.sql.none": "metchurial-js가 이 스크립트를 읽지 못했습니다. 글자로는 검색됩니다.", "reader.sql.dialect": "방언", "reader.sql.marks": "{marks}로 판단", "reader.sql.statements": "문장 {n}개", "reader.sql.errors": "{n}개 읽지 못함", "reader.sql.reads": "읽는 표", "reader.sql.writes": "쓰는 표", "reader.sql.joins": "조인", "reader.sql.aggregates": "집계", "reader.sql.lineage": "각 열이 어디서 오는지", "reader.sql.result": "{n}번째 문장의 결과", "ossie.relationships": "관계", "ossie.rel.title": "제안된 관계", "ossie.rel.count": "제안 {n}개, 수락 {a}개", "ossie.rel.why": "사전이 같은 용어로 부르는 서로 다른 표의 두 열 가운데, 한쪽은 값이 하나씩만 있고(키) 다른 쪽의 값이 그 키에서 찾아지는 것입니다. 수락한 것만 Ossie에 씁니다.", "ossie.rel.evidence": "값 {of}개 중 {shared}개 일치 ({p}%)", "ossie.rel.decide": "수락 또는 거절", "ossie.rel.accepted": "수락", "ossie.rel.rejected": "거절", "ossie.rel.none": "값으로 이어지는, 같은 용어를 가진 두 표가 없습니다.", "ossie.rel.oneToOne.why": "두 열 모두 값이 하나씩만 있습니다. 같은 표를 복사한 경우가 많고, 관계인 경우는 드뭅니다.", "formula.title": "계산식, 폴더에서 실행", "formula.why": "이름마다 사전의 이름과 유사어로 열을 찾습니다. 열이 모두 있는 표마다 실행합니다.", "formula.words": "식이 아니라 글로 쓰여 있어 실행하지 않았습니다 ({why}).", "formula.cannot": "읽을 수 없습니다: {why}.", "formula.nearest": "열이 모두 있는 표가 없습니다. 가장 가까운 표 {file}에는 {missing}이(가) 없습니다.", "formula.noTable": "{names} 열이 있는 표가 없습니다.", "formula.columns": "열", "formula.result": "결과", "formula.rows": "{n}행, 빈 값 {blank}", "formula.err.words": "'{got}' 앞에 연산자가 없습니다", "formula.err.end": "값이 와야 할 곳에서 끝났습니다", "formula.err.expected": "'{want}'이(가) 와야 하는데 '{got}'입니다", "formula.err.unexpected": "'{got}'은(는) 여기에 올 수 없습니다", "formula.err.function": "모르는 함수 {name}: SUM, AVG, COUNT, MIN, MAX, IF를 씁니다", "formula.err.args": "{name}에는 값 {want}개가 필요한데 {got}개입니다", "formula.err.bracket": "[가 닫히지 않았습니다", "formula.err.quote": "따옴표가 닫히지 않았습니다", "formula.err.char": "'{char}'은(는) 계산식에 쓸 수 없습니다", "formula.err.noColumn": "{name} 열이 없습니다", "formula.err.text": "{name} 열 {row}행이 글자입니다: '{value}'", "formula.err.outside": "{name}이(가) 집계 밖에 있습니다. SUM 같은 집계가 있는 식에서는 열을 그 안에 씁니다", "formula.err.nested": "{name} 안에 집계가 또 있습니다", "formula.err.other": "{why}", "place.line": "{n}번째 줄", "settings.export": "내보내기", "settings.passages": "문단", "settings.passages.save": "JSONL로 저장", "settings.passages.why": "폴더의 모든 문단을 한 줄에 하나씩: 파일, 위치와 줄, 날짜와 작성자, 본문, 그 안의 사전 용어.", "settings.privacy": "개인정보", "settings.masking": "가리기", "settings.masking.why": "사전이 개인정보로 표시한 열의 값은 보이는 곳과 내보내는 곳 어디서나 가립니다. 끄면 이 세션 동안만 보입니다.", "settings.masking.none": "쓰고 있는 사전에 개인정보로 표시된 용어가 없습니다.", "search.clear": "지우기",
   "search.button": "검색", "search.placeholder": "문서의 이름과 내용을 검색하세요",
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
@@ -6987,6 +7833,45 @@ function messageOf(lang, key, params) {
 }
 
 // What the page says, in English and Korean. Other modules import from here only.
+
+// Masking by what a value is: a value the dictionary's sensitive terms name (a customer's name in a column the
+// dictionary calls 고객명) is masked wherever it is shown or exported, not only in its column.
+// - `maskValue` keeps a value's first character and its length, every other letter or digit a dot: 김민수 → 김••,
+//   010-1234-5678 → 0••-••••-••••. The length is kept so the places marked in a snippet stay where they were.
+// - `masker` finds every occurrence of the values in a text (case aside) and masks it. Values shorter than two
+//   characters are masked in their own column only: in running text they would mask every such letter.
+
+const MASK_DOT = "•";
+
+/** A value masked: its first character kept, every other letter or digit a dot, its length kept. */
+function maskValue(v) {
+  const s = String(v ?? "");
+  let first = true, out = "";
+  for (const ch of s) {
+    if (/[\p{L}\p{N}]/u.test(ch)) { out += first ? ch : MASK_DOT; first = false; }
+    else out += ch;
+  }
+  return out;
+}
+
+/**
+ * Masks the values wherever they occur in a text.
+ * @param {Iterable<string>} values
+ * @returns {{ size: number, text: (s: string) => string, has: (v: string) => boolean }}
+ */
+function masker(values) {
+  const set = new Set();
+  for (const v of values) { const t = String(v ?? "").trim(); if (t) set.add(t.toLowerCase()); }
+  const long = [...set].filter((v) => [...v].length >= 2).sort((a, b) => b.length - a.length);
+  const re = long.length ? new RegExp(long.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu") : null;
+  return {
+    size: set.size,
+    text: (s) => (re && s ? String(s).replace(re, (m) => maskValue(m)) : String(s ?? "")),
+    has: (v) => set.has(String(v ?? "").trim().toLowerCase()),
+  };
+}
+
+// Who may see what: values the dictionary marks sensitive, masked where shown. Other modules import from here only.
 
 // The files of a folder the person gives the page, in each of the three ways a browser can give one: the folder picker
 // of the File System Access API (`showDirectoryPicker`, in Chromium), a file input with `webkitdirectory` (every
@@ -7240,6 +8125,18 @@ function createApp() {
     state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
+    /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
+    privacy: { on: true, names: new Set(), masker: null, columns: 0 },
+    /** Text with the sensitive values in it masked, while masking is on. */
+    mask(s) { const p = app.privacy; return p.on && p.masker && p.masker.size ? p.masker.text(s) : String(s ?? ""); },
+    /** A cell, masked whole when its column is sensitive, else as text. */
+    maskCell(header, v) { const p = app.privacy; return p.on && p.names.has(normalName(header)) ? maskValue(v) : app.mask(v); },
+    /** Whether a word is a sensitive value (a keyword that is a customer's name), hidden while masking is on. */
+    hides(t) { const p = app.privacy; return p.on && !!p.masker && p.masker.has(t); },
+    /** A document's keywords as shown: those that are sensitive values left out. */
+    keywords(d, k) { return app.corpus.keywords(d, k + 4).filter(([t]) => !app.hides(t)).slice(0, k); },
+    /** Whether a column's header names a sensitive term (and masking is on). */
+    masks(header) { return app.privacy.on && app.privacy.names.has(normalName(header)); },
     /** A message in the page's language. */
     t(key, params) { return messageOf(app.lang, key, params); },
     on(event, fn) {
@@ -7404,7 +8301,7 @@ function applyMessages(root, t) {
 function docCardHtml(app, d) {
   const c = app.corpus, doc = c.docs[d];
   const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
-    : `<div class="dkw">${c.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
+    : `<div class="dkw">${app.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
   return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
     `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
     `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
@@ -7433,8 +8330,11 @@ function choiceOf(e) {
   return e.target.closest ? e.target.closest("button.choice[data-group]") : null;
 }
 
-// Where a passage is, said in a few words: "Slide 3 · 비용과 예산", "Page 2", "Sheet 1 · A3:C6", "§ 예산 배분 원칙",
-// "line 12".
+// Where a fact came from, said in a few words:
+// - `placeText`: where a passage is in its file ("Slide 3 · 비용과 예산", "Page 2", "Sheet 1 · A3:C6", "§ 예산 배분 원칙",
+//   "line 12");
+// - `sourceText`: when its file was last changed and by whom ("2026-03-09 · 재무팀").
+
 
 /**
  * @param {ReturnType<import("./app.js").createApp>} app
@@ -7452,6 +8352,15 @@ function placeText(app, place) {
   else if (place.kind === "slide" && place.title) parts.push(place.title);
   if (!parts.length) parts.push(app.t("place.line", { n: place.line }));
   return parts.join(" · ");
+}
+
+/**
+ * @param {ReturnType<import("./app.js").createApp>} app
+ * @param {{ modified?: number, meta?: { modified?: string, created?: string, lastModifiedBy?: string, creator?: string } }} doc
+ */
+function sourceText(app, doc) {
+  const m = doc.meta || {}, when = Date.parse(m.modified || "") || doc.modified || Date.parse(m.created || "");
+  return [Number.isFinite(when) && when ? dateText(when, app.lang) : "", m.lastModifiedBy || m.creator || ""].filter(Boolean).join(" · ");
 }
 
 // The page's state, its events and the helpers views share. Other modules import from here only.
@@ -7591,7 +8500,8 @@ function askerOf(app) {
     keepHistory();
   };
 
-  const markSnippet = (s) => {
+  const markSnippet = (raw) => {
+    const s = { ...raw, text: app.mask(raw.text) };
     let out = "", at = 0;
     for (const [a, b] of s.marks) { out += esc(s.text.slice(at, a)) + "<mark>" + esc(s.text.slice(a, b)) + "</mark>"; at = b; }
     return out + esc(s.text.slice(at));
@@ -7601,7 +8511,7 @@ function askerOf(app) {
     const snip = r.snippet ? markSnippet(r.snippet) : "";
     const why = r.semantic ? `<span class="s asksem">${esc(app.t("ask.byMeaning"))}</span>` : "";
     const at = r.passage ? ` data-at="${esc(r.passage.at)}"` : "", place = r.passage ? `<span class="splace">${esc(placeText(app, r.passage.place))}</span>` : "";
-    return `<button type="button" class="askdoc" data-doc="${r.doc}"${at}><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="s">${place}${snip}</span>` : why}</button>`;
+    return `<button type="button" class="askdoc" data-doc="${r.doc}"${at}><span class="dot ${familyClass(d.family)}"></span><span class="n">${esc(d.name)}</span><span class="f">${esc([folderOf(d.path) || app.state.folderName, sourceText(app, d)].filter(Boolean).join(" · "))}</span>${snip ? `<span class="s">${place}${snip}</span>` : why}</button>`;
   };
 
   /** The documents for the question's words: all of them first; a term's names and synonyms tried in its word's place;
@@ -9119,7 +10029,7 @@ function mountGraph(app, values) {
           ctx.font = `500 12.5px ${SANS}`;
           let cx = x + screenR(i) + 5 + Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) + 20;
           ctx.font = `10.5px ${SANS}`;
-          for (const [t] of app.corpus.keywords(i, 3)) {
+          for (const [t] of app.keywords(i, 3)) {
             labels.push({ text: t, x: cx, y, chip: true, row: true, priority: 1, alpha: Math.max(alpha[i], 0.25) });
             cx += ctx.measureText(t).width + 18;
           }
@@ -9291,7 +10201,7 @@ function mountGraph(app, values) {
     for (let i = 0; i < c.docs.length; i++) {
       const g = topicOf[i];
       if (!words.has(g)) words.set(g, new Map());
-      for (const [t, w] of c.keywords(i, 8)) words.get(g).set(t, (words.get(g).get(t) || 0) + w);
+      for (const [t, w] of app.keywords(i, 8)) words.get(g).set(t, (words.get(g).get(t) || 0) + w);
     }
     for (const [g, m] of words) topicNames[g] = [...m].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t).join(" · ");
     applyGroups();
@@ -9467,7 +10377,7 @@ function mountGraph(app, values) {
   };
   const showTip = (i, sx, sy) => {
     const d = app.corpus.docs[i], related = app.corpus.neighbours(i).length;
-    const kw = d.unreadable ? "" : app.corpus.keywords(i, 4).map(([t]) => t).join(", ");
+    const kw = d.unreadable ? "" : app.keywords(i, 4).map(([t]) => t).join(", ");
     tip.innerHTML = `<div class="tn"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span><b>${esc(d.name)}</b></div><div class="tp">${esc(folderOf(d.path) || app.state.folderName)} · ${esc(app.t("family." + d.family))}</div>` +
       (d.unreadable ? `<div class="tp">${esc(app.t("why." + d.unreadable.why, { ext: d.ext, modern: d.ext + "x" }))}</div>` : `<div class="tp">${esc(app.t("graph.related", { n: related }))}${kw ? " · " + esc(kw) : ""}</div>`);
     placeTip(sx, sy);
@@ -9476,7 +10386,7 @@ function mountGraph(app, values) {
     const docs = app.corpus.docs, p = Math.round(e.weight * 100);
     const why = e.kind === "same" ? app.t("graph.same", { p }) : e.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
     tip.innerHTML = `<div class="tn"><b>${esc(docs[e.a].name)}</b>&nbsp;↔&nbsp;<b>${esc(docs[e.b].name)}</b></div><div class="tp">${esc(why)}</div>` +
-      (e.why.length ? `<div class="tp">${esc(app.t("graph.shares", { terms: e.why.join(", ") }))}</div>` : "");
+      (e.why.length ? `<div class="tp">${esc(app.t("graph.shares", { terms: e.why.filter((t) => !app.hides(t)).join(", ") }))}</div>` : "");
     placeTip(sx, sy);
   };
 
@@ -9749,6 +10659,7 @@ function mountGraph(app, values) {
   });
   app.on("look", () => { readColours(); request(); });
   app.on("lang", renderChrome);
+  app.on("privacy", request);
   app.on("resize", resize);
   app.on("view", (v) => { if (v === "graph") requestAnimationFrame(resize); });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); request(); });
@@ -9915,7 +10826,7 @@ function mountSearch(host, app, o) {
       for (const r of group) {
         const d = docs[r.doc];
         const name = r.field === 0 ? marked(d.name, { positions: r.positions }) : esc(d.name);
-        const snip = r.snippet ? marked(r.snippet.text, { ranges: r.snippet.marks, tag: "mark" }) : "";
+        const snip = r.snippet ? marked(app.mask(r.snippet.text), { ranges: r.snippet.marks, tag: "mark" }) : "";
         html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
           `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${r.passage ? `<span class="splace">${esc(placeText(app, r.passage.place))}</span>` : ""}${snip}</span>` : ""}</span></div>`;
         order.push(r);
@@ -10176,7 +11087,9 @@ const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", e
  */
 function blockRenderer(app) {
   /** Text with every occurrence of the terms marked, matched without regard to case. */
-  const mark = (text, terms) => {
+  const mark = (raw, terms) => {
+    /* the sensitive values in it masked first (their length kept, so what is marked stays in place) */
+    const text = app.mask(raw);
     if (!terms.length) return esc(text).replace(/\n/g, "<br>");
     const lc = String(text).toLowerCase(), ranges = [];
     for (const t of terms) for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
@@ -10190,10 +11103,12 @@ function blockRenderer(app) {
     const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
+    /* a column whose header names a sensitive term: each of its cells masked whole */
+    const masked = b.header && rows.length ? rows[0].map((h) => app.masks(h)) : [];
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
       const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
-      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(app.maskCell(rows[0][j], c))}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;
@@ -10367,7 +11282,7 @@ function mountReader(app) {
         if (first) first.scrollIntoView({ block: "center" });
       }
     } else if (tab === "keywords") {
-      const kw = app.corpus.keywords(d, 20);
+      const kw = app.keywords(d, 20);
       const max = kw.length ? kw[0][1] : 1;
       body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
@@ -10376,7 +11291,7 @@ function mountReader(app) {
       body.innerHTML = near.length ? near.map(({ doc: j, edge }) => {
         const o = app.corpus.docs[j], p = Math.round(edge.weight * 100);
         const why = edge.kind === "same" ? app.t("graph.same", { p }) : edge.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
-        const shares = edge.why.length ? app.t("graph.shares", { terms: edge.why.join(", ") }) : "";
+        const shares = edge.why.length ? app.t("graph.shares", { terms: edge.why.filter((t) => !app.hides(t)).join(", ") }) : "";
         return `<div class="relrow" role="button" tabindex="0" data-doc="${j}"><span class="dot ${familyClass(o.family)}"></span><span class="rc"><span class="rn">${esc(o.name)}</span>` +
           `<div class="rw">${esc(why)}${shares ? " · " + esc(shares) : ""}</div><div class="rw">${esc(folderOf(o.path))}</div></span></div>`;
       }).join("") : `<p class="rempty">${esc(app.t("reader.noRelated"))}</p>`;
@@ -10471,7 +11386,7 @@ function mountReader(app) {
       "</div>" +
       `<div class="rmeta"><span>${esc(docs[e.a].name)} ↔ ${esc(docs[e.b].name)}</span></div>`;
     body.setAttribute("aria-label", app.t("reader.link.title"));
-    const words = e.why.map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
+    const words = e.why.filter((t) => !app.hides(t)).map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
     body.innerHTML = `<div class="linkwhy"><div class="linkhow"><span class="linkbar"><i style="width:${Math.max(4, p)}%"></i></span><span>${esc(why)}</span></div>` +
       (words ? `<div class="kwhint">${esc(app.t("reader.link.shares"))}</div><div class="kwchips">${words}</div>` : "") +
       `</div><p class="kwhint">${esc(app.t("reader.link.hint"))}</p><ul class="dcards linkcards">${docCardHtml(app, e.a)}${docCardHtml(app, e.b)}</ul>`;
@@ -10483,7 +11398,7 @@ function mountReader(app) {
     if (global) return global;
     const c = app.corpus, sum = new Map(), docs = new Map();
     for (let i = 0; i < c.docs.length; i++) {
-      for (const [t, w] of c.keywords(i, 8)) { sum.set(t, (sum.get(t) || 0) + w); docs.set(t, (docs.get(t) || 0) + 1); }
+      for (const [t, w] of app.keywords(i, 8)) { sum.set(t, (sum.get(t) || 0) + w); docs.set(t, (docs.get(t) || 0) + 1); }
     }
     global = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 300).map(([t, w]) => [t, w, docs.get(t)]);
     return global;
@@ -10525,7 +11440,7 @@ function mountReader(app) {
       fams.set(fam, (fams.get(fam) || 0) + 1);
       const f = folderOf(d.path) || app.state.folderName;
       folders.set(f, (folders.get(f) || 0) + 1);
-      for (const [w, v] of c.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
+      for (const [w, v] of app.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
     }
     const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
     const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
@@ -10586,6 +11501,7 @@ function mountReader(app) {
   };
   app.on("select", show);
   app.on("lang", show);
+  app.on("privacy", () => { global = null; show(); });
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
   app.on("corpus", () => { tab = "keywords"; global = null; show(); });
@@ -10618,6 +11534,9 @@ function mountSettings(app, values) {
       `<span class="dlgwhy">${esc(app.t("settings.min.why"))}</span></div>` +
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
+      `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
+      row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
+      "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.export"))}</legend>` +
       `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.passages"))}</span><button type="button" data-export="passages"${app.corpus ? "" : " disabled"}>${esc(app.t("settings.passages.save"))}</button><span class="dlgwhy">${esc(app.t("settings.passages.why"))}</span></div></fieldset>` +
       `<fieldset><legend>${esc(app.t("settings.developer"))}</legend>` +
@@ -10636,6 +11555,8 @@ function mountSettings(app, values) {
     const b = choiceOf(e);
     if (!b) return;
     const name = b.dataset.group, v = b.dataset.v;
+    /* masking is for this session: not kept */
+    if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
     set(name, name === "trace" ? v === "1" : v);
     const now = name === "trace" ? (values.trace ? "1" : "0") : String(values[name]);
     for (const x of body.querySelectorAll(`button.choice[data-group="${name}"]`)) x.setAttribute("aria-checked", String(x.dataset.v === now));
@@ -10771,7 +11692,7 @@ function mountTree(host, tools, app, store) {
         for (const k of sorted(n)) item(k);
         for (const i of files(n)) {
           const d = c.docs[i], key = "#" + i;
-          const words = d.unreadable ? "" : c.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
+          const words = d.unreadable ? "" : app.keywords(i, 2).map(([t]) => `<span>${esc(t)}</span>`).join("");
           html.push(`<li role="treeitem" class="tfile${near.has(i) ? " near" : ""}" data-doc="${i}" data-path="${key}" aria-level="${n.depth + 2}" aria-selected="${i === doc}" tabindex="${key === focused ? 0 : -1}">` +
             `<div class="trow" style="padding-left:${PAD + (n.depth + 1) * INDENT}px"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}" aria-hidden="true"></span>` +
             `<span class="tname" title="${esc(d.path)}">${esc(d.name)}</span><span class="tkw" aria-hidden="true">${words}</span><button type="button" class="tmore" tabindex="-1" aria-label="${esc(app.t("tree.menu", { name: d.name }))}">⋯</button></div></li>`);
@@ -10932,6 +11853,7 @@ function mountTree(host, tools, app, store) {
   });
   for (const ev of ["edges", "filter"]) app.on(ev, render);
   app.on("lang", () => { label(); render(); });
+  app.on("privacy", () => render());
   label();
   return { tree: () => root };
 }
@@ -11169,815 +12091,6 @@ function mountShell(app) {
 }
 
 // What is around the views. Other modules import from here only.
-
-// A term's 계산식 as a small expression the page can run over a table's columns. It is not SQL:
-// - numbers, 'text', column names (a name of letters, digits and _, or any name in [brackets]: [예산(백만원)]);
-// - arithmetic + - * / (also × ÷), comparisons = <> != < <= > >=, AND, OR, NOT, parentheses;
-// - SUM, AVG, COUNT, MIN, MAX over a column or a row's expression, Σ x as SUM(x); IF(condition, then, else).
-// A formula with an aggregate gives one value for the table; one without gives a value for each row.
-// Errors name the place (the character the parser stopped at) and the cause, as a code and its values, for the page to
-// say in its language.
-
-const AGGREGATES = new Set(["SUM", "AVG", "COUNT", "MIN", "MAX"]);
-const FUNCTIONS = new Set([...AGGREGATES, "IF"]);
-const KEYWORDS = new Set(["AND", "OR", "NOT"]);
-
-/** An error of a formula: a code (formula.err.*), its values, and where in the formula. */
-class FormulaError extends Error {
-  /** @param {string} code @param {Record<string, any>} [params] @param {number} [at] */
-  constructor(code, params = {}, at = -1) {
-    super(code + " " + JSON.stringify(params) + (at >= 0 ? " at " + at : ""));
-    this.code = code;
-    this.params = params;
-    this.at = at;
-  }
-}
-
-/** The tokens of a formula, each with where it starts. */
-function tokens(src) {
-  const out = [];
-  let i = 0;
-  while (i < src.length) {
-    const c = src[i];
-    if (/\s/.test(c)) { i++; continue; }
-    const at = i, rest = src.slice(i);
-    /* Σ is a letter too: taken as the sum before names */
-    if (c === "Σ" || c === "∑") { out.push({ t: "op", v: "Σ", at }); i++; continue; }
-    /* a number; a comma only as a thousands separator (1,200), so IF(a > 400, …) keeps its comma */
-    const num = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?(?![\p{L}\d_])/u.exec(rest);
-    if (num) { out.push({ t: "num", v: Number(num[0].replace(/,/g, "")), at }); i += num[0].length; continue; }
-    const name = /^[\p{L}\d_][\p{L}\p{N}_]*/u.exec(rest);
-    if (name) {
-      const up = name[0].toUpperCase();
-      out.push(KEYWORDS.has(up) ? { t: "op", v: up, at } : { t: "name", v: name[0], at });
-      i += name[0].length;
-      continue;
-    }
-    if (c === "[") {
-      const end = src.indexOf("]", i);
-      if (end < 0) throw new FormulaError("formula.err.bracket", {}, at);
-      out.push({ t: "name", v: src.slice(i + 1, end).trim(), at, quoted: true });
-      i = end + 1;
-      continue;
-    }
-    if (c === "'" || c === "‘") {
-      const close = c === "'" ? "'" : "’", end = src.indexOf(close, i + 1);
-      if (end < 0) throw new FormulaError("formula.err.quote", {}, at);
-      out.push({ t: "str", v: src.slice(i + 1, end), at });
-      i = end + 1;
-      continue;
-    }
-    const op = /^(<=|>=|<>|!=|[-+*/×÷=<>(),%])/.exec(rest);
-    if (op) {
-      const v = { "×": "*", "÷": "/" }[op[0]] || op[0];
-      out.push({ t: "op", v, at });
-      i += op[0].length;
-      continue;
-    }
-    throw new FormulaError("formula.err.char", { char: c }, at);
-  }
-  out.push({ t: "end", v: "", at: src.length });
-  return out;
-}
-
-const BINDING = { OR: 1, AND: 2, "=": 3, "<>": 3, "!=": 3, "<": 3, "<=": 3, ">": 3, ">=": 3, "+": 4, "-": 4, "*": 5, "/": 5 };
-
-/**
- * A formula read into a tree.
- * @param {string} src
- * @returns {any} the tree: { k: "num" | "str" | "col" | "bin" | "not" | "neg" | "call", … , at }
- */
-function parseFormula(src) {
-  const ts = tokens(String(src || ""));
-  let p = 0;
-  const peek = () => ts[p], next = () => ts[p++];
-  const expect = (v) => { const t = next(); if (t.t !== "op" || t.v !== v) throw new FormulaError(t.t === "end" ? "formula.err.end" : "formula.err.expected", { want: v, got: t.v }, t.at); };
-  const primary = () => {
-    const t = next();
-    if (t.t === "num") return { k: "num", v: t.v, at: t.at };
-    if (t.t === "str") return { k: "str", v: t.v, at: t.at };
-    if (t.t === "op" && t.v === "(") { const e = expr(0); expect(")"); return e; }
-    if (t.t === "op" && t.v === "-") return { k: "neg", e: expr(6), at: t.at };
-    if (t.t === "op" && t.v === "NOT") return { k: "not", e: expr(2), at: t.at };
-    if (t.t === "op" && t.v === "Σ") return { k: "call", fn: "SUM", args: [expr(6)], at: t.at };
-    if (t.t === "name") {
-      const up = t.v.toUpperCase();
-      if (!t.quoted && peek().t === "op" && peek().v === "(") {
-        if (!FUNCTIONS.has(up)) throw new FormulaError("formula.err.function", { name: t.v }, t.at);
-        next();
-        const args = [];
-        if (!(peek().t === "op" && peek().v === ")")) { args.push(expr(0)); while (peek().t === "op" && peek().v === ",") { next(); args.push(expr(0)); } }
-        expect(")");
-        const want = up === "IF" ? 3 : 1;
-        if (args.length !== want) throw new FormulaError("formula.err.args", { name: up, want, got: args.length }, t.at);
-        return { k: "call", fn: up, args, at: t.at };
-      }
-      return { k: "col", name: t.v, at: t.at };
-    }
-    throw new FormulaError(t.t === "end" ? "formula.err.end" : "formula.err.unexpected", { got: t.v }, t.at);
-  };
-  const expr = (min) => {
-    let left = primary();
-    for (;;) {
-      const t = peek();
-      if (t.t !== "op") {
-        /* two values side by side: words, not a formula (부서별 배정액 합계) */
-        if (t.t !== "end") throw new FormulaError("formula.err.words", { got: t.v }, t.at);
-        return left;
-      }
-      if (t.v === "%") { next(); left = { k: "bin", op: "/", l: left, r: { k: "num", v: 100, at: t.at }, at: t.at }; continue; }
-      const b = BINDING[t.v];
-      if (!b || b <= min) return left;
-      next();
-      left = { k: "bin", op: t.v, l: left, r: expr(b), at: t.at };
-    }
-  };
-  const tree = expr(0);
-  if (peek().t !== "end") throw new FormulaError("formula.err.unexpected", { got: peek().v }, peek().at);
-  return tree;
-}
-
-/** The column names a formula reads, in order, once each. */
-function formulaColumns(tree) {
-  const out = [];
-  const walk = (n) => {
-    if (!n) return;
-    if (n.k === "col") { if (!out.includes(n.name)) out.push(n.name); return; }
-    for (const x of [n.l, n.r, n.e, ...(n.args || [])]) walk(x);
-  };
-  walk(tree);
-  return out;
-}
-
-const hasAggregate = (n) => !!n && ((n.k === "call" && AGGREGATES.has(n.fn)) || [n.l, n.r, n.e, ...(n.args || [])].some(hasAggregate));
-
-/* a cell as a number: thousands separators, spaces and currency signs aside; "" and "-" are blank */
-const numberOf = (v) => {
-  if (v === null || v === undefined) return null;
-  if (typeof v === "number") return v;
-  const s = String(v).trim().replace(/[,\s₩$€£원]/g, "");
-  if (s === "" || s === "-" || s === "—") return null;
-  if (/^-?\d+(\.\d+)?%$/.test(s)) return Number(s.slice(0, -1)) / 100;
-  return /^-?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN;
-};
-
-/**
- * A formula run over a table.
- * @param {any} tree from `parseFormula`
- * @param {{ columns: { name: string }[], rows: any[][] }} table
- * @param {(name: string) => number} columnOf the index of the column a name in the formula stands for, or -1
- * @returns {{ kind: "value", value: number | null } | { kind: "rows", values: (number | boolean | string | null)[], blank: number }}
- */
-function runFormula(tree, table, columnOf) {
-  const at = new Map();
-  for (const name of formulaColumns(tree)) {
-    const j = columnOf(name);
-    if (j < 0) throw new FormulaError("formula.err.noColumn", { name });
-    at.set(name, j);
-  }
-  /* a row's value of an expression: null when a cell it needs is blank */
-  const row = (n, r, i) => {
-    switch (n.k) {
-      case "num": case "str": return n.v;
-      case "col": {
-        const raw = r[at.get(n.name)], v = numberOf(raw);
-        if (Number.isNaN(v)) throw new FormulaError("formula.err.text", { name: table.columns[at.get(n.name)].name, row: i + 1, value: String(raw) }, n.at);
-        return v;
-      }
-      case "neg": { const v = row(n.e, r, i); return v === null ? null : -v; }
-      case "not": { const v = row(n.e, r, i); return v === null ? null : !v; }
-      case "call": {
-        if (n.fn !== "IF") throw new FormulaError("formula.err.nested", { name: n.fn }, n.at);
-        const c = row(n.args[0], r, i);
-        return c === null ? null : row(n.args[c ? 1 : 2], r, i);
-      }
-      case "bin": return binary(n.op, row(n.l, r, i), row(n.r, r, i));
-    }
-    return null;
-  };
-  /* the table's value of an expression with aggregates */
-  const whole = (n) => {
-    switch (n.k) {
-      case "num": case "str": return n.v;
-      case "col": throw new FormulaError("formula.err.outside", { name: n.name }, n.at);
-      case "neg": { const v = whole(n.e); return v === null ? null : -v; }
-      case "not": { const v = whole(n.e); return v === null ? null : !v; }
-      case "bin": return binary(n.op, whole(n.l), whole(n.r));
-      case "call": {
-        if (n.fn === "IF") { const c = whole(n.args[0]); return c === null ? null : whole(n.args[c ? 1 : 2]); }
-        if (hasAggregate(n.args[0])) throw new FormulaError("formula.err.nested", { name: n.fn }, n.at);
-        const vs = table.rows.map((r, i) => row(n.args[0], r, i)).filter((v) => v !== null);
-        if (n.fn === "COUNT") return vs.length;
-        if (!vs.length) return null;
-        if (n.fn === "SUM") return vs.reduce((a, b) => a + b, 0);
-        if (n.fn === "AVG") return vs.reduce((a, b) => a + b, 0) / vs.length;
-        return n.fn === "MIN" ? Math.min(...vs) : Math.max(...vs);
-      }
-    }
-    return null;
-  };
-  if (hasAggregate(tree)) return { kind: "value", value: whole(tree) };
-  const values = table.rows.map((r, i) => row(tree, r, i));
-  return { kind: "rows", values, blank: values.filter((v) => v === null).length };
-}
-
-function binary(op, a, b) {
-  if (a === null || b === null) return op === "AND" ? (a === false || b === false ? false : null) : op === "OR" ? (a === true || b === true ? true : null) : null;
-  switch (op) {
-    case "+": return a + b;
-    case "-": return a - b;
-    case "*": return a * b;
-    case "/": return b === 0 ? null : a / b;
-    case "=": return a === b;
-    case "<>": case "!=": return a !== b;
-    case "<": return a < b;
-    case "<=": return a <= b;
-    case ">": return a > b;
-    case ">=": return a >= b;
-    case "AND": return !!a && !!b;
-    case "OR": return !!a || !!b;
-  }
-  return null;
-}
-
-// A term's 계산식, read and run over a table's columns. Other modules import from here only.
-
-// A term's 계산식 run over the folder's tables (domain/formula). Each name in the formula stands for a column: a name
-// the dictionary knows stands for every name of its term (집행 for 집행, 집행액, 집행 금액), any other name for itself.
-// The formula runs on every table that has a column for each of its names. Where none has them all, the table that
-// has the most is named with the names it lacks; a formula written as words, not as an expression, is said to be so.
-
-
-/**
- * @typedef {{ code: string, params: Record<string, any>, at: number }} FormulaProblem
- * @typedef {{ doc: number, table: number, columns: string[], result?: ReturnType<typeof runFormula>, problem?: FormulaProblem }} FormulaRun
- */
-
-const problemOf = (e) => (e instanceof FormulaError ? { code: e.code, params: e.params, at: e.at } : { code: "formula.err.other", params: { why: String((e && e.message) || e) }, at: -1 });
-
-/**
- * @param {{ formula: string }} term
- * @param {{ path: string, tables?: { columns: { name: string }[], rows: any[][], sql?: boolean }[] }[]} docs
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms the dictionary, for the names a formula's names stand for
- * @returns {{ problem?: FormulaProblem, names: string[], runs: FormulaRun[], nearest?: { doc: number, table: number, missing: string[] } }}
- */
-function formulaRuns(term, docs, terms) {
-  let tree;
-  try { tree = parseFormula(term.formula); } catch (e) { return { problem: problemOf(e), names: [], runs: [] }; }
-  const names = formulaColumns(tree);
-  const byName = new Map();
-  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
-  /* each name of the formula, as the names of columns it may be */
-  const wants = new Map(names.map((n) => { const t = byName.get(normalName(n)); return [n, new Set(t ? termNames(t).map(normalName) : [normalName(n)])]; }));
-  const runs = [];
-  let nearest = null;
-  docs.forEach((d, i) => {
-    (d.tables || []).forEach((t, k) => {
-      if (t.sql || !t.rows || !t.rows.length) return;
-      const at = new Map();
-      for (const [n, set] of wants) { const j = t.columns.findIndex((c) => set.has(normalName(c.name))); if (j >= 0) at.set(n, j); }
-      if (at.size < names.length) {
-        if (at.size && (!nearest || at.size > nearest.found)) nearest = { doc: i, table: k, found: at.size, missing: names.filter((n) => !at.has(n)) };
-        return;
-      }
-      const run = { doc: i, table: k, columns: names.map((n) => t.columns[at.get(n)].name) };
-      try { run.result = runFormula(tree, t, (n) => (at.has(n) ? at.get(n) : -1)); } catch (e) { run.problem = problemOf(e); }
-      runs.push(run);
-    });
-  });
-  return { names, runs, ...(nearest && !runs.length ? { nearest: { doc: nearest.doc, table: nearest.table, missing: nearest.missing } } : {}) };
-}
-
-// The folder's tables and the company's dictionary as an Apache Ossie semantic model (formerly Open Semantic
-// Interchange, OSI; core-spec 0.1.1): a vendor-neutral YAML file a semantic layer, a BI tool or an AI agent can read.
-// - datasets: each table found whose columns the dictionary names (or every table, with no dictionary), its source the
-//   file and where in it; its fields every column, the expression its quoted name (ANSI SQL), its label the column's
-//   name as written, a date column a time dimension;
-// - a field named by a term carries the term: its names and synonyms as ai_context.synonyms, its place in the
-//   dictionary, declared type and definition as ai_context.instructions, and in a COMMON custom extension the declared
-//   type, the kind of values seen and whether they agree;
-// - metrics: each term with a formula, the formula as the dictionary writes it; one the page ran on a table of the
-//   folder (./formulas.js) is marked checked, with the tables it ran on;
-// - relationships: the joins the folder's queries make, and the ones proposed from the dictionary (./relationships.js)
-//   that a person accepted, each with its evidence.
-// What is written is what the page read; nothing is invented.
-
-
-const ident = (s) => normalName(s).replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
-const quoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-
-/**
- * @param {{ path: string, name: string, tables?: object[] }[]} docs
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms
- * @param {string} name the model's name (the folder's)
- * @param {import("./relationships.js").RelCandidate[]} [accepted] relationships proposed and accepted
- */
-function ossieModel(docs, terms, name, accepted = []) {
-  const byName = new Map();
-  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
-  const datasets = [], used = new Set(), datasetAt = new Map();
-  docs.forEach((d) => {
-    (d.tables || []).forEach((t, k) => {
-      const hits = t.columns.map((c) => byName.get(normalName(c.name)) || null);
-      if (terms && terms.length && !hits.some(Boolean)) return;
-      /* a table a query uses is a dataset by its own name, one however many queries use it: its fields gathered */
-      if (t.sql) {
-        const sqlName = ident(t.title), had = datasets.find((x) => x.name === sqlName);
-        if (had) { for (const c of t.columns) if (!had.fields.some((f) => f.label === c.name)) had.fields.push({ name: ident(c.name), expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name }); return; }
-      }
-      let dsName = t.sql ? ident(t.title) : ident(d.name.replace(/\.[^.]+$/, "") + (d.tables.length > 1 ? "_" + (k + 1) : ""));
-      while (used.has(dsName)) dsName += "_";
-      used.add(dsName);
-      const where = [t.sheet, t.range].filter(Boolean).join("!");
-      const fieldNames = new Set();
-      datasetAt.set(d.path + "#" + k, dsName);
-      datasets.push({
-        name: dsName,
-        source: t.sql ? t.title : d.path + (where ? "#" + where : ""),
-        description: t.sql ? `Used by the query ${d.path}` : [t.title, where].filter(Boolean).join(" · ") || d.name,
-        fields: t.columns.map((c, j) => {
-          let f = ident(c.name);
-          while (fieldNames.has(f)) f += "_";
-          fieldNames.add(f);
-          const term = hits[j], field = { name: f, expression: { dialects: [{ dialect: "ANSI_SQL", expression: quoted(c.name) }] }, label: c.name };
-          if (c.type === "date") field.dimension = { is_time: true };
-          if (term) {
-            const declared = typeKind(term.type);
-            field.description = term.korean || term.name;
-            field.ai_context = {
-              instructions: [`Term ${term.name} (${term.path.join(" > ")})`, term.type ? `declared ${term.type}` : "", term.about].filter(Boolean).join("; "),
-              synonyms: termNames(term),
-            };
-            field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify({ term: term.name, declared_type: term.type || null, values_seen: c.type, agrees: !declared || declared === c.type }) }];
-          }
-          return field;
-        }),
-      });
-    });
-  });
-  /* the queries' aggregates as metrics, and their joins as relationships (read by metchurial-js) */
-  const fromQueries = [], relationships = [], relSeen = new Set();
-  const dsOf = (table) => ident(table);
-  for (const d of docs) {
-    if (!d.sql) continue;
-    for (const a of d.sql.aggregates) {
-      const col = a.over ? a.over.split(".").pop() : "*", name = ident(a.as || a.fn.toLowerCase() + "_" + col);
-      if (fromQueries.some((m) => m.name === name)) continue;
-      fromQueries.push({ name, expression: { dialects: [{ dialect: "ANSI_SQL", expression: `${a.fn}(${col === "*" ? "*" : quoted(col)})` }] }, description: `${a.fn} over ${a.over || "*"}, in ${d.path}` });
-    }
-    for (const j of d.sql.joins) {
-      if (!j.on.length) continue;
-      const side = (s) => s.split(".").slice(0, -1).join(".");
-      const from = side(j.on[0][0]), to = side(j.on[0][1]);
-      if (!from || !to || from === to) continue;
-      const key = [from, to].sort().join("|");
-      if (relSeen.has(key)) continue;
-      relSeen.add(key);
-      relationships.push({ name: ident(from.split(".").pop() + "_" + to.split(".").pop()), from: dsOf(from), to: dsOf(to), from_columns: j.on.map(([l]) => l.split(".").pop()), to_columns: j.on.map(([, r]) => r.split(".").pop()), ai_context: { instructions: `Joined so in ${d.path}` } });
-    }
-  }
-  /* proposed from the dictionary and accepted: from the column that points, to the key */
-  for (const r of accepted) {
-    const from = datasetAt.get(r.from.path + "#" + r.from.table), to = datasetAt.get(r.to.path + "#" + r.to.table);
-    if (!from || !to) continue;
-    const fieldOf = (ds, header) => (datasets.find((x) => x.name === ds).fields.find((f) => f.label === header) || {}).name || ident(header);
-    relationships.push({
-      name: ident(from + "_" + to),
-      from, to,
-      from_columns: [fieldOf(from, r.from.header)],
-      to_columns: [fieldOf(to, r.to.header)],
-      ai_context: { instructions: `Both columns name the term ${r.term}; ${r.shared} of ${r.from.distinct} distinct values of ${r.from.header} are keys of ${r.to.header} (${Math.round(r.coverage * 100)}%). Proposed by fuzzydocs, accepted by a person.` },
-    });
-  }
-  const metrics = (terms || []).filter((t) => t.formula).map((t) => {
-    const r = formulaRuns(t, docs, terms), ran = r.runs.filter((x) => !x.problem);
-    const where = [...new Set(ran.map((x) => docs[x.doc].path))];
-    return {
-      name: ident(t.name),
-      expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
-      description: (t.korean || t.name) + (t.about ? " — " + t.about : ""),
-      ai_context: {
-        instructions: ran.length ? `The dictionary's formula, checked: fuzzydocs ran it on ${where.join(", ")}, over the columns ${ran[0].columns.join(", ")}. Not checked as SQL.` : r.problem ? "The dictionary's formula as written, in words: not run." : "The dictionary's formula as written; no table of the folder has its columns, so it was not run.",
-        synonyms: termNames(t),
-      },
-      custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ checked: ran.length > 0, ran_on: where }) }],
-    };
-  });
-  return {
-    semantic_model: [{
-      name: ident(name || "folder"),
-      description: `Tables found in ${name || "the folder"}, named by the company's dictionary of terms.`,
-      ai_context: { instructions: "Built by fuzzydocs from the files read and the dictionary of terms; a field's synonyms are the term's names." },
-      datasets,
-      ...(relationships.length ? { relationships } : {}),
-      ...(metrics.length || fromQueries.length ? { metrics: [...metrics, ...fromQueries.filter((m) => !metrics.some((x) => x.name === m.name))] } : {}),
-    }],
-  };
-}
-
-/** A value as YAML: maps and lists in block style, strings quoted when they need to be. */
-function toYaml(v, indent = 0) {
-  const pad = " ".repeat(indent);
-  const scalar = (x) => {
-    if (x === null || x === undefined) return "null";
-    if (typeof x === "number" || typeof x === "boolean") return String(x);
-    const s = String(x);
-    return /^[\p{L}\p{N}_][\p{L}\p{N}_ .\-/]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.-]+$/.test(s) && !/\s$/.test(s) ? s : JSON.stringify(s);
-  };
-  if (Array.isArray(v)) {
-    if (!v.length) return "[]";
-    return v.map((x) => {
-      if (x && typeof x === "object" && !Array.isArray(x)) {
-        const body = toYaml(x, indent + 2);
-        return pad + "- " + body.slice(indent + 2);
-      }
-      return pad + "- " + (Array.isArray(x) ? "\n" + toYaml(x, indent + 2) : scalar(x));
-    }).join("\n");
-  }
-  if (v && typeof v === "object") {
-    return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => {
-      if (x && typeof x === "object" && (!Array.isArray(x) || x.length)) return `${pad}${k}:\n${toYaml(x, indent + 2)}`;
-      return `${pad}${k}: ${Array.isArray(x) ? "[]" : scalar(x)}`;
-    }).join("\n");
-  }
-  return pad + scalar(v);
-}
-
-// The corpus counted by the dictionary, as a pivot table in the manner of Power BI's matrix:
-// - **Rows** are the dictionary's own layers, outermost first, down to its terms: 대분류 › 중분류 › … › 용어. A row opens
-//   to the layer under it and folds back (drill down and up).
-// - **Columns** are a dimension of the corpus: the folders (a folder opens to its subfolders), the kinds of file, or the
-//   year a file was changed (a year opens to its months).
-// - **Cells** count, for the terms under the row and the files under the column: the documents that use them (as a
-//   column's name or in their text), the columns they name, or the documents whose text mentions them.
-// A row is a set of terms; its documents are the union of theirs, so a document using two terms of a 소분류 counts once
-// for it. The columns are ranked by their totals, the first `maxCols` shown and the rest gathered in one.
-
-
-/**
- * How each term is used: the documents naming it as a column (and how many such columns each has), and those whose
- * text holds one of its names (each name's words all in the document, through the index's postings).
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms
- * @param {{ docs: any[], index: { postings: Map<string, Int32Array> } }} corpus
- * @param {Map<string, { doc: number }[]>} colIndex application/glossary's columnIndex
- * @returns {Map<number, { columns: Map<number, number>, mentions: Set<number> }>}
- */
-function termUses(terms, corpus, colIndex) {
-  const out = new Map();
-  for (const t of terms) {
-    const columns = new Map(), mentions = new Set();
-    for (const name of termNames(t)) {
-      for (const c of colIndex.get(normalName(name)) || []) columns.set(c.doc, (columns.get(c.doc) || 0) + 1);
-      const words = [...new Set(termsOf(name))];
-      if (!words.length || !corpus.index) continue;
-      let docs = null;
-      for (const w of words) {
-        const p = corpus.index.postings.get(w);
-        if (!p) { docs = new Set(); break; }
-        docs = docs ? new Set([...p].filter((d) => docs.has(d))) : new Set(p);
-      }
-      for (const d of docs || []) mentions.add(d);
-    }
-    out.set(t.id, { columns, mentions });
-  }
-  return out;
-}
-
-/** A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. */
-function columnPath(doc, dim) {
-  if (dim === "family") return [doc.family || "none"];
-  if (dim === "year") {
-    if (!doc.modified) return ["—"];
-    const d = new Date(doc.modified);
-    return [String(d.getFullYear()), `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`];
-  }
-  const parts = doc.path.split("/").slice(0, -1);
-  return parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
-}
-
-/**
- * The pivot table.
- * @param {{ levels: { name: string }[], terms: import("../../domain/glossary/glossary.js").Term[], uses: ReturnType<typeof termUses>, docs: any[],
- *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number }} o
- */
-function pivotTable(o) {
-  const measure = o.measure || "docs", dim = o.dim || "folder", rowsOpen = o.rowsOpen || new Set(), colsOpen = o.colsOpen || new Set(), maxCols = o.maxCols ?? 12;
-  const depthOf = o.levels.length;
-  /* a document's weight for one term: 1 when it uses the term (docs), its columns naming it (columns), 1 when it mentions it */
-  const weightOf = (u) => {
-    const w = new Map();
-    if (measure === "columns") for (const [d, n] of u.columns) w.set(d, n);
-    else if (measure === "mentions") for (const d of u.mentions) w.set(d, 1);
-    else { for (const d of u.columns.keys()) w.set(d, 1); for (const d of u.mentions) w.set(d, 1); }
-    return w;
-  };
-  const termWeights = new Map(o.terms.map((t) => [t.id, weightOf(o.uses.get(t.id) || { columns: new Map(), mentions: new Set() })]));
-  /* a row's documents: the union of its terms' (a document once, at its largest weight; columns add up) */
-  const rowWeights = (terms) => {
-    const w = new Map();
-    for (const t of terms) for (const [d, n] of termWeights.get(t.id)) w.set(d, measure === "columns" ? (w.get(d) || 0) + n : Math.max(w.get(d) || 0, n));
-    return w;
-  };
-
-  /* the rows: the layers' groups in the dictionary's order (as first met), then the terms, as far as they are open */
-  const rows = [];
-  const walk = (prefix, terms, depth) => {
-    if (depth >= depthOf || terms.every((t) => (t.path[depth] || "") === "")) {
-      for (const t of terms.filter((x) => (x.path[depth] || "") === "" || depth >= depthOf)) rows.push({ key: "t:" + t.id, depth, label: t.name, term: t.id, terms: [t], kids: false, open: false });
-      if (depth >= depthOf) return;
-    }
-    const groups = new Map();
-    for (const t of terms) { const g = t.path[depth] || ""; if (!g) continue; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
-    for (const [g, ts] of groups) {
-      const key = [...prefix, g].join("\u0000"), open = rowsOpen.has(key);
-      rows.push({ key, depth, label: g, level: o.levels[depth] ? o.levels[depth].name : "", terms: ts, kids: true, open });
-      if (open) walk([...prefix, g], ts, depth + 1);
-    }
-  };
-  walk([], o.terms, 0);
-
-  /* the columns: the dimension's top values by their totals over every term, the open ones with their children */
-  const all = rowWeights(o.terms);
-  const paths = new Map();
-  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim));
-  const totals = new Map();
-  for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
-  const kidsOf = (parent, depth) => [...totals.keys()].filter((k) => [...paths.values()].some((p) => p[depth] === k && (depth === 0 || p[depth - 1] === parent)));
-  const label = (k) => (dim === "folder" ? k.split("/").pop() : k);
-  const cols = [];
-  const top = kidsOf("", 0).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
-  const shown = top.slice(0, maxCols), rest = top.slice(maxCols);
-  const hasKids = (k, depth) => [...paths.values()].some((p) => p[depth] === k && p.length > depth + 1);
-  const addCol = (k, depth) => {
-    const open = colsOpen.has(k), kids = hasKids(k, depth);
-    cols.push({ key: k, depth, label: label(k), kids, open });
-    if (open && kids) for (const c of kidsOf(k, depth + 1).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
-  };
-  for (const k of shown) addCol(k, 0);
-  if (rest.length) cols.push({ key: "\u0001rest", depth: 0, label: "", rest: rest.length, keys: rest, kids: false, open: false });
-  const restSet = new Set(rest);
-
-  /* the cells: a row's documents counted under each column (a column is its documents whose path passes through it) */
-  const fill = (w) => {
-    const values = new Map();
-    let total = 0;
-    for (const [d, n] of w) {
-      total += n;
-      const p = paths.get(d) || columnPath(o.docs[d], dim);
-      for (const k of p) values.set(k, (values.get(k) || 0) + n);
-      if (restSet.has(p[0])) values.set("\u0001rest", (values.get("\u0001rest") || 0) + n);
-    }
-    return { values, total };
-  };
-  for (const r of rows) Object.assign(r, fill(rowWeights(r.terms)));
-  const grand = fill(all);
-  let max = 0;
-  for (const r of rows) for (const c of cols) max = Math.max(max, r.values.get(c.key) || 0);
-  return { rows, cols, total: grand, max, measure, dim };
-}
-
-/**
- * The documents of one cell: the row's terms' documents under the column (null for every column), most used first.
- * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string }} o
- * @param {{ terms: { id: number }[] }} row
- * @param {{ key: string, keys?: string[] } | null} col
- */
-function pivotCell(o, row, col) {
-  const docs = new Map(), add = (d, n) => docs.set(d, (docs.get(d) || 0) + n);
-  for (const term of row.terms) {
-    const u = o.uses.get(term.id);
-    if (!u) continue;
-    if (o.measure !== "mentions") for (const [d, n] of u.columns) add(d, n);
-    if (o.measure !== "columns") for (const d of u.mentions) add(d, 0.5);
-  }
-  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder"); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
-  return [...docs].filter(([d]) => under(d)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
-}
-
-// Relationships between the folder's tables, proposed from the dictionary: two columns of different tables that the
-// dictionary names by the same term (by a name or a synonym) may join them. Whether they do is in their values:
-// - one side must be a key: its values filled and each one once (the table the other points to);
-// - the other side's values are looked up in the key: the share found is the evidence (`coverage`), with how many
-//   distinct values the two share.
-// A pair whose values share nothing, or where neither side is a key, is not proposed; nor a term the dictionary types
-// as a number or a date (an amount, a deadline), unless its name says it is an identifier (번호, ID, 코드). A pair
-// where both sides are keys (1:1, often a table copied) comes after the ones where many rows point to one. A person accepts or rejects
-// each candidate on the Ossie page; only accepted ones are written to Ossie's `relationships` (./ossie.js).
-
-
-const REL_MAX_COLUMNS = 40;
-const REL_MIN_COVERAGE = 0.5;
-
-/* a cell as a key's value: trimmed, lower case, a whole number written as a decimal read as the whole number */
-/* a name that says its column identifies something */
-const ID_NAME = /(번호|코드|아이디|식별|(^|[\s_-])(id|no|code|key)$|id$)/i;
-const keyOf = (v) => String(v).trim().toLowerCase().replace(/^(-?\d+)\.0+$/, "$1");
-
-/**
- * @typedef {{ doc: number, path: string, table: number, col: number, header: string, distinct: number, filled: number }} RelSide
- * @typedef {{ key: string, term: string, from: RelSide, to: RelSide, shared: number, coverage: number, samples: string[], oneToOne: boolean }} RelCandidate
- */
-
-/**
- * @param {{ path: string, tables?: { columns: { name: string }[], rows: any[][], sql?: boolean }[] }[]} docs
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms
- * @returns {RelCandidate[]} best evidence first
- */
-function proposeRelationships(docs, terms) {
-  const byName = new Map();
-  for (const t of terms || []) for (const n of termNames(t)) if (!byName.has(normalName(n))) byName.set(normalName(n), t);
-  /* each term's columns, with their values */
-  const byTerm = new Map();
-  docs.forEach((d, i) => {
-    (d.tables || []).forEach((t, k) => {
-      if (t.sql || !t.rows || !t.rows.length) return;
-      t.columns.forEach((c, j) => {
-        const term = byName.get(normalName(c.name));
-        if (!term || c.type === "date") return;
-        const kind = typeKind(term.type);
-        if ((kind === "number" || kind === "date") && !termNames(term).some((n) => ID_NAME.test(n))) return;
-        const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined).map(keyOf);
-        if (!values.length) return;
-        const set = new Set(values);
-        if (!byTerm.has(term)) byTerm.set(term, []);
-        const list = byTerm.get(term);
-        if (list.length < REL_MAX_COLUMNS) list.push({ side: { doc: i, path: d.path, table: k, col: j, header: c.name, distinct: set.size, filled: values.length }, set, unique: set.size === values.length && values.length === t.rows.length });
-      });
-    });
-  });
-  const out = [];
-  for (const [term, cols] of byTerm) {
-    for (let a = 0; a < cols.length; a++) {
-      for (let b = a + 1; b < cols.length; b++) {
-        const A = cols[a], B = cols[b];
-        if (A.side.doc === B.side.doc && A.side.table === B.side.table) continue;
-        /* the key is the side whose values are each once; both: the larger (the other is a subset of it) */
-        let from = A, to = B;
-        if (A.unique && (!B.unique || A.set.size > B.set.size)) { from = B; to = A; }
-        if (!to.unique) continue;
-        let shared = 0;
-        const samples = [];
-        for (const v of from.set) if (to.set.has(v)) { shared++; if (samples.length < 5) samples.push(v); }
-        const coverage = shared / from.set.size;
-        if (!shared || coverage < REL_MIN_COVERAGE) continue;
-        const key = `${from.side.path}#${from.side.table}:${from.side.header}>${to.side.path}#${to.side.table}:${to.side.header}`;
-        out.push({ key, term: term.name, from: from.side, to: to.side, shared, coverage, samples, oneToOne: from.unique });
-      }
-    }
-  }
-  return out.sort((x, y) => Number(x.oneToOne) - Number(y.oneToOne) || y.coverage - x.coverage || y.shared - x.shared || (x.key < y.key ? -1 : 1));
-}
-
-// How the dictionary's terms are used in the folder read:
-// - as column names: every column of every table found (sheets, CSV and TSV, tables in documents), indexed once by its
-//   name as data writes it; a term's columns are those named by any of its names, each with the kind of values it
-//   holds, how many, how many distinct, a few of them, and whether that kind is the one the term declares;
-// - in text: the documents whose text holds any of its names, and how often;
-// - spread: across the top folders and the kinds of file, and across its names (which name is used where).
-// - near names: columns whose name is a few edits from one of the term's (Levenshtein, a swap of two letters one edit,
-//   Hangul counted by its letters), as a misspelling or a variant would be; apart from the columns named exactly.
-// The overview needs only the column index; a term's mentions are counted when it is opened.
-
-
-/**
- * @typedef {{ doc: number, table: number, col: number, header: string, kind: string, filled: number, distinct: number,
- *   rows: number, samples: string[], where: string }} ColumnUse
- */
-
-/** Every column of every table found in the documents, by its name as data writes it. */
-function columnIndex(docs) {
-  /** @type {Map<string, ColumnUse[]>} */
-  const index = new Map();
-  docs.forEach((d, i) => {
-    (d.tables || []).forEach((t, k) => {
-      t.columns.forEach((c, j) => {
-        const key = normalName(c.name);
-        if (!key) return;
-        const values = t.rows.map((r) => r[j]).filter((v) => v !== "" && v !== null && v !== undefined).map(String);
-        const where = [t.sheet, t.range].filter(Boolean).join(" ") || (t.slide ? "#" + t.slide : "");
-        const use = { doc: i, table: k, col: j, header: c.name, kind: c.type, filled: values.length, distinct: new Set(values).size, rows: t.rows.length, samples: [...new Set(values)].slice(0, 5), where };
-        if (!index.has(key)) index.set(key, []);
-        index.get(key).push(use);
-      });
-    });
-  });
-  return index;
-}
-
-/** The columns named by any of a term's names, each with the name it was found by. */
-function columnsOf(term, index) {
-  const out = [];
-  for (const name of termNames(term)) for (const c of index.get(normalName(name)) || []) out.push({ ...c, by: name });
-  return out;
-}
-
-/** The columns whose name is near one of a term's names but not it: each with the name it is near and how many edits. */
-function nearColumnsOf(term, index) {
-  const names = termNames(term).map((n) => ({ n, s: spelled(n), k: normalName(n) }));
-  const exact = new Set(names.map((x) => x.k));
-  const out = [];
-  for (const [key, uses] of index) {
-    if (exact.has(key)) continue;
-    const s = key.normalize("NFD");
-    let best = null;
-    for (const x of names) {
-      const allowed = editsAllowed(Math.min(x.s.length, s.length));
-      if (!allowed) continue;
-      const d = editDistance(s, x.s, allowed);
-      if (d <= allowed && (!best || d < best.d)) best = { d, by: x.n };
-    }
-    if (best) for (const u of uses) out.push({ ...u, by: best.by, distance: best.d });
-  }
-  return out.sort((a, b) => a.distance - b.distance || (a.header < b.header ? -1 : 1));
-}
-
-/** The term a column name is nearest, by edits, if any is near enough: { term, name, distance } or null. */
-function nearestTerm(header, terms) {
-  const s = spelled(header);
-  let best = null;
-  for (const t of terms) {
-    for (const n of termNames(t)) {
-      const ns = spelled(n), allowed = editsAllowed(Math.min(ns.length, s.length));
-      if (!allowed) continue;
-      const d = editDistance(s, ns, best ? Math.min(allowed, best.distance) : allowed);
-      if (d <= allowed && (!best || d < best.distance)) best = { term: t, name: n, distance: d };
-    }
-  }
-  return best;
-}
-
-/** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
-function count(hay, needle, cap = 500) {
-  let n = 0;
-  for (let at = hay.indexOf(needle); at >= 0 && n < cap; at = hay.indexOf(needle, at + needle.length)) n++;
-  return n;
-}
-
-const lowered = new WeakMap();
-const lowerOf = (doc) => {
-  if (!lowered.has(doc)) lowered.set(doc, String(doc.text || "").toLowerCase());
-  return lowered.get(doc);
-};
-const topFolder = (path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
-
-/**
- * A term's use in full: its columns and how their kinds agree with its type, the documents mentioning it, and the spread
- * of both across folders, kinds of file and its names.
- * @param {import("../../domain/glossary/glossary.js").Term} term
- * @param {{ docs: { path: string, family: string, text: string, unreadable?: object }[] }} corpus
- * @param {Map<string, ColumnUse[]>} index
- */
-function usageOf(term, corpus, index) {
-  const docs = corpus.docs, names = termNames(term), declared = typeKind(term.type);
-  const columns = columnsOf(term, index);
-  for (const c of columns) c.agrees = !declared || c.kind === declared;
-  /* mentions: a name of two characters or more, in the text */
-  const mentions = [];
-  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2);
-  docs.forEach((d, i) => {
-    if (d.unreadable) return;
-    const hay = lowerOf(d), by = {};
-    let total = 0;
-    for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
-    if (total) mentions.push({ doc: i, count: total, by });
-  });
-  mentions.sort((a, b) => b.count - a.count || a.doc - b.doc);
-  /* the spread: each document once, whether it names the term in a column, in text, or both */
-  const used = new Map();
-  for (const c of columns) used.set(c.doc, (used.get(c.doc) || 0) | 1);
-  for (const m of mentions) used.set(m.doc, (used.get(m.doc) || 0) | 2);
-  const byFolder = new Map(), byFamily = new Map();
-  for (const [d] of used) {
-    const f = topFolder(docs[d].path), fam = docs[d].family;
-    byFolder.set(f, (byFolder.get(f) || 0) + 1);
-    byFamily.set(fam, (byFamily.get(fam) || 0) + 1);
-  }
-  const byName = names.map((n) => ({ name: n, columns: columns.filter((c) => normalName(c.by) === normalName(n)).length, docs: mentions.filter((m) => m.by[n.toLowerCase()]).length }));
-  const kinds = new Map();
-  for (const c of columns) kinds.set(c.kind, (kinds.get(c.kind) || 0) + 1);
-  return {
-    names, declared, columns, mentions, byName, near: nearColumnsOf(term, index),
-    byFolder: [...byFolder].sort((a, b) => b[1] - a[1]), byFamily: [...byFamily].sort((a, b) => b[1] - a[1]), kinds: [...kinds].sort((a, b) => b[1] - a[1]),
-    documents: used.size, agree: columns.filter((c) => c.agrees).length,
-  };
-}
-
-/** The column names used in the data that no term names: the most used first, with how many columns and documents. */
-function unknownColumns(terms, index, limit = 30) {
-  const known = new Set();
-  for (const t of terms) for (const n of termNames(t)) known.add(normalName(n));
-  const out = [];
-  for (const [key, uses] of index) {
-    if (known.has(key)) continue;
-    out.push({ header: uses[0].header, columns: uses.length, docs: new Set(uses.map((u) => u.doc)).size });
-  }
-  const top = out.sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1)).slice(0, limit);
-  /* each with the term it is nearest, if one is near: perhaps a synonym the dictionary lacks, or a misspelling */
-  for (const u of top) u.nearest = nearestTerm(u.header, terms);
-  return top;
-}
-
-// How the dictionary's terms are used in the documents read. Other modules import from here only.
 
 // A dictionary shown as code: JSON (as the page saves it) or YAML (Apache Ossie), coloured by its parts (keys, strings,
 // numbers, true/false/null, comments), with Copy and Save in the block's corner.
@@ -12935,7 +13048,7 @@ function mountTerms(app, store, dicts) {
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc(folderOf(app.corpus.docs[c.doc].path) || app.state.folderName)}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div></td></tr>`).join("") +
+      u.columns.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
       "</tbody></table></div>" : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     if (u.near.length) {
       html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
@@ -12978,7 +13091,7 @@ function mountTerms(app, store, dicts) {
     const side = (x) => `<span class="trel-t"><b>${esc(x.header)}</b> <span class="tsub">${esc(docs[x.doc].name)}${docs[x.doc].tables.length > 1 ? " #" + (x.table + 1) : ""}</span></span>`;
     return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: list.length, a: list.filter((c) => dec[c.key] === "accepted").length }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>` +
       (list.length ? list.slice(0, 60).map((c) => `<div class="trel" data-state="${esc(dec[c.key] || "")}">${side(c.from)}<span class="trel-arrow" aria-hidden="true">→</span>${side(c.to)}<span class="tchip">${esc(c.term)}</span>${c.oneToOne ? `<span class="tsub" title="${esc(app.t("ossie.rel.oneToOne.why"))}">1:1</span>` : ""}` +
-        `<span class="trel-ev" title="${esc(c.samples.join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
+        `<span class="trel-ev" title="${esc(c.samples.map((v) => app.maskCell(c.from.header, v)).join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
         `<span class="tseg" role="group" aria-label="${esc(app.t("ossie.rel.decide"))}">${["accepted", "rejected"].map((k) => `<button type="button" data-rel="${esc(c.key)}" data-decide="${k}" aria-pressed="${dec[c.key] === k}">${esc(app.t("ossie.rel." + k))}</button>`).join("")}</span></div>`).join("")
         : `<p class="tnone">${esc(app.t("ossie.rel.none"))}</p>`) + "</section>";
   };
@@ -13191,6 +13304,7 @@ function mountTerms(app, store, dicts) {
   find.addEventListener("input", () => { filter = find.value.trim(); if (current === "ossie") renderOssieTree(ossie()); else renderTree(); });
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
+  app.on("privacy", render);
   app.on("view", (v) => { if (v === "terms") render(); });
 
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
@@ -13257,7 +13371,16 @@ mountSettings(app, settings);
 const terms = mountTerms(app, { remembered, remember }, dictionaryStore({ remembered, remember }));
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); });
+/* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
+const refreshPrivacy = () => {
+  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : []);
+  Object.assign(app.privacy, { names: s.names, masker: masker(s.values), columns: s.columns });
+  app.emit("privacy");
+};
+app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); refreshPrivacy(); });
+app.on("corpus", refreshPrivacy);
+/* masking is on unless turned off, for this session only */
+app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
 
 let pool = null;
 const getPool = () => {
@@ -13449,7 +13572,7 @@ app.actions.readPart = async (path, part) => {
 /* every passage of the folder as JSON Lines, saved as a file */
 app.actions.exportPassages = () => {
   if (!app.corpus) return;
-  const text = passagesJsonl(app.corpus, app.state.glossary ? app.state.glossary.terms : []);
+  const text = passagesJsonl(app.corpus, app.state.glossary ? app.state.glossary.terms : [], (s) => app.mask(s));
   const url = URL.createObjectURL(new Blob([text], { type: "application/jsonl" })), a = document.createElement("a");
   a.href = url;
   a.download = (app.state.folderName || "folder") + ".passages.jsonl";

@@ -70,6 +70,7 @@ export function defaultShape() {
       { key: "korean", name: "한글명", type: "string", role: "korean" },
       { key: "type", name: "데이터타입", type: "string", role: "type" },
       { key: "about", name: "정의", type: "string", role: "about" },
+      { key: "sensitive", name: "개인정보", type: "boolean", role: "sensitive" },
     ],
   };
 }
@@ -230,7 +231,7 @@ export function dictionaryTerms(dict) {
  */
 export function dictionaryFromTerms(name, terms, now = Date.now()) {
   let dict = newDictionary(name, defaultShape(), now);
-  for (const t of terms) dict = putRecord(dict, { path: t.path, name: t.name, values: { synonyms: t.synonyms, formula: t.formula, korean: t.korean, type: t.type, about: t.about } }, now);
+  for (const t of terms) dict = putRecord(dict, { path: t.path, name: t.name, values: { synonyms: t.synonyms, formula: t.formula, korean: t.korean, type: t.type, about: t.about, ...(t.sensitive ? { sensitive: true } : {}) } }, now);
   return dict;
 }
 

@@ -14,7 +14,9 @@ const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", e
  */
 export function blockRenderer(app) {
   /** Text with every occurrence of the terms marked, matched without regard to case. */
-  const mark = (text, terms) => {
+  const mark = (raw, terms) => {
+    /* the sensitive values in it masked first (their length kept, so what is marked stays in place) */
+    const text = app.mask(raw);
     if (!terms.length) return esc(text).replace(/\n/g, "<br>");
     const lc = String(text).toLowerCase(), ranges = [];
     for (const t of terms) for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
@@ -28,10 +30,12 @@ export function blockRenderer(app) {
     const caption = b.title || facts.length ? `<div class="tcap">${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}${facts.length ? `<span>${esc(facts.join(" · "))}</span>` : ""}</div>` : "";
     const numeric = (s) => /^[-+(]?[\d.,\s]*\d[\d.,\s]*%?\)?$/.test(String(s).trim());
     let html = caption + '<div class="tblwrap"><table>';
+    /* a column whose header names a sensitive term: each of its cells masked whole */
+    const masked = b.header && rows.length ? rows[0].map((h) => app.masks(h)) : [];
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
       const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
-      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c) => (th ? `<th>${mark(c, terms)}</th>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`)).join("") + "</tr>";
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(app.maskCell(rows[0][j], c))}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;

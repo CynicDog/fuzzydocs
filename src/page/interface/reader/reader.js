@@ -143,7 +143,7 @@ export function mountReader(app) {
         if (first) first.scrollIntoView({ block: "center" });
       }
     } else if (tab === "keywords") {
-      const kw = app.corpus.keywords(d, 20);
+      const kw = app.keywords(d, 20);
       const max = kw.length ? kw[0][1] : 1;
       body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
@@ -152,7 +152,7 @@ export function mountReader(app) {
       body.innerHTML = near.length ? near.map(({ doc: j, edge }) => {
         const o = app.corpus.docs[j], p = Math.round(edge.weight * 100);
         const why = edge.kind === "same" ? app.t("graph.same", { p }) : edge.kind === "link" ? app.t("graph.link") : app.t("graph.alike", { p });
-        const shares = edge.why.length ? app.t("graph.shares", { terms: edge.why.join(", ") }) : "";
+        const shares = edge.why.length ? app.t("graph.shares", { terms: edge.why.filter((t) => !app.hides(t)).join(", ") }) : "";
         return `<div class="relrow" role="button" tabindex="0" data-doc="${j}"><span class="dot ${familyClass(o.family)}"></span><span class="rc"><span class="rn">${esc(o.name)}</span>` +
           `<div class="rw">${esc(why)}${shares ? " · " + esc(shares) : ""}</div><div class="rw">${esc(folderOf(o.path))}</div></span></div>`;
       }).join("") : `<p class="rempty">${esc(app.t("reader.noRelated"))}</p>`;
@@ -247,7 +247,7 @@ export function mountReader(app) {
       "</div>" +
       `<div class="rmeta"><span>${esc(docs[e.a].name)} ↔ ${esc(docs[e.b].name)}</span></div>`;
     body.setAttribute("aria-label", app.t("reader.link.title"));
-    const words = e.why.map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
+    const words = e.why.filter((t) => !app.hides(t)).map((t) => `<button type="button" class="kwchip" data-term="${esc(t)}" aria-pressed="${app.state.query === t}">${esc(t)}</button>`).join("");
     body.innerHTML = `<div class="linkwhy"><div class="linkhow"><span class="linkbar"><i style="width:${Math.max(4, p)}%"></i></span><span>${esc(why)}</span></div>` +
       (words ? `<div class="kwhint">${esc(app.t("reader.link.shares"))}</div><div class="kwchips">${words}</div>` : "") +
       `</div><p class="kwhint">${esc(app.t("reader.link.hint"))}</p><ul class="dcards linkcards">${docCardHtml(app, e.a)}${docCardHtml(app, e.b)}</ul>`;
@@ -259,7 +259,7 @@ export function mountReader(app) {
     if (global) return global;
     const c = app.corpus, sum = new Map(), docs = new Map();
     for (let i = 0; i < c.docs.length; i++) {
-      for (const [t, w] of c.keywords(i, 8)) { sum.set(t, (sum.get(t) || 0) + w); docs.set(t, (docs.get(t) || 0) + 1); }
+      for (const [t, w] of app.keywords(i, 8)) { sum.set(t, (sum.get(t) || 0) + w); docs.set(t, (docs.get(t) || 0) + 1); }
     }
     global = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 300).map(([t, w]) => [t, w, docs.get(t)]);
     return global;
@@ -301,7 +301,7 @@ export function mountReader(app) {
       fams.set(fam, (fams.get(fam) || 0) + 1);
       const f = folderOf(d.path) || app.state.folderName;
       folders.set(f, (folders.get(f) || 0) + 1);
-      for (const [w, v] of c.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
+      for (const [w, v] of app.keywords(i, 8)) words.set(w, (words.get(w) || 0) + v);
     }
     const bar = (rows, total, label) => rows.map(([k, n]) => `<div class="grbar"><span class="k">${label(k)}</span><span class="b"><i style="width:${Math.max(4, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n}</span></div>`).join("");
     const when = Number.isFinite(t0) ? dateText(t0, app.lang) + (t1 > t0 ? " – " + dateText(t1, app.lang) : "") : "—";
@@ -362,6 +362,7 @@ export function mountReader(app) {
   };
   app.on("select", show);
   app.on("lang", show);
+  app.on("privacy", () => { global = null; show(); });
   app.on("edges", () => { if (tab === "related" || tab === "keywords") show(); });
   app.on("query", () => { if (tab === "content" && app.state.selected >= 0) renderBody(app.state.selected); });
   app.on("corpus", () => { tab = "keywords"; global = null; show(); });

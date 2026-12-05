@@ -307,4 +307,47 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: a term marked 개인정보 masks its column's values in the reader, the search's snippets and the passages export; masking turned off for the session shows them", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.names.size > 0);
+    /* the reader: customers.csv's 이름 column masked whole, its other columns as they are */
+    await page.click('#navbar button[data-view="graph"]');
+    const i = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "고객/customers.csv"));
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), i);
+    await page.click('#rtabs button[data-tab="content"]');
+    const cells = await page.$$eval("#rbody td.masked", (els) => els.map((e) => e.textContent));
+    assert.ok(cells.length >= 3 && cells.includes("김••"), cells.join());
+    assert.ok(!(await page.textContent("#rbody")).includes("김민수"));
+    assert.match(await page.textContent("#rbody"), /서울/);
+    /* a search for the name finds the file; the snippet is masked */
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("김민수");
+    await page.waitForSelector("#dlgsearch .srcho .sx");
+    const snips = await page.$$eval("#dlgsearch .srcho .sx", (els) => els.map((e) => e.textContent));
+    assert.ok(snips.length && snips.every((t) => !t.includes("김민수")), snips.join(" | "));
+    /* Escape clears the box, then closes it */
+    await page.keyboard.press("Escape");
+    if (await page.isVisible("#dlgsearch")) await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#dlgsearch").open);
+    /* the export */
+    const masked = await page.evaluate(() => { let text = ""; const keep = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((t) => { window.__jsonl = t; }); return keep.call(URL, b); }; FUZZYDOCS.app.actions.exportPassages(); URL.createObjectURL = keep; return text; });
+    void masked;
+    await page.waitForFunction(() => typeof window.__jsonl === "string");
+    assert.ok(!(await page.evaluate(() => window.__jsonl.includes("김민수"))), "no masked value in the export");
+    /* turned off for the session: shown */
+    await page.click("#setbtn");
+    await page.click('#setbody button.choice[data-group="masking"][data-v="0"]');
+    await page.click("#setclose");
+    await page.evaluate((j) => FUZZYDOCS.app.select(j), i);
+    await page.click('#rtabs button[data-tab="content"]');
+    assert.match(await page.textContent("#rbody"), /김민수/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

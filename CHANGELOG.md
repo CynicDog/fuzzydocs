@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- Personal data masked: a term marked 개인정보 masks its columns' values wherever they are shown or exported, for the
+  session unless turned off in Settings; each fact carries its file, date and author, and each Ossie dataset its
+  source.
 - Meaning (LSA) over passages: a long document's passages are its rows and a query scores it by its nearest passage;
   each dictionary term's definition ties its words in the space.
 - Passages: Search and Ask answer with the passage that matched and its place (a page, slide, sheet range, heading

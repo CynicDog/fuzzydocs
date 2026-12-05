@@ -4,7 +4,9 @@
 // (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
 // "query" (what the search matches), "searchmode" and "asked" (the search boxes' mode and conversation), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
 
+import { normalName } from "../../domain/glossary/index.js";
 import { messageOf } from "../../domain/messages/index.js";
+import { maskValue } from "../../domain/privacy/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 
 /**
@@ -22,6 +24,18 @@ export function createApp() {
     state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
+    /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
+    privacy: { on: true, names: new Set(), masker: null, columns: 0 },
+    /** Text with the sensitive values in it masked, while masking is on. */
+    mask(s) { const p = app.privacy; return p.on && p.masker && p.masker.size ? p.masker.text(s) : String(s ?? ""); },
+    /** A cell, masked whole when its column is sensitive, else as text. */
+    maskCell(header, v) { const p = app.privacy; return p.on && p.names.has(normalName(header)) ? maskValue(v) : app.mask(v); },
+    /** Whether a word is a sensitive value (a keyword that is a customer's name), hidden while masking is on. */
+    hides(t) { const p = app.privacy; return p.on && !!p.masker && p.masker.has(t); },
+    /** A document's keywords as shown: those that are sensitive values left out. */
+    keywords(d, k) { return app.corpus.keywords(d, k + 4).filter(([t]) => !app.hides(t)).slice(0, k); },
+    /** Whether a column's header names a sensitive term (and masking is on). */
+    masks(header) { return app.privacy.on && app.privacy.names.has(normalName(header)); },
     /** A message in the page's language. */
     t(key, params) { return messageOf(app.lang, key, params); },
     on(event, fn) {

@@ -103,3 +103,27 @@ on every table of the folder that has a column for each of its names. The term's
   function, a column outside an aggregate.
 
 In the Ossie export, a metric whose formula ran is marked `checked` in a COMMON extension, with the files it ran on.
+
+## Personal data and where each fact came from
+
+**Masking.** A term the dictionary marks as personal data (the 개인정보 field, a true/false; in JSON `"개인정보": true`,
+or `민감정보`, `sensitive`, `pii`) makes every column whose header is one of its names a sensitive column, and every
+value in such a column a sensitive value (`src/page/application/glossary/sensitive.js`). A sensitive value is masked
+wherever it is shown or exported, not only in its column, because it is masked by what it is
+(`src/page/domain/privacy/`):
+
+- a value keeps its first character and its length, every other letter or digit a dot (김민수 → 김••), so what a
+  search marks in a snippet stays in place;
+- the reader masks a sensitive column's cells whole, and every occurrence of a sensitive value in running text;
+- search and Ask snippets, the term page's sample values and the passages export are masked the same way;
+- a keyword that is a sensitive value is left out of keyword lists, rather than shown as dots;
+- a value of one character is masked in its own column only: in running text it would mask every such letter.
+
+Masking is on whenever the dictionary in use marks a term; Settings › Personal data turns it off for the session, and
+it is on again when the page is opened next. The Ossie export holds no values.
+
+**Provenance.** Each fact says where it came from:
+- passages carry the file, the place and line, and the document's date and author, in the reader, search, Ask and
+  the passages export;
+- term usage shows each column's file with its date and author;
+- each Ossie dataset carries a COMMON extension with its file, place, date changed and author.
