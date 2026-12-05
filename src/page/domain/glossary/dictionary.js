@@ -6,8 +6,10 @@
 //   wants, each named by them. A level is written in JSON as an object keyed by its groups' names, or as an array of
 //   groups each naming itself (`type`). A level can carry its own **attributes** (fields of the group itself: a 소분류's
 //   owner, its description), beside the level under it.
-// - **Term label:** what a term, the last level, is called (용어).
-// - **Fields** of a term.
+// - **The term:** an object field (named as a term is called, 용어) keyed by the terms' names, put on the layer the
+//   terms belong to (`termAt`; -1 for the top), not necessarily the last; its **fields** are the term's.
+// - **Fields** anywhere (at the top, on a layer, in a term) may be objects holding fields of their own, as deep as
+//   wanted.
 //
 // A field has a JSON **type** (string, number, boolean, date, array, object) and may have a **role** that tells the
 // page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive. A field with no role is
@@ -28,12 +30,12 @@ export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", fo
 const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"], formula: ["formula", "string"], type: ["type", "string"], about: ["about", "string"], owner: ["owner", "string"], sensitive: ["sensitive", "boolean"], text: ["", "string"], list: ["", "array"] };
 
 /**
- * @typedef {{ key: string, name: string, type: string, role: string }} Field
+ * @typedef {{ key: string, name: string, type: string, role: string, children?: Field[] }} Field
  * @typedef {{ key: string, name: string, type: "object" | "array", fields: Field[] }} Level
  * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
- * @typedef {{ id: string, name: string, version: 2, levels: Level[], termLabel: string, fields: Field[], records: DictRecord[],
- *   groups: Group[], created: number, changed: number }} Dictionary
+ * @typedef {{ id: string, name: string, version: 3, levels: Level[], top: Field[], termAt: number, termLabel: string, fields: Field[],
+ *   records: DictRecord[], groups: Group[], created: number, changed: number }} Dictionary
  */
 
 let keySeq = 0;
@@ -42,9 +44,12 @@ export const newKey = (prefix) => prefix + Date.now().toString(36) + (keySeq++).
 
 /** A field as this version keeps it: one of the first version (a `kind`) given its role and type. */
 export function fieldOf(f) {
-  if (f.type && FIELD_TYPES.includes(f.type)) return { key: f.key, name: f.name, type: f.type, role: FIELD_ROLES.includes(f.role) ? f.role : "" };
-  const [role, type] = V1_KIND[f.kind] || ["", "string"];
-  return { key: f.key, name: f.name, type, role };
+  let out;
+  if (f.type && FIELD_TYPES.includes(f.type)) out = { key: f.key, name: f.name, type: f.type, role: FIELD_ROLES.includes(f.role) ? f.role : "" };
+  else { const [role, type] = V1_KIND[f.kind] || ["", "string"]; out = { key: f.key, name: f.name, type, role }; }
+  /* an object holds fields of its own */
+  if (out.type === "object" && Array.isArray(f.children) && f.children.length) out.children = f.children.map(fieldOf);
+  return out;
 }
 /** A level as this version keeps it. */
 export function levelOf(l) {
@@ -56,6 +61,8 @@ export function defaultShape() {
   const lv = (key, name) => ({ key, name, type: "object", fields: [] });
   return {
     levels: [lv("l1", "대분류"), lv("l2", "중분류"), lv("l3", "소분류")],
+    top: [],
+    termAt: 2,
     termLabel: "용어",
     fields: [
       { key: "synonyms", name: "유사어", type: "array", role: "synonyms" },
@@ -74,14 +81,22 @@ export function defaultShape() {
  * @returns {Dictionary}
  */
 export function newDictionary(name, shape = defaultShape(), now = Date.now()) {
-  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 2, levels: shape.levels.map(levelOf), termLabel: shape.termLabel || "용어", fields: shape.fields.map(fieldOf), records: [], groups: [], created: now, changed: now };
+  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 3, ...shapeOf(shape), records: [], groups: [], created: now, changed: now };
+}
+/** A shape as this version keeps it: one of an earlier version (the term after the last layer) given its place. */
+function shapeOf(shape) {
+  const levels = (shape.levels || []).map(levelOf);
+  const termAt = Number.isInteger(shape.termAt) ? Math.min(shape.termAt, levels.length - 1) : levels.length - 1;
+  return { levels, top: (shape.top || []).map(fieldOf), termAt, termLabel: shape.termLabel || "용어", fields: (shape.fields || []).map(fieldOf) };
 }
 
 /** A dictionary kept by an earlier version, as this one keeps it. */
 export function upgrade(dict) {
-  if (dict.version === 2) return dict;
-  return { ...dict, version: 2, levels: dict.levels.map(levelOf), fields: dict.fields.map(fieldOf), groups: dict.groups || [] };
+  if (dict.version === 3) return dict;
+  return { ...dict, version: 3, ...shapeOf(dict), groups: dict.groups || [] };
 }
+/** The layers a term's place runs through: those down to the one its term object is on. */
+export const termLevels = (dict) => dict.levels.slice(0, dict.termAt + 1);
 
 /**
  * A value as a field of `type` keeps it: a list for arrays, true or false for booleans, a number or null for numbers,
@@ -107,9 +122,13 @@ export function valueAs(v, type) {
   }
   return Array.isArray(v) ? v.join(", ") : String(v ?? "").trim();
 }
+/* values kept as their fields say, an object with fields of its own by them in turn */
 const valuesFor = (fields, values) => {
-  const typeOf = new Map(fields.map((f) => [f.key, f.type]));
-  return Object.fromEntries(Object.entries(values || {}).filter(([k]) => typeOf.has(k)).map(([k, v]) => [k, valueAs(v, typeOf.get(k))]));
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+  return Object.fromEntries(Object.entries(values || {}).filter(([k]) => byKey.has(k)).map(([k, v]) => {
+    const f = byKey.get(k);
+    return [k, f.children ? valuesFor(f.children, valueAs(v, "object")) : valueAs(v, f.type)];
+  }));
 };
 
 /**
@@ -122,16 +141,16 @@ const valuesFor = (fields, values) => {
  */
 export function reshape(dict, shape, now = Date.now()) {
   dict = upgrade(dict);
-  const levels = shape.levels.map(levelOf), fields = shape.fields.map(fieldOf);
+  const next = shapeOf(shape), levels = next.levels, fields = next.fields;
   const at = new Map(dict.levels.map((l, i) => [l.key, i]));
-  const records = dict.records.map((r) => ({ ...r, path: levels.map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")), values: valuesFor(fields, r.values) }));
+  const records = dict.records.map((r) => ({ ...r, path: levels.slice(0, next.termAt + 1).map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")), values: valuesFor(fields, r.values) }));
   const byKey = new Map(levels.map((l) => [l.key, l]));
   const groups = dict.groups.filter((g) => byKey.has(g.level)).map((g) => {
     const old = new Map(dict.levels.map((l, i) => [l.key, g.at[i] || ""]));
     const depth = levels.findIndex((l) => l.key === g.level);
     return { level: g.level, at: levels.slice(0, depth + 1).map((l) => old.get(l.key) || ""), values: valuesFor(byKey.get(g.level).fields, g.values) };
   });
-  return { ...dict, levels, termLabel: shape.termLabel || dict.termLabel, fields, records, groups, changed: now };
+  return { ...dict, ...next, records, groups, changed: now };
 }
 
 /**
@@ -144,7 +163,7 @@ export function putRecord(dict, rec, now = Date.now()) {
   dict = upgrade(dict);
   const clean = {
     id: rec.id !== undefined && rec.id >= 0 ? rec.id : dict.records.reduce((m, r) => Math.max(m, r.id + 1), 0),
-    path: dict.levels.map((_l, i) => String((rec.path || [])[i] || "").trim()),
+    path: termLevels(dict).map((_l, i) => String((rec.path || [])[i] || "").trim()),
     name: String(rec.name || "").trim(),
     values: valuesFor(dict.fields, rec.values),
   };
@@ -188,6 +207,7 @@ export function groupValues(dict, level, at) {
  */
 export function dictionaryTerms(dict) {
   dict = upgrade(dict);
+  if (dict.termAt < -1 || !dict.fields) return [];
   const byRole = (role) => dict.fields.find((f) => f.role === role);
   const get = (r, role) => { const f = byRole(role); return f ? r.values[f.key] : undefined; };
   const custom = dict.fields.filter((f) => !f.role);
@@ -231,7 +251,7 @@ export function recordsFromPaste(dict, pasted, now = Date.now()) {
   const head = cells(lines[0]);
   const role = head.map((h) => {
     const n = norm(h);
-    const li = dict.levels.findIndex((l) => norm(l.name) === n);
+    const li = termLevels(dict).findIndex((l) => norm(l.name) === n);
     if (li >= 0) return { level: li };
     if (n === norm(dict.termLabel) || n === "용어" || n === "term" || n === "name") return { term: true };
     const f = dict.fields.find((x) => norm(x.name) === n || norm(x.key) === n);
@@ -241,7 +261,7 @@ export function recordsFromPaste(dict, pasted, now = Date.now()) {
   let added = 0;
   for (const line of lines.slice(1)) {
     const row = cells(line);
-    const rec = { path: dict.levels.map(() => ""), name: "", values: {} };
+    const rec = { path: termLevels(dict).map(() => ""), name: "", values: {} };
     role.forEach((r, i) => {
       if (!r) return;
       if (r.level !== undefined) rec.path[r.level] = row[i] || "";
@@ -255,8 +275,9 @@ export function recordsFromPaste(dict, pasted, now = Date.now()) {
   return { dict, added, unknown };
 }
 
-/** A sample value of a type, for previews. */
-export function sampleOf(type) {
+/** A sample value of a field, for previews: an object with fields of its own shows them. */
+export function sampleOf(type, children) {
+  if (type === "object" && children && children.length) return Object.fromEntries(children.map((c) => [c.name || "…", sampleOf(c.type, c.children)]));
   return { string: "…", number: 0, boolean: false, date: "2025-01-01", array: ["…"], object: {} }[type] ?? "…";
 }
 
@@ -266,13 +287,15 @@ export function sampleOf(type) {
  * @param {{ levels: any[], termLabel: string, fields: any[] }} shape
  */
 export function shapeJson(shape) {
-  const fields = (fs) => Object.fromEntries(fs.map(fieldOf).map((f) => [f.name || "…", sampleOf(f.type)]));
-  let inner = { [shape.termLabel || "용어"]: fields(shape.fields) };
-  for (let i = shape.levels.length - 1; i >= 0; i--) {
-    const l = levelOf(shape.levels[i]), body = { ...fields(l.fields), ...inner };
+  const s = shapeOf(shape);
+  const fields = (fs) => Object.fromEntries(fs.map((f) => [f.name || "…", sampleOf(f.type, f.children)]));
+  const term = { [s.termLabel || "용어"]: fields(s.fields) };
+  let inner = {};
+  for (let i = s.levels.length - 1; i >= 0; i--) {
+    const l = s.levels[i], body = { ...fields(l.fields), ...(i === s.termAt ? term : {}), ...inner };
     inner = l.type === "array" ? { [l.name || "…"]: [{ name: "…", ...body }] } : { [l.name || "…"]: body };
   }
-  return inner;
+  return { ...fields(s.top), ...(s.termAt < 0 ? term : {}), ...inner };
 }
 
 /**
@@ -282,7 +305,7 @@ export function shapeJson(shape) {
  */
 export function dictionaryJson(dict) {
   dict = upgrade(dict);
-  return { fuzzydocs: "dictionary", version: 2, name: dict.name, levels: dict.levels, termLabel: dict.termLabel, fields: dict.fields, records: dict.records, groups: dict.groups };
+  return { fuzzydocs: "dictionary", version: 3, name: dict.name, levels: dict.levels, top: dict.top, termAt: dict.termAt, termLabel: dict.termLabel, fields: dict.fields, records: dict.records, groups: dict.groups };
 }
 
 /**
@@ -291,7 +314,7 @@ export function dictionaryJson(dict) {
  */
 export function dictionaryFromJson(json, now = Date.now()) {
   if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || !Array.isArray(json.fields)) return null;
-  let dict = newDictionary(json.name, { levels: json.levels, termLabel: json.termLabel, fields: json.fields }, now);
+  let dict = newDictionary(json.name, { levels: json.levels, top: json.top, termAt: json.termAt, termLabel: json.termLabel, fields: json.fields }, now);
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
   for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
   return dict;

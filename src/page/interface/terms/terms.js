@@ -17,7 +17,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, ossieModel, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { esc, familyClass, folderOf } from "../app/index.js";
 import { codeBlock } from "./code.js";
 import { mountPivot } from "./pivot.js";
@@ -168,7 +168,7 @@ export function mountTerms(app, store, dicts) {
       if (!usesCache || usesCache.corpus !== app.corpus || usesCache.glossary !== glossary) usesCache = { corpus: app.corpus, glossary, uses: termUses(terms, app.corpus, ix) };
       if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "mentions", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
       main.insertAdjacentHTML("beforeend", '<div class="tpivot-host"></div>');
-      mountPivot(main.querySelector(".tpivot-host"), app, { levels: d.levels, terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
+      mountPivot(main.querySelector(".tpivot-host"), app, { levels: termLevels(d), terms, uses: usesCache.uses, state: pivotStates.get(d.id) });
     }
   };
 
@@ -251,7 +251,7 @@ export function mountTerms(app, store, dicts) {
       `<p class="thint">${esc(app.t("dict.start." + start + ".why"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
-      const shape = start === "default" ? defaultShape() : { levels: [], termLabel: "용어", fields: [] };
+      const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
       mountShapeEditor(shapeHost, app, shape, { saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;

@@ -59,6 +59,7 @@ test("fields typed, with a role or the person's own; levels as objects or arrays
   /* 소분류 an array of groups, with two attributes of its own; a custom number field on the term */
   s.levels[2] = { ...s.levels[2], type: "array", fields: [{ key: "a1", name: "소분류 특성 1", type: "string", role: "" }, { key: "a2", name: "담당 부서", type: "string", role: "owner" }] };
   s.levels.push({ key: "l4", name: "4단계", type: "object", fields: [] });
+  s.termAt = 3;
   s.fields.push({ key: "w", name: "가중치", type: "number", role: "" }, { key: "d", name: "시작일", type: "date", role: "" }, { key: "o", name: "메타", type: "object", role: "" });
   assert.deepEqual(shapeJson(s), { 대분류: { 중분류: { 소분류: [{ name: "…", "소분류 특성 1": "…", "담당 부서": "…", "4단계": { 용어: { 유사어: ["…"], 계산식: "…", 한글명: "…", 데이터타입: "…", 정의: "…", 가중치: 0, 시작일: "2025-01-01", 메타: {} } } }] } } });
   let d = newDictionary("x", s, 1);
@@ -80,8 +81,33 @@ test("fields typed, with a role or the person's own; levels as objects or arrays
 test("a dictionary kept by the first version is read as this one keeps it", () => {
   const v1 = { id: "d1", name: "old", version: 1, levels: [{ key: "l1", name: "대분류" }], termLabel: "용어", fields: [{ key: "s", name: "유사어", kind: "synonyms" }, { key: "p", name: "민감", kind: "sensitive" }, { key: "t", name: "메모", kind: "text" }], records: [{ id: 0, path: ["영업"], name: "매출", values: { s: ["sales"] } }] };
   const d = upgrade(v1);
-  assert.equal(d.version, 2);
+  assert.equal(d.version, 3);
+  assert.equal(d.termAt, 0, "the term after the last layer, as before");
   assert.deepEqual(d.fields, [{ key: "s", name: "유사어", type: "array", role: "synonyms" }, { key: "p", name: "민감", type: "boolean", role: "sensitive" }, { key: "t", name: "메모", type: "string", role: "" }]);
   assert.deepEqual(d.levels, [{ key: "l1", name: "대분류", type: "object", fields: [] }]);
   assert.deepEqual(dictionaryTerms(d)[0].synonyms, ["sales"]);
+});
+
+test("the term on any layer, not only the last; fields holding fields of their own, as deep as wanted", () => {
+  const shape = {
+    levels: [{ key: "a", name: "대분류", type: "object", fields: [] }, { key: "b", name: "중분류", type: "object", fields: [] }, { key: "c", name: "세부", type: "object", fields: [{ key: "memo", name: "메모", type: "string", role: "" }] }],
+    top: [{ key: "ver", name: "버전", type: "string", role: "" }],
+    termAt: 1,
+    termLabel: "용어",
+    fields: [{ key: "syn", name: "유사어", type: "array", role: "synonyms" }, { key: "src", name: "출처", type: "object", role: "", children: [{ key: "sys", name: "시스템", type: "string", role: "" }, { key: "tbl", name: "테이블", type: "object", role: "", children: [{ key: "n", name: "이름", type: "string", role: "" }] }] }],
+  };
+  assert.deepEqual(shapeJson(shape), { 버전: "…", 대분류: { 중분류: { 용어: { 유사어: ["…"], 출처: { 시스템: "…", 테이블: { 이름: "…" } } }, 세부: { 메모: "…" } } } });
+  let d = newDictionary("x", shape, 1);
+  /* a term's place runs through the layers down to its own: two here */
+  d = putRecord(d, { path: ["영업", "매출", "버려짐"], name: "매출액", values: { syn: "sales", src: { sys: "ERP", tbl: '{"n":"SALES"}', junk: 1 } } });
+  assert.deepEqual(d.records[0].path, ["영업", "매출"]);
+  assert.deepEqual(d.records[0].values.src, { sys: "ERP", tbl: { n: "SALES" } }, "kept by the object's own fields");
+  assert.deepEqual(dictionaryTerms(d)[0].path, ["영업", "매출"]);
+  /* the term moved to the last layer: its place gains a layer */
+  const r = reshape(d, { ...shape, termAt: 2 });
+  assert.deepEqual(r.records[0].path, ["영업", "매출", ""]);
+  const back = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))));
+  assert.equal(back.termAt, 1);
+  assert.equal(back.fields[1].children[1].children[0].name, "이름");
+  assert.equal(back.top[0].name, "버전");
 });
