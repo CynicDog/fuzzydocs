@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The company's sensitive.json and permission.json (after metchurial), opened in Settings: columns matched by name,
+  near name or strictly, wherever they are read, masked by their type and rule; an employee's permissions unmask
+  what they grant.
 - AI, off unless turned on in Settings › AI: hand a question and its passages off to any AI (Copilot too) and paste
   the reply back with its citations linked; or send them, after seeing what is sent, to a model server on this PC or
   an API (OpenAI-compatible or Anthropic), the answer citing the passages. One network gate; a badge while on.

@@ -10,14 +10,14 @@ import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
-import { masker } from "../domain/privacy/index.js";
+import { maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { termsOf } from "../domain/text/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { aiGate, anthropicProvider, openaiProvider } from "../infrastructure/ai/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { sqlAnalyzer } from "../infrastructure/sql/index.js";
-import { dictionaryStore, folderStore } from "../infrastructure/store/index.js";
+import { dictionaryStore, folderStore, registryStore } from "../infrastructure/store/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
@@ -77,10 +77,40 @@ const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
 const refreshPrivacy = () => {
-  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : []);
-  Object.assign(app.privacy, { names: s.names, masker: masker(s.values), columns: s.columns });
+  const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : [], app.privacy.registry);
+  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), columns: s.columns, matches: s.matches });
   app.emit("privacy");
 };
+/*
+ * The company's registry files (after metchurial): sensitive and permission, read as JSON or CSV, kept in this
+ * browser; the employee id and how strictly to match, remembered. A file that is not what its kind should be is
+ * refused by name.
+ */
+const registry = registryStore();
+const applyRegistry = (kind, rec) => {
+  const r = app.privacy.registry;
+  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; r.index = sensitiveIndex(got.entries); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; }
+  else if (kind === "permission") { r.permissions = rec ? readPermissions(rec.text) : []; r.files.permission = rec ? { name: rec.name, at: rec.at, entries: r.permissions.length } : null; }
+};
+app.actions.loadRegistry = async (kind, name, text) => {
+  try { applyRegistry(kind, { name, text, at: Date.now() }); } catch (e) { return app.t("registry.err", { name, why: String((e && e.message) || e) }); }
+  await registry.put(kind, name, text);
+  refreshPrivacy();
+  return "";
+};
+app.actions.clearRegistry = async (kind) => { applyRegistry(kind, null); await registry.remove(kind); refreshPrivacy(); };
+app.actions.setPrivacy = (o) => {
+  const r = app.privacy.registry;
+  if (o.strict !== undefined) { r.strict = !!o.strict; remember("privacy-strict", r.strict ? "1" : "0"); }
+  if (o.employeeId !== undefined) { r.employeeId = String(o.employeeId).trim(); remember("employee-id", r.employeeId); }
+  refreshPrivacy();
+};
+app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
+app.privacy.registry.employeeId = remembered("employee-id", "");
+(async () => {
+  for (const kind of ["sensitive", "permission"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  refreshPrivacy();
+})();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */
 const recorrect = async () => {
   const c = app.corpus;

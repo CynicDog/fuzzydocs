@@ -20,18 +20,26 @@ export function maskValue(v) {
 }
 
 /**
- * Masks the values wherever they occur in a text.
- * @param {Iterable<string>} values
+ * Masks the values wherever they occur in a text: each as its own type and rule say when given (a Map of value to
+ * `{ encType, rule }`, masked by `maskOf`), else by `maskValue`.
+ * @param {Iterable<string> | Map<string, { encType: string, rule: string }>} values
+ * @param {(v: string, encType: string, rule: string) => string} [maskOf]
  * @returns {{ size: number, text: (s: string) => string, has: (v: string) => boolean }}
  */
-export function masker(values) {
-  const set = new Set();
-  for (const v of values) { const t = String(v ?? "").trim(); if (t) set.add(t.toLowerCase()); }
+export function masker(values, maskOf) {
+  const set = new Set(), how = new Map();
+  for (const item of values) {
+    const [v, info] = Array.isArray(item) ? item : [item, null];
+    const t = String(v ?? "").trim().toLowerCase();
+    if (!t) continue;
+    set.add(t);
+    if (info && maskOf) how.set(t, info);
+  }
   const long = [...set].filter((v) => [...v].length >= 2).sort((a, b) => b.length - a.length);
   const re = long.length ? new RegExp(long.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu") : null;
   return {
     size: set.size,
-    text: (s) => (re && s ? String(s).replace(re, (m) => maskValue(m)) : String(s ?? "")),
+    text: (s) => (re && s ? String(s).replace(re, (m) => { const info = how.get(m.toLowerCase()); return info ? maskOf(m, info.encType, info.rule) : maskValue(m); }) : String(s ?? "")),
     has: (v) => set.has(String(v ?? "").trim().toLowerCase()),
   };
 }

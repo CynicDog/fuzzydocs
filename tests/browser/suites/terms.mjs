@@ -350,4 +350,48 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Privacy: the company's sensitive.json and permission.json opened in Settings; the reader masks by type and rule; the employee's permission unmasks; kept across a reload", async ({ browser }) => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-reg-"));
+    writeFileSync(path.join(dir, "sensitive.json"), JSON.stringify([{ column: "이름", enc_type: "이름" }, { table: "customers", column: "고객번호", enc_type: "계좌번호", rule: "BACK2" }]));
+    writeFileSync(path.join(dir, "permission.csv"), "employee_id,server,schema,table,column\nE1,,,customers,이름\n");
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    const open = async (kind, file) => {
+      await page.click("#setbtn");
+      const chooser = page.waitForEvent("filechooser");
+      await page.click(`#setbody button[data-reg-open="${kind}"]`);
+      await (await chooser).setFiles(path.join(dir, file));
+      await page.waitForFunction((k) => FUZZYDOCS.app.privacy.registry.files[k], kind);
+      await page.click("#setclose");
+    };
+    await open("sensitive", "sensitive.json");
+    const reader = async () => {
+      await page.click('#navbar button[data-view="graph"]');
+      await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "고객/customers.csv")));
+      await page.click('#rtabs button[data-tab="content"]');
+      return page.$$eval("#rbody td.masked", (els) => els.map((e) => e.textContent));
+    };
+    let cells = await reader();
+    assert.ok(cells.includes("김••") && cells.includes("10••"), cells.join());
+    assert.match(await page.textContent("#rbody"), /서울/);
+    /* the permission file and the employee id: 이름 shown, 고객번호 still masked */
+    await open("permission", "permission.csv");
+    await page.click("#setbtn");
+    await page.fill("#setbody input[data-employee]", "E1");
+    await page.dispatchEvent("#setbody input[data-employee]", "change");
+    await page.click("#setclose");
+    cells = await reader();
+    assert.ok(!cells.includes("김••") && cells.includes("10••"), cells.join());
+    assert.match(await page.textContent("#rbody"), /김민수/);
+    /* kept across a reload */
+    await page.reload();
+    await openSample(page, { home: true });
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive && FUZZYDOCS.app.privacy.registry.employeeId === "E1");
+    cells = await reader();
+    assert.ok(cells.includes("10••"), cells.join());
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

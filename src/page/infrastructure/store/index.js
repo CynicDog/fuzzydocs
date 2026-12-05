@@ -4,3 +4,4 @@
 export { dictionaryStore } from "./dictionaries.js";
 
 export { folderStore } from "./folder.js";
+export { registryStore } from "./registry.js";
