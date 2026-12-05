@@ -32,15 +32,14 @@ export function mountSettings(app, values) {
     html += `<div class="dlgrow"><span class="lbl"></span><button type="button" class="primary" data-ai-apply="1">${esc(app.t("settings.ai.apply"))}</button><span class="dlgwhy aistate">${esc(app.ai.kind === "off" ? app.t("ai.state.off") : app.t("ai.state.on", { where: app.ai.label }))}</span></div>`;
     return html;
   };
-  /* the company's sensitive and permission files (after metchurial), the employee id, how strictly columns match */
+  /* the company's registry files: IT meta, standard words, schema, sensitive (after metchurial); how strictly columns match */
   let registryProblem = "";
   const registryHtml = () => {
     const r = app.privacy.registry, file = (kind) => {
       const f = r.files[kind];
       return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button><span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
     };
-    return file("meta") + file("words") + file("schema") + file("sensitive") + file("permission") +
-      `<label class="dlgrow"><span class="lbl">${esc(app.t("registry.employee"))}</span><input type="text" data-employee value="${esc(r.employeeId)}" autocomplete="off" spellcheck="false"><span class="dlgwhy">${esc(app.t("registry.employee.why"))}</span></label>` +
+    return file("meta") + file("words") + file("schema") + file("sensitive") +
       row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
       (registryProblem ? `<p class="problem">${esc(registryProblem)}</p>` : "") +
       `<input type="file" data-reg-file accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>`;
@@ -144,7 +143,6 @@ export function mountSettings(app, values) {
   });
   body.addEventListener("change", async (e) => {
     const el = e.target;
-    if (el.dataset && el.dataset.employee !== undefined) { app.actions.setPrivacy({ employeeId: el.value }); return; }
     if (el.matches && el.matches("input[data-model-file]")) { const files = Array.from(el.files || []); el.value = ""; if (files.length) app.actions.loadModel(files); return; }
     if (el.matches && el.matches("input[data-reg-file]")) {
       const f = el.files && el.files[0];

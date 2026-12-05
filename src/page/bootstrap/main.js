@@ -13,7 +13,7 @@ import { bridgeEntries, proposeBridge } from "../application/semantic/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { metaIndex, readMeta, readWords } from "../domain/meta/index.js";
-import { formMasker, maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
+import { formMasker, maskByRule, masker, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { readSchema, schemaIndex } from "../domain/schema/index.js";
 import { termsOf } from "../domain/text/index.js";
@@ -97,8 +97,8 @@ const refreshPrivacy = () => {
   app.emit("privacy");
 };
 /*
- * The company's registry files (after metchurial): sensitive and permission, read as JSON or CSV, kept in this
- * browser; the employee id and how strictly to match, remembered. A file that is not what its kind should be is
+ * The company's registry files (after metchurial): sensitive and schema, with the IT meta, read as JSON or CSV, kept in this
+ * browser; how strictly to match, remembered. A file that is not what its kind should be is
  * refused by name.
  */
 const registry = registryStore();
@@ -128,7 +128,6 @@ const applyRegistry = (kind, rec) => {
     bridgeSensitive();
     app.emit("meta");
   } else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
-  else if (kind === "permission") { r.permissions = rec ? readPermissions(rec.text) : []; r.files.permission = rec ? { name: rec.name, at: rec.at, entries: r.permissions.length } : null; }
   else if (kind === "schema") {
     const got = rec ? readSchema(rec.text) : { tables: [] };
     if (rec && !got.tables.length) throw new Error(app.t("schema.err.empty"));
@@ -166,13 +165,11 @@ app.actions.clearRegistry = async (kind) => { applyRegistry(kind, null); await r
 app.actions.setPrivacy = (o) => {
   const r = app.privacy.registry;
   if (o.strict !== undefined) { r.strict = !!o.strict; remember("privacy-strict", r.strict ? "1" : "0"); }
-  if (o.employeeId !== undefined) { r.employeeId = String(o.employeeId).trim(); remember("employee-id", r.employeeId); }
   refreshPrivacy();
 };
 app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
-app.privacy.registry.employeeId = remembered("employee-id", "");
 (async () => {
-  for (const kind of ["sensitive", "permission", "schema", "meta", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
+  for (const kind of ["sensitive", "schema", "meta", "words", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
 /* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */

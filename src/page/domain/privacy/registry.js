@@ -2,7 +2,6 @@
 // The company's governance files, as metchurial reads them (its docs/reshape/README.md), read the same way here:
 // - **sensitive**: the sensitive columns, `server, catalog, schema, table, column, enc_type, rule`. `column` is
 //   required; `*` is any column of its table; a dotted column (`MYSCHEMA.TBACCT.RRNO`) fills the empty parts.
-// - **permission**: who may see a sensitive column unmasked, `employee_id, server, catalog, schema, table, column`.
 // A file is given as JSON (text opening with `[` or `{`) or as CSV with a header row.
 // A column is sensitive wherever it is read, matched by its name alone: case, `_` and `-` don't count. The entry that
 // agrees best with the column's table gives its `enc_type` and `rule`. A column one letter off a sensitive name (four
@@ -58,7 +57,6 @@ const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
  */
 export function readSensitive(text) {
   const rows = registryRows(text);
-  if (rows.length && rows.every((r) => r.employee_id !== undefined)) throw new Error("its entries carry employee_id: is it the permission file?");
   const entries = [];
   let skipped = 0;
   for (const r of rows) {
@@ -70,17 +68,6 @@ export function readSensitive(text) {
     entries.push({ server: str(r.server), catalog, schema, table, column, encType: str(r.enc_type ?? r.enctype), rule: str(r.rule) });
   }
   return { entries, skipped };
-}
-
-/**
- * @typedef {{ employeeId: string, server: string, catalog: string, schema: string, table: string, column: string }} Permission
- * @param {string} text
- * @returns {Permission[]}
- */
-export function readPermissions(text) {
-  const rows = registryRows(text);
-  if (rows.length && rows.some((r) => r.enc_type !== undefined) && rows.every((r) => r.employee_id === undefined)) throw new Error("its entries carry enc_type: is it the sensitive file?");
-  return rows.filter((r) => str(r.employee_id)).map((r) => ({ employeeId: str(r.employee_id), server: str(r.server), catalog: str(r.catalog), schema: str(r.schema), table: str(r.table), column: str(r.column) }));
 }
 
 /* the names a name is one deletion from: the index a near name is looked up by (a symmetric deletion index) */
@@ -155,18 +142,3 @@ export function matchColumn(index, column, at = {}, o = {}) {
   return null;
 }
 
-/**
- * Whether an employee may see a sensitive column unmasked: a permission naming the employee and the column's table
- * (and its schema, where the column's place has one), and the column, or no column for every one of the table's.
- * The folder has no servers, so a permission's server and catalog are not compared for a file's table.
- * @param {Permission[]} permissions
- * @param {string} employeeId
- * @param {string} column
- * @param {{ tables?: string[], schema?: string }} at
- */
-export function granted(permissions, employeeId, column, at = {}) {
-  const id = str(employeeId);
-  if (!id || !permissions.length) return false;
-  const same = (a, b) => str(a).replace(/`/g, "").toLowerCase() === str(b).replace(/`/g, "").toLowerCase();
-  return permissions.some((p) => p.employeeId === id && p.table && p.table !== "*" && (at.tables || []).some((t) => same(p.table, t)) && (!at.schema || !p.schema || same(p.schema, at.schema)) && (!p.column || same(p.column, column)));
-}

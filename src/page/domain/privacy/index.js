@@ -3,5 +3,5 @@
 
 export { FORMS, formFor, formMasker, formOf } from "./forms.js";
 export { masker, maskValue } from "./mask.js";
-export { granted, keyOfName, matchColumn, readPermissions, readSensitive, registryRows, sensitiveIndex } from "./registry.js";
+export { keyOfName, matchColumn, readSensitive, registryRows, sensitiveIndex } from "./registry.js";
 export { maskByRule } from "./rules.js";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The company's registry files opened in the page (sensitive, permission, schema), kept in this browser as their text,
+// The company's registry files opened in the page (sensitive, schema, IT meta, standard words), kept in this browser as their text,
 // in IndexedDB (database "fuzzydocs-registry", one record a kind), since a schema can be megabytes. Never sent
 // anywhere. Where IndexedDB cannot be opened, they are kept for the session only.
 

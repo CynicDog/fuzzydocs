@@ -323,7 +323,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: a term marked 개인정보 masks its column's values in the reader, the search's snippets and the passages export; masking turned off for the session shows them", async ({ browser }) => {
+  ["Terms: with masking on, a term marked 개인정보 masks its column's values in the reader, the search's snippets and the passages export; masking turned off shows them", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -332,6 +332,8 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     await page.waitForFunction(() => FUZZYDOCS.app.privacy.names.size > 0);
+    /* masking is off when the page opens: turned on for the session */
+    await page.evaluate(() => FUZZYDOCS.app.actions.setMasking(true));
     /* the reader: customers.csv's 이름 column masked whole, its other columns as they are */
     await page.click('#navbar button[data-view="graph"]');
     const i = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "고객/customers.csv"));
@@ -366,12 +368,11 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Privacy: the company's sensitive.json and permission.json opened in Settings; the reader masks by type and rule; the employee's permission unmasks; kept across a reload", async ({ browser }) => {
+  ["Privacy: masking off at the start; the company's sensitive.json opened in Settings; with masking on, the reader masks by type and rule; kept across a reload", async ({ browser }) => {
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-reg-"));
     writeFileSync(path.join(dir, "sensitive.json"), JSON.stringify([{ column: "이름", enc_type: "이름" }, { table: "customers", column: "고객번호", enc_type: "계좌번호", rule: "BACK2" }]));
-    writeFileSync(path.join(dir, "permission.csv"), "employee_id,server,schema,table,column\nE1,,,customers,이름\n");
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     const open = async (kind, file) => {
@@ -389,22 +390,19 @@ export const tests = [
       await page.click('#rtabs button[data-tab="content"]');
       return page.$$eval("#rbody td.masked", (els) => els.map((e) => e.textContent));
     };
+    /* masking is off at the start: values shown as they are */
     let cells = await reader();
+    assert.deepEqual(cells, []);
+    assert.match(await page.textContent("#rbody"), /김민수/);
+    await page.evaluate(() => FUZZYDOCS.app.actions.setMasking(true));
+    cells = await reader();
     assert.ok(cells.includes("김••") && cells.includes("10••"), cells.join());
     assert.match(await page.textContent("#rbody"), /서울/);
-    /* the permission file and the employee id: 이름 shown, 고객번호 still masked */
-    await open("permission", "permission.csv");
-    await page.click("#setbtn");
-    await page.fill("#setbody input[data-employee]", "E1");
-    await page.dispatchEvent("#setbody input[data-employee]", "change");
-    await page.click("#setclose");
-    cells = await reader();
-    assert.ok(!cells.includes("김••") && cells.includes("10••"), cells.join());
-    assert.match(await page.textContent("#rbody"), /김민수/);
-    /* kept across a reload */
+    /* the file kept across a reload */
     await page.reload();
     await openSample(page, { home: true });
-    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive && FUZZYDOCS.app.privacy.registry.employeeId === "E1");
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive);
+    await page.evaluate(() => FUZZYDOCS.app.actions.setMasking(true));
     cells = await reader();
     assert.ok(cells.includes("10••"), cells.join());
     assert.deepEqual(errors, []);
@@ -465,7 +463,7 @@ export const tests = [
     const main = page.locator("#termsview .tmain");
     await page.waitForFunction(() => /near names/.test(document.querySelector("#termsview .tmain").textContent));
     const text = await main.textContent();
-    assert.match(text, /3\s*columns masked[\s\S]*1\s*near names[\s\S]*1\s*suspects[\s\S]*1\s*query outputs exposing one/);
+    assert.match(text, /3\s*sensitive columns[\s\S]*1\s*near names[\s\S]*1\s*suspects[\s\S]*1\s*query outputs exposing one/);
     assert.match(text, /rrmo[\s\S]*≈[\s\S]*RRNO/);
     assert.match(text, /900101-•••••••/);
     assert.match(text, /mart\.people\.jumin[\s\S]*myschema\.tbacct\.rrno/i);

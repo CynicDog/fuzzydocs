@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
 import { dictionaryFromTerms, dictionaryTerms, parseGlossary } from "../../../../src/page/domain/glossary/index.js";
-import { formMasker, maskByRule, masker, matchColumn, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
+import { formMasker, maskByRule, masker, matchColumn, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
 import { termsOf } from "../../../../src/page/domain/text/index.js";
 import { extractFile } from "../../../../src/page/infrastructure/extract/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
@@ -52,7 +52,7 @@ test("each Ossie dataset says where it came from: file, place, when changed and 
   assert.equal(p.author, "재무팀");
 });
 
-test("the company's sensitive file over the folder: columns matched with their type and rule, a permission unmasking one; none of their values in the export", () => {
+test("the company's sensitive file over the folder: columns matched with their type and rule; none of their values in the export", () => {
   const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"table": "customers", "column": "고객번호", "enc_type": "계좌번호", "rule": "BACK2"}, {"table": "other", "column": "지역", "enc_type": "주소"}]').entries);
   const loose = sensitiveOf(corpus.docs, [], { index });
   assert.deepEqual(loose.matches.filter((m) => m.from === "file").map((m) => [corpus.docs[m.doc].name, m.header, m.encType, m.how]).sort(), [["customers.csv", "고객번호", "계좌번호", "name"], ["customers.csv", "이름", "이름", "name"], ["customers.csv", "지역", "주소", "name"], ["분기 매출 시트.xlsx", "지역", "주소", "name"]]);
@@ -62,11 +62,7 @@ test("the company's sensitive file over the folder: columns matched with their t
   const m = masker(loose.values, maskByRule), out = passagesJsonl(corpus, [], m.text);
   assert.ok(!out.includes("김민수") && out.includes("김••"));
   assert.ok(!/\b1001\b/.test(out) && out.includes("10••"), "고객번호 BACK2");
-  /* a permission for this employee unmasks 이름 in customers */
-  const permissions = readPermissions('[{"employee_id": "E1", "table": "customers", "column": "이름"}]');
-  const mine = sensitiveOf(corpus.docs, [], { index, permissions, employeeId: "E1" });
-  assert.ok(mine.matches.find((x) => x.header === "이름").granted);
-  assert.ok(!mine.values.has("김민수") && mine.values.has("1001"));
+  assert.ok(loose.values.has("김민수") && loose.values.has("1001"));
 });
 
 test("suspects: a column no entry names whose values have a sensitive form, proposed as an entry by its table", () => {

@@ -2,12 +2,12 @@
 // What is sensitive in the folder, by two sources:
 // - the dictionary: a term marked 개인정보 makes every column its names head sensitive (#53);
 // - the company's sensitive file (domain/privacy's registry, after metchurial): a column matched by name, near name
-//   or strictly, with the entry's enc_type and rule; unless the employee id set has a permission for it.
+//   or strictly, with the entry's enc_type and rule.
 // Every value in a sensitive column is a sensitive value, masked wherever it is shown or exported, by its column's
 // type and rule.
 
 import { normalName, termNames } from "../../domain/glossary/index.js";
-import { formFor, formOf, granted, matchColumn } from "../../domain/privacy/index.js";
+import { formFor, formOf, matchColumn } from "../../domain/privacy/index.js";
 
 /**
  * The names a table goes by, where its columns are matched: its file's name (without its extension), its sheet, its
@@ -23,7 +23,7 @@ export function placeOfTable(doc, t) {
 /**
  * @param {{ name: string, tables?: { columns: { name: string }[], rows: any[][], sheet?: string, title?: string, sql?: boolean }[] }[]} docs
  * @param {{ sensitive?: boolean }[]} terms
- * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean, permissions?: any[], employeeId?: string }} [registry]
+ * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean}} [registry]
  * @returns {{ names: Set<string>, values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
  */
 export function sensitiveOf(docs, terms, registry = {}) {
@@ -46,14 +46,12 @@ export function sensitiveOf(docs, terms, registry = {}) {
           if (f) suspects.push({ doc: i, table: k, col: j, header: c.name, ...f, place: at });
           return;
         }
-        const ok = granted(registry.permissions || [], registry.employeeId, c.name, at);
-        matches.push({ doc: i, table: k, col: j, header: c.name, ...m, granted: ok });
-        if (ok) return;
+        matches.push({ doc: i, table: k, col: j, header: c.name, ...m });
         for (const r of t.rows || []) { const v = String(r[j] ?? "").trim(); if (v && !values.has(v)) values.set(v, { encType: m.encType, rule: m.rule }); }
       });
     });
   });
-  return { names, values, columns: matches.filter((m) => !m.granted).length, matches, suspects };
+  return { names, values, columns: matches.length, matches, suspects };
 }
 
 /**
