@@ -46,6 +46,29 @@ Every value in a sensitive column is a sensitive value, masked by its column's r
 column, in running text, in search and Ask snippets, in the passages export and in anything sent to an AI. A term the
 dictionary marks 개인정보 is masked the same way, all but its first letter.
 
+## Values known by their form
+
+For each type the sensitive file lists, its values are also found by their form wherever text is shown or exported,
+and masked by their type (`src/page/domain/privacy/forms.js`): a 주민번호 in a Word paragraph is as sensitive as one
+in its column. The types are recognised by the names companies give them:
+
+| kind | names | form |
+|---|---|---|
+| 주민번호 | 주민번호, 주민등록번호, RRN, RRNO | a date of birth, then 1 to 4 and six digits |
+| 외국인번호 | 외국인번호, 외국인등록번호 | the same, then 5 to 8 |
+| 이메일 | 이메일, 메일, EMAIL, E-MAIL | `local@domain.tld` |
+| 전화번호 | 전화번호, 휴대폰번호, 연락처, PHONE, MOBILE, TEL | `010-1234-5678`, `02-123-4567` |
+| 여권번호 | 여권번호, PASSPORT | `M12345678`, `M123A4567` |
+| 운전자번호 | 운전자번호, 운전면허번호 | `11-22-333333-44` |
+| SSN | SSN | `123-45-6789` |
+
+An account number, a name or an address has no form of its own; it is masked through its column only. Dates and
+amounts are never taken for one.
+
+**Suspects.** A column no entry names, whose values mostly have one of these forms (three values at least, four in
+five of them), is a suspect: what the sensitive file may be missing. Suspects are proposed as entries to add, each by
+its table (its database table when the sheet is an extract of one) and its kind.
+
 ## permission
 
 Who may see a sensitive column unmasked: `employee_id, server, catalog, schema, table, column`.

@@ -6975,6 +6975,109 @@ function masker(values, maskOf) {
   };
 }
 
+// A sensitive value masked as its type and rule say, as metchurial's UDF is told to (`udf(col, enc_type, rule)`).
+// Here the page masks it itself, each masked letter or digit a dot, the value's length and separators kept:
+// - a rule: `BACK<n>` the last n letters and digits, `FRONT<n>` the first n, `ALL` every one;
+// - else by its type: 주민번호 and 외국인번호 the last 7 (900101-1••••••), 계좌번호 the last 6, 여권번호 and 전화번호 the
+//   last 4, 운전자번호 the last 6, 이메일 its local part but the first letter (k••@corp.com), 이름 all but the first
+//   letter, 주소 all after its first two words;
+// - a type the page does not know: all but the first letter.
+
+
+const MASK = "•";
+const isUnit = (ch) => /[\p{L}\p{N}]/u.test(ch);
+
+/* masks the letters and digits at the positions `pick` chooses, counted among letters and digits only */
+const maskUnits = (s, pick) => {
+  const chars = [...s], n = chars.filter(isUnit).length;
+  let k = 0;
+  return chars.map((ch) => (isUnit(ch) ? (pick(k++, n) ? MASK : ch) : ch)).join("");
+};
+
+const BY_TYPE = {
+  주민번호: "BACK7", 외국인번호: "BACK7", 주민등록번호: "BACK7", 계좌번호: "BACK6", 여권번호: "BACK4", 운전자번호: "BACK6", 운전면허번호: "BACK6", 전화번호: "BACK4", 휴대폰번호: "BACK4",
+  SSN: "BACK4", RRN: "BACK7", ACCOUNT: "BACK6", PHONE: "BACK4", PASSPORT: "BACK4", TAX: "BACK4",
+};
+
+/**
+ * @param {string} value
+ * @param {string} [encType]
+ * @param {string} [rule]
+ */
+function maskByRule(value, encType = "", rule = "") {
+  const s = String(value ?? "");
+  const r = String(rule || BY_TYPE[encType] || BY_TYPE[String(encType).toUpperCase()] || "").toUpperCase();
+  let m = /^BACK(\d+)$/.exec(r);
+  if (m) { const k = Number(m[1]); return maskUnits(s, (i, n) => i >= n - k); }
+  m = /^FRONT(\d+)$/.exec(r);
+  if (m) { const k = Number(m[1]); return maskUnits(s, (i) => i < k); }
+  if (r === "ALL") return maskUnits(s, () => true);
+  if (/^(이메일|EMAIL|E-MAIL)$/i.test(encType) && s.includes("@")) { const at = s.indexOf("@"); return maskValue(s.slice(0, at)) + s.slice(at); }
+  if (/^(주소|ADDRESS|ADDR)$/i.test(encType)) {
+    const words = s.split(/(\s+)/);
+    let seen = 0;
+    return words.map((w) => (/\s/.test(w) || !w ? w : seen++ < 2 ? w : maskUnits(w, () => true))).join("");
+  }
+  return maskValue(s);
+}
+
+// Sensitive values known by their form, wherever they are written: a 주민번호 in a Word paragraph is as sensitive as
+// one in the column a sensitive file names.
+// - `FORMS`: each kind's pattern, and the enc_type names that mean it (as companies write them: 주민번호, 주민등록번호,
+//   RRN; 이메일, EMAIL; …). Account numbers have no form of their own and are known by their columns only.
+// - `formMasker(encTypes)`: the kinds the sensitive file lists are found in running text and masked by their type.
+// - `formOf(values)`: the kind most of a column's values have, for columns that look sensitive but no entry names.
+
+
+const FORMS = [
+  { kind: "주민번호", names: ["주민번호", "주민등록번호", "RRN", "RRNO", "JUMIN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[1-4]\d{6}(?![\d-])/g },
+  { kind: "외국인번호", names: ["외국인번호", "외국인등록번호", "FRN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[5-8]\d{6}(?![\d-])/g },
+  { kind: "이메일", names: ["이메일", "메일", "EMAIL", "E-MAIL", "MAIL"], re: /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
+  { kind: "전화번호", names: ["전화번호", "휴대폰번호", "휴대전화", "연락처", "PHONE", "MOBILE", "TEL"], re: /(?<![\d-])(?:01[016789]-?\d{3,4}-?\d{4}|0(?:2|[3-6][1-5])-\d{3,4}-\d{4})(?![\d-])/g },
+  { kind: "여권번호", names: ["여권번호", "PASSPORT"], re: /(?<![A-Z\d])[MSRODG]\d{8}(?![A-Z\d])|(?<![A-Z\d])[MSRODG]\d{3}[A-Z]\d{4}(?![A-Z\d])/g },
+  { kind: "운전자번호", names: ["운전자번호", "운전면허번호", "면허번호", "DRIVER", "LICENSE"], re: /(?<![\d-])\d{2}-\d{2}-\d{6}-\d{2}(?![\d-])/g },
+  { kind: "SSN", names: ["SSN"], re: /(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])/g },
+];
+const KIND_OF = new Map(FORMS.flatMap((f) => f.names.map((n) => [n.toUpperCase(), f])));
+
+/** The form an enc_type names, or null when it has none (an account number, a name). */
+const formFor = (encType) => KIND_OF.get(String(encType || "").trim().toUpperCase()) || null;
+
+/**
+ * The values of the kinds the given enc_types name, found in running text and masked by their type.
+ * @param {Iterable<string>} encTypes
+ * @returns {{ kinds: string[], text: (s: string) => string }}
+ */
+function formMasker(encTypes) {
+  const forms = [...new Set([...encTypes].map(formFor).filter(Boolean))];
+  return {
+    kinds: forms.map((f) => f.kind),
+    text: (s) => {
+      let out = String(s ?? "");
+      for (const f of forms) out = out.replace(f.re, (m) => maskByRule(m, f.kind, ""));
+      return out;
+    },
+  };
+}
+
+/**
+ * The kind most of a column's values have: at least three values, and four in five of them; null when none.
+ * @param {string[]} values
+ * @returns {{ kind: string, share: number, sample: string } | null}
+ */
+function formOf(values) {
+  const vs = values.map((v) => String(v ?? "").trim()).filter(Boolean);
+  if (vs.length < 3) return null;
+  let best = null;
+  for (const f of FORMS) {
+    const whole = new RegExp("^(?:" + f.re.source + ")$");
+    const hits = vs.filter((v) => whole.test(v));
+    const share = hits.length / vs.length;
+    if (share >= 0.8 && (!best || share > best.share)) best = { kind: f.kind, share, sample: hits[0] };
+  }
+  return best;
+}
+
 // The company's governance files, as metchurial reads them (its docs/reshape/README.md), read the same way here:
 // - **sensitive**: the sensitive columns, `server, catalog, schema, table, column, enc_type, rule`. `column` is
 //   required; `*` is any column of its table; a dotted column (`MYSCHEMA.TBACCT.RRNO`) fills the empty parts.
@@ -7141,52 +7244,6 @@ function granted(permissions, employeeId, column, at = {}) {
   return permissions.some((p) => p.employeeId === id && p.table && p.table !== "*" && (at.tables || []).some((t) => same(p.table, t)) && (!at.schema || !p.schema || same(p.schema, at.schema)) && (!p.column || same(p.column, column)));
 }
 
-// A sensitive value masked as its type and rule say, as metchurial's UDF is told to (`udf(col, enc_type, rule)`).
-// Here the page masks it itself, each masked letter or digit a dot, the value's length and separators kept:
-// - a rule: `BACK<n>` the last n letters and digits, `FRONT<n>` the first n, `ALL` every one;
-// - else by its type: 주민번호 and 외국인번호 the last 7 (900101-1••••••), 계좌번호 the last 6, 여권번호 and 전화번호 the
-//   last 4, 운전자번호 the last 6, 이메일 its local part but the first letter (k••@corp.com), 이름 all but the first
-//   letter, 주소 all after its first two words;
-// - a type the page does not know: all but the first letter.
-
-
-const MASK = "•";
-const isUnit = (ch) => /[\p{L}\p{N}]/u.test(ch);
-
-/* masks the letters and digits at the positions `pick` chooses, counted among letters and digits only */
-const maskUnits = (s, pick) => {
-  const chars = [...s], n = chars.filter(isUnit).length;
-  let k = 0;
-  return chars.map((ch) => (isUnit(ch) ? (pick(k++, n) ? MASK : ch) : ch)).join("");
-};
-
-const BY_TYPE = {
-  주민번호: "BACK7", 외국인번호: "BACK7", 주민등록번호: "BACK7", 계좌번호: "BACK6", 여권번호: "BACK4", 운전자번호: "BACK6", 운전면허번호: "BACK6", 전화번호: "BACK4", 휴대폰번호: "BACK4",
-  SSN: "BACK4", RRN: "BACK7", ACCOUNT: "BACK6", PHONE: "BACK4", PASSPORT: "BACK4", TAX: "BACK4",
-};
-
-/**
- * @param {string} value
- * @param {string} [encType]
- * @param {string} [rule]
- */
-function maskByRule(value, encType = "", rule = "") {
-  const s = String(value ?? "");
-  const r = String(rule || BY_TYPE[encType] || BY_TYPE[String(encType).toUpperCase()] || "").toUpperCase();
-  let m = /^BACK(\d+)$/.exec(r);
-  if (m) { const k = Number(m[1]); return maskUnits(s, (i, n) => i >= n - k); }
-  m = /^FRONT(\d+)$/.exec(r);
-  if (m) { const k = Number(m[1]); return maskUnits(s, (i) => i < k); }
-  if (r === "ALL") return maskUnits(s, () => true);
-  if (/^(이메일|EMAIL|E-MAIL)$/i.test(encType) && s.includes("@")) { const at = s.indexOf("@"); return maskValue(s.slice(0, at)) + s.slice(at); }
-  if (/^(주소|ADDRESS|ADDR)$/i.test(encType)) {
-    const words = s.split(/(\s+)/);
-    let seen = 0;
-    return words.map((w) => (/\s/.test(w) || !w ? w : seen++ < 2 ? w : maskUnits(w, () => true))).join("");
-  }
-  return maskValue(s);
-}
-
 // Who may see what: values the dictionary marks sensitive, masked where shown. Other modules import from here only.
 
 // What is sensitive in the folder, by two sources:
@@ -7212,14 +7269,13 @@ function placeOfTable(doc, t) {
  * @param {{ name: string, tables?: { columns: { name: string }[], rows: any[][], sheet?: string, title?: string, sql?: boolean }[] }[]} docs
  * @param {{ sensitive?: boolean }[]} terms
  * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean, permissions?: any[], employeeId?: string }} [registry]
- * @returns {{ names: Set<string>, values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[] }}
+ * @returns {{ names: Set<string>, values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
  */
 function sensitiveOf(docs, terms, registry = {}) {
   const names = new Set();
   for (const t of terms || []) if (t.sensitive) for (const n of termNames(t)) names.add(normalName(n));
-  const values = new Map(), matches = [];
+  const values = new Map(), matches = [], suspects = [];
   const ix = registry.index && registry.index.size ? registry.index : null;
-  if (!names.size && !ix) return { names, values, columns: 0, matches };
   docs.forEach((d, i) => {
     (d.tables || []).forEach((t, k) => {
       const at = placeOfTable(d, t);
@@ -7227,7 +7283,12 @@ function sensitiveOf(docs, terms, registry = {}) {
         let m = null;
         if (names.has(normalName(c.name))) m = { encType: "", rule: "", how: "name", from: "dictionary" };
         else if (ix) { const r = matchColumn(ix, c.name, at, { strict: registry.strict }); if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry }; }
-        if (!m) return;
+        if (!m) {
+          /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
+          const f = formOf((t.rows || []).slice(0, 200).map((r) => r[j]));
+          if (f) suspects.push({ doc: i, table: k, col: j, header: c.name, ...f, place: at });
+          return;
+        }
         const ok = m.from === "file" && granted(registry.permissions || [], registry.employeeId, c.name, at);
         matches.push({ doc: i, table: k, col: j, header: c.name, ...m, granted: ok });
         if (ok) return;
@@ -7235,7 +7296,23 @@ function sensitiveOf(docs, terms, registry = {}) {
       });
     });
   });
-  return { names, values, columns: matches.filter((m) => !m.granted).length, matches };
+  return { names, values, columns: matches.filter((m) => !m.granted).length, matches, suspects };
+}
+
+/**
+ * Suspects as entries of a sensitive file, to be added to it: each column by its table (its database table when it is
+ * an extract of one) and the kind its values have.
+ * @param {ReturnType<typeof sensitiveOf>["suspects"]} suspects
+ */
+function suspectEntries(suspects) {
+  const seen = new Set(), out = [];
+  for (const s of suspects) {
+    const table = s.place.tables[s.place.tables.length - 1] || "", key = [s.place.schema, table, s.header, s.kind].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...(s.place.schema ? { schema: s.place.schema } : {}), table, column: s.header, enc_type: s.kind });
+  }
+  return out;
 }
 
 // How the dictionary's terms are used in the folder read:
@@ -9009,9 +9086,14 @@ function createApp() {
     /** the AI turned on (bootstrap sets it, docs/concepts/ai.md): its kind, provider, where it runs, its settings */
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
-    privacy: { on: true, names: new Set(), masker: null, columns: 0, matches: [], registry: { index: null, strict: false, permissions: [], employeeId: "", files: {} } },
+    privacy: { on: true, names: new Set(), masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, permissions: [], employeeId: "", files: {} } },
     /** Text with the sensitive values in it masked, while masking is on. */
-    mask(s) { const p = app.privacy; return p.on && p.masker && p.masker.size ? p.masker.text(s) : String(s ?? ""); },
+    mask(s) {
+      const p = app.privacy;
+      if (!p.on) return String(s ?? "");
+      const v = p.masker && p.masker.size ? p.masker.text(s) : String(s ?? "");
+      return p.forms && p.forms.kinds.length ? p.forms.text(v) : v;
+    },
     /**
      * How a column is masked, while masking is on: by the dictionary (a term marked 개인정보) or by the company's
      * sensitive file (its entry's type and rule, matched as the file says, unless a permission grants it); null when
@@ -14694,7 +14776,11 @@ const ask = askerOf(app);
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
 const refreshPrivacy = () => {
   const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : [], app.privacy.registry);
-  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), columns: s.columns, matches: s.matches });
+  /* the kinds the sensitive file lists, found by their form in running text too */
+  const kinds = new Set();
+  const r = app.privacy.registry;
+  if (r.index) for (const list of [...r.index.byName.values(), ...r.index.anyOf.values()]) for (const e of list) if (e.encType) kinds.add(e.encType);
+  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), forms: formMasker(kinds), columns: s.columns, matches: s.matches, suspects: s.suspects });
   app.emit("privacy");
 };
 /*
