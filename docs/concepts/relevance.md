@@ -95,3 +95,14 @@ A unit test holds these to floors.
 
 **Time:** making the space takes about 0.5 s for 1,000 documents and 0.85 s for 3,000 (Node, one thread). A query takes
 under 1 ms.
+
+**Seeing it work.** In Settings, turn 기록 (Trace) on. The DevTools console then shows, under `meaning`:
+- each time the space is made: its size, the words folded into dictionary concepts, and what its six strongest
+  directions are about (the terms that weigh most at either end);
+- each search by meaning: the query's words, the concept each folds into, and the nearest documents with their
+  cosine.
+
+From the console, `FUZZYDOCS.meaning` answers directly:
+- `explain("매출")`: the words, their concepts, whether each is in the space, and the nearest documents;
+- `near("매출")`: words near a word;
+- `topics(8)`: the strongest directions.

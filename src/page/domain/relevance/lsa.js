@@ -252,6 +252,20 @@ export function lsaNearTerms(lsa, term, limit = 10) {
 }
 
 /**
+ * What each of the space's strongest directions is about: the terms that weigh most on it, at either end.
+ * @param {Lsa} lsa
+ * @returns {{ sigma: number, plus: string[], minus: string[] }[]}
+ */
+export function lsaTopics(lsa, count = 8, words = 6) {
+  const names = [...lsa.terms.keys()], k = lsa.k, out = [];
+  for (let c = 0; c < Math.min(count, k); c++) {
+    const order = names.map((t, j) => [t, lsa.termVecs[j * k + c]]).sort((a, b) => b[1] - a[1]);
+    out.push({ sigma: lsa.sigma[c], plus: order.slice(0, words).map(([t]) => t), minus: order.slice(-words).reverse().map(([t]) => t) });
+  }
+  return out;
+}
+
+/**
  * Two rankings made one by reciprocal rank fusion (Cormack, Clarke and Büttcher, 2009): each document scores the sum
  * of 1 / (60 + its rank) over the rankings it is in.
  * @param {{ doc: number }[][]} rankings

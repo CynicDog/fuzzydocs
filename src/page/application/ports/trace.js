@@ -4,7 +4,7 @@
 // sink (infrastructure/trace) is installed by bootstrap; before that, warnings and errors wait, up to 50.
 
 /** The producers, each switched on and off by name. */
-export const TRACE_PRODUCERS = Object.freeze(["page", "files", "read", "index", "search", "graph", "pool"]);
+export const TRACE_PRODUCERS = Object.freeze(["page", "files", "read", "index", "search", "meaning", "graph", "pool"]);
 
 const traceState = { mask: new Set(), sink: null, waiting: [], tracers: new Map() };
 
