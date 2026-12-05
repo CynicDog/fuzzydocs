@@ -71,7 +71,7 @@ export function governanceView(app, o) {
     /* the term mapped, as text: its name (to open it), its role and how it came; 바꾸기 and 해제 as quiet text buttons */
     const change = `<button type="button" class="gtext" data-assign="${esc(p)}" data-assign-term="?" aria-expanded="${picking}">${esc(app.t(term ? "gov.meta.change" : "gov.meta.addTerm"))}</button>`;
     let html = term
-      ? `<div class="gterm1"><button type="button" class="gname" data-term="${term.id}">${esc(term.name)}</button><span class="tsub">${esc(app.t("std.role." + row.role))} · ${esc(app.t(row.how === "sure" ? "std.sure" : "std.chosen"))}</span><span class="grow"></span>${change}<button type="button" class="gtext" data-assign="${esc(p)}" data-assign-term="">${esc(app.t("gov.meta.unmapShort"))}</button></div>`
+      ? `<div class="gterm1"><button type="button" class="gname" data-term="${term.id}">${esc(term.name)}</button><span class="tsub">${esc(app.t("std.role." + row.role))}</span><span class="grow"></span>${change}<button type="button" class="gtext" data-assign="${esc(p)}" data-assign-term="">${esc(app.t("gov.meta.unmapShort"))}</button></div>`
       : `<div class="gterm1"><span class="tsub">${esc(app.t(row && row.how === "ask" ? "gov.meta.toChoose" : "gov.meta.noTerm"))}</span>${change}</div>`;
     if (term) {
       const words = [term.korean, ...(term.synonyms || [])].filter((w, i, a) => w && w !== term.name && a.indexOf(w) === i);

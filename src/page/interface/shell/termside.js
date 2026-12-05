@@ -4,6 +4,7 @@
 // picked lights its terms' documents together; picked again, the light goes out.
 
 import { termNames } from "../../domain/glossary/index.js";
+import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc } from "../app/index.js";
 
 const SIDE_PAD = 8, SIDE_INDENT = 14;
@@ -35,6 +36,12 @@ export function mountTermSide(host, app) {
     made = { g, c, by };
     return by;
   };
+  /* a row's documents by their kinds of file: a thin bar of their colours, as the folder tree has */
+  const famBar = (set) => {
+    const n = new Map();
+    for (const d of set) { const f = app.corpus.docs[d].family; n.set(f, (n.get(f) || 0) + 1); }
+    return `<span class="tsfam" aria-hidden="true">${FAMILIES.filter((f) => n.get(f)).map((f) => `<i class="f-${f}" style="flex:${n.get(f)}"></i>`).join("")}</span>`;
+  };
   const render = () => {
     const g = app.state.glossary, by = docsOf();
     if (!touched) for (const p of allGroups()) open.add(p);
@@ -51,13 +58,13 @@ export function mountTermSide(host, app) {
         if (shownAt.has(p)) continue;
         shownAt.add(p);
         if (!path.slice(0, d).every((_x, k) => open.has(path.slice(0, k + 1).join("\u001f")))) continue;
-        const n = groupDocs(path.slice(0, d + 1)).size;
-        rows.push(`<div class="tsrow tsgroup${lit === "g:" + p ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${open.has(p)}" data-tsgroup="${esc(p)}" style="padding-left:${SIDE_PAD + d * SIDE_INDENT}px"><span class="tschev" data-tsfold="${esc(p)}">${open.has(p) ? "▾" : "▸"}</span><span class="tsname">${esc(path[d])}</span><span class="tsn">${n}</span></div>`);
+        const gd = groupDocs(path.slice(0, d + 1)), n = gd.size;
+        rows.push(`<div class="tsrow tsgroup${lit === "g:" + p ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${open.has(p)}" data-tsgroup="${esc(p)}" style="padding-left:${SIDE_PAD + d * SIDE_INDENT}px"><span class="tschev" data-tsfold="${esc(p)}">${open.has(p) ? "▾" : "▸"}</span><span class="tsname">${esc(path[d])}</span>${famBar(gd)}<span class="tsn">${n}</span></div>`);
       }
       if (!path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u001f")))) continue;
       for (const t of terms) {
         const n = by.get(t.id).size;
-        rows.push(`<div class="tsrow tsterm${n ? "" : " none"}${lit === "t:" + t.id ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" data-tsterm="${t.id}" style="padding-left:${SIDE_PAD + path.length * SIDE_INDENT + 12}px"><span class="tsname">${esc(t.name)}</span>${t.standard && t.standard[0] ? `<span class="tsstd">${esc(t.standard[0])}</span>` : ""}<span class="tsn">${n}</span></div>`);
+        rows.push(`<div class="tsrow tsterm${n ? "" : " none"}${lit === "t:" + t.id ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" data-tsterm="${t.id}" style="padding-left:${SIDE_PAD + path.length * SIDE_INDENT + 12}px"><span class="tsname">${esc(t.name)}</span>${t.standard && t.standard[0] ? `<span class="tsstd">${esc(t.standard[0])}</span>` : ""}${famBar(by.get(t.id))}<span class="tsn">${n}</span></div>`);
       }
     }
     host.innerHTML = `<div class="tsscroll" role="tree" aria-label="${esc(app.t("side.terms"))}">${rows.join("")}</div>`;
