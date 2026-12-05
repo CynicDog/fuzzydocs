@@ -160,6 +160,8 @@ export const tests = [
     await page.keyboard.press("Escape");
     /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="sample"]');
     await page.click('#termsview button[data-act="sample"]');
     await page.evaluate(() => FUZZYDOCS.app.setView("home"));
     a = await ask("3분기 매출액 목표는 어디 있어?");
@@ -182,11 +184,14 @@ export const tests = [
     assert.ok(await page.evaluate(() => !!FUZZYDOCS.app.corpus.lsa), "made");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0);
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="sample"]');
     await page.click('#termsview button[data-act="sample"]');
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size > 0), "the dictionary folded in");
     assert.ok(await page.evaluate(() => Array.isArray(FUZZYDOCS.app.corpus.searchFused("interview", 10))));
-    await page.click('#termsview button[data-act="clear"]');
-    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0, "cleared, unfolded");
+    await page.click('#termsview button[data-act="delete"]');
+    await page.click('#termsview button[data-act="delete"]');
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0, "deleted, unfolded");
     assert.deepEqual(errors, []);
     await context.close();
   }],
