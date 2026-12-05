@@ -48,3 +48,17 @@ UPDATE sales.orders SET amount = 0 WHERE cust_id = 3`;
   /* no guess: the dialect with fewest errors */
   assert.equal(summarizeSql(ctx.Metchurial, "SELECT a FROM t FETCH FIRST 5 ROWS ONLY WITH UR").errors, 0);
 });
+
+test("SQL as tokens for colouring: keywords, strings, quoted names, numbers, functions, comments; every character kept", async () => {
+  const { sqlTokens } = await import("../../../../src/page/domain/sql/index.js");
+  const text = "-- 고객별 매출\nSELECT c.\"이름\", SUM(o.amount) AS total FROM sales.orders o WHERE o.status = 'paid' AND o.qty > 10";
+  const toks = sqlTokens(text);
+  assert.equal(toks.map((t) => t.text).join(""), text, "nothing lost");
+  const of = (kind) => toks.filter((t) => t.kind === kind).map((t) => t.text);
+  assert.deepEqual(of("comment"), ["-- 고객별 매출"]);
+  assert.deepEqual(of("keyword"), ["SELECT", "AS", "FROM", "WHERE", "AND"]);
+  assert.deepEqual(of("function"), ["SUM"]);
+  assert.deepEqual(of("string"), ["'paid'"]);
+  assert.deepEqual(of("name"), ['"이름"']);
+  assert.deepEqual(of("number"), ["10"]);
+});

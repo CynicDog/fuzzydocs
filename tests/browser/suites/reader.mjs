@@ -217,18 +217,30 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["the search dialog stays on the screen when it finds many: its results scroll inside it, the keys' hints seen", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await page.setViewportSize({ width: 1100, height: 520 });
+    await openSample(page);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("a");
+    await page.waitForSelector("#dlgsearch .srcho");
+    const r = await page.evaluate(() => { const d = document.getElementById("srchdlg").getBoundingClientRect(), l = document.querySelector("#dlgsearch .srchres"); return { bottom: d.bottom, h: innerHeight, scroll: l.scrollHeight, client: l.clientHeight }; });
+    assert.ok(r.bottom <= r.h, "the dialog ends on the screen: " + JSON.stringify(r));
+    await context.close();
+  }],
   ["a long list in the popup scrolls inside it: the popup stays on the screen", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await page.setViewportSize({ width: 1100, height: 520 });
     await openSample(page);
-    await page.evaluate(() => { FUZZYDOCS.app.setView("graph"); FUZZYDOCS.app.setPane("keywords"); });
-    await page.waitForSelector("#rbody .kwlist .kwrow");
+    /* the longest document's content */
+    await page.evaluate(() => { FUZZYDOCS.app.setView("graph"); const d = FUZZYDOCS.app.corpus.docs; let best = 0; d.forEach((x, i) => { if ((x.text || "").length > (d[best].text || "").length) best = i; }); FUZZYDOCS.app.select(best); });
+    await page.click('#rtabs button[data-tab="content"]');
     const r = await page.evaluate(() => { const box = document.getElementById("reader").getBoundingClientRect(), b = document.getElementById("rbody"); return { bottom: box.bottom, h: innerHeight, scroll: b.scrollHeight, client: b.clientHeight }; });
     assert.ok(r.bottom <= r.h, "the popup ends on the screen: " + JSON.stringify(r));
     assert.ok(r.scroll > r.client, "its body scrolls: " + JSON.stringify(r));
     await page.evaluate(() => { document.getElementById("rbody").scrollTop = 1e6; });
-    const last = await page.locator("#rbody .kwlist .kwrow").last().boundingBox();
-    assert.ok(last.y + last.height <= r.bottom + 1, "the last keyword can be reached");
+    const end = await page.evaluate(() => { const b = document.getElementById("rbody"); return b.scrollTop + b.clientHeight >= b.scrollHeight - 2; });
+    assert.ok(end, "its end can be reached");
     await context.close();
   }],
   ["a keyword clicked brings what it lights into view, clear of the popup", async ({ browser }) => {
@@ -281,6 +293,10 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     assert.match(body, /spark|db2|postgres/);
     assert.match(body, /mart\.monthly/);
     assert.match(body, /total ← sales\.orders\.amount/);
+    /* its statements in the content, in GitHub's colours */
+    await page.click('#rtabs button[data-tab="content"]');
+    assert.ok((await page.locator("#rbody pre.sqlhl .sq-keyword").count()) > 2);
+    assert.match(await page.textContent("#rbody pre.sqlhl .sq-keyword >> nth=0"), /^select|with|insert|create$/i);
     assert.deepEqual(errors, []);
     await context.close();
   }],

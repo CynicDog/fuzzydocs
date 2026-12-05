@@ -100,16 +100,18 @@ export function pivotTable(o) {
   for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim));
   const totals = new Map();
   for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
-  const kidsOf = (parent, depth) => [...totals.keys()].filter((k) => [...paths.values()].some((p) => p[depth] === k && (depth === 0 || p[depth - 1] === parent)));
+  /* each column's children, from the documents' paths once (a path's steps are keys of their own: folder/sub) */
+  const children = new Map();
+  for (const p of paths.values()) for (let i = 0; i < p.length; i++) { const parent = i ? p[i - 1] : ""; if (!children.has(parent)) children.set(parent, new Set()); children.get(parent).add(p[i]); }
+  const kidsOf = (parent) => [...(children.get(parent) || [])];
   const label = (k) => (dim === "folder" ? k.split("/").pop() : k);
   const cols = [];
-  const top = kidsOf("", 0).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
+  const top = kidsOf("").sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
   const shown = top.slice(0, maxCols), rest = top.slice(maxCols);
-  const hasKids = (k, depth) => [...paths.values()].some((p) => p[depth] === k && p.length > depth + 1);
   const addCol = (k, depth) => {
-    const open = colsOpen.has(k), kids = hasKids(k, depth);
+    const open = colsOpen.has(k), kids = children.has(k);
     cols.push({ key: k, depth, label: label(k), kids, open });
-    if (open && kids) for (const c of kidsOf(k, depth + 1).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
+    if (open && kids) for (const c of kidsOf(k).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
   };
   for (const k of shown) addCol(k, 0);
   if (rest.length) cols.push({ key: "\u0001rest", depth: 0, label: "", rest: rest.length, keys: rest, kids: false, open: false });

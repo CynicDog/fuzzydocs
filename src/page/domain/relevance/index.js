@@ -3,5 +3,5 @@
 // links), and the latent space of their words (LSA). Other modules import from here only.
 
 export { buildIndex, keywordsOf } from "./index-build.js";
-export { buildLsa, fuseRanks, lsaDoc, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics } from "./lsa.js";
+export { buildLsa, fuseRanks, lsaDoc, lsaExplain, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, project2d } from "./lsa.js";
 export { linkEdges, NEAR_SAME, sharedTerms, similarEdges } from "./similar.js";

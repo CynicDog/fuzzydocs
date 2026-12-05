@@ -8,7 +8,7 @@
 
 import { passagesOf } from "../../domain/document/index.js";
 import { termNames } from "../../domain/glossary/index.js";
-import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
+import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaExplain, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
@@ -153,6 +153,21 @@ export class Corpus {
     let dot = 0, len = 0;
     for (let i = 0; i < mean.length; i++) { dot += a[i] * mean[i]; len += mean[i] * mean[i]; }
     return len ? dot / Math.sqrt(len) : 0;
+  }
+
+  /**
+   * A word's place in the space of meaning explained, for showing: its vector, the words nearest it with theirs and
+   * their cosines, and the space's size (k directions, rows, words). Codes and numbers are left out: they are values,
+   * not words.
+   */
+  explainNear(word, limit = 15) {
+    if (!this.lsa) return null;
+    const [w] = queryWords(word);
+    const notValue = (t) => !/\d{3,}/.test(t) && !/^[\d.,e+-]+$/i.test(t) && t.length > 1;
+    const ex = lsaExplain(this.lsa, w || word, limit, notValue);
+    if (!ex) return null;
+    const nameOf = (t) => this.conceptNames.get(t) || t;
+    return { ...ex, base: { ...ex.base, name: nameOf(ex.base.term) }, near: ex.near.map((x) => ({ ...x, name: nameOf(x.term) })) };
   }
 
   /** Words near a word in the space: the folder's candidates for a term's synonyms. */

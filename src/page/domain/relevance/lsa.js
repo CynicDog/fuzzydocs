@@ -304,3 +304,60 @@ export function fuseRanks(rankings, k = 60) {
   for (const list of rankings) list.forEach((r, i) => { score.set(r.doc, (score.get(r.doc) || 0) + 1 / (k + i + 1)); });
   return [...score].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([doc, s]) => ({ doc, score: s }));
 }
+
+/**
+ * A word in the space, explained: its vector (its row of V Σ, the k numbers the space gives it), and the words nearest
+ * it, each with its vector, the dot product with the word's, its length, and their cosine (the dot over the lengths).
+ * `keep` leaves out words that are not words (codes, numbers).
+ * @param {LSA} lsa
+ * @param {string} term
+ * @param {number} [limit]
+ * @param {(t: string) => boolean} [keep]
+ */
+export function lsaExplain(lsa, term, limit = 15, keep = () => true) {
+  const j = lsa.terms.get(lsa.fold.get(term) || term);
+  if (j === undefined) return null;
+  const k = lsa.k, vecOf = (i) => Float64Array.from(lsa.termVecs.subarray(i * k, i * k + k), (x, c) => x * lsa.sigma[c]);
+  const norm = (v) => Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
+  const base = vecOf(j), nb = norm(base), near = [];
+  for (const [t, i] of lsa.terms) {
+    if (i === j || !keep(t)) continue;
+    const v = vecOf(i);
+    let dot = 0;
+    for (let c = 0; c < k; c++) dot += base[c] * v[c];
+    near.push({ term: t, vec: v, dot, norm: norm(v), cos: dot / (nb * norm(v)) });
+  }
+  near.sort((a, b) => b.cos - a.cos);
+  return { k, rows: lsa.docs.length / k, terms: lsa.terms.size, sigma: Array.from(lsa.sigma), base: { term, vec: base, norm: nb }, near: near.slice(0, limit) };
+}
+
+/**
+ * Vectors laid on a plane, the most of their spread kept: each scaled to length 1 (so that what shows is their angles),
+ * centred, and projected on their two main directions (by power iteration, seeded, so a set always lies the same way).
+ * @param {ArrayLike<number>[]} vectors
+ * @returns {[number, number][]}
+ */
+export function project2d(vectors) {
+  const n = vectors.length;
+  if (!n) return [];
+  const k = vectors[0].length;
+  const unit = vectors.map((v) => { const l = Math.sqrt(Array.from(v).reduce((s, x) => s + x * x, 0)) || 1; return Array.from(v, (x) => x / l); });
+  const mean = new Array(k).fill(0);
+  for (const v of unit) for (let c = 0; c < k; c++) mean[c] += v[c] / n;
+  const X = unit.map((v) => v.map((x, c) => x - mean[c]));
+  const axes = [];
+  for (let a = 0; a < 2; a++) {
+    let w = Array.from({ length: k }, (_x, c) => Math.sin(c * 12.9898 + a * 78.233) + 0.5);
+    for (let it = 0; it < 60; it++) {
+      /* w ← Xᵀ X w, its earlier axes taken off, scaled to 1 */
+      const s = X.map((r) => r.reduce((t, x, c) => t + x * w[c], 0));
+      let next = new Array(k).fill(0);
+      X.forEach((r, i) => { for (let c = 0; c < k; c++) next[c] += r[c] * s[i]; });
+      for (const ax of axes) { const d = next.reduce((t, x, c) => t + x * ax[c], 0); next = next.map((x, c) => x - d * ax[c]); }
+      const l = Math.sqrt(next.reduce((t, x) => t + x * x, 0)) || 1;
+      w = next.map((x) => x / l);
+    }
+    axes.push(w);
+  }
+  return X.map((r) => [r.reduce((t, x, c) => t + x * axes[0][c], 0), r.reduce((t, x, c) => t + x * axes[1][c], 0)]);
+}

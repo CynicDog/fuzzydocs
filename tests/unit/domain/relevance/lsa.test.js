@@ -96,3 +96,20 @@ test("passages as the rows: a document is the mean of its passages; one of two t
   assert.ok(at(byPassage) > at(byMean), "scored by its budget passage, higher than by its mean");
   assert.ok(at(byPassage) > 0.9);
 });
+
+test("a word explained: its vector, its nearest words' with the dot, the lengths and the cosine they make; laid on a plane", async () => {
+  const { lsaExplain, project2d } = await import("../../../../src/page/domain/relevance/index.js");
+  const { buildIndex, buildLsa } = await import("../../../../src/page/domain/relevance/index.js");
+  const docs = [["revenue", "sales", "quarter"], ["revenue", "sales", "region"], ["hiring", "interview", "candidate"], ["hiring", "candidate", "offer"]];
+  const lsa = buildLsa(buildIndex(docs.map((t) => t)), { k: 2 });
+  const ex = lsaExplain(lsa, "revenue", 5);
+  assert.ok(ex && ex.near.length);
+  for (const x of ex.near) assert.ok(Math.abs(x.cos - x.dot / (ex.base.norm * x.norm)) < 1e-9, "cos = a·b / (‖a‖‖b‖)");
+  assert.equal(ex.near[0].term, "sales");
+  assert.equal(lsaExplain(lsa, "revenue", 5, (t) => t !== "sales").near.some((x) => x.term === "sales"), false, "a word not kept is left out");
+  const pts = project2d([ex.base.vec, ...ex.near.map((x) => x.vec)]);
+  assert.equal(pts.length, ex.near.length + 1);
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const sales = 1 + ex.near.findIndex((x) => x.term === "sales"), hiring = 1 + ex.near.findIndex((x) => x.term === "hiring");
+  if (hiring > 0) assert.ok(d(pts[0], pts[sales]) < d(pts[0], pts[hiring]), "the near word lies nearer on the plane");
+});
