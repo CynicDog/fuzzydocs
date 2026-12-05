@@ -11,7 +11,7 @@ import { traceFor, traceInstall, traceSet } from "../application/ports/index.js"
 import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
-import { maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
+import { formMasker, maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
 import { lsaTopics } from "../domain/relevance/index.js";
 import { readSchema, schemaIndex } from "../domain/schema/index.js";
 import { termsOf } from "../domain/text/index.js";
@@ -80,7 +80,11 @@ const ask = askerOf(app);
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
 const refreshPrivacy = () => {
   const s = sensitiveOf(app.corpus ? app.corpus.docs : [], app.state.glossary ? app.state.glossary.terms : [], app.privacy.registry);
-  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), columns: s.columns, matches: s.matches });
+  /* the kinds the sensitive file lists, found by their form in running text too */
+  const kinds = new Set();
+  const r = app.privacy.registry;
+  if (r.index) for (const list of [...r.index.byName.values(), ...r.index.anyOf.values()]) for (const e of list) if (e.encType) kinds.add(e.encType);
+  Object.assign(app.privacy, { names: s.names, masker: masker(s.values, maskByRule), forms: formMasker(kinds), columns: s.columns, matches: s.matches, suspects: s.suspects });
   app.emit("privacy");
 };
 /*

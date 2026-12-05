@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ossieModel, sensitiveOf } from "../../../../src/page/application/glossary/index.js";
+import { ossieModel, sensitiveOf, suspectEntries } from "../../../../src/page/application/glossary/index.js";
 import { Corpus, passagesJsonl } from "../../../../src/page/application/indexing/index.js";
 import { dictionaryFromTerms, dictionaryTerms, parseGlossary } from "../../../../src/page/domain/glossary/index.js";
 import { maskByRule, masker, readPermissions, readSensitive, sensitiveIndex } from "../../../../src/page/domain/privacy/index.js";
@@ -67,4 +67,17 @@ test("the company's sensitive file over the folder: columns matched with their t
   const mine = sensitiveOf(corpus.docs, [], { index, permissions, employeeId: "E1" });
   assert.ok(mine.matches.find((x) => x.header === "이름").granted);
   assert.ok(!mine.values.has("김민수") && mine.values.has("1001"));
+});
+
+test("suspects: a column no entry names whose values have a sensitive form, proposed as an entry by its table", () => {
+  const t = (columns, rows) => ({ title: "", sheet: "", columns: columns.map((name) => ({ name, type: "text" })), rows });
+  const folder = [
+    { name: "members.xlsx", tables: [t(["name", "contact", "joined"], [["Kim", "kim@a.com", "2026-01-02"], ["Lee", "lee@b.kr", "2026-02-03"], ["Park", "park@c.org", "2026-03-04"]])] },
+    { name: "staff.csv", tables: [{ ...t(["id", "rrn_x"], [["1", "800101-2345678"], ["2", "990505-1234567"], ["3", "010101-3456789"]]), db: { table: "TBSTAFF", schema: "HR" } }] },
+  ];
+  const index = sensitiveIndex(readSensitive('[{"column": "name", "enc_type": "이름"}]').entries);
+  const s = sensitiveOf(folder, [], { index });
+  assert.deepEqual(s.suspects.map((x) => [x.header, x.kind]), [["contact", "이메일"], ["rrn_x", "주민번호"]]);
+  assert.ok(!s.suspects.some((x) => x.header === "name"), "named by an entry: not a suspect");
+  assert.deepEqual(suspectEntries(s.suspects), [{ table: "members", column: "contact", enc_type: "이메일" }, { schema: "HR", table: "TBSTAFF", column: "rrn_x", enc_type: "주민번호" }]);
 });

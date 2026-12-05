@@ -27,9 +27,14 @@ export function createApp() {
     /** the AI turned on (bootstrap sets it, docs/concepts/ai.md): its kind, provider, where it runs, its settings */
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
-    privacy: { on: true, names: new Set(), masker: null, columns: 0, matches: [], registry: { index: null, strict: false, permissions: [], employeeId: "", files: {} } },
+    privacy: { on: true, names: new Set(), masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, permissions: [], employeeId: "", files: {} } },
     /** Text with the sensitive values in it masked, while masking is on. */
-    mask(s) { const p = app.privacy; return p.on && p.masker && p.masker.size ? p.masker.text(s) : String(s ?? ""); },
+    mask(s) {
+      const p = app.privacy;
+      if (!p.on) return String(s ?? "");
+      const v = p.masker && p.masker.size ? p.masker.text(s) : String(s ?? "");
+      return p.forms && p.forms.kinds.length ? p.forms.text(v) : v;
+    },
     /**
      * How a column is masked, while masking is on: by the dictionary (a term marked 개인정보) or by the company's
      * sensitive file (its entry's type and rule, matched as the file says, unless a permission grants it); null when

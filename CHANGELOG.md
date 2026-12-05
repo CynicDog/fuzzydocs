@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- Sensitive values found by their form in running text (주민번호, 이메일, 전화번호, 여권번호, …) for the types the
+  sensitive file lists; columns that look sensitive but no entry names, proposed as entries.
 - The company's database schema (schema.json or the managed CSV, after metchurial): sheets tied to the tables they
   are extracts of, queries' columns resolved, Ossie sources and types from the database, a Schema view, and a term's
   columns in the database.
