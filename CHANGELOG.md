@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- The page on GitHub Pages carries an example company folder (documents, sheets, slides, SQL queries, a dictionary,
+  and sensitive, permission and schema files, all invented): one button on Home opens it all, with a tour of what to
+  try. The release page carries none of it.
 - Ossie marks sensitive fields with their type, rule and source; the passages export and AI prompts are masked by
   type and by form.
 - Terms › Governance: the registry files and what they mean for the folder: sensitive columns and how each was

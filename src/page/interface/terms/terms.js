@@ -539,5 +539,5 @@ export function mountTerms(app, store, dicts) {
   })();
   render();
   app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };
+  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing, importJson: (text, name) => importText(text, name) };
 }

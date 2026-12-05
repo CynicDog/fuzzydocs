@@ -35,6 +35,10 @@ test("matched by name (case, _ and - aside), a near name, every column of a tabl
   assert.deepEqual(m("rrmo"), ["near", "주민번호"], "a letter off");
   assert.deepEqual(m("addr_x"), ["near", "주소"], "a letter more");
   assert.equal(m("adxy"), null, "two letters off");
+  /* a Hangul syllable apart is another word: 주문번호 is not 주민번호 */
+  const ko = sensitiveIndex(readSensitive('[{"column": "주민번호", "enc_type": "주민번호"}]').entries);
+  assert.equal(matchColumn(ko, "주문번호"), null);
+  assert.equal(matchColumn(ko, "주민_번호").how, "name");
   assert.equal(m("no"), null);
   assert.deepEqual(m("anything", { tables: ["TBSECRET"] }), ["table", "기밀"]);
   assert.equal(m("rrno", { tables: ["TBNOTE"] }, { strict: true }), null, "strictly, not in another table");

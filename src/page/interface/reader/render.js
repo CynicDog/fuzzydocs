@@ -35,11 +35,11 @@ export function blockRenderer(app) {
        its rule; where the table is decides which entry, and strictly whether at all */
     const at = { tables: [...(ctx.tables || []), b.title].filter(Boolean) };
     const rules = b.header && rows.length ? rows[0].map((h) => app.cellRule(h, at)) : [];
-    const masked = rules.map(Boolean);
+    const masked = rules.map((x) => !!x && !x.granted);
     rows.forEach((row, r) => {
       const th = b.header && r === 0;
       const totalRow = b.total && r === rows.length - 1 && rows.length === b.rows.length;
-      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(maskByRule(c, rules[j].encType, rules[j].rule))}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
+      html += `<tr${totalRow ? ' class="total"' : ""}>` + row.map((c, j) => (th ? `<th>${mark(c, terms)}</th>` : (masked[j] ? `<td class="masked">${esc(maskByRule(c, rules[j].encType, rules[j].rule))}</td>` : rules[j] ? `<td class="granted">${esc(c)}</td>` : `<td${numeric(c) ? ' class="num"' : ""}>${mark(c, terms)}</td>`))).join("") + "</tr>";
     });
     html += "</table></div>";
     const more = b.rows.length - rows.length;

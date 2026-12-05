@@ -1,6 +1,7 @@
 # fuzzydocs
 
-**Try it: https://cynicdog.github.io/fuzzydocs/**
+**Try it: https://cynicdog.github.io/fuzzydocs/**: press *Try the example company folder* on Home to open an
+invented company's documents, queries, dictionary and registry files, with a list of what to try.
 
 One HTML file that reads the Office documents, PDFs and text files in a folder on your computer. Nothing is uploaded: the
 files are read on your machine and never leave it.

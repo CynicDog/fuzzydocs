@@ -53,6 +53,18 @@ export function mountHome(app) {
     if (b.dataset.go === "list") document.getElementById("listview").scrollIntoView({ behavior: "smooth", block: "start" });
     else app.setView(b.dataset.go);
   });
+  /* the page on GitHub Pages carries an example company folder: a button opens it, with its dictionary and registry */
+  const tryBox = document.getElementById("hometry");
+  const renderTry = () => {
+    tryBox.hidden = !app.state.examples;
+    if (tryBox.hidden) return;
+    tryBox.innerHTML = `<button type="button" class="primary" data-try="1">${esc(app.t("try.button"))}</button><span>${esc(app.t("try.why"))}</span>` +
+      (app.state.examplesOpen ? `<details open><summary>${esc(app.t("try.tour"))}</summary><ol>${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<li>${esc(app.t("try.step" + n))}</li>`).join("")}</ol></details>` : "");
+  };
+  tryBox.addEventListener("click", (e) => { if (e.target.closest("button[data-try]")) app.actions.openExamples(); });
+  app.on("corpus", renderTry);
+  app.on("lang", renderTry);
+  renderTry();
   app.on("corpus", renderCards);
   app.on("kept", renderCards);
   app.on("edges", renderCards);

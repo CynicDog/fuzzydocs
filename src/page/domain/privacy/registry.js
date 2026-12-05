@@ -6,8 +6,8 @@
 // A file is given as JSON (text opening with `[` or `{`) or as CSV with a header row.
 // A column is sensitive wherever it is read, matched by its name alone: case, `_` and `-` don't count. The entry that
 // agrees best with the column's table gives its `enc_type` and `rule`. A column one letter off a sensitive name (four
-// letters or more) is near it, and masked too: what is meant to be hidden is not shown by a typo. Strictly, an entry
-// matches only where its table agrees too.
+// Latin letters or digits or more) is near it, and masked too: what is meant to be hidden is not shown by a typo; a
+// Hangul syllable apart is another word, not a typo. Strictly, an entry matches only where its table agrees too.
 
 import { editDistance } from "../glossary/index.js";
 
@@ -141,7 +141,9 @@ export function matchColumn(index, column, at = {}, o = {}) {
   if (exact) { const r = pick(exact, "name"); if (r) return r; }
   /* every column of a table an entry names with `*` */
   for (const t of at.tables || []) { const any = index.anyOf.get(keyOfName(t)); if (any) return { entry: any[0], how: "table" }; }
-  if (k.length >= 4) {
+  /* near names are for identifiers written in Latin letters (rrmo for rrno): a Hangul syllable apart is another word
+     (주문번호 is not 주민번호) */
+  if (k.length >= 4 && /^[a-z0-9]+$/.test(k)) {
     const near = new Set();
     for (const d of deletions(k)) for (const n of index.byDeletion.get(d) || []) if (n !== k && editDistance(n, k, 1) <= 1) near.add(n);
     const list = [...near].flatMap((n) => index.byName.get(n));

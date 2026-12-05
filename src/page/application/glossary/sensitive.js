@@ -7,7 +7,7 @@
 // type and rule.
 
 import { normalName, termNames } from "../../domain/glossary/index.js";
-import { formOf, granted, matchColumn } from "../../domain/privacy/index.js";
+import { formFor, formOf, granted, matchColumn } from "../../domain/privacy/index.js";
 
 /**
  * The names a table goes by, where its columns are matched: its file's name (without its extension), its sheet, its
@@ -36,7 +36,7 @@ export function sensitiveOf(docs, terms, registry = {}) {
       const at = placeOfTable(d, t);
       t.columns.forEach((c, j) => {
         let m = null;
-        if (names.has(normalName(c.name))) m = { encType: "", rule: "", how: "name", from: "dictionary" };
+        if (names.has(normalName(c.name))) { const f = formFor(c.name); m = { encType: f ? f.kind : "", rule: "", how: "name", from: "dictionary" }; }
         else if (ix) { const r = matchColumn(ix, c.name, at, { strict: registry.strict }); if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry }; }
         if (!m) {
           /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
@@ -44,7 +44,7 @@ export function sensitiveOf(docs, terms, registry = {}) {
           if (f) suspects.push({ doc: i, table: k, col: j, header: c.name, ...f, place: at });
           return;
         }
-        const ok = m.from === "file" && granted(registry.permissions || [], registry.employeeId, c.name, at);
+        const ok = granted(registry.permissions || [], registry.employeeId, c.name, at);
         matches.push({ doc: i, table: k, col: j, header: c.name, ...m, granted: ok });
         if (ok) return;
         for (const r of t.rows || []) { const v = String(r[j] ?? "").trim(); if (v && !values.has(v)) values.set(v, { encType: m.encType, rule: m.rule }); }

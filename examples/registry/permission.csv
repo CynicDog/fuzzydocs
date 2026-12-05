@@ -1,0 +1,3 @@
+employee_id,server,schema,table,column
+E1004,gold,HR,staff,
+E1001,gold,CRM,customers,이름
