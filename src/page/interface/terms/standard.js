@@ -11,14 +11,25 @@ const stdType = (c) => (c.type ? c.type + (c.length !== null && c.length !== und
 const stdRule = (app, encType, rule) => esc([encType, rule].filter(Boolean).join(" · ") || app.t("gov.dictionary"));
 
 /**
- * The choice of a standard's business term: its candidates as toggle buttons, best first, and none.
+ * The picker of a standard's business term, opened by its +: the suggested terms first (best first, with their
+ * scores), any term of the dictionary found by name, and a new term registered by the standard's logical name. The same
+ * here and in 스키마 › IT 메타.
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {ReturnType<import("./semantic.js").createSemantic>} sem
- * @param {any} row a standard's row (semantic.standards())
+ * @param {any} row the standard's row (semantic.standards())
+ * @param {any} term its term, if any
+ * @param {{ terms: any[] }} g the dictionary in use
+ * @param {any} c the standard column
  */
-export function termChoices(app, sem, row) {
-  const p = row.column.physical, on = row.term ? sem.keyOfTerm(row.term) : row.declined ? "" : null;
-  return `<span class="tseg gchoose" role="group" aria-label="${esc(app.t("std.choose", { col: p }))}">${row.candidates.map((c) => `<button type="button" data-assign="${esc(p)}" data-assign-term="${esc(sem.keyOfTerm(c.term))}" aria-pressed="${on === sem.keyOfTerm(c.term)}" title="${esc(c.signals.map((s) => app.t("gov.sig." + s.name) + ": " + s.why).join("\n"))}"><b>${esc(c.term.name)}</b> <small>${Math.round(c.score * 100)}</small></button>`).join("")}<button type="button" data-assign="${esc(p)}" data-assign-term="" aria-pressed="${on === ""}">${esc(app.t("std.none"))}</button></span>`;
+export function termPicker(app, sem, row, term, g, c) {
+  const p = c.physical, q = (sem.find || "").trim(), nq = q.toLowerCase().replace(/\s+/g, "");
+  const suggested = (row ? row.candidates : []).filter((x) => !term || x.term.id !== term.id).slice(0, 5);
+  const found = nq ? g.terms.filter((t) => (!term || t.id !== term.id) && [t.name, t.korean, ...(t.synonyms || [])].some((w) => w && w.toLowerCase().replace(/\s+/g, "").includes(nq))).slice(0, 8) : [];
+  const opt = (t, score) => `<button type="button" class="gopt" data-assign="${esc(p)}" data-assign-term="${esc(sem.keyOfTerm(t))}"><b>${esc(t.name)}</b>${t.path && t.path.length ? `<small>${esc(t.path.join(" › "))}</small>` : ""}${score !== undefined ? `<span class="gopt-s">${Math.round(score * 100)}</span>` : ""}</button>`;
+  return `<div class="gpicker"><input type="search" class="gcolfind" data-termfind value="${esc(q)}" placeholder="${esc(app.t("gov.meta.findTerm"))}" aria-label="${esc(app.t("gov.meta.findTerm"))}">` +
+    (suggested.length && !q ? `<div class="gopts"><span class="tsub">${esc(app.t("gov.meta.suggested"))}</span>${suggested.map((x) => opt(x.term, x.score)).join("")}</div>` : "") +
+    (q ? (found.length ? `<div class="gopts">${found.map((t) => opt(t)).join("")}</div>` : `<p class="tsub">${esc(app.t("terms.noneFound"))}</p>`) : "") +
+    `<button type="button" class="asklink" data-register-std="${esc(c.logical || c.physical)}">+ ${esc(app.t("gov.meta.register", { name: c.logical || c.physical }))}</button></div>`;
 }
 
 /** What made a standard's term: chosen, or matched by its signals. */
@@ -40,9 +51,9 @@ export function termStandardHtml(app, sem, t) {
   for (const r of rows) {
     const c = r.column;
     html += `<div class="tstd"><div class="tstd-main"><span class="mphys">${esc(c.physical)}</span><span>${esc(c.logical)}</span><code>${esc(stdType(c))}</code><span class="tchip">${esc(app.t("std.role." + r.role))}</span>${c.sensitive ? `<span class="tkind bad">${esc(app.t("ossie.sensitive"))} · ${stdRule(app, c.encType, c.rule)}</span>` : ""}</div>` +
-      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span><button type="button" class="asklink" data-assign="${esc(c.physical)}" data-assign-term="?">${esc(app.t("std.change"))}</button></div>` +
+      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span><button type="button" class="gmap-x2" data-assign="${esc(c.physical)}" data-assign-term="" title="${esc(app.t("gov.meta.unmap", { term: t.name }))}">${esc(app.t("std.unmap"))}</button><button type="button" class="gplus" data-assign="${esc(c.physical)}" data-assign-term="?" aria-expanded="${sem.asking === c.physical}" title="${esc(app.t("std.change"))}" aria-label="${esc(app.t("std.change"))}">⇄</button></div>` +
       (c.about ? `<p class="tsub">${esc(c.about)}</p>` : "") +
-      (sem.asking === c.physical ? `<div class="tstd-choose"><span class="tsub">${esc(app.t("std.ask", { col: c.physical }))}</span>${termChoices(app, sem, r)}</div>` : "") + "</div>";
+      (sem.asking === c.physical ? termPicker(app, sem, r, t, { terms: sem.terms() }, c) : "") + "</div>";
   }
   if (maybe.length) html += `<div class="tstd maybe"><span class="tsub">${esc(app.t(rows.length ? "std.maybeMore" : "std.maybe"))}</span>${maybe.map((r) => `<div class="tstd-main"><span class="mphys">${esc(r.column.physical)}</span><span>${esc(r.column.logical)}</span><code>${esc(stdType(r.column))}</code><span class="grow"></span><button type="button" data-assign="${esc(r.column.physical)}" data-assign-term="${esc(sem.keyOfTerm(t))}">${esc(app.t("std.assign", { term: t.name }))}</button></div>`).join("")}</div>`;
   if (!rows.length && !maybe.length) html += `<p class="tsub">${esc(app.t(t.formula ? "std.metric" : "std.noneFound"))}</p>`;

@@ -11,6 +11,14 @@ Semantic Versioning.
 
 ### Changed
 
+- The dictionary's overview has no stat cards; its sections are 가장 많이 쓰인 용어, 등록되지 않은 용어 (a name clicked
+  opens 용어 입력 with it) and 사용되지 않은 용어. Entry help reads 폴더 정보 기반 추천, 유사어 추천, 예시 값; 그룹, not 묶음.
+- The graph's side panel switches between 폴더 (first) and 용어: the dictionary by its groups, a term or a group lighting
+  its documents.
+- A standard's business term is mapped by a + picker (suggested terms, any term found by name, or a new one registered
+  by the standard's logical name), and taken off by ×; its other names are shown as words. No toggles.
+- The reader opens anew at its default place and size; resized by its left border, it grows to the left.
+- Group keys no longer hold NUL in attributes: nested groups fold and unfold in large dictionaries.
 - Ossie is read from the IT meta: the schema's tables as datasets, their columns named by the business terms through
   their standards, relationships from key standards to their home tables (KEYSEQ), confirmed by the folder's SQL. It is
   a view of 스키마 (*시맨틱 모델로 보기*), no longer a page of its own; the relationships proposed from values, and their

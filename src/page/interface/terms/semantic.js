@@ -75,8 +75,11 @@ export function createSemantic(app, o) {
       const up = String(physical).toUpperCase();
       return c.columns.filter((x) => x.column.toUpperCase() === up || (x.near && x.near.physical.toUpperCase() === up));
     },
-    /** The standard a page is choosing a term for, if any. */
+    /** The standard a page is choosing a term for, if any, and what is typed to find it. */
     asking: null,
+    find: "",
+    /** The terms of the dictionary in use. */
+    terms() { const g = o.glossary(); return g ? g.terms : []; },
     forget() { made = null; joined = null; },
   };
 }

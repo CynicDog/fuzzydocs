@@ -412,6 +412,20 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #sidetreesec{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #sidetree{position:relative;flex:1 1 auto;min-height:0}
 .treehead{display:flex;align-items:center;gap:6px}
+.sideseg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--line2)}
+.sideseg button{border:0;background:none;color:var(--dim);border-radius:6px;padding:3px 10px;font:600 11.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;letter-spacing:0;text-transform:none}
+.sideseg button[aria-pressed="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#sideterms .tsscroll{overflow:auto;max-height:calc(100vh - 160px)}
+#sideterms .tsrow{display:flex;align-items:center;gap:6px;padding-top:5px;padding-bottom:5px;padding-right:10px;font-size:13px;cursor:pointer;border-radius:6px}
+#sideterms .tsrow:hover{background:var(--line2)}
+#sideterms .tsrow.lit{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+#sideterms .tsgroup{font-weight:600}
+#sideterms .tschev{width:12px;color:var(--faint);font-size:10px}
+#sideterms .tsname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sideterms .tsstd{font:10.5px var(--mono);color:var(--faint)}
+#sideterms .tsn{font:11px var(--mono);color:var(--dim)}
+#sideterms .tsterm.none{color:var(--faint)}
+#sideterms .tsnone{color:var(--dim);font-size:12.5px;padding:10px}
 .ttools{margin-left:auto;display:inline-flex;gap:2px;letter-spacing:0;text-transform:none}
 .ttools button{border:1px solid var(--line);background:var(--panel);color:var(--dim);border-radius:6px;height:22px;padding:0 8px;font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap}
 .ttools button:hover{color:var(--ink);background:var(--line2)}
@@ -676,6 +690,24 @@ table.docs td .why{color:var(--warn)}
 #termsview .tdsub.add{color:var(--accent)}
 #termsview .tdsub.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);font-weight:600}
 #termsview .gread{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+#termsview table.guses{table-layout:fixed;width:100%}
+#termsview table.guses td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#termsview .gterm1,#termsview .gwords1,#termsview .gfindterm{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#termsview .gwords1,#termsview .gfindterm{margin-top:6px}
+#termsview .gmapped{display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:999px;overflow:hidden}
+#termsview .gmap-name{border:0;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font:inherit;font-weight:600;padding:3px 10px;cursor:pointer}
+#termsview .gmap-x{border:0;border-left:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:none;color:var(--accent);padding:3px 8px;cursor:pointer;font-size:13px}
+#termsview .gmap-x:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#termsview .gplus{width:26px;height:26px;border-radius:50%;border:1px dashed var(--accent);background:none;color:var(--accent);font-size:16px;line-height:1;cursor:pointer}
+#termsview .gplus[aria-expanded="true"]{background:var(--accent);color:#fff;border-style:solid}
+#termsview .gpicker{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px;max-width:520px}
+#termsview .gopts{display:flex;flex-direction:column;gap:2px}
+#termsview .gopt{display:flex;align-items:baseline;gap:8px;text-align:left;border:0;background:none;border-radius:6px;padding:5px 8px;font:inherit;cursor:pointer}
+#termsview .gopt:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#termsview .gopt small{color:var(--faint)}
+#termsview .gopt-s{margin-left:auto;font:11px var(--mono);color:var(--dim)}
+#termsview .gmap-x2{border:0;background:none;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;margin-right:6px}
+#termsview .gmap-x2:hover{color:#c4472f}
 #termsview .gjoins{display:flex;flex-direction:column;gap:4px}
 #termsview .gjoin{display:flex;align-items:baseline;gap:8px;font-size:13px}
 #termsview .govtabs{margin-left:auto}

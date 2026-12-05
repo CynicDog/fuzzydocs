@@ -22,7 +22,7 @@ export const tests = [
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
     assert.equal(await page.locator("#termsview .tterm").count(), 18, "a small dictionary opens whole");
-    assert.match(await page.textContent("#termsview .tcards"), /16\s*terms naming a column/);
+    assert.match(await page.textContent("#termsview .tmain"), /Used most[\s\S]*Not registered[\s\S]*Not used/);
     assert.ok((await page.locator('#termsview .tchips .tchip:has-text("항목")').count()) === 1, "a column name no term names");
     /* 마감일 is a term; the sample's "1분기" is near none, but an unknown name near a term points at it */
     const pointed = await page.$$eval("#termsview .tchip.near", (els) => els.map((e) => e.textContent));
@@ -35,7 +35,12 @@ export const tests = [
     /* the dictionary's name leads back to its front page */
     await page.click("#termsview .tdhome");
     assert.equal(await page.locator("#termsview .tdef").count(), 0);
-    assert.ok((await page.locator("#termsview .tcards").count()) > 0);
+    assert.match(await page.textContent("#termsview .tmain"), /Used most/);
+    /* a name not registered, clicked: 용어 입력 with it in the form */
+    await page.click('#termsview .tchips button[data-register="항목"]');
+    assert.equal(await page.getAttribute('#termsview button[data-tab="entry"]', "aria-pressed"), "true");
+    assert.equal(await page.inputValue("#termsview .enform [data-name]"), "항목");
+    await page.click("#termsview .tdhome");
     await page.click('#termsview .tterm[data-term] >> text=예산');
     await page.fill("#termsview .tfind", "revenue");
     assert.deepEqual(await page.$$eval("#termsview .tterm .tname", (els) => els.map((e) => e.textContent)), ["매출"], "found by a synonym");
@@ -55,6 +60,33 @@ export const tests = [
     await page.click('#navbar button[data-view="terms"]');
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Graph: the side panel switched from Folders to Terms; a term lights its documents, a group its terms' documents; again, the light goes out", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#navbar button[data-view="graph"]');
+    assert.equal(await page.getAttribute('#sideseg button[data-side="folders"]', "aria-pressed"), "true", "folders first");
+    await page.click('#sideseg button[data-side="terms"]');
+    assert.ok(await page.isHidden("#sidetree"));
+    /* a group opened, a term in it picked: its documents lit */
+    /* the groups opened a level at a time, until a term shows */
+    for (let i = 0; i < 6 && !(await page.locator("#sideterms [data-tsterm]:not(.none)").count()); i++) await page.locator('#sideterms [data-tsgroup][aria-expanded="false"] [data-tsfold]').first().click();
+    const term = page.locator("#sideterms [data-tsterm]:not(.none)").first();
+    const n = Number(await term.locator(".tsn").textContent());
+    await term.click();
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.matches.size), n);
+    await page.locator("#sideterms [data-tsterm].lit").click();
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.matches), null);
+    /* a group: its terms' documents together */
+    await page.locator("#sideterms [data-tsgroup]").first().click();
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches.size) >= n);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -452,13 +484,12 @@ export const tests = [
     assert.match(await page.textContent("#termsview .ttree"), /고객번호[\s\S]*CUST_NO/);
     assert.match(await page.textContent("#termsview .ttree"), /부서[\s\S]*DEPT_CD \+1/);
     /* a column named by its standard is the term's: CUST_NO is no column the dictionary lacks */
-    assert.doesNotMatch(await page.textContent("#termsview .tmain"), /Column names no term names[\s\S]*\bCUST_NO\b[\s\S]*Terms no column names/);
+    assert.doesNotMatch(await page.textContent("#termsview .tmain"), /Not registered[\s\S]*\bCUST_NO\b[\s\S]*Not used/);
     /* 부서's page: DEPT_CD its key, DEPT_NM its label */
     const termId = (n) => page.evaluate((x) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === x).id, n);
     await page.click(`#termsview .ttree [data-term="${await termId("부서")}"]`);
     assert.match(await text(), /DEPT_CD[\s\S]*key[\s\S]*DEPT_NM[\s\S]*label/);
     /* DEPT_NM given no term, in its card; kept with the dictionary by the standard */
-    await page.click('#termsview button[data-assign="DEPT_NM"][data-assign-term="?"]');
     await page.click('#termsview button[data-assign="DEPT_NM"][data-assign-term=""]');
     assert.doesNotMatch(await page.textContent("#termsview .tstdsec"), /DEPT_NM/);
     assert.equal(await page.evaluate(() => FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").standards.DEPT_NM), "");
@@ -483,7 +514,10 @@ export const tests = [
     /* DEPT_NM's term chosen again there: 부서 */
     await page.click('#termsview button[data-metafilter="all"]');
     await page.click('#termsview button[data-gstd="DEPT_NM"]');
-    await page.click('#termsview .gpane button[data-assign="DEPT_NM"] >> text=부서');
+    /* no term: + opens the picker, the term found by name */
+    await page.click('#termsview .gpane button.gplus[data-assign="DEPT_NM"]');
+    await page.fill("#termsview .gpane input[data-termfind]", "부서");
+    await page.click('#termsview .gpane button.gopt[data-assign="DEPT_NM"] >> text=부서');
     assert.equal(await page.evaluate(() => FUZZYDOCS.terms.list().find((d) => d.name === "business-dictionary").standards.DEPT_NM), await page.evaluate(() => String(FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "부서").record)));
     /* 거버넌스 › Schema: one deviation, two non-standard, one near its standard */
     await page.click('#termsview button[data-govsub="catalog"]');
