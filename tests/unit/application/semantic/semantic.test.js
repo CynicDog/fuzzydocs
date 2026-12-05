@@ -10,13 +10,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { bridgeIssues, conformance, cutWords, proposeBridge } from "../../../../src/page/application/semantic/index.js";
 import { parseGlossary, typeKind } from "../../../../src/page/domain/glossary/index.js";
-import { readMeta, readWords } from "../../../../src/page/domain/meta/index.js";
+import { deriveMeta, learnWords, readWords } from "../../../../src/page/domain/meta/index.js";
+import { readSensitive } from "../../../../src/page/domain/privacy/index.js";
 import { readSchema } from "../../../../src/page/domain/schema/index.js";
 
 const out = mkdtempSync(path.join(tmpdir(), "fuzzydocs-sem-"));
 execFileSync(process.execPath, [path.join(import.meta.dirname, "../../../../tools/fixtures/corporate.mjs"), out]);
 const reg = (f) => readFileSync(path.join(out, "registry", f), "utf8");
-const meta = { columns: readMeta(reg("it-meta.csv")).columns, words: readWords(reg("standard-words.csv")) };
+/* the IT meta made from the schema and the sensitive file; its words learned, the given ones winning */
+const metaColumns = deriveMeta(readSchema(reg("schema-syscat.csv")).tables, readSensitive(reg("sensitive.json")).entries);
+const meta = { columns: metaColumns, words: learnWords(metaColumns, readWords(reg("standard-words.csv"))) };
 const terms = parseGlossary(reg("business-dictionary.json")).terms;
 
 test("cut into standard words, longest first; a part no word is kept whole", () => {
@@ -49,7 +52,7 @@ test("context: the values of a sheet's column the term names, found in an extrac
 
 test("the schema against the meta: standard, deviates, non-standard near a standard; where each standard is used", () => {
   const c = conformance({ tables: readSchema(reg("schema-syscat.csv")).tables }, meta);
-  assert.deepEqual([c.deviates, c.nonstandard], [1, 3]);
+  assert.deepEqual([c.deviates, c.nonstandard], [1, 2], "MBL_TELNO and CUST_EMAIL; YM is a standard of its own");
   const addr = c.columns.find((x) => x.table === "D_CUST" && x.column === "ADDR");
   assert.deepEqual([addr.status, addr.diffs], ["deviates", [{ what: "length", standard: 200, actual: 100 }]]);
   assert.equal(c.columns.find((x) => x.column === "MBL_TELNO").near.physical, "MBL_TEL_NO");
@@ -93,4 +96,18 @@ test("a column's DDL description (REMARKS, its Korean name) puts a non-standard 
   const c = conformance(s, meta).columns;
   assert.deepEqual([c[0].status, c[0].near && c[0].near.physical, c[0].nearBy], ["nonstandard", "MBL_TEL_NO", "remarks"]);
   assert.equal(c[1].status, "standard");
+});
+
+test("the IT meta made from the schema and the sensitive file: standards by the most of their columns, near names set aside, personal data, the words learned", () => {
+  const of = (p) => metaColumns.find((c) => c.physical === p);
+  assert.deepEqual([of("MBL_TEL_NO").logical, of("MBL_TEL_NO").sensitive, of("MBL_TEL_NO").rule], ["휴대전화번호", true, "BACK4"]);
+  assert.equal(of("MBL_TELNO"), undefined, "spelt as MBL_TEL_NO but for _: near it, no standard");
+  assert.equal(of("CUST_EMAIL"), undefined, "described as EMAIL_ADDR is: near it");
+  assert.deepEqual([of("ADDR").type, of("ADDR").length, of("ADDR").seen.types.length], ["VARCHAR", 200, 2], "200 in one table, 100 in another: the first");
+  assert.equal(of("CUST_GRD_CD").domain, "코드");
+  const words = learnWords(metaColumns);
+  const w = (abbr) => (words.find((x) => x.abbr === abbr) || {}).word;
+  assert.deepEqual([w("NO"), w("CUST"), w("GRD"), w("ADDR"), w("EMAIL")], ["번호", "고객", "등급", "주소", "이메일"]);
+  assert.ok(words.every((x) => x.from === "learned"));
+  assert.equal(learnWords(metaColumns, [{ word: "고객사", abbr: "CUST" }]).find((x) => x.abbr === "CUST").word, "고객사", "a given word wins");
 });

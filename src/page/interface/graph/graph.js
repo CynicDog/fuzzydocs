@@ -762,7 +762,7 @@ export function mountGraph(app, values) {
           ctx.font = `500 12.5px ${SANS}`;
           let cx = x + screenR(i) + 5 + Math.min(ctx.measureText(name.length > 40 ? name.slice(0, 38) + "…" : name).width, 320) + 20;
           ctx.font = `10.5px ${SANS}`;
-          for (const [t] of app.keywords(i, 3)) {
+          for (const [t] of app.keywords(i, treeWords)) {
             labels.push({ text: t, x: cx, y, chip: true, row: true, priority: 1, alpha: Math.max(alpha[i], 0.25) });
             cx += ctx.measureText(t).width + 18;
           }
@@ -1021,7 +1021,9 @@ export function mountGraph(app, values) {
     const count = new Map();
     for (const d of c.docs) count.set(d.family, (count.get(d.family) || 0) + 1);
     const fams = FAMILIES.filter((f) => count.get(f));
-    legend.innerHTML = fams.map((f) => `<button type="button" class="ltype" data-family="${f}" aria-pressed="${app.state.families.has(f)}" title="${esc(app.t("graph.typeToggle"))}"><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></button>`).join("") +
+    /* first, one toggle for every type at once: on when every type is shown */
+    const allOn = fams.every((f) => app.state.families.has(f));
+    legend.innerHTML = `<button type="button" class="ltype lall" data-family-all aria-pressed="${allOn}" title="${esc(app.t("graph.typeAll.why"))}"><span class="dot lalldot"></span>${esc(app.t("graph.typeAll"))}</button>` + fams.map((f) => `<button type="button" class="ltype" data-family="${f}" aria-pressed="${app.state.families.has(f)}" title="${esc(app.t("graph.typeToggle"))}"><span class="dot ${familyClass(f)}"></span>${esc(app.t("family." + f))}<span class="n">${count.get(f)}</span></button>`).join("") +
       (c.docs.some((d) => d.unreadable) ? `<span><span class="dot hollow"></span>${esc(app.t("family.none"))}</span>` : "");
     clearBtn.hidden = app.state.selected < 0;
   };
@@ -1227,6 +1229,13 @@ export function mountGraph(app, values) {
   });
   clearBtn.addEventListener("click", () => app.select(-1));
   legend.addEventListener("click", (e) => {
+    if (e.target.closest("button[data-family-all]")) {
+      const fams = FAMILIES.filter((f) => app.corpus && app.corpus.docs.some((d) => d.family === f));
+      const allOn = fams.every((f) => app.state.families.has(f));
+      for (const f of fams) { if (allOn) app.state.families.delete(f); else app.state.families.add(f); }
+      app.emit("filter");
+      return;
+    }
     const b = e.target.closest("button[data-family]");
     if (!b) return;
     const f = b.dataset.family;
@@ -1251,15 +1260,20 @@ export function mountGraph(app, values) {
     applyGroups();
     follow = true;
   });
-  /* the foot's two settings: how alike two documents must be, how many links each keeps (the last step no limit) */
+  /* the foot's settings: how alike two documents must be, how many links each keeps (the last step no limit); in the
+     Tree, how many keywords each file row shows */
   const K_NONE = 13;
+  let treeWords = 3;
   function renderTune() {
     const minText = values.min.toFixed(2), kText = values.k ? String(values.k) : app.t("settings.k.none");
     tune.innerHTML = `<label title="${esc(app.t("settings.min.why"))}"><span>${esc(app.t("settings.min"))}</span><input type="range" min="0.05" max="0.6" step="0.05" value="${values.min}" data-set="min"><output>${minText}</output></label>` +
-      `<label title="${esc(app.t("settings.k.why"))}"><span>${esc(app.t("settings.k"))}</span><input type="range" min="1" max="${K_NONE}" step="1" value="${values.k || K_NONE}" data-set="k"><output>${esc(kText)}</output></label>`;
+      `<label title="${esc(app.t("settings.k.why"))}"><span>${esc(app.t("settings.k"))}</span><input type="range" min="1" max="${K_NONE}" step="1" value="${values.k || K_NONE}" data-set="k"><output>${esc(kText)}</output></label>` +
+      (shape === "tree" ? `<label title="${esc(app.t("graph.treeWords.why"))}"><span>${esc(app.t("graph.treeWords"))}</span><input type="range" min="1" max="10" step="1" value="${treeWords}" data-tree-words><output>${treeWords}</output></label>` : "");
   }
   tune.addEventListener("input", (e) => {
     const el = e.target;
+    /* the Tree's keywords, drawn again as the slider moves */
+    if (el.dataset && el.dataset.treeWords !== undefined) { treeWords = Number(el.value); el.nextElementSibling.textContent = String(treeWords); request(); return; }
     if (!el.dataset || !el.dataset.set) return;
     const v = Number(el.value);
     el.nextElementSibling.textContent = el.dataset.set === "min" ? v.toFixed(2) : v >= K_NONE ? app.t("settings.k.none") : String(v);

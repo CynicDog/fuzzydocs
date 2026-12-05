@@ -290,7 +290,11 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .enname input{font-weight:600;border-color:var(--accent)!important}
 #termsview .enchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
 #termsview .enchips input{flex:1;min-width:8em;border:0!important;background:none!important;padding:3px 5px!important}
-#termsview .enchips .tchip button{border:0;background:none;color:var(--faint);cursor:pointer;margin-left:3px}
+#termsview .enchips .tchip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px}
+#termsview .enchips .tchip button{display:inline-grid;place-items:center;width:18px;height:18px;padding:0;margin:0;border:0;border-radius:50%;background:none;color:var(--faint);font-size:13px;line-height:1;cursor:pointer}
+#termsview .enchips .tchip button:hover{background:var(--line2);color:var(--ink)}
+#termsview .enchips input:focus{outline:none!important;box-shadow:none!important}
+#termsview .enchips:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
 #termsview .enattrs{margin:-2px 0 10px 9em;padding:6px 10px;border-left:2px solid var(--line2)}
 #termsview .enattrs .enrow{grid-template-columns:8em 1fr}
 #termsview .enbtns{justify-content:flex-end;align-items:center;margin-top:12px}
@@ -560,11 +564,11 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gbar .gtoggles button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .gbar .gtoggles button[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--panel)}
 /* how alike, links each: under the graph */
-.gtune{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 12px;border-radius:12px;font:500 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--dim);background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.gtune{pointer-events:auto;display:flex;flex-wrap:nowrap;white-space:nowrap;gap:6px 16px;padding:6px 12px;border-radius:12px;font:500 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--dim);background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .gtune:empty{display:none}
 .gtune label{display:inline-flex;align-items:center;gap:8px}
-.gtune input[type=range]{width:110px;accent-color:var(--accent)}
-.gtune output{min-width:4.5em;font:11px var(--mono);color:var(--ink)}
+.gtune input[type=range]{width:84px;accent-color:var(--accent)}
+.gtune output{min-width:3.2em;font:11px var(--mono);color:var(--ink)}
 
 .gseg button{padding:4px 9px}
 .gseg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -578,6 +582,9 @@ dialog.srchdlg::backdrop{background:rgba(0,0,0,.35)}
 .gfoot .legend .ltype[aria-pressed="false"]{color:var(--faint);text-decoration:line-through}
 .gfoot .legend .ltype[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
 .gfoot .legend .ltype .n{font:10.5px var(--mono);color:var(--faint)}
+.gfoot .legend .lall{font-weight:600;margin-right:4px;padding-right:10px;border-right:1px solid var(--line);border-radius:6px 0 0 6px}
+.gfoot .legend .lall .lalldot{background:conic-gradient(#3b7dd8 0 20%,#2e8b57 0 40%,#e06b2c 0 60%,#d0423a 0 80%,#8a63d2 0)}
+.gfoot .legend .lall[aria-pressed="false"]{text-decoration:none;color:var(--dim)}
 .gnote{font:11px var(--mono);color:var(--faint);padding-left:4px}
 #gmini{position:absolute;right:14px;bottom:12px;z-index:2;width:190px;height:124px;border-radius:12px;cursor:crosshair}
 .gtip{position:absolute;z-index:3;pointer-events:none;min-width:200px;max-width:340px;padding:8px 11px;border-radius:10px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
@@ -694,20 +701,21 @@ table.docs td .why{color:var(--warn)}
 #termsview table.guses td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #termsview .gterm1,#termsview .gwords1,#termsview .gfindterm{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #termsview .gwords1,#termsview .gfindterm{margin-top:6px}
-#termsview .gmapped{display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:999px;overflow:hidden}
-#termsview .gmap-name{border:0;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font:inherit;font-weight:600;padding:3px 10px;cursor:pointer}
-#termsview .gmap-x{border:0;border-left:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:none;color:var(--accent);padding:3px 8px;cursor:pointer;font-size:13px}
-#termsview .gmap-x:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
-#termsview .gplus{width:26px;height:26px;border-radius:50%;border:1px dashed var(--accent);background:none;color:var(--accent);font-size:16px;line-height:1;cursor:pointer}
-#termsview .gplus[aria-expanded="true"]{background:var(--accent);color:#fff;border-style:solid}
-#termsview .gpicker{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px;max-width:520px}
+#termsview .gpicker{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box}
+#termsview .gpicker .gcolfind{max-width:none;width:100%;box-sizing:border-box}
+#termsview .gpicker .asklink{align-self:flex-start}
 #termsview .gopts{display:flex;flex-direction:column;gap:2px}
 #termsview .gopt{display:flex;align-items:baseline;gap:8px;text-align:left;border:0;background:none;border-radius:6px;padding:5px 8px;font:inherit;cursor:pointer}
 #termsview .gopt:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 #termsview .gopt small{color:var(--faint)}
 #termsview .gopt-s{margin-left:auto;font:11px var(--mono);color:var(--dim)}
-#termsview .gmap-x2{border:0;background:none;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;margin-right:6px}
-#termsview .gmap-x2:hover{color:#c4472f}
+#termsview .wadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+#termsview .wadd .gcolfind{max-width:200px;padding-left:12px;background-image:none}
+#termsview .gname{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+#termsview .gname:hover{color:var(--accent);text-decoration:underline}
+#termsview .gtext{border:0;background:none;padding:2px 4px;font:inherit;font-size:12.5px;color:var(--accent);cursor:pointer;border-radius:4px}
+#termsview .gtext:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#termsview .gtext[aria-expanded="true"]{font-weight:600}
 #termsview .gjoins{display:flex;flex-direction:column;gap:4px}
 #termsview .gjoin{display:flex;align-items:baseline;gap:8px;font-size:13px}
 #termsview .govtabs{margin-left:auto}

@@ -22,14 +22,21 @@ const stdRule = (app, encType, rule) => esc([encType, rule].filter(Boolean).join
  * @param {any} c the standard column
  */
 export function termPicker(app, sem, row, term, g, c) {
+  const q = (sem.find || "").trim();
+  /* the box is never drawn again while typing (Hangul is composed in it): only the results under it are */
+  return `<div class="gpicker" data-picker="${esc(c.physical)}"><input type="search" class="gcolfind" data-termfind value="${esc(q)}" placeholder="${esc(app.t("gov.meta.findTerm"))}" aria-label="${esc(app.t("gov.meta.findTerm"))}">` +
+    `<div class="gpick-results">${termPickerResults(app, sem, row, term, g, c)}</div>` +
+    `<button type="button" class="asklink" data-register-std="${esc(c.logical || c.physical)}">+ ${esc(app.t("gov.meta.register", { name: c.logical || c.physical }))}</button></div>`;
+}
+
+/** The picker's results for what is typed: the suggested terms when nothing is, else the terms found by name. */
+export function termPickerResults(app, sem, row, term, g, c) {
   const p = c.physical, q = (sem.find || "").trim(), nq = q.toLowerCase().replace(/\s+/g, "");
   const suggested = (row ? row.candidates : []).filter((x) => !term || x.term.id !== term.id).slice(0, 5);
   const found = nq ? g.terms.filter((t) => (!term || t.id !== term.id) && [t.name, t.korean, ...(t.synonyms || [])].some((w) => w && w.toLowerCase().replace(/\s+/g, "").includes(nq))).slice(0, 8) : [];
   const opt = (t, score) => `<button type="button" class="gopt" data-assign="${esc(p)}" data-assign-term="${esc(sem.keyOfTerm(t))}"><b>${esc(t.name)}</b>${t.path && t.path.length ? `<small>${esc(t.path.join(" › "))}</small>` : ""}${score !== undefined ? `<span class="gopt-s">${Math.round(score * 100)}</span>` : ""}</button>`;
-  return `<div class="gpicker"><input type="search" class="gcolfind" data-termfind value="${esc(q)}" placeholder="${esc(app.t("gov.meta.findTerm"))}" aria-label="${esc(app.t("gov.meta.findTerm"))}">` +
-    (suggested.length && !q ? `<div class="gopts"><span class="tsub">${esc(app.t("gov.meta.suggested"))}</span>${suggested.map((x) => opt(x.term, x.score)).join("")}</div>` : "") +
-    (q ? (found.length ? `<div class="gopts">${found.map((t) => opt(t)).join("")}</div>` : `<p class="tsub">${esc(app.t("terms.noneFound"))}</p>`) : "") +
-    `<button type="button" class="asklink" data-register-std="${esc(c.logical || c.physical)}">+ ${esc(app.t("gov.meta.register", { name: c.logical || c.physical }))}</button></div>`;
+  if (!q) return suggested.length ? `<div class="gopts"><span class="tsub">${esc(app.t("gov.meta.suggested"))}</span>${suggested.map((x) => opt(x.term, x.score)).join("")}</div>` : "";
+  return found.length ? `<div class="gopts">${found.map((t) => opt(t)).join("")}</div>` : `<p class="tsub">${esc(app.t("terms.noneFound"))}</p>`;
 }
 
 /** What made a standard's term: chosen, or matched by its signals. */
@@ -51,7 +58,7 @@ export function termStandardHtml(app, sem, t) {
   for (const r of rows) {
     const c = r.column;
     html += `<div class="tstd"><div class="tstd-main"><span class="mphys">${esc(c.physical)}</span><span>${esc(c.logical)}</span><code>${esc(stdType(c))}</code><span class="tchip">${esc(app.t("std.role." + r.role))}</span>${c.sensitive ? `<span class="tkind bad">${esc(app.t("ossie.sensitive"))} · ${stdRule(app, c.encType, c.rule)}</span>` : ""}</div>` +
-      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span><button type="button" class="gmap-x2" data-assign="${esc(c.physical)}" data-assign-term="" title="${esc(app.t("gov.meta.unmap", { term: t.name }))}">${esc(app.t("std.unmap"))}</button><button type="button" class="gplus" data-assign="${esc(c.physical)}" data-assign-term="?" aria-expanded="${sem.asking === c.physical}" title="${esc(app.t("std.change"))}" aria-label="${esc(app.t("std.change"))}">⇄</button></div>` +
+      `<div class="tstd-why">${basisHtml(app, r)}<span class="grow"></span><button type="button" class="gtext" data-assign="${esc(c.physical)}" data-assign-term="?" aria-expanded="${sem.asking === c.physical}">${esc(app.t("gov.meta.change"))}</button><button type="button" class="gtext" data-assign="${esc(c.physical)}" data-assign-term="">${esc(app.t("std.unmap"))}</button></div>` +
       (c.about ? `<p class="tsub">${esc(c.about)}</p>` : "") +
       (sem.asking === c.physical ? termPicker(app, sem, r, t, { terms: sem.terms() }, c) : "") + "</div>";
   }

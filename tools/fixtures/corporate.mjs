@@ -8,8 +8,7 @@
 // <dir>/가온유통/ is the folder to open: reports, policies, sheets, CSV extracts and SQL files.
 // <dir>/registry/ holds what the company's data office keeps, apart from the documents:
 // - business-dictionary.json: the business terms (대분류 > 중분류 > 소분류 > 용어), with Korean synonyms only;
-// - it-meta.csv: the standard columns (physical name, logical name, type, length, domain, sensitivity, masking);
-// - standard-words.csv: the standard words and their abbreviations (고객 = CUST, 번호 = NO);
+// - standard-words.csv: a few standard words the business gives (the page learns the rest from the schema);
 // - schema-syscat.csv: SYSCAT.COLUMNS of three Db2 servers, each column with its REMARKS (its Korean name), with a few
 //   columns that stray from the standard (CUST_EMAIL, described 이메일주소, is EMAIL_ADDR under another name);
 // - sensitive.json, as metchurial reads it.
@@ -282,7 +281,6 @@ const FILES = [
   ].join("\n"))],
   /* the data office's registry, apart from the documents */
   ["registry/business-dictionary.json", () => Buffer.from(JSON.stringify(DICTIONARY, null, 1) + "\n")],
-  ["registry/it-meta.csv", () => Buffer.from(csv([["표준컬럼명", "논리명", "데이터타입", "길이", "소수점", "도메인", "개인정보여부", "암호화유형", "마스킹규칙", "설명"], ...META]))],
   ["registry/standard-words.csv", () => Buffer.from(csv([["표준단어", "영문약어"], ...WORDS]))],
   ["registry/schema-syscat.csv", () => Buffer.from(csv([["SERVER", "TABSCHEMA", "TABNAME", "COLNAME", "TYPENAME", "LENGTH", "SCALE", "REMARKS", "KEYSEQ"], ...SCHEMA]))],
   ["registry/sensitive.json", () => Buffer.from(JSON.stringify(META.filter((m) => m[6] === "Y").map((m) => ({ column: m[0], enc_type: m[7], ...(m[8] ? { rule: m[8] } : {}) })), null, 1) + "\n")],
@@ -292,8 +290,7 @@ const FILES = [
     "- `가온유통/`: 폴더 열기로 여는 문서 폴더 (보고서, 정책, 시트, CSV 추출본, SQL)",
     "- `registry/`: 데이터관리팀이 관리하는 파일",
     "  - `business-dictionary.json`: 업무 용어 사전 (용어 › 사전 추가 › 파일에서)",
-    "  - `it-meta.csv`: IT 메타, 표준 컬럼 (물리명, 논리명, 타입, 개인정보, 마스킹)",
-    "  - `standard-words.csv`: 표준 단어와 영문 약어",
+    "  - `standard-words.csv`: 표준 단어와 영문 약어 (용어 사전 › 표준 단어; 나머지는 스키마에서 배움)",
     "  - `schema-syscat.csv`: Db2 서버 세 대(PRDOLTP, PRDDW, PRDHR)의 SYSCAT.COLUMNS",
     "  - `sensitive.json`: 개인정보 컬럼 (설정 › 개인정보)", "",
   ].join("\n"))],

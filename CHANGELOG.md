@@ -11,6 +11,14 @@ Semantic Versioning.
 
 ### Changed
 
+- The IT meta is made from the schema and the sensitive file: a standard by the most of a name's columns (type,
+  length, the DDL's description as its logical name), names near another by description or spelling set aside,
+  domains by the name's last part, personal data from the sensitive file. it-meta.csv is gone; 스키마 › 관리 holds the
+  schema and the sensitive file only.
+- 표준 단어 is under 용어 사전: learned from the schema's names and descriptions (CUST_NO = 고객번호 with 번호 = NO gives
+  고객 = CUST), a word given winning; added, corrected and saved as CSV there.
+- The graph's legend has 전체, every type on or off at once; the Tree has a 키워드 수 slider, 1 to 10.
+- A standard's business term is shown as text with 바꾸기 and 해제; no chips or round icons.
 - The dictionary's overview has no stat cards; its sections are 가장 많이 쓰인 용어, 등록되지 않은 용어 (a name clicked
   opens 용어 입력 with it) and 사용되지 않은 용어. Entry help reads 폴더 정보 기반 추천, 유사어 추천, 예시 값; 그룹, not 묶음.
 - The graph's side panel switches between 폴더 (first) and 용어: the dictionary by its groups, a term or a group lighting

@@ -27,7 +27,8 @@ import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
-import { termSensitiveRow, termStandardHtml } from "./standard.js";
+import { termPickerResults, termSensitiveRow, termStandardHtml } from "./standard.js";
+import { wordsCsv, wordsHtml } from "./words.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
 
@@ -311,7 +312,14 @@ export function mountTerms(app, store, dicts) {
     if (tab === "entry") {
       main.innerHTML = bar + '<div class="tentry-host"></div>';
       if (!entryStates.has(d.id)) entryStates.set(d.id, { draft: null, editing: -1, pasted: "", said: "" });
-      mountRecords(main.querySelector(".tentry-host"), app, { dict: d, terms: glossary ? glossary.terms : [], index: cols(), state: entryStates.get(d.id), onSave: (next) => { save(next); use(next); render(); } });
+      mountRecords(main.querySelector(".tentry-host"), app, { dict: d, terms: glossary ? glossary.terms : [], index: cols(), state: entryStates.get(d.id), onSave: (next, info) => {
+        save(next);
+        use(next);
+        /* a term added or saved: its page, not the form again */
+        const saved = info && info.saved, t = saved && glossary ? glossary.terms.filter((x) => x.name === saved.name.trim()).sort((a, b) => Number(b.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) - Number(a.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) || b.record - a.record)[0] : null;
+        if (t) { tab = "overview"; picked = t.id; main.scrollTop = 0; }
+        render();
+      } });
       return;
     }
     if (tab === "json") {
@@ -338,6 +346,7 @@ export function mountTerms(app, store, dicts) {
       /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
       `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
+      `<button type="button" class="tdsub${current === "words" ? " on" : ""}" data-dict="words" aria-pressed="${current === "words"}">${esc(app.t("words.title"))}<small>${esc(app.t("words.n", { n: (app.metaWords || []).length }))}</small></button>` +
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>`;
   };
 
@@ -348,10 +357,11 @@ export function mountTerms(app, store, dicts) {
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || current === "governance" || !d;
+    find.hidden = current === "new" || current === "governance" || current === "words" || !d;
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); codeNow = governancePage.code(); }
+    else if (current === "words") { tree.innerHTML = ""; main.innerHTML = wordsHtml(app); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
   };
@@ -395,7 +405,25 @@ export function mountTerms(app, store, dicts) {
   side.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
   });
+  /* 표준 단어: the words given, kept in the registry as CSV; a given word replaces a learned one of the same abbreviation */
+  const givenWords = () => (app.metaWords || []).filter((w) => w.from === "given").map((w) => ({ word: w.word, abbr: w.abbr }));
+  const keepWords = async (list) => { const why = await app.actions.loadRegistry("words", "standard-words.csv", wordsCsv(list)); if (why) app.actions.error(why); render(); };
+  main.addEventListener("submit", async (e) => {
+    if (!e.target.matches("form[data-words-add]")) return;
+    e.preventDefault();
+    const word = e.target.word.value.trim(), abbr = e.target.abbr.value.trim().toUpperCase();
+    if (!word || !abbr) return;
+    await keepWords([...givenWords().filter((w) => w.abbr !== abbr), { word, abbr }]);
+    main.querySelector('form[data-words-add] input[name="word"]')?.focus();
+  });
   main.addEventListener("click", async (e) => {
+    if (current === "words") {
+      const ed = e.target.closest("[data-words-edit]");
+      if (ed) { const w = (app.metaWords || []).find((x) => x.abbr === ed.dataset.wordsEdit), f = main.querySelector("form[data-words-add]"); if (w && f) { f.word.value = w.word; f.abbr.value = w.abbr; f.word.focus(); f.word.select(); } return; }
+      const rm = e.target.closest("[data-words-remove]");
+      if (rm) { await keepWords(givenWords().filter((w) => w.abbr !== rm.dataset.wordsRemove)); return; }
+      if (e.target.closest("[data-words-save]")) { download(wordsCsv((app.metaWords || []).map((w) => ({ word: w.word, abbr: w.abbr }))), "text/csv", "standard-words.csv"); return; }
+    }
     /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
     const reg = e.target.closest("[data-register]");
     if (reg) {
@@ -453,6 +481,7 @@ export function mountTerms(app, store, dicts) {
     if (term) { picked = Number(term.dataset.term); render(); }
   });
   /* a new dictionary's name, typed, is in its definition at once */
+  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
@@ -513,9 +542,17 @@ export function mountTerms(app, store, dicts) {
   main.addEventListener("input", (e) => {
     const which = e.target.matches && (e.target.matches("input[data-colfind]") ? "colfind" : e.target.matches("input[data-termfind]") ? "termfind" : "");
     if (!which) return;
+    /* a term's picker: only its results drawn again, the box left as it is, composing Hangul or not */
+    if (which === "termfind") {
+      sem.find = e.target.value;
+      const box = e.target.closest(".gpicker"), r = box && sem.ofStandard(box.dataset.picker);
+      if (r) box.querySelector(".gpick-results").innerHTML = termPickerResults(app, sem, r, r.term, { terms: sem.terms() }, r.column);
+      return;
+    }
+    /* the columns' box: drawn again once a syllable is composed, not in the middle of one */
+    if (e.isComposing) return;
     const at = e.target.selectionStart, y = main.scrollTop;
-    if (which === "colfind") governancePage.setColumns({ find: e.target.value });
-    else sem.find = e.target.value;
+    governancePage.setColumns({ find: e.target.value });
     render();
     main.scrollTop = y;
     const box = main.querySelector(`input[data-${which}]`);
