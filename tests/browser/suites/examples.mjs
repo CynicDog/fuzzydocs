@@ -8,7 +8,7 @@ import path from "node:path";
 import { composePage } from "../../../tools/build/compose.mjs";
 
 export const tests = [
-  ["the example company folder: opened by one button, its queries read, its dictionary in use, its registry applied", async ({ browser }) => {
+  ["the example company folder: opened by itself on the site, its queries read, its dictionary in use, its registry applied", async ({ browser }) => {
     const out = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-pages-")), "index.html");
     (await import("node:fs")).writeFileSync(out, composePage({ examples: path.join(import.meta.dirname, "../../../examples") }));
     const context = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 800 } });
@@ -17,7 +17,8 @@ export const tests = [
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
     await page.goto("file://" + out);
-    await page.click("#hometry button[data-try]");
+    /* opened by itself: no button */
+    assert.equal(await page.locator("#hometry").count(), 0);
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.filter((d) => d.sql).length === 4, null, { timeout: 120000 });
     const r = await page.evaluate(() => {
       const a = FUZZYDOCS.app;
@@ -28,7 +29,6 @@ export const tests = [
     assert.deepEqual(r.suspects, ["메일주소"]);
     assert.deepEqual(r.extracts, ["CUSTOMERS", "ORDERS", "STAFF"]);
     assert.deepEqual(r.errors, [0, 0, 0, 0]);
-    assert.match(await page.textContent("#hometry"), /What to try/);
     /* staff.csv masked; E1004's permission shows it */
     await page.click('#navbar button[data-view="graph"]');
     await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "인사/staff.csv")));
