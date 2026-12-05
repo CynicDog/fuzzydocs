@@ -154,7 +154,6 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tseg,#termsview .tstarts{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--line2)}
 #termsview .tseg button,#termsview .tstarts button{border:0;background:none}
 #termsview .tseg button[aria-pressed="true"],#termsview .tstarts button[aria-pressed="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-#termsview .tnew{max-width:1100px}
 #termsview .tnew h2{margin:0 0 12px;font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tfield{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13px;color:var(--dim)}
 #termsview .tname-in{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-width:240px}
@@ -214,7 +213,6 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tterm[aria-selected="true"]{background:var(--accent-soft)}
 #termsview .tterm[aria-selected="true"] .tname{color:var(--accent);font-weight:600}
 #termsview .tmain{flex:1;min-width:0;overflow:auto;padding:22px 28px 60px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
-#termsview .tmain>*{max-width:1100px}
 #termsview .tpath{font:11.5px var(--mono);color:var(--faint)}
 #termsview .tname1{margin:4px 0 12px;font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tname1 .tko{font-size:15px;font-weight:500;color:var(--dim)}
@@ -553,6 +551,19 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 /* errors, said once and dismissable */
 #err{margin:6px 12px;padding:8px 12px;border:1px solid var(--err);border-radius:6px;color:var(--err);font:12px/1.5 var(--mono);white-space:pre-wrap;background:var(--panel);display:flex;gap:10px;align-items:flex-start}
 #err>span{flex:1}
+.tmore{margin-left:4px;border:0;background:none;color:var(--faint);cursor:pointer;width:22px;height:20px;border-radius:5px;padding:0;display:inline-flex;align-items:center;justify-content:center;opacity:0;flex:none}
+.trow:hover .tmore,li[role=treeitem]:focus>.trow .tmore{opacity:1}
+.tmore:hover{background:var(--line2);color:var(--accent)}
+.tmenu{position:fixed;z-index:60;min-width:220px;max-width:340px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.2);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.tmenu button[role=menuitem]{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:7px 10px;border-radius:7px;cursor:pointer;font:inherit}
+.tmenu button[role=menuitem]:hover,.tmenu button[role=menuitem]:focus{background:var(--accent-soft);color:var(--accent);outline:none}
+.tmsep{height:1px;background:var(--line2);margin:4px 2px}
+.tmnote{margin:2px 10px 6px;font:11px var(--mono);color:var(--faint);overflow-wrap:anywhere}
+.tmwhere{display:flex;flex-direction:column;gap:6px;padding:8px 8px 4px;font-size:12.5px;color:var(--dim)}
+.tmwhere input{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:12.5px var(--mono)}
+.tmacts{display:flex;justify-content:flex-end;padding:4px 8px 6px}
+.tmacts button{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:7px;padding:4px 12px;cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#home.quiet .homecards,#home.quiet #listview{display:none}
 #err.note{border-color:var(--line);color:var(--ink)}
 #openbtn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:7px;padding:5px 12px;font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 .roots{position:relative}

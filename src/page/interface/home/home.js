@@ -11,6 +11,8 @@ import { mountSearch } from "../search/index.js";
  */
 export function mountHome(app) {
   const search = mountSearch(document.getElementById("homesearch"), app, {
+    /* while something is searched or asked, Home shows only that: the folder's cards and its list step aside */
+    onActive(on) { document.getElementById("home").classList.toggle("quiet", on); },
     onPick(d) {
       app.setView("graph");
       app.select(d);

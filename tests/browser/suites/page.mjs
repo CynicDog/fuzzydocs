@@ -251,4 +251,31 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a folder's menu: its place on the disk said once, then Explorer's path for it; Home steps aside while searching", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    /* Home: the folder's cards step aside while something is searched, and come back */
+    assert.ok(await page.isVisible("#homecards"));
+    await page.fill("#homesearch .srchq", "budget");
+    assert.ok(await page.isHidden("#homecards"), "hidden while searching");
+    await page.fill("#homesearch .srchq", "");
+    assert.ok(await page.isVisible("#homecards"));
+    /* the side tree's folder row: its menu by a right click */
+    await page.evaluate(() => FUZZYDOCS.app.setView("graph"));
+    const row = page.locator("#sidetree li[role=treeitem]:not(.tfile) > .trow").nth(1);
+    await row.click({ button: "right" });
+    assert.ok(await page.isVisible(".tmenu"));
+    assert.match(await page.textContent(".tmenu"), /Open in Explorer/);
+    await page.click('.tmenu [data-menu="where"]');
+    await page.fill(".tmenu input", "D:\\공유\\sample");
+    await page.click(".tmenu [data-where-save]");
+    await row.click({ button: "right" });
+    await page.click('.tmenu [data-menu="explorer"]');
+    await page.waitForFunction(() => /\\sample\\/.test(document.querySelector("#errtext").textContent));
+    const said = await page.textContent("#errtext");
+    assert.match(said, /D:\\공유\\sample\\[^ ]+/, said);
+    assert.ok(await page.isHidden(".tmenu"));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];
