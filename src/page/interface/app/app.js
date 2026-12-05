@@ -2,7 +2,7 @@
 // The page's state and the events its views listen to. Views read the state and call the actions; the actions, which
 // need the file system and the workers, are filled in by bootstrap. Events: "corpus" (a folder was read), "edges"
 // (the related documents were found again), "select" (a document picked, or none), "filter" (types or folder),
-// "query" (what the search matches), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
+// "query" (what the search matches), "searchmode" and "asked" (the search boxes' mode and conversation), "view" (Home, Graph or Documents), "lang" (the language changed), "busy".
 
 import { messageOf } from "../../domain/messages/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
@@ -19,7 +19,7 @@ export function createApp() {
     corpus: null,
     lang: "en",
     /** @type {AppState} */
-    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", query: "", matches: null, folderName: "", busy: false },
+    state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
     /** A message in the page's language. */
@@ -77,6 +77,11 @@ export function createApp() {
     setView(view) {
       app.state.view = view;
       app.emit("view", view);
+    },
+    /** The search boxes' mode: "search" (as typed) or "ask" (a conversation). */
+    setSearchMode(mode) {
+      app.state.searchMode = mode === "ask" ? "ask" : "search";
+      app.emit("searchmode", app.state.searchMode);
     },
     setQuery(query, matches) {
       app.state.query = query;
