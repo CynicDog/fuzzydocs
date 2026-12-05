@@ -13,10 +13,14 @@
 // sales) are one column before the decomposition, and every word they keep company with is pulled toward them.
 // Terms in fewer than `minDf` documents, or in more than `maxShare` of them, say little about topics and are left out;
 // the dictionary's concepts are kept however common they are.
+//
+// The rows may be passages rather than documents (`units`): a long document's passages each a row, and rows that are
+// no document's (doc -1), such as the dictionary's definitions, which take part in the decomposition and tie their
+// words together. A document's vector is then the mean of its passages' rows (the rows kept as `units` too).
 
 /**
  * @typedef {{ k: number, terms: Map<string, number>, docs: Float32Array, termVecs: Float32Array, sigma: Float64Array,
- *   fold: Map<string, string> }} Lsa
+ *   fold: Map<string, string>, units?: { doc: Int32Array, rows: Float32Array } }} Lsa
  */
 
 /** A seeded normal random number generator (xorshift32, Box-Muller). */
@@ -108,14 +112,17 @@ function folded(v, fold) {
  * The latent space of a set of documents.
  * @param {{ n: number, vectors: Map<string, number>[] }} index the TF-IDF index
  * @param {{ k?: number, oversample?: number, power?: number, minDf?: number, maxShare?: number, maxTerms?: number,
- *   fold?: Map<string, string>, seed?: number }} [o]
+ *   fold?: Map<string, string>, seed?: number, units?: { doc: number, vector: Map<string, number> }[] }} [o]
+ *   `units`: the rows, when they are passages (each with its document, or -1 for none) rather than the documents
  * @returns {Lsa | null} null with fewer than three documents
  */
 export function buildLsa(index, o = {}) {
-  const n = index.n;
-  if (n < 3) return null;
+  const docCount = index.n;
+  if (docCount < 3) return null;
   const fold = o.fold || new Map();
-  const rows = index.vectors.map((v) => folded(v, fold));
+  const units = o.units || null;
+  const rows = (units ? units.map((u) => u.vector) : index.vectors).map((v) => folded(v, fold));
+  const n = rows.length;
   /* the terms kept: in at least minDf documents and at most maxShare of them, the most frequent first */
   const df = new Map();
   for (const v of rows) for (const t of v.keys()) df.set(t, (df.get(t) || 0) + 1);
@@ -169,6 +176,7 @@ export function buildLsa(index, o = {}) {
   const sigma = Float64Array.from(order, (i) => Math.sqrt(Math.max(0, values[i])));
   /* documents: U Σ = Q W Σ, each row scaled to 1; terms: V = Bᵀ W Σ⁻¹ (for placing queries), rows of V Σ for words */
   const docs = new Float32Array(n * k), termVecs = new Float32Array(m * k);
+  /* (with units, `docs` holds the units' rows first; the documents' come from them below) */
   order.forEach((e, c) => {
     for (let d = 0; d < n; d++) {
       let s = 0;
@@ -183,7 +191,12 @@ export function buildLsa(index, o = {}) {
     }
   });
   for (let d = 0; d < n; d++) unit(docs, d * k, k);
-  return { k, terms, docs, termVecs, sigma, fold };
+  if (!units) return { k, terms, docs, termVecs, sigma, fold };
+  /* a document: the mean of its passages' rows, scaled to 1 */
+  const byDoc = new Float32Array(docCount * k), unitDoc = Int32Array.from(units, (u) => u.doc);
+  for (let r = 0; r < n; r++) { const d = unitDoc[r]; if (d >= 0) for (let c = 0; c < k; c++) byDoc[d * k + c] += docs[r * k + c]; }
+  for (let d = 0; d < docCount; d++) unit(byDoc, d * k, k);
+  return { k, terms, docs: byDoc, termVecs, sigma, fold, units: { doc: unitDoc, rows: docs } };
 }
 
 /** Scales a row of a flat array to length 1, in place. */
@@ -226,6 +239,22 @@ export function lsaNearest(lsa, q, limit = 50, min = 0) {
   }
   out.sort((a, b) => b.score - a.score || a.doc - b.doc);
   return out.slice(0, limit);
+}
+
+/**
+ * The documents nearest a vector by their nearest passage: a document scored by the best cosine among its passages'
+ * rows (with no units, as `lsaNearest`).
+ */
+export function lsaNearestByPassage(lsa, q, limit = 50, min = 0) {
+  if (!lsa.units) return lsaNearest(lsa, q, limit, min);
+  const best = new Map(), { doc, rows } = lsa.units;
+  for (let r = 0; r < doc.length; r++) {
+    if (doc[r] < 0) continue;
+    let s = 0;
+    for (let i = 0; i < lsa.k; i++) s += q[i] * rows[r * lsa.k + i];
+    if (s > (best.get(doc[r]) ?? -Infinity)) best.set(doc[r], s);
+  }
+  return [...best].filter(([, s]) => s > min).map(([d, s]) => ({ doc: d, score: s })).sort((a, b) => b.score - a.score || a.doc - b.doc).slice(0, limit);
 }
 
 /** A document's vector, a view of the space. */

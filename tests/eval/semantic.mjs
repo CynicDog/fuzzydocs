@@ -7,6 +7,9 @@ import { scores, semanticCorpus } from "./semantic-corpus.mjs";
 export async function evaluate(o = {}) {
   const set = semanticCorpus(o);
   const corpus = new Corpus();
+  /* the rows of the space (passages, the default, or whole documents) and how a document is scored by its passages */
+  if (o.units) corpus.semanticUnits = o.units;
+  if (o.pool) corpus.semanticPool = o.pool;
   for (const d of set.docs) corpus.add(d.doc, d.terms);
   await corpus.build({});
   /* the documents' order after build is by path: map back to the set's indexes */

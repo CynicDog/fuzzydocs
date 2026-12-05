@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- Meaning (LSA) over passages: a long document's passages are its rows and a query scores it by its nearest passage;
+  each dictionary term's definition ties its words in the space.
 - Passages: Search and Ask answer with the passage that matched and its place (a page, slide, sheet range, heading
   or chat turn), and open the reader there; every passage can be saved as JSON Lines from Settings.
 - A term's 계산식 runs on the folder's tables: arithmetic, comparisons, IF, SUM, AVG, COUNT, MIN, MAX and Σ, with

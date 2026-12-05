@@ -8,7 +8,7 @@
 
 import { passagesOf } from "../../domain/document/index.js";
 import { termNames } from "../../domain/glossary/index.js";
-import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
+import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
@@ -59,6 +59,7 @@ export class Corpus {
    */
   setDictionary(terms) {
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
+    this.dictTerms = terms || [];
     this.fold = new Map();
     this.conceptNames = new Map();
     for (const t of terms || []) {
@@ -75,12 +76,39 @@ export class Corpus {
   /** The latent space of the documents, the dictionary's concepts folded in; told to the console (trace "meaning"). */
   buildSemantic() {
     const t0 = performance.now();
-    this.lsa = this.index ? buildLsa(this.index, { fold: this.fold }) : null;
+    this.lsa = this.index ? buildLsa(this.index, { fold: this.fold, ...(this.semanticUnits === "documents" ? {} : { units: this.semanticRows() }) }) : null;
     if (meaningTrace.on && this.lsa) {
       const name = (t) => this.conceptNames.get(t) || t;
       meaningTrace.info("space made in", Math.round(performance.now() - t0), "ms:", this.index.n, "documents,", this.lsa.terms.size, "terms kept,", this.lsa.k, "directions;", this.fold.size, "words folded into", new Set(this.fold.values()).size, "dictionary concepts");
       meaningTrace.info("strongest directions (σ, what weighs most at each end):", lsaTopics(this.lsa, 6, 5).map((d, i) => `#${i + 1} σ=${d.sigma.toFixed(2)} [${d.plus.map(name).join(", ")}] vs [${d.minus.map(name).join(", ")}]`).join("\n"));
     }
+  }
+
+  /**
+   * The rows of the space: a document of two passages or more, each passage (its terms weighted as the index weighs a
+   * document's: 1 + log tf, times idf, scaled to 1); a shorter one, itself; and each dictionary term with a definition,
+   * its names and definition as a row of no document, which ties their words together.
+   */
+  semanticRows() {
+    const { df, n } = this.index;
+    const vectorOf = (terms) => {
+      const counts = new Map();
+      for (const t of terms) counts.set(t, (counts.get(t) || 0) + 1);
+      const v = new Map();
+      let sum = 0;
+      for (const [t, c] of counts) { const w = (1 + Math.log(c)) * (Math.log((n + 1) / ((df.get(t) || 0) + 1)) + 1); v.set(t, w); sum += w * w; }
+      const norm = Math.sqrt(sum) || 1;
+      for (const [t, w] of v) v.set(t, w / norm);
+      return v;
+    };
+    const rows = [];
+    this.docs.forEach((d, i) => {
+      const ps = this.passages(i), before = rows.length;
+      if (ps.length >= 2) for (const p of ps) { const v = vectorOf(termsOf(p.text)); if (v.size) rows.push({ doc: i, vector: v }); }
+      if (rows.length === before) rows.push({ doc: i, vector: this.index.vectors[i] });
+    });
+    for (const t of this.dictTerms || []) if (t.about) rows.push({ doc: -1, vector: vectorOf(termsOf([...termNames(t), t.about].join(" "))) });
+    return rows;
   }
 
   /** What the space says about a query, for the console: its words, the concepts they fold into, and the nearest. */
@@ -99,7 +127,7 @@ export class Corpus {
     if (!this.lsa) return [];
     const t0 = performance.now(), words = queryWords(query);
     const q = lsaQuery(this.lsa, words, this.index.df, this.index.n);
-    const out = q ? lsaNearest(this.lsa, q, limit, 0.2) : [];
+    const out = q ? (this.semanticPool === "mean" ? lsaNearest : lsaNearestByPassage)(this.lsa, q, limit, 0.2) : [];
     if (meaningTrace.on) meaningTrace.info(`"${query}" → words [${words.map((w) => (this.fold.has(w) ? w + "→" + this.conceptNames.get(this.fold.get(w)) : w)).join(", ")}]: ${out.length} near in ${(performance.now() - t0).toFixed(1)} ms` + (out.length ? "; " + out.slice(0, 5).map((r) => `${this.docs[r.doc].name} ${r.score.toFixed(2)}`).join(", ") : q ? "" : " (no word of it is in the space)"));
     return out;
   }
