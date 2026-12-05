@@ -12,6 +12,8 @@ Semantic Versioning.
 
 ### Changed
 
+- The space of meaning folds out where its numbers come from, in four steps with the folder's own counts, written in
+  Korean and English each. 컬럼으로 사용된 문서 turns by page numbers, how many a page from a menu (10개씩 ▾).
 - A term's 컬럼으로 사용된 문서 a page at a time: 10 rows first, or 30, 50, 100 or all. Its map of words as wide as its
   column (its text and dots their own size), drawn again as the window changes; in 3D a small x, y, z in the corner
   showing the angle looked at, and a word clicked turned to the front. No colour legend.
