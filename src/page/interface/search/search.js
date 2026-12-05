@@ -63,11 +63,15 @@ export function mountSearch(host, app, o) {
     fitThread();
     log.scrollTop = log.scrollHeight;
   };
-  /* the conversation reaches down to the window's bottom, less a margin */
+  /* the conversation stands down to the window's bottom, less a margin, however little is in it; the search's results
+     may grow as far */
   const fitThread = () => {
-    if (thread.hidden) return;
-    const top = thread.getBoundingClientRect().top;
-    thread.style.maxHeight = Math.max(240, window.innerHeight - top - 24) + "px";
+    if (!thread.hidden) {
+      const h = Math.max(240, window.innerHeight - thread.getBoundingClientRect().top - 24) + "px";
+      thread.style.height = h;
+      thread.style.maxHeight = h;
+    }
+    if (list.childElementCount) list.style.maxHeight = Math.max(200, window.innerHeight - list.getBoundingClientRect().top - 24) + "px";
   };
   window.addEventListener("resize", fitThread);
   const setMode = (m) => {
@@ -132,6 +136,7 @@ export function mountSearch(host, app, o) {
     }
     results = order;
     list.innerHTML = html;
+    fitThread();
     live.textContent = app.t("search.results", { n: order.length });
     setActive(order.length ? 0 : -1);
   };

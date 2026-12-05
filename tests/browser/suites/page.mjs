@@ -156,7 +156,7 @@ export const tests = [
     let a = await ask("Where are the interview notes?");
     /* the conversation reaches down to near the window's bottom */
     const th = await page.locator(`${box} .askthread`).boundingBox(), vh = page.viewportSize().height;
-    assert.ok(th.y + th.height <= vh, "inside the window");
+    assert.ok(th.y + th.height <= vh && th.y + th.height >= vh - 40, `to the window's bottom: ${th.y + th.height} of ${vh}`);
     assert.match(await a.textContent(), /interview-notes\.txt/);
     a = await ask("채용 파일 몇 개야?");
     assert.match(await a.textContent(), /3/);
