@@ -8,7 +8,19 @@
 import { projectAxes } from "../../domain/relevance/index.js";
 import { esc } from "../app/index.js";
 
-const SP_W = 620, SP_H = 400, SP_SHOWN = 8;
+const SP_SHOWN = 8;
+/* the map's size: drawn at the width its column has (one unit a pixel, so its text and dots keep their size), its
+   height following, between 360 and 640 */
+const sp = { w: 620, h: 400 };
+let SP_W = sp.w, SP_H = sp.h;
+/** The map drawn at this width from now on; true when that changes it. */
+export function spaceSize(width) {
+  const w = Math.max(320, Math.round(width)), h = Math.max(360, Math.min(640, Math.round(w * 0.62)));
+  if (Math.abs(w - SP_W) < 4 && h === SP_H) return false;
+  SP_W = w;
+  SP_H = h;
+  return true;
+}
 const f3 = (x) => (Math.abs(x) < 0.0005 ? "0.000" : x.toFixed(3));
 /* one more direction as a colour: blue for its negative side, red for its positive, grey near nothing */
 const spColour = (t) => (t < 0 ? `hsl(214 ${Math.round(-t * 72)}% ${Math.round(58 - -t * 8)}%)` : `hsl(4 ${Math.round(t * 72)}% ${Math.round(58 - t * 8)}%)`);
@@ -39,6 +51,26 @@ export function spaceLayout(ex) {
   return { rel, dirs, colour2: rel.map((p) => p[2] / scale(2)), colour3: rel.map((p) => p[3] / scale(3)) };
 }
 
+/**
+ * The turn that brings a word to the front: the yaw and pitch that put its direction nearest one toward the viewer, a
+ * little to the right of the term and above it (so it does not hide behind it), found over a grid of turns.
+ * @returns {{ yaw: number, pitch: number } | null}
+ */
+export function spaceFacing(ex, layout, name) {
+  const i = ex.near.findIndex((x) => x.name === name);
+  if (i < 0) return null;
+  const [x, y, z] = layout.dirs[i], tl = Math.hypot(0.45, 0.25, 1), t = [0.45 / tl, 0.25 / tl, -1 / tl];
+  let best = null;
+  for (let a = 0; a < 144; a++) for (let b = 0; b <= 58; b++) {
+    const yaw = (a / 144) * Math.PI * 2, pitch = -1.45 + (b / 58) * 2.9;
+    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+    const d = (x1 - t[0]) ** 2 + (y1 - t[1]) ** 2 + (z2 - t[2]) ** 2;
+    if (!best || d < best.d) best = { d, yaw, pitch };
+  }
+  return { yaw: best.yaw, pitch: best.pitch };
+}
+
 /* labels on each side (left, right) stacked top to bottom 23px apart at least, kept inside the view */
 function stackLabels(items) {
   for (const side of [true, false]) {
@@ -62,15 +94,29 @@ export function space3dInner(ex, pick, rot, layout = spaceLayout(ex)) {
      far word does not crowd the rest into the middle */
   const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
   const placed = layout.dirs.map((u, i) => { const r = 0.38 + ((hi - ex.near[i].cos) / (hi - lo || 1)) * 0.62; return [u[0] * r, u[1] * r, u[2] * r]; });
-  const cx = SP_W / 2, cy = SP_H / 2, R = 1, S = Math.min(SP_W, SP_H) / 2 - 30;
+  const cx = SP_W / 2, cy = SP_H / 2, S = Math.min(SP_W / 2 - 130, SP_H / 2 - 30);
   const turn = ([x, y, z]) => {
     const x1 = x * Math.cos(rot.yaw) + z * Math.sin(rot.yaw), z1 = -x * Math.sin(rot.yaw) + z * Math.cos(rot.yaw);
     const y1 = y * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = y * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
     const f = 3 / (3 + z2);
-    return { sx: cx + x1 * S * f, sy: cy + y1 * S * f, z: z2, f };
+    return { sx: cx + x1 * S * f, sy: cy - y1 * S * f, z: z2, f };
   };
-  /* the three directions, faint, through the middle */
-  let out = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((d, i) => { const a = turn(d.map((v) => v * R * 1.05)), b = turn(d.map((v) => -v * R * 1.05)); return `<line class="spaxis" x1="${b.sx.toFixed(1)}" y1="${b.sy.toFixed(1)}" x2="${a.sx.toFixed(1)}" y2="${a.sy.toFixed(1)}"/><text class="spaxlab" x="${a.sx.toFixed(1)}" y="${a.sy.toFixed(1)}">${i + 1}</text>`; }).join("");
+  /* the angle looked at: a small x, y, z (the first three main directions; y up, as the view draws it) in the bottom-left
+     corner, turned with the view, the one nearest the viewer drawn last */
+  const gx = 40, gy = SP_H - 40, gl = 20;
+  const gaxes = [["x", [1, 0, 0]], ["y", [0, 1, 0]], ["z", [0, 0, 1]]].flatMap(([name, d]) => [1, -1].map((sign) => {
+    const v = d.map((c) => c * sign);
+    const x1 = v[0] * Math.cos(rot.yaw) + v[2] * Math.sin(rot.yaw), z1 = -v[0] * Math.sin(rot.yaw) + v[2] * Math.cos(rot.yaw);
+    const y1 = v[1] * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = v[1] * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
+    return { name, pos: sign > 0, x: gx + x1 * gl, y: gy - y1 * gl, z: z2 };
+  })).sort((p, q) => q.z - p.z);
+  /* each positive end a dot with its letter, each negative end a faint dot; the far ones dimmer */
+  let out = `<g class="spgizmo" aria-hidden="true">` + gaxes.map((g) => {
+    const dim = g.z > 0 ? " far" : "";
+    return g.pos
+      ? `<line class="g${g.name}${dim}" x1="${gx}" y1="${gy}" x2="${g.x.toFixed(1)}" y2="${g.y.toFixed(1)}"/><circle class="g${g.name}${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="6.5"/><text x="${g.x.toFixed(1)}" y="${(g.y + 3).toFixed(1)}" text-anchor="middle" class="${dim}">${g.name}</text>`
+      : `<circle class="g${g.name} neg${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="4"/>`;
+  }).join("") + "</g>";
   const pts = ex.near.map((x, i) => ({ x, ...turn(placed[i]), c: layout.colour3[i] })).sort((p, q) => q.z - p.z);
   const depth = (p) => Math.max(0.35, Math.min(1, 0.65 + (p.f - 1) * 3));
   for (const p of pts) out += `<line class="spline3" x1="${cx}" y1="${cy}" x2="${p.sx.toFixed(1)}" y2="${p.sy.toFixed(1)}" style="opacity:${(depth(p) * 0.7).toFixed(2)};stroke-width:${((0.6 + 1.2 * p.x.cos) * 1.15 * (p.x === pick ? 1.5 : 1)).toFixed(2)}"/>`;
@@ -104,18 +150,18 @@ const math = (...xs) => `<math display="block">${mrow(...xs)}</math>`;
 export function spaceHtml(app, ex, picked, o = {}) {
   if (!ex || !ex.near.length) return "";
   const pick = ex.near.find((x) => x.name === picked) || ex.near[0], dims = o.dims === 3 ? 3 : 2, layout = spaceLayout(ex);
-  const toggle = `<div class="spbar1"><span class="tseg" role="group" aria-label="${esc(app.t("space.dims"))}">${[2, 3].map((d) => `<button type="button" data-space-dims="${d}" aria-pressed="${dims === d}">${d}D</button>`).join("")}</span><span class="tsub">${esc(app.t(dims === 3 ? "space.colour3" : "space.colour2"))}</span><span class="spscale" aria-hidden="true"></span></div>`;
+  const toggle = `<div class="spbar1"><span class="tseg" role="group" aria-label="${esc(app.t("space.dims"))}">${[2, 3].map((d) => `<button type="button" data-space-dims="${d}" aria-pressed="${dims === d}">${d}D</button>`).join("")}</span></div>`;
   const list = `<div class="splist">${ex.near.map((x) => `<button type="button" class="spword${x === pick ? " on" : ""}" data-space-pick="${esc(x.name)}"><span class="spname">${esc(x.name)}</span><span class="spbar"><i style="width:${Math.max(2, Math.round(x.cos * 100))}%"></i></span><span class="spcos">${x.cos.toFixed(2)}</span></button>`).join("")}</div>`;
   if (dims === 3) {
-    const svg3 = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" width="${SP_W}" height="${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
+    const svg3 = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
     return toggle + `<div class="spgrid">${svg3}${list}</div>${calcHtml(app, ex, pick)}`;
   }
   /* the map, drawn as the graph draws: the term in the middle, each word in its direction on the plane (the best flat
      view of their vectors), nearer the more alike; the directions spread so no two labels meet; curved links as wide
      as they are alike; labels on pills */
-  const cx = SP_W / 2, cy = SP_H / 2, rIn = 70, rOut = Math.min(SP_W, SP_H) / 2 - 36;
+  const cx = SP_W / 2, cy = SP_H / 2, ry = SP_H / 2 - 36, rx = Math.max(ry, Math.min(SP_W / 2 - 150, ry * 1.7)), inner = 0.42;
   const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
-  const nodes = ex.near.map((x, i) => ({ x, a: Math.atan2(layout.rel[i][1], layout.rel[i][0]), r: rIn + ((hi - x.cos) / (hi - lo || 1)) * (rOut - rIn), c: layout.colour2[i] }));
+  const nodes = ex.near.map((x, i) => ({ x, a: Math.atan2(layout.rel[i][1], layout.rel[i][0]), r: inner + ((hi - x.cos) / (hi - lo || 1)) * (1 - inner), c: layout.colour2[i] }));
   /* the directions spread: sorted round the circle, each at least a share apart, a few passes */
   nodes.sort((p, q) => p.a - q.a);
   const gap = (Math.PI * 2) / (nodes.length * 1.15);
@@ -127,8 +173,8 @@ export function spaceHtml(app, ex, picked, o = {}) {
       if (d < gap) { const push = (gap - d) / 2; p.a -= push; q.a += push; }
     }
   }
-  let svg = `<svg class="spmap" viewBox="0 0 ${SP_W} ${SP_H}" width="${SP_W}" height="${SP_H}" role="img" aria-label="${esc(app.t("space.map", { term: ex.base.name }))}"><defs><radialGradient id="sphalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>`;
-  const at = (n) => [cx + Math.cos(n.a) * n.r, cy + Math.sin(n.a) * n.r];
+  let svg = `<svg class="spmap" viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map", { term: ex.base.name }))}"><defs><radialGradient id="sphalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>`;
+  const at = (n) => [cx + Math.cos(n.a) * n.r * rx, cy + Math.sin(n.a) * n.r * ry];
   /* the links straight, 0.6 + 1.2 × the cosine wide (as the network weighs its links), at 0.8 */
   for (const n of nodes) {
     const [px, py] = at(n);
