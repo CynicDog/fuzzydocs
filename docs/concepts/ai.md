@@ -1,0 +1,148 @@
+# AI integration
+
+fuzzydocs does its own work without any AI: reading, the index, relations, the dictionary and Ask. AI can be added in
+two ways:
+- **to make search better:** vectors that match by meaning;
+- **to answer in prose:** a model that writes an answer from the passages search found.
+
+Either can be done by the page's own code with a model file kept on the PC, or handed to an AI the person already has:
+Microsoft Copilot, a model server on the PC, or a company or vendor API. This page describes the one interface they
+all go through, and what each way sends where.
+
+## What the page asks of an AI
+
+Two capabilities, each optional:
+
+- **embed(texts, role) → vectors.** `role` is `query` or `passage`, since some models (e5) embed the two differently.
+  The vectors are unit length. Search blends their cosine with BM25.
+- **answer(question, passages) → text with citations.** The passages are the top results of search, each with its
+  place: file, page, sheet and range, slide or line (#50). The answer cites them as `[1]`, `[2]`. The page turns the
+  citations into links that open the reader at the place. An answer that cites nothing the page sent is flagged as
+  unsupported.
+
+Search, Ask, the graph and the dictionary never depend on either capability. With no AI set up, the page works as it
+does now.
+
+## Providers
+
+A **provider** gives one or both capabilities. Each is described by where its work happens, which the page shows
+wherever the provider is used:
+
+| Provider | Gives | Where it runs | What leaves the page |
+|---|---|---|---|
+| **Built-in** | (none yet; LSA vectors, #51) | the page | nothing |
+| **Model file** (#60) | embed | the page, from a model file on this PC | nothing |
+| **Hand off** | answer | any AI the person pastes into: Microsoft Copilot, ChatGPT, Claude, a company chat | only what the person copies, shown before copying |
+| **This PC's server** | embed, answer | a model server on this PC: Ollama, LM Studio, Microsoft Foundry Local, llama.cpp | requests to `localhost` only |
+| **API** | embed, answer | a company gateway, Azure OpenAI, OpenAI, Anthropic, or anything OpenAI-compatible | requests to the one address set |
+
+### Hand off
+
+The **Hand off** provider uses no network at all:
+1. The page builds a prompt: the question, the numbered passages with their places, and a short instruction to answer
+   only from them and cite by number.
+2. The page shows the prompt, then copies it to the clipboard, or saves it as a `.md` file.
+3. The person pastes it into Copilot, or any other AI.
+4. Pasting the AI's reply back into Ask turns its `[n]` citations into links.
+
+This is how a PC's Copilot is used. Windows Copilot and Microsoft 365 Copilot offer no local interface a web page can
+call, but every one of them takes pasted text.
+
+### Exports any AI can read
+
+The other direction is to give an AI the page's semantic layer as files, so it can work over the corpus by itself:
+- the Ossie model (YAML), describing datasets, fields, terms and metrics;
+- the passages (JSONL, #50), each with its text, place, date and terms;
+- the dictionary (JSON).
+
+Put in a folder that Microsoft 365 Copilot indexes (OneDrive or SharePoint), or attached to a chat, they let that AI
+answer with the company's terms and cite files.
+
+### This PC's server and APIs
+
+Both speak the OpenAI-compatible HTTP interface (`/v1/embeddings`, `/v1/chat/completions`), which Ollama, LM Studio,
+Foundry Local, llama.cpp, Azure OpenAI and most gateways serve. The Anthropic Messages API gets an adapter of its own.
+
+A page opened from a file has the origin `null`, so the server must allow it:
+- Ollama: `OLLAMA_ORIGINS=*`
+- LM Studio: Enable CORS
+
+## Network: off unless a provider is turned on
+
+The page makes no request to anything unless a provider that needs one is set up and turned on in Settings › AI.
+Then:
+- **One gate.** Requests go only through `infrastructure/ai/http.js`, the only module allowed to call `fetch` (an
+  architecture test holds it to that). It refuses any address but the one set for the provider on.
+- **Always visible.** The top bar shows which AI is on and where it runs: **AI: 이 PC** or **AI: API ⚠**. One click
+  turns it off.
+- **Seen before sent.** The first request of a session, and every answer request, shows what will be sent: the
+  question and the passages.
+- **Masked before sent.** What the dictionary marks sensitive is masked before it is sent (#53).
+- **Keys stay local.** An API key is kept in memory for the session, or in this browser if the person chooses. It is
+  never put in an export.
+
+## The adapters as written
+
+- **OpenAI-compatible** (`infrastructure/ai/openai.js`): `POST {base}/v1/embeddings` with `{ model, input }`, the
+  vectors put back in the order sent and scaled to unit length, `query: ` and `passage: ` put before each text for
+  e5-style models; `POST {base}/v1/chat/completions` with a system and a user message. A key, if set, goes as
+  `Authorization: Bearer`.
+- **Anthropic** (`infrastructure/ai/anthropic.js`): `POST {base}/v1/messages` with `anthropic-version: 2026-10-21`,
+  the key as `Authorization: Bearer`, and `anthropic-dangerous-direct-browser-access: true`, which lets the API
+  answer a page in a browser. The model is Claude Opus 5.5 (`claude-opus-5-5`) unless set; `max_tokens` 16,000; the
+  answer is the response's `text` blocks. A decline by the API's safety classifiers comes back as
+  `stop_reason: "refusal"` and is said so. At Anthropic's own address the API's fallback is asked for
+  (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`); a company gateway is sent the plain request.
+  The Messages API makes no embeddings.
+
+## Code
+
+The code is layered as the rest of the page:
+- `application/ai/`:
+  - the `Provider` interface (`id`, `name`, `where: "page" | "pc" | "network"`, `embed?`, `answer?`);
+  - the prompt and citation logic (pure, tested);
+  - the blending of vector and BM25 scores.
+- `infrastructure/ai/`:
+  - `http.js`, the gate;
+  - `openai.js` and `anthropic.js`, the adapters;
+  - `model/`, the model-file runtime: safetensors, tokenizer, encoder (#60).
+- `interface/settings/`: Settings › AI, for choosing providers, addresses, keys and the model folder.
+- `interface/ask/`: answers in prose when an answer provider is on, else as now.
+
+## The model-file runtime (#60)
+
+`infrastructure/model/` runs a sentence-embedding model with the page's own code:
+- `safetensors.js` reads and writes the weights file.
+- `tokenizer.js` is the SentencePiece Unigram tokenizer, read from `tokenizer.json`:
+  - the precompiled character map, a darts-clone double-array trie;
+  - the split at whitespace with a "▁" in front of each word;
+  - the Viterbi best path through the pieces;
+  - `<s> … </s>` around the result.
+- `encoder.js` is the BERT encoder: embeddings, 12 layers of attention and GELU feed-forward, mean pooling and unit
+  length.
+- `kernel.js` is a WebAssembly module whose bytes are written by hand. It runs `y = x·Wᵀ + b` four floats at a time
+  (SIMD), and the encoder uses it for both the linear layers and attention.
+
+Checked against the published `intfloat/multilingual-e5-small` and the reference libraries (transformers 5.26,
+PyTorch 2.15), on 14 texts: Korean, English, full-width forms, emoji, combining marks, and a passage of 184 tokens.
+
+| | Token ids | Cosine to the reference vectors | File |
+|---|---|---|---|
+| As published (32-bit) | all equal | 1.000000 | 471 MB |
+| `compactFile()` (8-bit, a scale a row) | all equal | ≥ 0.99966 | 119 MB |
+
+Speed in Node 26 on an Apple M-series CPU, one thread:
+
+| | 13 tokens | 184 tokens |
+|---|---|---|
+| JavaScript only | 197 ms | 2,915 ms |
+| With the WebAssembly kernel | 27 ms | 338 ms |
+
+`fixtures/model/e5-reference.json` holds the reference ids and vectors; `tools/model/reference.py` remakes it offline.
+The model test runs when `FUZZYDOCS_MODEL` names the model's folder.
+
+## Decisions
+
+- No model is shipped in the page.
+- An embedding model runs from a file on the PC (#60). `intfloat/multilingual-e5-small` was chosen on 2026-12-05.
+- Network use is opt-in, one provider at a time, shown while on.

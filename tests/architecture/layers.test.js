@@ -78,3 +78,9 @@ test("the domain touches no browser or Node global", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test("the network has one gate: only infrastructure/ai/http.js calls fetch; nothing else opens a connection", () => {
+  const CALLS = /\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|new\s+EventSource|sendBeacon/;
+  const callers = files.filter((f) => CALLS.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ""))).map(rel);
+  assert.deepEqual(callers, ["infrastructure/ai/http.js"]);
+});
