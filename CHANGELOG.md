@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- Passages: Search and Ask answer with the passage that matched and its place (a page, slide, sheet range, heading
+  or chat turn), and open the reader there; every passage can be saved as JSON Lines from Settings.
 - A term's 계산식 runs on the folder's tables: arithmetic, comparisons, IF, SUM, AVG, COUNT, MIN, MAX and Σ, with
   columns found by the dictionary's names. The term's page shows each table's result or why it could not run, and
   Ossie marks the metrics that ran as checked.

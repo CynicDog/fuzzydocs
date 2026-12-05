@@ -84,6 +84,25 @@ The documents holding the matched terms are scored by Okapi BM25 (k1 = 1.2, b = 
 weight. The file's name, title and folder are matched by fzf's scoring as well and count for more than the content.
 Every word of the search must match, in the name or in the content.
 
+## Passages
+
+Search and Ask answer with a passage, not a whole file (`src/page/domain/document/passages.js`). A passage is:
+
+- the text under a heading, up to about 1,200 characters, cut between blocks; a longer block is cut between sentences;
+- a table: its title and its first 30 rows as `a | b | c`;
+- at most one slide, page or chat turn: a section's passages never run into the next one, and a slide's notes are a
+  passage of their own.
+
+Each passage keeps its place: the page, slide, sheet and range, or chat it is in, the heading it is under, its first
+line (numbered as the reader's lines are), and the path of its first block, which the reader scrolls to. A search
+result carries the passage holding the most occurrences of what it matched, and its snippet comes from that passage.
+Search and Ask show the place (`Slide 2 · Notes`, `Sheet 1 · A3:C6`, `§ 예산 배분 원칙`), and opening a result opens
+the reader's content at that passage.
+
+Passages are made from a document's blocks when first asked for and kept until the folder is read again; they are not
+made in the worker, so a document's text is not held twice. Settings › Export › Passages saves every passage as JSON
+Lines: the file, the place and line, the document's date and author, the text, and the dictionary's terms found in it.
+
 ## Where it is in the code
 
 | what | file |

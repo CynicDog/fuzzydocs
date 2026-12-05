@@ -5,3 +5,4 @@ export { createApp } from "./app.js";
 export { docCardHtml } from "./cards.js";
 export { choiceOf, choicesHtml } from "./choices.js";
 export { applyMessages, dateText, esc, familyClass, folderOf, marked, sizeText } from "./html.js";
+export { placeText } from "./place.js";

@@ -8,7 +8,7 @@
 // share the mode and the conversation.
 
 import { FAMILIES } from "../../domain/vocabulary/index.js";
-import { esc, familyClass, folderOf, marked } from "../app/index.js";
+import { esc, familyClass, folderOf, marked, placeText } from "../app/index.js";
 import { askerOf } from "../ask/index.js";
 
 const PER_GROUP = 6;
@@ -140,7 +140,7 @@ export function mountSearch(host, app, o) {
         const name = r.field === 0 ? marked(d.name, { positions: r.positions }) : esc(d.name);
         const snip = r.snippet ? marked(r.snippet.text, { ranges: r.snippet.marks, tag: "mark" }) : "";
         html += `<div class="srcho" role="option" id="${id}o${i}" data-i="${i}" aria-selected="false"><span class="dot ${familyClass(d.family)}${d.unreadable ? " hollow" : ""}"></span>` +
-          `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${snip}</span>` : ""}</span></div>`;
+          `<span class="sc"><span class="sl">${name}</span><span class="sp">${esc(folderOf(d.path) || app.state.folderName)}</span>${snip ? `<span class="sx">${r.passage ? `<span class="splace">${esc(placeText(app, r.passage.place))}</span>` : ""}${snip}</span>` : ""}</span></div>`;
         order.push(r);
         i++;
       }
@@ -183,7 +183,8 @@ export function mountSearch(host, app, o) {
   };
   const pick = (i) => {
     const r = results[i];
-    if (r) o.onPick(r.doc);
+    /* opened at the passage that answered */
+    if (r) { app.state.at = r.passage ? { doc: r.doc, at: r.passage.at } : null; o.onPick(r.doc); }
   };
 
   input.addEventListener("input", run);
@@ -238,7 +239,7 @@ export function mountSearch(host, app, o) {
     if (b.dataset.ask === "reset") { asker.reset(); input.focus(); return; }
     if (b.dataset.past) { asker.open(b.dataset.past); input.focus(); return; }
     if (b.dataset.forget) { asker.forget(b.dataset.forget); return; }
-    if (b.dataset.doc !== undefined) { o.onPick(Number(b.dataset.doc)); return; }
+    if (b.dataset.doc !== undefined) { app.state.at = b.dataset.at ? { doc: Number(b.dataset.doc), at: b.dataset.at } : null; o.onPick(Number(b.dataset.doc)); return; }
     if (o.onLeave) o.onLeave();
     if (b.dataset.term !== undefined) { app.setView("terms"); if (app.actions.openTerm) app.actions.openTerm(Number(b.dataset.term)); return; }
     const l = JSON.parse(b.dataset.light);

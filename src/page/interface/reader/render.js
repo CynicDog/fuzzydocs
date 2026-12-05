@@ -39,22 +39,24 @@ export function blockRenderer(app) {
     for (const n of b.notes || []) html += `<div class="tnote">${mark(n, terms)}</div>`;
     return html;
   };
-  const blocksHtml = (blocks, terms, depth) => {
+  /* each block carries its path (`data-at`: "3", or "3.1" inside a section), which a passage's place points to */
+  const blocksHtml = (blocks, terms, depth, prefix = "") => {
     let html = "";
-    for (const b of blocks) {
+    blocks.forEach((b, i) => {
+      const at = ` data-at="${prefix}${i}"`;
       if (b.type === Block.HEADING) {
         const h = Math.min(4, b.level + depth);
-        html += `<h${h}>${mark(b.text, terms)}</h${h}>`;
-      } else if (b.type === Block.PARAGRAPH) html += `<p>${mark(b.text, terms)}</p>`;
-      else if (b.type === Block.LIST) html += "<ul>" + b.items.map((i) => `<li>${mark(i, terms)}</li>`).join("") + "</ul>";
-      else if (b.type === Block.CODE) html += `<pre>${mark(b.text, terms)}</pre>`;
-      else if (b.type === Block.TABLE) html += table(b, terms);
+        html += `<h${h}${at}>${mark(b.text, terms)}</h${h}>`;
+      } else if (b.type === Block.PARAGRAPH) html += `<p${at}>${mark(b.text, terms)}</p>`;
+      else if (b.type === Block.LIST) html += `<ul${at}>` + b.items.map((x) => `<li>${mark(x, terms)}</li>`).join("") + "</ul>";
+      else if (b.type === Block.CODE) html += `<pre${at}>${mark(b.text, terms)}</pre>`;
+      else if (b.type === Block.TABLE) html += `<div class="tblock"${at}>${table(b, terms)}</div>`;
       else if (b.type === Block.SECTION) {
         const label = b.role === "chat" ? b.title || app.t("reader.chat") : b.role === "page" ? app.t("reader.page", { n: b.index }) : b.role === "slide" ? app.t("reader.slide", { n: b.index }) : b.role === "sheet" ? app.t("reader.sheet", { n: b.index }) + (b.hidden ? " · " + app.t("reader.hidden") : "") : app.t(ROLE_TITLE[b.role] || "reader.content");
-        html += `<section class="sect"><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1)}` +
+        html += `<section class="sect"${at}><div class="secttitle">${esc(label)}${b.title ? `<b>${mark(b.title, terms)}</b>` : ""}</div>${blocksHtml(b.blocks, terms, depth + 1, prefix + i + ".")}` +
           (b.notes ? `<div class="notes"><div class="secttitle">${esc(app.t("reader.notes"))}</div>${mark(b.notes, terms)}</div>` : "") + "</section>";
       }
-    }
+    });
     return html;
   };
 
