@@ -16,7 +16,8 @@ const DIMS = ["folder", "family", "year"];
 /**
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ levels: { name: string }[], terms: any[], uses: any, state: { measure: string, dim: string, rowsOpen: Set<string>, colsOpen: Set<string>, cell: any } }} o
+ * @param {{ levels: { name: string }[], terms: any[], uses: any, state: { measure: string, dim: string, rowsOpen: Set<string>, colsOpen: Set<string>, cell: any }, files?: boolean, title?: string, why?: string, corner?: string }} o
+ *   files: folders open to their files too; title, why, corner: the pivot's own words (the dictionary's by default)
  */
 export function mountPivot(host, app, o) {
   const st = o.state, docs = app.corpus.docs;
@@ -28,7 +29,7 @@ export function mountPivot(host, app, o) {
     return c.label;
   };
   const render = () => {
-    table = pivotTable({ levels: o.levels, terms: o.terms, uses: o.uses, docs, measure: st.measure, dim: st.dim, rowsOpen: st.rowsOpen, colsOpen: st.colsOpen });
+    table = pivotTable({ levels: o.levels, terms: o.terms, uses: o.uses, docs, measure: st.measure, dim: st.dim, rowsOpen: st.rowsOpen, colsOpen: st.colsOpen, files: !!o.files });
     const n = (v) => (v ? v.toLocaleString(app.lang) : "");
     const heat = (v) => (v && table.max ? ` style="--h:${(v / table.max).toFixed(3)}"` : "");
     /* the columns' header in tiers, as rows are: an open column spans what is under it and its subtotal, the subtotal
@@ -60,15 +61,15 @@ export function mountPivot(host, app, o) {
     if (st.cell) {
       const r = table.rows.find((x) => x.key === st.cell.row), c = table.cols.find((x) => x.key === st.cell.col) || null;
       if (r) {
-        const list = pivotCell({ uses: o.uses, docs, measure: st.measure, dim: st.dim }, r, st.cell.col ? c : null);
+        const list = pivotCell({ uses: o.uses, docs, measure: st.measure, dim: st.dim, files: !!o.files }, r, st.cell.col ? c : null);
         cellHtml = `<div class="pvcell"><h4>${esc(app.t("pivot.cell", { row: r.label, col: c ? colLabel(c) : app.t("pivot.total"), n: list.length }))}</h4><div class="tmentions">${list.slice(0, 60).map((d) => `<button type="button" class="tdoc" data-doc="${d}" title="${esc(docs[d].path)}"><span class="dot ${familyClass(docs[d].family)}"></span>${esc(docs[d].name)}<span class="n">${esc(folderOf(docs[d].path))}</span></button>`).join("")}</div></div>`;
       }
     }
-    host.innerHTML = `<section class="tpivot"><h3>${esc(app.t("pivot.title"))}</h3><p class="thint">${esc(app.t("pivot.why"))}</p>` +
+    host.innerHTML = `<section class="tpivot">${o.title === "" ? "" : `<h3>${esc(o.title || app.t("pivot.title"))}</h3>`}<p class="thint">${esc(o.why || app.t("pivot.why"))}</p>` +
       `<div class="pvbar">${toggles("dim", DIMS, st.dim)}<span class="grow"></span>` +
       `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.rows"))}"><span class="pvlab">${esc(app.t("pivot.rows"))}</span><button type="button" data-drill="rows-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="rows-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div>` +
       `<div class="pvdrill" role="group" aria-label="${esc(app.t("pivot.cols"))}"><span class="pvlab">${esc(app.t("pivot.cols"))}</span><button type="button" data-drill="cols-up" title="${esc(app.t("pivot.up.why"))}">▲ ${esc(app.t("pivot.up"))}</button><button type="button" data-drill="cols-down" title="${esc(app.t("pivot.down.why"))}">▼ ${esc(app.t("pivot.down"))}</button></div></div>` +
-      (table.rows.length ? `<div class="pvwrap"><table class="pvt"><thead>${tiers.map((tier, t) => `<tr>${t === 0 ? `<th class="pvcorner" scope="col" rowspan="${span}">${esc(o.levels.map((l) => l.name).join(" › ") || app.t("terms.stat.terms"))}</th>` : ""}${tier.join("")}${t === 0 ? `<th scope="col" class="pvtot" rowspan="${span}">${esc(app.t("pivot.total"))}</th>` : ""}</tr>`).join("")}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
+      (table.rows.length ? `<div class="pvwrap"><table class="pvt"><thead>${tiers.map((tier, t) => `<tr>${t === 0 ? `<th class="pvcorner" scope="col" rowspan="${span}">${esc(o.corner || o.levels.map((l) => l.name).join(" › ") || app.t("terms.stat.terms"))}</th>` : ""}${tier.join("")}${t === 0 ? `<th scope="col" class="pvtot" rowspan="${span}">${esc(app.t("pivot.total"))}</th>` : ""}</tr>`).join("")}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
       cellHtml + "</section>";
   };
   /* drill a whole axis one level: down opens every shown row (or column) of the shallowest level that has more under it;

@@ -17,6 +17,8 @@ import { keyOfName, maskByRule } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass } from "../app/index.js";
 import { codeBlock } from "./code.js";
+import { mountPivot } from "./pivot.js";
+import { privacyTable } from "./privtable.js";
 import { registryEditor } from "./registryedit.js";
 import { termPicker } from "./standard.js";
 
@@ -187,17 +189,31 @@ export function governanceView(app, o) {
     return cards + legend + `<div class="gsplit"><div class="glist" role="list">${[...servers].map(([server, tables]) => `<div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>` + tables.map(item).join("")).join("")}</div><div class="gpane">${pane(sel)}</div></div>`;
   };
 
+  /* 개인정보 현황: its table (sorted, filtered, paged in place), the rows it was last drawn with, and its pivot's state */
+  const privTable = privacyTable(app);
+  let privRows = [];
+  const privPivot = { measure: "columns", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null };
   const privacyHtml = () => {
     const p = app.privacy, r = p.registry, c = app.corpus;
     if (!c) return `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
     const tableOf = (m) => { const t = c.docs[m.doc].tables[m.table]; return t.db ? t.db.name : [t.sheet, t.title || t.range].filter(Boolean).join(" · ") || "—"; };
     const sampleOf = (m) => { const t = c.docs[m.doc].tables[m.table], v = (t.rows || []).map((x) => x[m.col]).find((x) => String(x ?? "").trim()); return v === undefined ? "" : maskByRule(String(v), m.encType, m.rule); };
     const matches = p.matches || [], near = matches.filter((m) => m.how === "near");
+    const howOf = (m) => app.t("gov.how." + (m.from === "dictionary" ? "dictionary" : m.how)) + (m.entry && m.entry.from ? " · " + app.t("gov.from." + m.entry.from) : "");
     const exposures = queryExposures(c.docs, (col, at) => app.cellRule(col, at, true));
     const stale = r.index ? staleEntries([...r.index.byName.values()].flat(), app.schema, keyOfName) : [];
     let html = "";
-    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("gov.type"))}</th><th>${esc(app.t("gov.how"))}</th><th>${esc(app.t("gov.sample"))}</th></tr></thead><tbody>` +
-      matches.slice(0, 300).map((m) => `<tr><td>${docLink(m.doc)}</td><td>${esc(tableOf(m))}</td><td><b>${esc(m.header)}</b></td><td>${rule(m.encType, m.rule)}</td><td>${esc(app.t("gov.how." + (m.from === "dictionary" ? "dictionary" : m.how)))}${m.entry && m.entry.from ? " · " + esc(app.t("gov.from." + m.entry.from)) : ""}</td><td><code>${esc(sampleOf(m))}</code></td></tr>`).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
+    /* the columns found: their pivot (유형 › 컬럼 by 폴더 › 파일), drawn into its host once the page is, then the table */
+    privRows = matches;
+    const pcols = [
+      { key: "file", label: app.t("terms.c.file"), text: (m) => c.docs[m.doc].path, html: (m) => docLink(m.doc) },
+      { key: "table", label: app.t("schema.table"), text: tableOf, html: (m) => esc(tableOf(m)) },
+      { key: "column", label: app.t("schema.column"), text: (m) => m.header, html: (m) => `<b>${esc(m.header)}</b>` },
+      { key: "type", label: app.t("gov.type"), text: (m) => [m.encType, m.rule].filter(Boolean).join(" · "), html: (m) => rule(m.encType, m.rule) },
+      { key: "how", label: app.t("gov.how"), text: howOf, html: (m) => esc(howOf(m)) },
+      { key: "sample", label: app.t("gov.sample"), text: sampleOf, html: (m) => `<code>${esc(sampleOf(m))}</code>` },
+    ];
+    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${privTable.html(pcols, matches)}` : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
     if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`).join("")}</section>`;
     html += `<section><h3>${esc(app.t("gov.suspectsTitle"))}</h3><p class="thint">${esc(app.t("gov.suspectsWhy"))}</p>` + (p.suspects.length ? p.suspects.map((s, i) => `<div class="trel">${docLink(s.doc)}<b>${esc(s.header)}</b><span class="tchip">${esc(s.kind)}</span><span class="trel-ev">${esc(app.t("gov.share", { p: Math.round(s.share * 100) }))} · <code>${esc(maskByRule(s.sample, s.kind, ""))}</code></span><span class="grow"></span><button type="button" data-gov-mark="${i}">${esc(app.t("gov.mark"))}</button></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     html += `<section><h3>${esc(app.t("gov.exposedTitle"))}</h3><p class="thint">${esc(app.t("gov.exposedWhy"))}</p>` + (exposures.length ? exposures.slice(0, 200).map((x) => `<div class="trel">${docLink(x.doc)}<b>${esc(x.target || app.t("reader.sql.result", { n: x.statement + 1 }))}.${esc(x.output)}</b><span class="trel-arrow">←</span><code>${esc(x.from)}</code><span class="trel-ev">${rule(x.encType, x.rule)}</span></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
@@ -229,6 +245,21 @@ export function governanceView(app, o) {
     pickTable(k) { if (k !== pickedTable) { colFind = ""; colFilter = "all"; } pickedTable = k; },
     setColumns(o) { if (o.find !== undefined) colFind = o.find; if (o.filter) colFilter = o.filter; },
     tab: () => tab,
+    /** After the page is drawn: 개인정보 현황's pivot, the columns found by their kind and name, by folder and file. */
+    after(host) {
+      const el = tab === "privacy" && host.querySelector(".gpriv-pivot");
+      if (!el || !privRows.length) return;
+      const groups = new Map();
+      for (const m of privRows) {
+        const enc = m.encType || "—", k = enc + "\u001f" + keyOfName(m.header);
+        if (!groups.has(k)) groups.set(k, { id: groups.size, name: m.header, path: [enc], columns: new Map(), mentions: new Set() });
+        const g = groups.get(k);
+        g.columns.set(m.doc, (g.columns.get(m.doc) || 0) + 1);
+      }
+      const terms = [...groups.values()], uses = new Map(terms.map((t) => [t.id, { columns: t.columns, mentions: t.mentions }]));
+      mountPivot(el, app, { levels: [{ name: "" }], terms, uses, state: privPivot, files: true, title: "", why: app.t("gov.p.pivotWhy"), corner: app.t("gov.p.corner") });
+    },
+    privTable,
     reg,
     markSuspect(i) { const s = app.privacy.suspects[i]; if (!s) return; const [e] = suspectEntries([s]); app.actions.markSensitive({ ...e, encType: e.enc_type }); },
   };
