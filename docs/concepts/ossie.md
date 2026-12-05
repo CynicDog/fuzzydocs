@@ -30,7 +30,7 @@ a description. fuzzydocs writes the folder you opened, named by your dictionary,
 | a field's `ai_context.synonyms`, `description`, `instructions` | the term the column is, all its names, its place in the dictionary, its declared type and definition | the dictionary: a header matched to a term by its name or a synonym |
 | a field's COMMON extension | the term, the declared type, the kind of values seen, whether they agree | the dictionary against the column's values |
 | `metrics` | named calculations | the dictionary's 계산식 (marked `checked` where the page ran it on a table, `docs/concepts/terms.md`), and the aggregates the folder's SQL computes (`SUM("amount")`) |
-| `relationships` | how datasets join, on which columns | joins written in the folder's SQL files; relationships proposed from the dictionary that a person accepted on the Ossie page |
+| `relationships` | how datasets join, on which columns | joins written in the folder's SQL files; relationships proposed from the dictionary that a person wrote on the Ossie page |
 | `ai_context` (model) | how the model was made | fuzzydocs |
 
 An excerpt, for the sample folder:
@@ -83,9 +83,12 @@ The model is only as good as the dictionary and the folder behind it. In order o
    the term's page shows where the formula ran, or why not.
 3. **Declare data types, and fix the disagreements.** A term declared `NUMBER` over a column holding `"high"` is
    flagged; either the column or the term is wrong.
-4. **Accept the relationships that are real.** The Ossie page proposes joins where one table's column is a key that
-   holds another's values, with the share found. Accept the ones that are true and reject the copies (1:1 pairs are
-   often the same table saved twice). Only accepted ones are exported.
+4. **Write the relationships that are real.** The Ossie page proposes joins where one table's column is a key that
+   holds another's values, drawn as a card for each term: the key tables on the left, the tables pointing to them on
+   the right, a line each with the share of values found. Write a term's relationships at once, and click a line to
+   leave it out (or Enter on it from the keyboard). The page sets two kinds aside: a table saved twice (the same
+   columns and rows, 1:1), and a link between two tables that already join the same key (A → K and B → K make
+   A → B nothing new). Keys joined 1:1 to each other count as one. Only written relationships are exported.
 5. **Put the SQL in the folder.** The queries people actually run say how tables join and what is summed. fuzzydocs
    reads them (metchurial-js) and adds their joins as relationships and their aggregates as metrics.
 6. **Mark personal data.** A term marked 개인정보 masks its values in everything the page shows and exports, so the
