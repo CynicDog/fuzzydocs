@@ -22,6 +22,7 @@ import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
 import { governanceView } from "./governance.js";
+import { pagerClick, pagerHtml } from "./pager.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
@@ -270,11 +271,7 @@ export function mountTerms(app, store, dicts) {
     const colPages = colsPer ? Math.max(1, Math.ceil(u.columns.length / colsPer)) : 1;
     if (colsPage >= colPages) colsPage = colPages - 1;
     const colsShown = colsPer ? u.columns.slice(colsPage * colsPer, (colsPage + 1) * colsPer) : u.columns;
-    /* page numbers (the first, the last, two either side of this one, … between), the rows; how many a page from a menu */
-    const pageNums = [];
-    for (let n = 0; n < colPages; n++) if (n === 0 || n === colPages - 1 || Math.abs(n - colsPage) <= 2) { if (pageNums.length && n - pageNums[pageNums.length - 1] > 1) pageNums.push(-1); pageNums.push(n); }
-    const perLabel = (n) => (n ? app.t("terms.perPageN", { n }) : app.t("terms.all"));
-    const colsPager = u.columns.length > 10 ? `<div class="tcolpager"><nav class="tpages" aria-label="${esc(app.t("terms.pages"))}">${colPages > 1 ? `<button type="button" data-cols-page="${colsPage - 1}" ${colsPage ? "" : "disabled"} aria-label="${esc(app.t("terms.prevPage"))}">‹</button>${pageNums.map((n) => (n < 0 ? `<span class="tgap">…</span>` : `<button type="button" data-cols-page="${n}"${n === colsPage ? ' aria-current="page" class="on"' : ""}>${n + 1}</button>`)).join("")}<button type="button" data-cols-page="${colsPage + 1}" ${colsPage + 1 < colPages ? "" : "disabled"} aria-label="${esc(app.t("terms.nextPage"))}">›</button>` : ""}</nav><span class="grow"></span><span class="tsub">${esc(app.t("terms.rows", { n: u.columns.length.toLocaleString(app.lang) }))}</span><details class="tdrop"><summary aria-label="${esc(app.t("terms.perPage"))}">${esc(perLabel(colsPer))}</summary><div class="tdrop-menu" role="menu">${[10, 30, 50, 100, 0].map((n) => `<button type="button" role="menuitemradio" aria-checked="${colsPer === n}" data-cols-per="${n}">${esc(perLabel(n))}</button>`).join("")}</div></details></div>` : "";
+    const colsPager = pagerHtml(app, { id: "cols", page: colsPage, pages: colPages, per: colsPer, total: u.columns.length });
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable tcolsof"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
       colsShown.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
       "</tbody></table></div>" + colsPager : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
@@ -380,7 +377,7 @@ export function mountTerms(app, store, dicts) {
     find.hidden = current === "new" || current === "governance" || !d;
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
-    if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); codeNow = governancePage.code(); }
+    if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
@@ -513,7 +510,7 @@ export function mountTerms(app, store, dicts) {
     svg.addEventListener("pointermove", move);
     svg.addEventListener("pointerup", up);
   });
-  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find], input[data-pfilter]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
@@ -535,11 +532,14 @@ export function mountTerms(app, store, dicts) {
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
     for (const d of main.querySelectorAll("details.tdrop[open]")) if (!d.contains(e.target)) d.open = false;
-    const cp = e.target.closest("button[data-cols-per], button[data-cols-page]");
+    const pg = pagerClick(e);
+    /* 개인정보 현황's table: a header or its pager, drawn again in place */
+    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.click(e, pg)) { e.stopPropagation(); return; }
+    const cp = pg && pg.id === "cols" && e.target.closest("button");
     if (cp) {
       e.stopPropagation();
-      if (cp.dataset.colsPer !== undefined) { colsPer = Number(cp.dataset.colsPer); colsPage = 0; }
-      else colsPage = Math.max(0, Number(cp.dataset.colsPage));
+      if (pg.per !== undefined) { colsPer = pg.per; colsPage = 0; }
+      else colsPage = Math.max(0, pg.page);
       const sec = cp.closest("section"), top = sec ? sec.getBoundingClientRect().top : 0, y = main.scrollTop;
       render();
       main.scrollTop = y;
@@ -629,6 +629,8 @@ export function mountTerms(app, store, dicts) {
   });
   /* a wide table's columns, or a term for a standard, found as the name is typed; the box keeps its focus and caret */
   main.addEventListener("input", (e) => {
+    /* 개인정보 현황: a filter box draws only its table's rows again */
+    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.input(e)) return;
     /* 관리: a cell typed into is kept as it is; the box finding rows draws them again */
     if (current === "governance" && governancePage.tab() === "files") {
       const how = governancePage.reg.input(e);

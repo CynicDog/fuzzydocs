@@ -41,8 +41,11 @@ export function termUses(terms, corpus, colIndex) {
   return out;
 }
 
-/** A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. */
-export function columnPath(doc, dim) {
+/**
+ * A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. With
+ * `files`, the folders end in the file itself (a folder opens to its subfolders and its files).
+ */
+export function columnPath(doc, dim, files = false) {
   if (dim === "family") return [doc.family || "none"];
   if (dim === "year") {
     if (!doc.modified) return ["—"];
@@ -50,13 +53,14 @@ export function columnPath(doc, dim) {
     return [String(d.getFullYear()), `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`];
   }
   const parts = doc.path.split("/").slice(0, -1);
-  return parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
+  const folders = parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
+  return files ? [...folders, doc.path] : folders;
 }
 
 /**
  * The pivot table.
  * @param {{ levels: { name: string }[], terms: import("../../domain/glossary/glossary.js").Term[], uses: ReturnType<typeof termUses>, docs: any[],
- *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number }} o
+ *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number, files?: boolean }} o
  */
 export function pivotTable(o) {
   const measure = o.measure || "docs", dim = o.dim || "folder", rowsOpen = o.rowsOpen || new Set(), colsOpen = o.colsOpen || new Set(), maxCols = o.maxCols ?? 12;
@@ -97,7 +101,7 @@ export function pivotTable(o) {
   /* the columns: the dimension's top values by their totals over every term, the open ones with their children */
   const all = rowWeights(o.terms);
   const paths = new Map();
-  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim));
+  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim, o.files));
   const totals = new Map();
   for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
   /* each column's children, from the documents' paths once (a path's steps are keys of their own: folder/sub) */
@@ -123,7 +127,7 @@ export function pivotTable(o) {
     let total = 0;
     for (const [d, n] of w) {
       total += n;
-      const p = paths.get(d) || columnPath(o.docs[d], dim);
+      const p = paths.get(d) || columnPath(o.docs[d], dim, o.files);
       for (const k of p) values.set(k, (values.get(k) || 0) + n);
       if (restSet.has(p[0])) values.set("\u0001rest", (values.get("\u0001rest") || 0) + n);
     }
@@ -138,7 +142,7 @@ export function pivotTable(o) {
 
 /**
  * The documents of one cell: the row's terms' documents under the column (null for every column), most used first.
- * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string }} o
+ * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string, files?: boolean }} o
  * @param {{ terms: { id: number }[] }} row
  * @param {{ key: string, keys?: string[] } | null} col
  */
@@ -150,6 +154,6 @@ export function pivotCell(o, row, col) {
     if (o.measure !== "mentions") for (const [d, n] of u.columns) add(d, n);
     if (o.measure !== "columns") for (const d of u.mentions) add(d, 0.5);
   }
-  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder"); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
+  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder", o.files); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
   return [...docs].filter(([d]) => under(d)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
 }

@@ -12,6 +12,9 @@ Semantic Versioning.
 
 ### Changed
 
+- 스키마 › 개인정보 현황: the columns found as a pivot (유형 › 컬럼 down, 폴더 › 파일 across, opened and folded, a count
+  listing its files) above their table, sorted by several columns one after another, filtered by each, a page at a
+  time. The Terms page's long tables share one pager.
 - The space of meaning folds out where its numbers come from, in four steps with the folder's own counts, written in
   Korean and English each. 컬럼으로 사용된 문서 turns by page numbers, how many a page from a menu (10개씩 ▾).
 - A term's 컬럼으로 사용된 문서 a page at a time: 10 rows first, or 30, 50, 100 or all. Its map of words as wide as its
