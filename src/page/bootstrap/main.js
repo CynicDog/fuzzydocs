@@ -9,6 +9,7 @@ import { Corpus } from "../application/indexing/index.js";
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
+import { lsaTopics } from "../domain/relevance/index.js";
 import { Unreadable } from "../domain/vocabulary/index.js";
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { dictionaryStore } from "../infrastructure/store/index.js";
@@ -243,5 +244,13 @@ app.actions.set = async (name, value) => {
   }
 };
 /* what the browser tests drive the page through */
-globalThis.FUZZYDOCS = { app, graph, terms, ask };
+globalThis.FUZZYDOCS = {
+  app, graph, terms, ask,
+  /** The space of meaning, from the console: `FUZZYDOCS.meaning.explain("매출")`, `.near("매출")`, `.topics()`. */
+  meaning: {
+    explain: (q, n) => (app.corpus ? app.corpus.explain(q, n) : null),
+    near: (w, n) => (app.corpus ? app.corpus.nearWords(w, n) : []),
+    topics: (n = 8) => (app.corpus && app.corpus.lsa ? lsaTopics(app.corpus.lsa, n, 6).map((d) => ({ sigma: Number(d.sigma.toFixed(3)), plus: d.plus.map((t) => app.corpus.conceptNames.get(t) || t), minus: d.minus.map((t) => app.corpus.conceptNames.get(t) || t) })) : []),
+  },
+};
 pageTrace.on && pageTrace.info("started", app.lang);

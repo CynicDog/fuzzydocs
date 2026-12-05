@@ -7,9 +7,12 @@
 // and the space is made again. `semantic` finds documents by meaning, `searchFused` joins that to the words' search.
 
 import { termNames } from "../../domain/glossary/index.js";
-import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, similarEdges } from "../../domain/relevance/index.js";
+import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaNearest, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup } from "../../domain/search/index.js";
 import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
+import { traceFor } from "../ports/index.js";
+
+const meaningTrace = traceFor("meaning");
 
 /** How many documents' neighbours are found between two pauses. */
 const SLICE = 150;
@@ -53,6 +56,7 @@ export class Corpus {
    * @param {{ id: number, name: string }[]} terms
    */
   setDictionary(terms) {
+    meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.fold = new Map();
     this.conceptNames = new Map();
     for (const t of terms || []) {
@@ -66,9 +70,23 @@ export class Corpus {
     if (this.index) this.buildSemantic();
   }
 
-  /** The latent space of the documents, the dictionary's concepts folded in. */
+  /** The latent space of the documents, the dictionary's concepts folded in; told to the console (trace "meaning"). */
   buildSemantic() {
+    const t0 = performance.now();
     this.lsa = this.index ? buildLsa(this.index, { fold: this.fold }) : null;
+    if (meaningTrace.on && this.lsa) {
+      const name = (t) => this.conceptNames.get(t) || t;
+      meaningTrace.info("space made in", Math.round(performance.now() - t0), "ms:", this.index.n, "documents,", this.lsa.terms.size, "terms kept,", this.lsa.k, "directions;", this.fold.size, "words folded into", new Set(this.fold.values()).size, "dictionary concepts");
+      meaningTrace.info("strongest directions (σ, what weighs most at each end):", lsaTopics(this.lsa, 6, 5).map((d, i) => `#${i + 1} σ=${d.sigma.toFixed(2)} [${d.plus.map(name).join(", ")}] vs [${d.minus.map(name).join(", ")}]`).join("\n"));
+    }
+  }
+
+  /** What the space says about a query, for the console: its words, the concepts they fold into, and the nearest. */
+  explain(query, limit = 10) {
+    const words = queryWords(query);
+    const folded = words.map((w) => [w, this.fold.has(w) ? this.conceptNames.get(this.fold.get(w)) : null, this.lsa ? this.lsa.terms.has(this.fold.get(w) || w) : false]);
+    const near = this.semantic(query, limit).map((r) => ({ doc: this.docs[r.doc].path, score: Number(r.score.toFixed(3)) }));
+    return { words: folded.map(([w, concept, known]) => ({ word: w, concept, inSpace: known })), near };
   }
 
   /**
@@ -77,8 +95,11 @@ export class Corpus {
    */
   semantic(query, limit = 50) {
     if (!this.lsa) return [];
-    const q = lsaQuery(this.lsa, queryWords(query), this.index.df, this.index.n);
-    return q ? lsaNearest(this.lsa, q, limit, 0.2) : [];
+    const t0 = performance.now(), words = queryWords(query);
+    const q = lsaQuery(this.lsa, words, this.index.df, this.index.n);
+    const out = q ? lsaNearest(this.lsa, q, limit, 0.2) : [];
+    if (meaningTrace.on) meaningTrace.info(`"${query}" → words [${words.map((w) => (this.fold.has(w) ? w + "→" + this.conceptNames.get(this.fold.get(w)) : w)).join(", ")}]: ${out.length} near in ${(performance.now() - t0).toFixed(1)} ms` + (out.length ? "; " + out.slice(0, 5).map((r) => `${this.docs[r.doc].name} ${r.score.toFixed(2)}`).join(", ") : q ? "" : " (no word of it is in the space)"));
+    return out;
   }
 
   /** Words near a word in the space: the folder's candidates for a term's synonyms. */
