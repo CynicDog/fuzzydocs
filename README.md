@@ -1,7 +1,6 @@
 # fuzzydocs
 
-**Try it: https://cynicdog.github.io/fuzzydocs/**: it opens with an invented company's documents, queries,
-dictionary and registry files.
+**Try it: https://cynicdog.github.io/fuzzydocs/**
 
 One HTML file that reads the Office documents, PDFs and text files in a folder on your computer. Nothing is uploaded: the
 files are read on your machine and never leave it.

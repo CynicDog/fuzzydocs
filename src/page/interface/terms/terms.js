@@ -319,6 +319,8 @@ export function mountTerms(app, store, dicts) {
 
   /* + 사전 추가: a name, then where to start; the usual or an empty shape opens the shape editor */
   let start = "default", draftName = "";
+  /* the shape editor of a dictionary being made, whose definition shows its name as typed */
+  let newShape = null;
   const renderNew = () => {
     tree.innerHTML = "";
     main.innerHTML = `<div class="tnew"><h2>${esc(app.t("dict.new"))}</h2><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
@@ -327,7 +329,7 @@ export function mountTerms(app, store, dicts) {
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
       const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
-      mountShapeEditor(shapeHost, app, shape, { saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
+      newShape = mountShapeEditor(shapeHost, app, shape, { name: () => main.querySelector(".tname-in")?.value || app.t("dict.untitled"), saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
     } else {
@@ -480,7 +482,8 @@ export function mountTerms(app, store, dicts) {
     if (term && current === "schema") { app.actions.openTerm(Number(term.dataset.term)); return; }
     if (term) { picked = Number(term.dataset.term); render(); }
   });
-  main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") draftName = e.target.value; });
+  /* a new dictionary's name, typed, is in its definition at once */
+  main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
     if (f) await importText(await f.text(), f.name.replace(/\.json$/i, "").replace(/\.dictionary$/i, ""));
@@ -539,5 +542,5 @@ export function mountTerms(app, store, dicts) {
   })();
   render();
   app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing, importJson: (text, name) => importText(text, name) };
+  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };
 }

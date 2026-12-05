@@ -11,8 +11,9 @@
 // Every drag has a keyboard way: a library field's + offers the places to add it to; ↑ and ↓ on a row, its × to
 // remove. A preview shows the JSON the shape makes. Nothing is changed until the person saves.
 
-import { FIELD_ROLES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE, shapeJson } from "../../domain/glossary/index.js";
+import { definitionJson, FIELD_ROLES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
+import { highlightJson } from "./code.js";
 
 const TERM_KEY = "∷term";
 
@@ -101,7 +102,9 @@ export function mountShapeEditor(host, app, start, o) {
       fields: term.children,
     };
   };
-  const preview = () => { const out = output(); return JSON.stringify(shapeJson(out.termAt < -1 ? { ...out, termAt: -1, fields: [], termLabel: "" } : out), null, 2); };
+  /* the definition as the dictionary's file writes it, to the letter: what is configured is what is saved */
+  const nameOf = () => (typeof o.name === "function" ? o.name() : o.name || start.name || "");
+  const preview = () => JSON.stringify(definitionJson(nameOf(), output()), null, 2);
 
   const render = () => {
     host.innerHTML = `<div class="shape">` +
@@ -113,10 +116,10 @@ export function mountShapeEditor(host, app, start, o) {
       `<div class="shrow shtop"><div class="shmain"><div class="shline"><b>${esc(app.t("shape.top"))}</b></div><div class="shattrs">${dropList("top", shape.top, "shape.noTop")}</div></div></div>` +
       `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => levelRow(l, i, shape.levels.length)).join("")}</ol>` +
       `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button></div>` +
-      `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre>${esc(preview())}</pre>` +
+      `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre class="code">${highlightJson(preview())}</pre>` +
       `<div class="shacts"><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
   };
-  const refreshPreview = () => { const pre = host.querySelector(".shprev pre"); if (pre) pre.textContent = preview(); };
+  const refreshPreview = () => { const pre = host.querySelector(".shprev pre"); if (pre) pre.innerHTML = highlightJson(preview()); };
   const focusName = (name) => { const el = host.querySelector(`[data-name="${name}"]`); if (el) { el.focus(); el.select(); } };
   /** A library field put in a place; the term, being one, leaves where it was. */
   const addTo = (lib, id, at) => {
@@ -224,5 +227,5 @@ export function mountShapeEditor(host, app, start, o) {
   });
   host.addEventListener("dragend", () => { drag = null; for (const x of host.querySelectorAll(".over")) x.classList.remove("over"); });
   render();
-  return { shape: () => output() };
+  return { shape: () => output(), refresh: refreshPreview };
 }
