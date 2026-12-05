@@ -72,7 +72,7 @@ export function mountSettings(app, values) {
       "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.privacy"))}</legend>` +
       registryHtml() +
-      row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.names.size ? "settings.masking.why" : "settings.masking.none") +
+      row("masking", choicesHtml("masking", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], app.privacy.on ? "1" : "0", { label: app.t("settings.masking") }), app.privacy.registry.index && app.privacy.registry.index.size ? "settings.masking.why" : "settings.masking.none") +
       "</fieldset>" +
       `<fieldset><legend>${esc(app.t("settings.kept"))}</legend>` +
       `<div class="dlgrow"><span class="lbl">${esc(app.t("settings.kept.store"))}</span><span class="setused">…</span><button type="button" data-forget="1">${esc(app.t("settings.kept.forget"))}</button><span class="dlgwhy">${esc(app.t("settings.kept.why"))}</span></div></fieldset>` +

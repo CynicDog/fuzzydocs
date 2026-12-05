@@ -17,7 +17,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, isCopy, ossieModel, placeOfTable, proposeRelationships, relationGroups, relationState, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
@@ -57,17 +57,24 @@ export function mountTerms(app, store, dicts) {
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
-  /* each term given the names of the standard column it defines (IT meta): a column headed CUST_NO, in a sheet, a
-     query or a server's table, is then the term 고객번호 everywhere the page names columns by terms */
+  /* each term given the names of the standard columns it is (IT meta): a column headed CUST_NO, in a sheet, a query
+     or a server's table, is then the term 고객번호 everywhere the page names columns by terms */
   const giveStandards = () => {
     if (!glossary) return;
     sem.forget();
     for (const t of glossary.terms) delete t.standard;
-    if (app.meta) for (const x of sem.all()) if (x.column) x.term.standard = [x.column.physical, x.column.logical].filter(Boolean);
+    for (const t of glossary.terms) delete t.standardMask;
+    /* the IT meta is the source of truth: each standard's term answers to the standard's names, and is personal data
+       as the standard is (the masking of its names follows it) */
+    if (app.meta) for (const r of sem.standards()) {
+      if (!r.term) continue;
+      r.term.standard = [...(r.term.standard || []), r.column.physical, r.column.logical].filter(Boolean);
+      if (r.column.sensitive && !r.term.standardMask) r.term.standardMask = { physical: r.column.physical, encType: r.column.encType, rule: r.column.rule };
+    }
     sem.forget();
   };
   const use = (d) => {
-    glossary = d ? { bridge: d.bridge || {}, terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    glossary = d ? { terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
     giveStandards();
     app.state.glossary = glossary;
     app.emit("glossary", glossary);
@@ -134,8 +141,9 @@ export function mountTerms(app, store, dicts) {
     }
     const html = [];
     /* each term's standard column, where the IT meta is open: its physical name beside it, ? where one is to be chosen */
-    const stdOf = new Map(app.meta && sem.ready() ? sem.all().map((x) => [x.term.id, x]) : []);
-    const tag = (t) => { const x = stdOf.get(t.id); return !x ? "" : x.column ? `<span class="tstdtag">${esc(x.column.physical)}</span>` : x.how === "ask" ? `<span class="tstdtag ask" title="${esc(app.t("std.toChoose"))}">?</span>` : ""; };
+    const stdOf = new Map();
+    if (app.meta && sem.ready()) for (const r of sem.standards()) if (r.term) { if (!stdOf.has(r.term.id)) stdOf.set(r.term.id, []); stdOf.get(r.term.id).push(r); }
+    const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}">${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span>` : ""; };
     let last = [];
     for (const [key, terms] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
       const path = key ? key.split("\u0000") : [];
@@ -234,7 +242,7 @@ export function mountTerms(app, store, dicts) {
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
     if (t.formula) html += formulaHtml(t);
     /* the term in the company's database: the columns its names head, with their types, against the type declared */
-    if (app.schema && app.schema.size && !(app.meta && sem.linkOf(t).column)) {
+    if (app.schema && app.schema.size && !(app.meta && sem.standardsOf(t).length)) {
       const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
       const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
       html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th></tr></thead><tbody>` +
@@ -535,10 +543,9 @@ export function mountTerms(app, store, dicts) {
   });
   main.addEventListener("click", (e) => {
     /* a term's standard column chosen (a physical name, "" for none, "?" to choose again), or its 개인정보 set */
-    const std = e.target.closest("button[data-std]");
-    if (std) { e.stopPropagation(); const t = glossary && glossary.terms.find((x) => x.id === Number(std.dataset.stdTerm)); if (t) app.actions.decideBridge(t, std.dataset.std); return; }
-    const sens = e.target.closest("button[data-term-sens]");
-    if (sens) { e.stopPropagation(); const t = glossary && glossary.terms.find((x) => x.id === Number(sens.dataset.stdTerm)); if (t) app.actions.markTermSensitive(t.record, sens.dataset.termSens === "1"); return; }
+    /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
+    const as = e.target.closest("button[data-assign]");
+    if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;
     const mf = e.target.closest("button[data-metafilter]");
     if (mf) { governancePage.setFilter(mf.dataset.metafilter); render(); return; }
@@ -582,34 +589,19 @@ export function mountTerms(app, store, dicts) {
     render();
   })();
   render();
-  /** A term's standard column chosen on its page (a physical name, "" for none), kept with the dictionary; "?" asks again. */
-  app.actions.decideBridge = (t, physical) => {
+  /** A standard column's business term chosen (a term's key, "" for none), kept with the dictionary in use by the
+      standard's physical name; "?" shows the choice, inside the standard's card. */
+  app.actions.assignStandard = (physical, key) => {
     const d = inUse();
     if (!d) return;
-    if (physical === "?") { sem.asking = t.id; render(); return; }
+    const y = main.scrollTop;
+    if (key === "?") { sem.asking = sem.asking === physical ? null : physical; render(); main.scrollTop = y; return; }
     sem.asking = null;
-    const bridge = { ...(d.bridge || {}), [sem.keyOfTerm(t)]: physical };
-    const next = { ...d, bridge, changed: Date.now() };
+    const next = { ...d, standards: { ...sem.choices(), [physical]: key }, changed: Date.now() };
+    delete next.bridge;
     save(next);
     use(next);
     sem.forget();
-    const y = main.scrollTop;
-    render();
-    main.scrollTop = y;
-  };
-  /** A term marked as personal data (개인정보), its dictionary given the field when it has none. */
-  app.actions.markTermSensitive = (records, on = true) => {
-    let d = inUse();
-    if (!d) return;
-    let f = d.fields.find((x) => x.role === "sensitive");
-    if (!f) { f = { key: "sensitive", name: "개인정보", type: "boolean", role: "sensitive" }; d = { ...d, fields: [...d.fields, f] }; }
-    let next = d;
-    for (const id of [].concat(records)) { const r = next.records.find((x) => x.id === id); if (r) next = putRecord(next, { ...r, values: { ...r.values, [f.key]: on } }); }
-    if (next === d) return;
-    save(next);
-    use(next);
-    sem.forget();
-    const y = main.scrollTop;
     render();
     main.scrollTop = y;
   };

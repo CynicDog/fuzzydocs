@@ -24,7 +24,7 @@ test("a sheet tied to the table it is an extract of: Ossie's source and types; s
   assert.equal(JSON.parse(ds.fields.find((f) => f.label === "고객번호").custom_extensions[0].data).database_type, "VARCHAR(10)");
   /* an entry for TBCUST's 이름, strictly: masked in the extract */
   const index = sensitiveIndex(readSensitive('[{"schema": "CRM", "table": "TBCUST", "column": "이름", "enc_type": "이름"}]').entries);
-  assert.ok(sensitiveOf(docs, [], { index, strict: true }).matches.some((m) => m.header === "이름" && docs[m.doc] === d));
+  assert.ok(sensitiveOf(docs, { index, strict: true }).matches.some((m) => m.header === "이름" && docs[m.doc] === d));
   /* no schema: untied */
   applySchema(docs, null);
   assert.equal(t.db, undefined);

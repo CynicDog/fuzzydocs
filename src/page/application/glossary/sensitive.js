@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// What is sensitive in the folder, by two sources:
-// - the dictionary: a term marked 개인정보 makes every column its names head sensitive (#53);
-// - the company's sensitive file (domain/privacy's registry, after metchurial): a column matched by name, near name
-//   or strictly, with the entry's enc_type and rule.
+// What is sensitive in the folder, as the company's registry says (domain/privacy's index, after metchurial): the
+// sensitive file, the IT meta's standards and the business terms' names they carry, and the columns marked in the page;
+// a column matched by name, near name or strictly, with the entry's enc_type and rule. The business dictionary does
+// not say what is sensitive: the IT meta does.
 // Every value in a sensitive column is a sensitive value, masked wherever it is shown or exported, by its column's
 // type and rule.
 
-import { normalName, termNames } from "../../domain/glossary/index.js";
-import { formFor, formOf, matchColumn } from "../../domain/privacy/index.js";
+import { formOf, matchColumn } from "../../domain/privacy/index.js";
 
 /**
  * The names a table goes by, where its columns are matched: its file's name (without its extension), its sheet, its
@@ -22,24 +21,19 @@ export function placeOfTable(doc, t) {
 
 /**
  * @param {{ name: string, tables?: { columns: { name: string }[], rows: any[][], sheet?: string, title?: string, sql?: boolean }[] }[]} docs
- * @param {{ sensitive?: boolean }[]} terms
  * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean}} [registry]
- * @returns {{ names: Set<string>, values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
+ * @returns {{ values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
  */
-export function sensitiveOf(docs, terms, registry = {}) {
-  const names = new Set();
-  for (const t of terms || []) if (t.sensitive) for (const n of termNames(t)) names.add(normalName(n));
+export function sensitiveOf(docs, registry = {}) {
   const values = new Map(), matches = [], suspects = [];
   const ix = registry.index && registry.index.size ? registry.index : null;
   docs.forEach((d, i) => {
     (d.tables || []).forEach((t, k) => {
       const at = placeOfTable(d, t);
       t.columns.forEach((c, j) => {
-        /* the registry first (the sensitive file, the IT meta, the bridge: they carry a rule), then the dictionary */
         let m = null;
         const r = ix ? matchColumn(ix, c.name, at, { strict: registry.strict }) : null;
         if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry };
-        else if (names.has(normalName(c.name))) { const f = formFor(c.name); m = { encType: f ? f.kind : "", rule: "", how: "name", from: "dictionary" }; }
         if (!m) {
           /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
           const f = formOf((t.rows || []).slice(0, 200).map((r) => r[j]));
@@ -51,7 +45,7 @@ export function sensitiveOf(docs, terms, registry = {}) {
       });
     });
   });
-  return { names, values, columns: matches.length, matches, suspects };
+  return { values, columns: matches.length, matches, suspects };
 }
 
 /**
