@@ -7,6 +7,8 @@ Semantic Versioning.
 
 ### Added
 
+- An embedding model from a folder on the PC (multilingual-e5-small), run by the page's own code in a worker:
+  the folder embedded in the background and kept, Ask fusing words, LSA and the model (R-precision 0.780 → 0.871).
 - The page on GitHub Pages carries an example company folder (documents, sheets, slides, SQL queries, a dictionary,
   and sensitive, permission and schema files, all invented): one button on Home opens it all, with a tour of what to
   try. The release page carries none of it.

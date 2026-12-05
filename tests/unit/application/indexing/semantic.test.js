@@ -25,3 +25,10 @@ test("passages as the rows: where documents go through several topics, scoring b
   assert.ok(defined > best, `with definitions ${defined} against ${best}`);
   assert.ok(defined >= 0.8, "with definitions " + defined);
 });
+
+test("with an embedding model, words, LSA and the model fused find more than words and LSA (FUZZYDOCS_MODEL)", { skip: !process.env.FUZZYDOCS_MODEL && "FUZZYDOCS_MODEL names no model folder" }, async () => {
+  const { evaluateEmbedding } = await import("../../../eval/embedding.mjs");
+  const r = await evaluateEmbedding({ docs: 120 });
+  const without = r.results["words + LSA (the page without a model)"].recall, withModel = r.results["words + LSA + model (the page with one)"].recall;
+  assert.ok(withModel > without, `with the model ${withModel} against ${without}`);
+});

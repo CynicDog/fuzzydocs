@@ -171,8 +171,38 @@ Speed in Node 26 on an Apple M-series CPU, one thread:
 `fixtures/model/e5-reference.json` holds the reference ids and vectors; `tools/model/reference.py` remakes it offline.
 The model test runs when `FUZZYDOCS_MODEL` names the model's folder.
 
+## The model in the page
+
+Settings › Model opens the model's folder on the PC (`model.safetensors`, or the 8-bit file the page saves, with
+`tokenizer.json` and `config.json`). The model runs in a worker of its own (`infrastructure/model/runner.js`), started
+from the page's worker script, so the page never waits on it:
+
+- **The folder is embedded in the background**, a document at a time (its first 64 passages, 8 to a message), with
+  the progress in the top bar (*Model: 120/480*). Each document's vectors are kept in this browser with the folder
+  (IndexedDB, by the model and the file's read key), so after a reload, the model picked again embeds nothing anew.
+- **Ask fuses three rankings**: the words' search, meaning by LSA, and the model's (a document by its nearest
+  passage, only those within 0.06 of the best and at 0.8 at least, since the model ranks every document however
+  unlike). The question is embedded in the worker first.
+- **The weights can be saved at 8 bits**, a quarter of the size, to be picked faster next time.
+- The model is picked again each session: its weights are not kept in the browser.
+
+**Measured** (`FUZZYDOCS_MODEL=… node tests/eval/embedding.mjs`, the meaning evaluation set, 480 documents, 48
+questions, R-precision):
+
+| | R-precision |
+|---|---|
+| words (BM25) | 0.486 |
+| meaning (LSA, the dictionary folded in) | 0.780 |
+| the model alone, near the best | 0.737 |
+| **words + LSA + model (Ask with a model)** | **0.871** |
+
+The set's documents are topic words, not sentences, which likely understates the model. Embedding takes about 0.2 s
+a passage of 60 words in Node on one thread with the WebAssembly kernel; the sample folder (11 documents) is embedded
+in 2.5 s in Chromium, and its kept vectors are read back in 0.3 s.
+
 ## Decisions
 
 - No model is shipped in the page.
-- An embedding model runs from a file on the PC (#60). `intfloat/multilingual-e5-small` was chosen on 2026-12-05.
+- An embedding model runs from a file on the PC (#60). `intfloat/multilingual-e5-small` was chosen on 2026-12-05. With
+  one picked, Ask fuses it with the words and LSA: measured better (0.871 against 0.780).
 - Network use is opt-in, one provider at a time, shown while on.

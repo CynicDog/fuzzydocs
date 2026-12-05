@@ -46,6 +46,14 @@ export function mountSettings(app, values) {
       `<input type="file" data-reg-file accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>`;
   };
   let registryKind = "";
+  /* Settings › Model: an embedding model's folder on the PC, how far the folder is embedded, on or off */
+  const modelHtml = () => {
+    const m = app.model, n = (v) => Number(v).toLocaleString(app.lang);
+    const state = m.state === "ready" ? app.t("model.ready", { name: m.name, dims: m.dims, done: n(m.done), total: n(m.total) }) : m.state === "loading" ? app.t("model.loading", { name: m.name }) : m.state === "error" ? app.t("model.error", { why: m.error }) : app.t("model.none");
+    return `<div class="dlgrow"><span class="lbl">${esc(app.t("model.file"))}</span><span class="modelstate">${esc(state)}</span><button type="button" data-model-open="1">${esc(app.t(m.state === "ready" ? "model.replace" : "model.open"))}</button>${m.state === "ready" && !m.compact ? `<button type="button" data-model-compact="1">${esc(app.t("model.compact"))}</button>` : ""}<span class="dlgwhy">${esc(app.t("model.why"))}</span></div>` +
+      (m.state === "ready" ? row("modelOn", choicesHtml("modelon", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], m.on ? "1" : "0", { label: app.t("settings.modelOn") }), "model.on.why") : "") +
+      `<input type="file" data-model-file webkitdirectory multiple hidden>`;
+  };
   const render = () => {
     body.innerHTML =
       `<fieldset><legend>${esc(app.t("settings.view"))}</legend>` +
@@ -59,6 +67,7 @@ export function mountSettings(app, values) {
       `<div class="dlgrow"><label class="lbl" for="setk">${esc(app.t("settings.k"))}</label><input id="setk" type="range" min="1" max="13" step="1" value="${values.k || 13}" data-set="k"><output>${values.k ? values.k : esc(app.t("settings.k.none"))}</output>` +
       `<span class="dlgwhy">${esc(app.t("settings.k.why"))}</span></div></fieldset>` +
       `<fieldset class="aiset"><legend>AI</legend>${aiHtml()}</fieldset>` +
+      `<fieldset class="modelset"><legend>${esc(app.t("model.title"))}</legend>${modelHtml()}</fieldset>` +
       `<fieldset><legend>OCR</legend>` +
       row("ocrfix", choicesHtml("ocrfix", ["0", "0.5", "1", "1.5"].map((v) => ({ value: v, label: app.t("settings.ocrfix." + v) })), String(values.ocrfix ?? 1), { label: app.t("settings.ocrfix") }), "settings.ocrfix.why") +
       "</fieldset>" +
@@ -101,6 +110,8 @@ export function mountSettings(app, values) {
     const ro = e.target.closest("button[data-reg-open]"), rc = e.target.closest("button[data-reg-clear]");
     if (ro) { registryKind = ro.dataset.regOpen; body.querySelector("input[data-reg-file]").click(); return; }
     if (rc) { app.actions.clearRegistry(rc.dataset.regClear).then(() => { registryProblem = ""; render(); }); return; }
+    if (e.target.closest("button[data-model-open]")) { body.querySelector("input[data-model-file]").click(); return; }
+    if (e.target.closest("button[data-model-compact]")) { app.actions.saveCompactModel(); return; }
     if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }
     const ex = e.target.closest("button[data-export]");
     if (ex) { app.actions.exportPassages(); return; }
@@ -117,6 +128,7 @@ export function mountSettings(app, values) {
       return;
     }
     if (name === "strict") { app.actions.setPrivacy({ strict: v === "1" }); render(); return; }
+    if (name === "modelon") { app.actions.setModelOn(v === "1"); return; }
     /* masking is for this session: not kept */
     if (name === "masking") { app.actions.setMasking(v === "1"); for (const x of body.querySelectorAll('button.choice[data-group="masking"]')) x.setAttribute("aria-checked", String(x.dataset.v === v)); return; }
     set(name, name === "trace" ? v === "1" : name === "ocrfix" ? Number(v) : v);
@@ -133,6 +145,7 @@ export function mountSettings(app, values) {
   body.addEventListener("change", async (e) => {
     const el = e.target;
     if (el.dataset && el.dataset.employee !== undefined) { app.actions.setPrivacy({ employeeId: el.value }); return; }
+    if (el.matches && el.matches("input[data-model-file]")) { const files = Array.from(el.files || []); el.value = ""; if (files.length) app.actions.loadModel(files); return; }
     if (el.matches && el.matches("input[data-reg-file]")) {
       const f = el.files && el.files[0];
       el.value = "";
@@ -159,6 +172,16 @@ export function mountSettings(app, values) {
   };
   badge.addEventListener("click", () => { app.actions.setAi({ ...app.ai.conf, kind: "off" }); });
   app.on("ai", showBadge);
+  /* the model's state, in Settings while open, and as a badge while the folder is embedded */
+  const modelBadge = document.getElementById("modelbadge");
+  app.on("model", () => {
+    const set = body.querySelector(".modelset");
+    if (dlg.open && set) set.innerHTML = `<legend>${esc(app.t("model.title"))}</legend>${modelHtml()}`;
+    const m = app.model;
+    modelBadge.hidden = m.state !== "ready" && m.state !== "loading";
+    modelBadge.textContent = m.state === "loading" ? app.t("model.badge.loading") : m.done < m.total ? app.t("model.badge.embedding", { done: m.done, total: m.total }) : app.t(m.on ? "model.badge.on" : "model.badge.off");
+    modelBadge.title = m.name;
+  });
   app.on("lang", showBadge);
   showBadge();
   document.getElementById("setclose").addEventListener("click", () => dlg.close());

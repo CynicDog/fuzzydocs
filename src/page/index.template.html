@@ -514,6 +514,8 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 .hometry{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px auto 0;max-width:760px;font-size:13px;color:var(--dim)}
 .hometry details{flex-basis:100%;color:var(--ink)}
 .hometry ol{margin:6px 0 0;padding-left:20px;line-height:1.6}
+#modelbadge{font:600 11.5px var(--mono);color:var(--dim);padding:3px 6px}
+.modelstate{font-size:12.5px;color:var(--dim)}
 .splace{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
 .doc .atpassage{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;transition:outline-color 1.2s}
 .srcho .sx{font-size:12px;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -782,6 +784,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <span class="grow"></span>
   <div class="roots"><button type="button" id="rootsbtn" aria-expanded="false" hidden></button><div id="rootspop" role="dialog" hidden></div></div>
   <button type="button" id="openbtn" class="primary" data-t="open.button">Open a folder</button>
+  <span id="modelbadge" hidden></span>
   <button type="button" id="aibadge" hidden></button>
   <button type="button" id="setbtn" data-t="settings.button">Settings</button>
 </header>
