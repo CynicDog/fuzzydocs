@@ -38,3 +38,30 @@ test("only accepted relationships are written to Ossie, between the datasets' ow
   assert.deepEqual([rel.from, rel.to, rel.from_columns, rel.to_columns], ["orders", "customers", ["custid"], ["고객번호"]]);
   assert.match(rel.ai_context.instructions, /2 of 3 distinct values/);
 });
+
+test("by term: a key that many rows point to, a table saved twice set aside as a copy, a 1:1 pair the key implies set aside; decisions honoured, copies never proposed", async () => {
+  const { isCopy, relationGroups, relationState } = await import("../../../../src/page/application/glossary/index.js");
+  const dept = [term("부서")];
+  const codes = [["영업"], ["개발"], ["인사"]];
+  const d = [
+    /* the key: each department once */
+    { path: "부서.csv", name: "부서.csv", tables: [table(["부서", "장"], codes.map(([x], i) => [x, "p" + i]))] },
+    /* many rows pointing to it */
+    { path: "직원.csv", name: "직원.csv", tables: [table(["이름", "부서"], [["a", "영업"], ["b", "영업"], ["c", "개발"]])] },
+    /* two lists of the departments, each a key of its own, the same columns and rows: one saved twice */
+    { path: "예산.docx", name: "예산.docx", tables: [table(["부서", "예산"], codes.map(([x]) => [x, "1"]))] },
+    { path: "예산 (최종).docx", name: "예산 (최종).docx", tables: [table(["부서", "예산"], codes.map(([x]) => [x, "2"]))] },
+  ];
+  const list = proposeRelationships(d, dept);
+  const [g] = relationGroups(list);
+  assert.equal(g.term, "부서");
+  assert.deepEqual(g.keys, ["0#0"], "the table many rows point to");
+  assert.equal(g.copies.length, 1);
+  assert.ok(isCopy(g.copies[0]) && /예산/.test(g.copies[0].from.path) && /예산/.test(g.copies[0].to.path));
+  /* 직원 → 부서 and the budgets ↔ 부서 stay; nothing between two tables that both join the key */
+  assert.ok(g.live.some((c) => c.from.path === "직원.csv" && c.to.path === "부서.csv"));
+  assert.ok(g.live.every((c) => c.to.path === "부서.csv" || c.from.path === "부서.csv"));
+  assert.equal(relationState(g.live[0], {}), "open");
+  assert.equal(relationState(g.live[0], { [g.live[0].key]: "accepted" }), "accepted");
+  assert.equal(relationState(g.copies[0], { [g.copies[0].key]: "accepted" }), "copy");
+});

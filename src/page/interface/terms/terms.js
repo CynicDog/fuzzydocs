@@ -16,7 +16,7 @@
 //   Its actions: export as JSON, export as Ossie, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, formulaRuns, ossieModel, placeOfTable, proposeRelationships, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { columnIndex, formulaRuns, isCopy, ossieModel, placeOfTable, proposeRelationships, relationGroups, relationState, termUses, toYaml, unknownColumns, usageOf } from "../../application/glossary/index.js";
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
@@ -25,6 +25,7 @@ import { codeBlock } from "./code.js";
 import { governanceView } from "./governance.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
+import { relationsCards } from "./relations.js";
 import { SAMPLE_GLOSSARY } from "./sample.js";
 import { mountShapeEditor } from "./shape.js";
 
@@ -257,26 +258,30 @@ export function mountTerms(app, store, dicts) {
   };
   const inUse = () => dictOf(store.remembered(ACTIVE_KEY, ""));
   const decisions = () => (inUse() && inUse().relations) || {};
-  const accepted = () => { const dec = decisions(); return candidates().filter((c) => dec[c.key] === "accepted"); };
+  const accepted = () => { const dec = decisions(); return candidates().filter((c) => relationState(c, dec) === "accepted"); };
   const model = () => ossieModel(app.corpus.docs, glossary ? glossary.terms : [], app.state.folderName, accepted(), { sensitive: (col, at) => app.cellRule(col, at, true) });
   const ossie = () => (app.corpus ? model().semantic_model[0] : null);
-  const decide = (key, how) => {
+  const relationsHtml = () => {
+    if (!glossary) return "";
+    const list = candidates(), dec = decisions(), live = relationGroups(list).flatMap((g) => g.live), on = live.filter((c) => relationState(c, dec) === "accepted").length;
+    return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: live.length, a: on }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>${relationsCards(app, list, dec)}</section>`;
+  };
+  /* a whole group written or not, or one line of it left out or put back */
+  const decideGroup = (term, to) => {
     const d = inUse();
     if (!d) return;
     const relations = { ...(d.relations || {}) };
-    if (relations[key] === how) delete relations[key];
-    else relations[key] = how;
+    const g = relationGroups(candidates()).find((x) => x.term === term);
+    for (const c of g ? g.live : []) relations[c.key] = to;
     save({ ...d, relations, changed: Date.now() });
   };
-  const relationsHtml = () => {
-    if (!glossary) return "";
-    const list = candidates(), dec = decisions(), docs = app.corpus.docs;
-    const side = (x) => `<span class="trel-t"><b>${esc(x.header)}</b> <span class="tsub">${esc(docs[x.doc].name)}${docs[x.doc].tables.length > 1 ? " #" + (x.table + 1) : ""}</span></span>`;
-    return `<section class="trels"><h3>${esc(app.t("ossie.rel.title"))} <span class="tsub">${esc(app.t("ossie.rel.count", { n: list.length, a: list.filter((c) => dec[c.key] === "accepted").length }))}</span></h3><p class="thint">${esc(app.t("ossie.rel.why"))}</p>` +
-      (list.length ? list.slice(0, 60).map((c) => `<div class="trel" data-state="${esc(dec[c.key] || "")}">${side(c.from)}<span class="trel-arrow" aria-hidden="true">→</span>${side(c.to)}<span class="tchip">${esc(c.term)}</span>${c.oneToOne ? `<span class="tsub" title="${esc(app.t("ossie.rel.oneToOne.why"))}">1:1</span>` : ""}` +
-        `<span class="trel-ev" title="${esc(c.samples.map((v) => app.maskCell(c.from.header, v, placeOfTable(app.corpus.docs[c.from.doc], app.corpus.docs[c.from.doc].tables[c.from.table]))).join(", "))}">${esc(app.t("ossie.rel.evidence", { shared: c.shared.toLocaleString(app.lang), of: c.from.distinct.toLocaleString(app.lang), p: Math.round(c.coverage * 100) }))}</span>` +
-        `<span class="tseg" role="group" aria-label="${esc(app.t("ossie.rel.decide"))}">${["accepted", "rejected"].map((k) => `<button type="button" data-rel="${esc(c.key)}" data-decide="${k}" aria-pressed="${dec[c.key] === k}">${esc(app.t("ossie.rel." + k))}</button>`).join("")}</span></div>`).join("")
-        : `<p class="tnone">${esc(app.t("ossie.rel.none"))}</p>`) + "</section>";
+  const toggleOne = (key) => {
+    const d = inUse(), c = candidates().find((x) => x.key === key);
+    if (!d || !c || isCopy(c)) return;
+    /* (a line left out of a written relationship, or put back) */
+    const relations = { ...(d.relations || {}) };
+    relations[key] = relationState(c, relations) === "accepted" ? "rejected" : "accepted";
+    save({ ...d, relations, changed: Date.now() });
   };
   const exportOssie = () => {
     const yaml = "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml(model()) + "\n";
@@ -437,8 +442,10 @@ export function mountTerms(app, store, dicts) {
       else { try { await navigator.clipboard.writeText(codeNow.text); code.textContent = app.t("code.copied"); } catch (_e) { code.textContent = app.t("code.copyFailed"); } }
       return;
     }
-    const rel = e.target.closest("button[data-rel]");
-    if (rel) { const y = main.scrollTop; decide(rel.dataset.rel, rel.dataset.decide); render(); main.scrollTop = y; return; }
+    const grp = e.target.closest("button[data-relgroup]");
+    if (grp) { const y = main.scrollTop; decideGroup(grp.dataset.relgroup, grp.dataset.to); render(); main.scrollTop = y; return; }
+    const spoke = e.target.closest("g[data-rel][role=button]");
+    if (spoke) { const y = main.scrollTop; toggleOne(spoke.dataset.rel); render(); main.scrollTop = y; return; }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
@@ -498,6 +505,16 @@ export function mountTerms(app, store, dicts) {
   app.on("schema", () => render());
   app.on("meta", () => { governancePage.forget(); render(); });
   /* the governance page's tabs and fixes: a term's standard column chosen, a term or a standard marked as personal data */
+  main.addEventListener("keydown", (e) => {
+    const g = e.key === "Enter" || e.key === " " ? e.target.closest && e.target.closest("g[data-rel][role=button]") : null;
+    if (!g) return;
+    e.preventDefault();
+    const key = g.dataset.rel, y = main.scrollTop;
+    toggleOne(key);
+    render();
+    main.scrollTop = y;
+    main.querySelector(`g[data-rel="${CSS.escape(key)}"]`)?.focus();
+  });
   main.addEventListener("click", (e) => {
     if (current !== "governance") return;
     const gt = e.target.closest("button[data-govtab]");

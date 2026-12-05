@@ -7,6 +7,9 @@ Semantic Versioning.
 
 ### Added
 
+- Relationships on the Ossie page drawn by term: the key tables, the tables pointing to them and a line each with the
+  share found; a term's relationships written at once, single lines left out by click or key; copies and links the
+  key implies set aside.
 - One 거버넌스 page: the bridge (sure links by themselves, choices only where uncertain, fixes at hand), the schema's
   datasets with every column's standard, term and masking, personal data, and the registry files; personal data
   carried through the bridge to every name of a term.

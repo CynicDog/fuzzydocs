@@ -631,6 +631,23 @@ table.docs td .why{color:var(--warn)}
 #termsview .gtable{border-top:1px solid var(--line2);padding:6px 0}
 #termsview .gtable summary{cursor:pointer}
 #termsview .gok{color:#2e8b57;font-size:12px}
+#termsview .relcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--panel)}
+#termsview .relhead{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+#termsview .relsvg{display:block;font:12px var(--sans)}
+#termsview .relsvg rect{fill:var(--bg);stroke:var(--line)}
+#termsview .relsvg text{fill:var(--ink)}
+#termsview .relkey rect{stroke:var(--accent);stroke-width:1.5}
+#termsview .relline{cursor:pointer;outline:none}
+#termsview .relhit{fill:none;stroke:transparent;stroke-width:12}
+#termsview .relpath{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-dasharray:4 4}
+#termsview .relline.rel-accepted .relpath{stroke:var(--accent);stroke-width:2.2;stroke-dasharray:none}
+#termsview .relline.rel-rejected .relpath{stroke:var(--line);stroke-dasharray:2 5}
+#termsview .relline.rel-rejected .relpct{text-decoration:line-through}
+#termsview .relline.rel-copy{opacity:.4;cursor:default}
+#termsview .relcol{font-weight:600}
+#termsview .relpct{fill:var(--dim);font:10px var(--mono)}
+#termsview .relsvg .relpill{fill:var(--panel);stroke:none}
+#termsview .relline:hover .relpath,#termsview .relline:focus .relpath{stroke:var(--accent);stroke-width:2.5}
 #termsview .trel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line2);font-size:13px}
 #termsview .trel[data-state="rejected"]{opacity:.55}
 #termsview .trel[data-state="accepted"] .trel-arrow{color:var(--accent)}
