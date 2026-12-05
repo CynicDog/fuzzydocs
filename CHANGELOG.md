@@ -7,6 +7,14 @@ Semantic Versioning.
 
 ### Added
 
+- A sentence-embedding model run by the page's own code (`infrastructure/model/`), not yet wired into the page:
+  - the safetensors reader and writer;
+  - the SentencePiece Unigram tokenizer;
+  - the BERT encoder, with a hand-written WebAssembly SIMD kernel.
+
+  Its token ids and vectors are the reference library's for `multilingual-e5-small` (cosine 1.000000; 0.99966 from an
+  8-bit file a quarter of the size). It runs about 1.8 ms a token. The design of AI providers is in
+  `docs/concepts/ai.md`.
 - Images (`.png .jpg .jpeg .webp .gif .bmp`), their text read by the page's own OCR (no model, no library): Otsu's
   threshold, lines and atoms by profiles, glyphs drawn from the computer's fonts (Hangul syllables of KS X 1001, ASCII),
   matched by zoning, each word read as Latin and as Hangul, characters joined by dynamic programming; PNG by its own
