@@ -122,7 +122,7 @@ export function governanceView(app, o) {
     let html = "";
     if (!g) html += `<p class="thint">${esc(app.t("gov.meta.needDict"))}</p>`;
     html += `<div class="tseg gfilter" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${META_FILTERS.filter((k) => k === "all" || k === filter || n[k]).filter((k) => (k !== "unused" && k !== "off") || conf).filter((k) => (k !== "noTerm" && k !== "ask") || g).map((k) => `<button type="button" data-metafilter="${k}" aria-pressed="${filter === k}">${esc(app.t("gov.meta.f." + k))} <small>${n[k]}</small></button>`).join("")}</div>`;
-    const item = ({ c, row, term, uses, off }) => `<button type="button" class="gitem${sel && sel.c === c ? " on" : ""}" data-gstd="${esc(c.physical)}" aria-pressed="${!!(sel && sel.c === c)}"><span class="gitem-top"><span class="mphys">${esc(c.physical)}</span>${row && row.how === "ask" ? `<span class="tstdtag ask" title="${esc(app.t("gov.meta.f.ask"))}">?</span>` : ""}${c.sensitive ? `<span class="gdot bad" title="${esc(app.t("ossie.sensitive"))}"></span>` : ""}<span class="grow"></span>${conf ? `<span class="tsub">${uses.length ? esc(app.t("gov.meta.inTables", { n: uses.length })) : esc(app.t("gov.meta.unusedOne"))}</span>${off ? `<span class="gdot warn" title="${esc(app.t("gov.meta.offN", { n: off }))}"></span>` : ""}` : ""}</span><span class="gitem-sub">${esc(c.logical)}${term ? ` · <b>${esc(term.name)}</b>` : ""}</span></button>`;
+    const item = ({ c, row, term, uses, off }) => `<button type="button" class="gitem${sel && sel.c === c ? " on" : ""}" data-gstd="${esc(c.physical)}" data-find="${esc([c.physical, c.logical, term ? term.name : ""].join(" ").toLowerCase())}" aria-pressed="${!!(sel && sel.c === c)}"><span class="gitem-top"><span class="mphys">${esc(c.physical)}</span>${row && row.how === "ask" ? `<span class="tstdtag ask" title="${esc(app.t("gov.meta.f.ask"))}">?</span>` : ""}${c.sensitive ? `<span class="gdot bad" title="${esc(app.t("ossie.sensitive"))}"></span>` : ""}<span class="grow"></span>${conf ? `<span class="tsub">${uses.length ? esc(app.t("gov.meta.inTables", { n: uses.length })) : esc(app.t("gov.meta.unusedOne"))}</span>${off ? `<span class="gdot warn" title="${esc(app.t("gov.meta.offN", { n: off }))}"></span>` : ""}` : ""}</span><span class="gitem-sub">${esc(c.logical)}${term ? ` · <b>${esc(term.name)}</b>` : ""}</span></button>`;
     const pane = (r) => {
       if (!r) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
       const { c, row, term, uses } = r;
@@ -134,14 +134,17 @@ export function governanceView(app, o) {
         { key: "status", label: app.t("gov.standard"), text: statusText, html: statusOf },
       ];
       const seen = c.seen && c.seen.types.length > 1 ? `<p class="tsub">${esc(app.t("gov.meta.seen", { types: c.seen.types.map((x) => typeText(x) + " " + app.t("gov.meta.inTables", { n: x.n })).join(" · ") }))}</p>` : "";
-      return `<div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div>` + seen +
+      return `<div class="gpane-top"><div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div></div><div class="gpane-body" data-gpane-of="${esc(c.physical)}">` + seen +
         (c.about ? `<p>${esc(c.about)}</p>` : "") +
         `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${termRow(c, row, term, g)}</dd>` +
         `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : "—"}</dd></dl>` +
-        (conf ? (uses.length ? `<h4 class="gsrvh">${esc(app.t("gov.meta.usedIn"))} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: uses.length }))}</span></h4>${tableHtml(app, { id: "gov.uses", key: c.physical, cols: ucols, rows: uses, tableCls: "guses" })}` : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
+        (conf ? (uses.length ? `<h4 class="gsrvh">${esc(app.t("gov.meta.usedIn"))} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: uses.length }))}</span></h4>${tableHtml(app, { id: "gov.uses", key: c.physical, cols: ucols, rows: uses, tableCls: "guses" })}` : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "") + "</div>";
     };
-    html += `<div class="gsplit"><div class="glist" role="list">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}</div><div class="gpane">${pane(sel)}</div></div>`;
-    if (meta.words && meta.words.length) html += `<section><h3>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</h3>${moreHtml(app, { id: "gov.words", items: meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`), first: 20, step: 40, chips: true, cls: "tchips" })}</section>`;
+    /* master and detail, as the catalog is: the standards, found by a box, and the IT meta's standard words folded
+       under them; the one picked, its name at the top */
+    const words = meta.words && meta.words.length ? `<details class="gmd-words"><summary>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</summary>${moreHtml(app, { id: "gov.words", items: meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`), first: 20, step: 40, chips: true, cls: "tchips" })}</details>` : "";
+    const list = `<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.meta"))}">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}<p class="tnone gmd-none" hidden>${esc(app.t("gov.stdNone"))}</p></div>`;
+    html += `<div class="gsplit gmd"><div class="gmd-side">${masterFind(app.t("gov.stdFind", { n: shown.length }))}${list}${words}</div><div class="gpane gmd-pane">${pane(sel)}</div></div>`;
     return html;
   };
 
@@ -184,7 +187,7 @@ export function governanceView(app, o) {
       for (const c of t.columns) n[standing(t, c)]++;
       return `<span class="cbar" title="${esc(app.t("gov.barTitle", { n: t.columns.length, ok: n.ok, warn: n.warn, bad: n.bad, none: n.none }))}">${["ok", "warn", "bad", "none"].filter((k) => n[k]).map((k) => `<i class="${k}" style="flex:${n[k]}"></i>`).join("")}</span><span class="cbar-n">${t.columns.length}</span>`;
     };
-    const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span><span class="gitem-bar">${strip(t)}</span></button>`; };
+    const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" data-find="${esc(keyOfTable(t).toLowerCase())}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span><span class="gitem-bar">${strip(t)}</span></button>`; };
     const legend = `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i class="none"></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
     /* the table's joins, from the semantic model: to the home of a key it holds, from the tables that hold its key */
     const joinsHtml = (t) => {
@@ -221,27 +224,24 @@ export function governanceView(app, o) {
     };
     /* master and detail, each scrolling on its own in a workspace as tall as the window: the tables by server (its
        heading kept at the list's top while its tables pass), found by a box; the picked one's columns, joins and files */
-    const find = `<input type="search" class="gcolfind gcat-find" data-gcat-find value="${esc(listFind)}" placeholder="${esc(app.t("gov.catFind", { n: s.tables.length }))}" aria-label="${esc(app.t("gov.catFind", { n: s.tables.length }))}" autocomplete="off" spellcheck="false">`;
-    const groups = [...servers].map(([server, tables]) => `<div class="gcat-group"><div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>${tables.map(item).join("")}</div>`).join("");
-    return cards + legend + `<div class="gsplit gcat"><div class="gcat-side">${find}<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.catalog"))}">${groups}<p class="tnone gcat-none" hidden>${esc(app.t("gov.catNone"))}</p></div></div><div class="gpane gcat-pane">${pane(sel)}</div></div>`;
+    const groups = [...servers].map(([server, tables]) => `<div class="gmd-group"><div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>${tables.map(item).join("")}</div>`).join("");
+    return cards + legend + `<div class="gsplit gmd"><div class="gmd-side">${masterFind(app.t("gov.catFind", { n: s.tables.length }))}<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.catalog"))}">${groups}<p class="tnone gmd-none" hidden>${esc(app.t("gov.catNone"))}</p></div></div><div class="gpane gmd-pane">${pane(sel)}</div></div>`;
   };
 
   /* 개인정보 현황: the rows its table was last drawn with, and its pivot's state */
   let privRows = [];
-  /* the list of standards or tables: where it and the pane were scrolled to before the page was drawn again, whether
-     it had the focus; and what the catalog's list is found by */
-  let listKept = null, listFind = "";
-  /* the catalog's tables kept by the box: each table whose name holds what is typed, each server with any of them */
-  const findTables = (host) => {
-    const q = listFind.trim().toLowerCase();
+  /* 표준 컬럼 and 카탈로그 are one layout, master and detail (.gmd): where the list and the pane were scrolled to before
+     the page was drawn again, whether the list had the focus; and what each tab's list is found by */
+  let listKept = null;
+  const listFinds = { meta: "", catalog: "" };
+  const masterFind = (label) => `<input type="search" class="gcolfind gmd-find" data-gmd-find value="${esc(listFinds[tab] || "")}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false">`;
+  /* the list kept by the box: each item whose words hold what is typed, each group (a server) with any of them */
+  const findItems = (host) => {
+    const q = (listFinds[tab] || "").trim().toLowerCase();
     let any = false;
-    for (const g of host.querySelectorAll(".gcat-group")) {
-      let n = 0;
-      for (const b of g.querySelectorAll(".gitem")) { const on = !q || b.dataset.gtable.toLowerCase().includes(q); b.hidden = !on; if (on) n++; }
-      g.hidden = !n;
-      any = any || n > 0;
-    }
-    const none = host.querySelector(".gcat-none");
+    for (const b of host.querySelectorAll(".gmd .gitem")) { const on = !q || (b.dataset.find || "").includes(q); b.hidden = !on; any = any || on; }
+    for (const g of host.querySelectorAll(".gmd-group")) g.hidden = !g.querySelector(".gitem:not([hidden])");
+    const none = host.querySelector(".gmd-none");
     if (none) none.hidden = any;
   };
   const privPivot = { measure: "columns", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null };
@@ -284,15 +284,15 @@ export function governanceView(app, o) {
     return html;
   };
 
-  /* the catalog drawn: its box finding tables as typed (the page not drawn again, the box keeping its focus), and ↑ and
-     ↓ in the list picking the table above or below */
-  const catalogAfter = (host, list) => {
-    findTables(host);
-    const box = host.querySelector("input[data-gcat-find]");
-    if (box) box.addEventListener("input", (e) => { e.stopPropagation(); listFind = box.value; findTables(host); });
+  /* master and detail drawn: its box finding items as typed (the page not drawn again, the box keeping its focus), and
+     ↑ and ↓ in the list picking the item above or below */
+  const masterAfter = (host, list) => {
+    findItems(host);
+    const box = host.querySelector("input[data-gmd-find]");
+    if (box) box.addEventListener("input", (e) => { e.stopPropagation(); listFinds[tab] = box.value; findItems(host); });
     list.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      const items = [...list.querySelectorAll(".gitem")].filter((b) => !b.hidden && !b.closest(".gcat-group[hidden]"));
+      const items = [...list.querySelectorAll(".gitem")].filter((b) => !b.hidden && !b.closest(".gmd-group[hidden]"));
       const at = items.indexOf(e.target.closest(".gitem") || list.querySelector(".gitem.on"));
       const next = items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))];
       e.preventDefault();
@@ -335,15 +335,15 @@ export function governanceView(app, o) {
       const list = host.querySelector(".gsplit .glist");
       if (list) {
         const same = listKept && listKept.tab === tab;
-        if (tab === "catalog") catalogAfter(host, list, same);
+        if (list.closest(".gmd")) masterAfter(host, list);
         if (same) list.scrollTop = listKept.top;
         const on = list.querySelector(".gitem.on");
         if (on) {
-          const lb = list.getBoundingClientRect(), ob = on.getBoundingClientRect(), head = list.querySelector(".glist-h"), over = head && tab === "catalog" ? head.offsetHeight : 0;
+          const lb = list.getBoundingClientRect(), ob = on.getBoundingClientRect(), head = list.querySelector(".glist-h"), over = head && list.closest(".gmd") ? head.offsetHeight : 0;
           if (ob.top < lb.top + over || ob.bottom > lb.bottom) list.scrollTop += ob.top - lb.top - Math.max(over, (lb.height - ob.height) / 2);
           if (same && listKept.focused) on.focus({ preventScroll: true });
         }
-        /* the pane kept where it was for the same table, at its top for another */
+        /* the pane kept where it was for the same item, at its top for another */
         const body = host.querySelector(".gpane-body");
         if (body) body.scrollTop = same && body.dataset.gpaneOf === listKept.pane ? listKept.paneTop : 0;
       }

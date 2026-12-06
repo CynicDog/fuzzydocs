@@ -7,6 +7,10 @@ Semantic Versioning.
 
 ### Changed
 
+- 스키마 › 표준 컬럼 is master and detail, as 카탈로그 is, in one layout they share (.gmd): one workspace as tall as the
+  window with no page scroll, its filter tabs kept above it; the standards, found by a box and picked with ↑ and ↓,
+  scroll on their own and keep their place when one is picked; the standard picked keeps its name at the top of its
+  pane, which scrolls on its own and opens at its top for another. The standard words fold under the list.
 - The standard column of each term, in the dictionary's index and in the graph's 용어 panel, is a neutral chip
   (monospace, a light border, cut with … when long) in a column of its own; in the panel the bars and counts each keep
   a column too, and a term's ⋯ shows over its bar.

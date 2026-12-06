@@ -1090,8 +1090,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 .dt-card{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 #termsview .dt-card .tdoc{padding:2px 10px 2px 8px;border:1px solid var(--line2);border-radius:999px;background:var(--bg)}
 #termsview .dt-card .tdoc:hover{border-color:var(--accent);text-decoration:none}
-/* 스키마's lists of standards and tables: long names cut short, never wider than the list; in a wide window the list
-   stays in view beside the pane, as tall as the view, and scrolls inside itself */
+/* 스키마's lists of standards and tables: long names cut short, never wider than the list */
 #termsview .gitem{white-space:normal;min-width:0}
 #termsview .gitem-top{min-width:0}
 #termsview .gitem-top .mphys{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1099,28 +1098,34 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 #termsview .gitem-sub{min-width:0;overflow-wrap:anywhere}
 #termsview .gpane-head{overflow-wrap:anywhere}
 #termsview .gcols code,#termsview .gcols td>b{white-space:nowrap}
-@media (min-width:901px){#termsview .gsplit>.glist{position:sticky;top:12px;max-height:calc(100dvh - 72px)}}
-/* 스키마 › 카탈로그 as master and detail: in a wide window, one workspace as tall as the view below the header and no
-   page scroll; the list of tables (a box finding them, each server's heading kept at its top) and the picked table (its
-   name and standing chips kept at the top, the box finding its columns kept above them) each scroll on their own */
-#termsview .gcat-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-#termsview .gcat-find{flex:none;width:100%;max-width:none;min-width:0;box-sizing:border-box}
-#termsview .gcat .glist{padding-top:0}
-#termsview .gcat .glist-h{position:sticky;top:0;z-index:1;margin:0 -4px;padding:8px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line2)}
-#termsview .gitem[hidden],#termsview .gcat-group[hidden]{display:none}
+/* Master and detail (.gmd), 스키마's 표준 컬럼 and 카탈로그 alike: in a wide window, one workspace as tall as the view
+   below the header and no page scroll, the filters above it kept in place; the list (a box finding its items, a
+   group's heading kept at its top) and the item picked (its name at the top, then its tables, each with its search and
+   header row kept in view) each scroll on their own */
+#termsview .gmd-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+#termsview .gmd-find{flex:none;width:100%;max-width:none;min-width:0;box-sizing:border-box}
+#termsview .gmd .glist{padding-top:0}
+#termsview .gmd .glist>.gitem:first-child{margin-top:4px}
+#termsview .gmd .glist-h{position:sticky;top:0;z-index:1;margin:0 -4px;padding:8px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line2)}
+#termsview .gitem[hidden],#termsview .gmd-group[hidden]{display:none}
+#termsview .gmd-words{flex:none;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px}
+#termsview .gmd-words summary{cursor:pointer;font:600 12px var(--mono);color:var(--accent)}
+#termsview .gmd-words[open]>.dt-more{max-height:30vh;overflow:auto;margin-top:8px}
 @media (min-width:901px){
-  #termsview .tmain:has(>.gcat){display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
-  #termsview .tmain:has(>.gcat)>*{flex:none}
-  #termsview .tmain>.gcat{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;margin-top:4px}
-  #termsview .gcat-side{min-height:0}
-  #termsview .gcat .glist{flex:1 1 0;min-height:0;max-height:none}
-  #termsview .gcat-pane{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+  #termsview .tmain:has(>.gmd){display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+  #termsview .tmain:has(>.gmd)>*{flex:none}
+  #termsview .tmain>.gmd{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;margin-top:8px}
+  #termsview .gmd-side{min-height:0}
+  #termsview .gmd .glist{flex:1 1 0;min-height:0;max-height:none}
+  #termsview .gmd-pane{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
   #termsview .gpane-top{flex:none;padding:14px 16px 6px;border-bottom:1px solid var(--line2)}
   #termsview .gpane-top .gcoltools{margin-bottom:4px}
   #termsview .gpane-body{flex:1 1 0;min-height:0;overflow:auto;padding:0 16px 16px}
-  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
-  #termsview .gcat .gcols{max-height:none;overflow:visible}
-  #termsview .gcat .gcols thead th{top:48px;z-index:1}
+  #termsview .gpane-body>:first-child:not(.dt){margin-top:12px}
+  #termsview .gpane-body .dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
+  #termsview .gmd .gpane-body .ttable{max-height:none;overflow:visible}
+  #termsview .gmd .gpane-body thead th{z-index:1}
+  #termsview .gmd .gpane-body .dt:has(>.dt-tools) thead th{top:48px}
 }
 /* terms ui: aligned standard-column chips, the reader's 용어 rows and term mentions, term entry by drag and drop, the progress card */
 #termsview .tterm{display:grid;grid-template-columns:minmax(0,1fr) var(--tstdw,112px) 2.6em;column-gap:8px}
