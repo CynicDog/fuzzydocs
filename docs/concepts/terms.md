@@ -22,7 +22,58 @@ name) and 데이터타입 (data type), and optionally 설명 (definition). It is
 English keys are read too: `major`, `middle`, `minor`, `name`, `synonyms`, `formula`, `koreanName`, `dataType`,
 `description`. Synonyms may be a list or a string split by commas, semicolons or slashes. The dictionary is kept in the
 browser (local storage) and can be cleared; it is never sent anywhere. `fixtures/glossary.sample.json` is an example
-matching the sample folder.
+matching the sample folder, used by the tests.
+
+## The built-in dictionary
+
+A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
+business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
+published vocabulary. The open ones that cover a company's everyday concepts either forbid redistribution or derivative
+work (the UN/CEFACT vocabulary's terms of use, the IFRS Taxonomy, APQC's framework), allow only verbatim copies (the US
+GAAP Taxonomy, the W3C ORG document licence), or make what is copied share-alike (schema.org, CC BY-SA 3.0). So its
+definitions are written for this page, under its licence, and each term names the standards it agrees with.
+
+- **Subject areas.** Eleven areas, two levels: Party; Product and service; Sales and marketing; Agreements and orders;
+  Logistics and inventory; Work and projects; Billing and payment; Finance and accounting; Human resources; Strategy
+  and performance; Reference. They follow the enterprise models that agree on a core: Silverston's universal data
+  models (parties, products, orders, shipments, work efforts, invoicing, accounting and budgeting, human resources)
+  [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time [2], REA's resources, events and
+  agents [3], and TOVE [4].
+- **Definitions.** By ISO/IEC 11179-4 [5]: stated in the singular, as a descriptive phrase saying what the concept is,
+  precise, concise, able to stand alone, without rationale, use or procedure, and not circular. By ISO 704 [6], each
+  starts from the broader concept and adds what sets this one apart ("Invoice: a commercial document that states...").
+  The tests hold every definition to one sentence that does not use its own term.
+- **Fields.** Definition, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8] and
+  SKOS [9] give a glossary entry (preferred name, definition, synonyms, source), with the formula the page runs for a
+  metric. No data type and no personal-data flag: those are the IT meta's (스키마), as for any dictionary.
+- **Names.** A data element's name ends in its CCTS / ISO/IEC 11179 representation term [10] where one fits: Customer
+  Identifier, Order Date, Unit Price, Currency Code, Tax Rate, Order Quantity.
+- **Synonyms.** Other names, and the abbreviations columns are written with: `cust_id`, `qty`, `amt`, `po_no`. Matching
+  names by such tables, and by splitting and expanding abbreviations, is the basic technique of schema matching [11,
+  12]. No synonym belongs to two terms.
+- **Formulas.** 48 metrics are formulas over the dictionary's own terms, as published by the CFA Institute and OpenStax
+  (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI (earned value) and Farris et
+  al. (churn, market share). Where sources differ, the definition says which convention is used: DSO with receivables
+  at the end of the period, DPO against cost of goods sold, churn against customers at the start.
+- **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms 2020,
+  UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IAS and IFRS standards); no text is
+  copied from them.
+
+Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted.
+
+1. L. Silverston, *The Data Model Resource Book, Vol. 1*, rev. ed. Wiley, 2001.
+2. M. Uschold, M. King, S. Moralee, Y. Zorgios, "The Enterprise Ontology," *Knowledge Engineering Review* 13(1), 1998.
+3. W. E. McCarthy, "The REA Accounting Model," *The Accounting Review* 57(3), 1982; ISO/IEC 15944-4.
+4. M. S. Fox, M. Grüninger, "Enterprise Modeling," *AI Magazine* 19(3), 1998.
+5. ISO/IEC 11179-4, *Formulation of data definitions*.
+6. ISO 704:2022, *Terminology work: principles and methods*.
+7. DAMA International, *DAMA-DMBOK*, 2nd ed., 2017.
+8. OMG, *Semantics of Business Vocabulary and Business Rules (SBVR)* 1.5, 2019.
+9. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.
+10. UN/CEFACT, *Core Components Technical Specification*; ISO/IEC 11179-5.
+11. E. Rahm, P. A. Bernstein, "A survey of approaches to automatic schema matching," *VLDB Journal* 10(4), 2001.
+12. S. Sorrentino, S. Bergamaschi, M. Gawinecki, L. Po, "Schema label normalization for improving schema matching,"
+    *Data & Knowledge Engineering* 69(12), 2010.
 
 ## How use is measured
 
