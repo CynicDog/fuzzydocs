@@ -685,7 +685,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .tfvalue{font:600 15px var(--mono)}
 #termsview .gsplit{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start;margin-top:10px}
 @media (max-width:900px){#termsview .gsplit{grid-template-columns:1fr}}
-#termsview .glist{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#termsview .glist{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto;overflow-x:hidden;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #termsview .gsplit+section{margin-top:18px}
 #termsview .glist-h{font:600 12px var(--mono);color:var(--accent);padding:10px 8px 4px;letter-spacing:.04em}
 #termsview .gitem{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid transparent;border-radius:8px;padding:7px 9px;background:none;cursor:pointer;width:100%;font:inherit;color:inherit}
@@ -768,29 +768,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .rtable td{font-size:12.5px;white-space:nowrap}
 #termsview .rtable .rcell{width:100%;min-width:5em;box-sizing:border-box;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font:12.5px var(--mono);color:var(--ink)}
 #termsview .rtable tr.redit td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-#termsview .rpager{display:flex;align-items:center;gap:10px;margin-top:6px}
-#termsview .tcolpager{display:flex;align-items:center;gap:10px;margin-top:8px}
-#termsview .gprivt thead th{white-space:nowrap}
-#termsview .gprivt thead th button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
-#termsview .gprivt thead th button:hover{color:var(--accent)}
-#termsview .gprivt .gpsort{font:600 11px var(--mono);color:var(--accent)}
-#termsview .gprivt .gpfilter th{padding-top:0;padding-bottom:6px}
-#termsview .gprivt .gpfilter input{width:100%;min-width:60px;box-sizing:border-box;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:12px var(--sans)}
 #termsview .gpriv-pivot{margin-bottom:14px}
-#termsview .tpages{display:flex;align-items:center;gap:2px}
-#termsview .tpages button{min-width:30px;height:28px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--dim);font:13px var(--sans)}
-#termsview .tpages button:hover:not(:disabled){background:var(--line2);color:var(--ink)}
-#termsview .tpages button.on{background:var(--accent);color:#fff;font-weight:600}
-#termsview .tpages button:disabled{opacity:.35;cursor:default}
-#termsview .tpages .tgap{min-width:20px;text-align:center;color:var(--faint)}
-#termsview .tdrop{position:relative}
-#termsview .tdrop summary{list-style:none;cursor:pointer;padding:4px 26px 4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-size:13px;position:relative}
-#termsview .tdrop summary::-webkit-details-marker{display:none}
-#termsview .tdrop summary::after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-70%) rotate(45deg)}
-#termsview .tdrop-menu{position:absolute;right:0;bottom:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;min-width:100%;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.12)}
-#termsview .tdrop-menu button{border:0;background:none;text-align:left;padding:6px 12px;border-radius:6px;white-space:nowrap;font-size:13px}
-#termsview .tdrop-menu button:hover{background:var(--line2)}
-#termsview .tdrop-menu button[aria-checked="true"]{color:var(--accent);font-weight:600}
 #termsview .spgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:16px;align-items:start}
 @media (max-width:900px){#termsview .spgrid{grid-template-columns:1fr}}
 #termsview .spmap{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:18px 18px}
@@ -1043,6 +1021,88 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 @media (max-width:640px){
   #setdlg{width:100vw;max-width:none;height:100vh;max-height:none;border-radius:0}
   .dlgwhy{padding-left:0}
+}
+/* The page's tables and long lists (interface/table). A table: the box finding its rows and their count above it, its
+   headers sorted on a click (an arrow says which way) and filtered from a small funnel that opens a popover, its pages
+   below. A long list: its first items, then 더 보기 and 접기; chips in a rounded card, the buttons as chips. */
+.dt{position:relative;min-width:0}
+.dt .ttable{overflow:auto}
+.dt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}
+.dt-find{flex:1 1 200px;min-width:0;max-width:320px;height:30px;box-sizing:border-box;padding:0 10px 0 30px;border:1px solid var(--line);border-radius:8px;background:var(--bg) no-repeat 10px 50%/13px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.8'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");font:inherit;font-size:12.5px;color:var(--ink);outline:none}
+.dt-find:focus,.dt-ftext:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.dt-count{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font:11px var(--mono);color:var(--faint);white-space:nowrap}
+.dt-clear{border:0;background:none;padding:2px 4px;color:var(--accent);font-size:11.5px;font-weight:600}
+.dt-clear:hover{text-decoration:underline}
+.dt thead th{white-space:nowrap;vertical-align:middle}
+.dt-th{display:inline-flex;align-items:center;gap:2px}
+.dt-sort{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.dt-sort:hover{color:var(--accent)}
+.dt-arrow{min-width:.8em;font:600 11px var(--mono);color:var(--faint);opacity:.4}
+.dt-sort:hover .dt-arrow,.dt-sort:focus-visible .dt-arrow{opacity:1}
+.dt-arrow.on{color:var(--accent);opacity:1}
+.dt-filt{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:none;color:var(--faint);opacity:.5}
+.dt thead th:hover .dt-filt,.dt-filt:focus-visible,.dt-filt[aria-expanded="true"]{opacity:1}
+.dt-filt:hover{background:var(--line2);color:var(--ink)}
+.dt-filt.on,.dt-filt.on:hover{opacity:1;background:var(--accent);color:var(--on-accent)}
+.dt-pop{position:absolute;z-index:20;top:0;left:0;width:250px;max-width:calc(100% - 4px);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 10px 28px rgba(0,0,0,.16);font-size:12.5px;color:var(--ink);white-space:normal}
+.dt-pop-h{font:600 11px var(--mono);color:var(--dim)}
+.dt-pop-acts,.dt-pop-foot{display:flex;align-items:center;gap:6px}
+.dt-pop-acts button,.dt-pop-foot button{padding:3px 9px;border-radius:6px;font-size:12px}
+.dt-pop-list{display:flex;flex-direction:column;max-height:240px;overflow:auto;margin:0 -4px}
+.dt-pop-list label{display:flex;align-items:center;gap:8px;padding:4px;border-radius:6px;cursor:pointer}
+.dt-pop-list label:hover{background:var(--line2)}
+.dt-pop-list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dt-pop-list i{color:var(--faint)}
+.dt-pop-list small{font:10.5px var(--mono);color:var(--faint)}
+.dt-ftext{height:30px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;outline:none}
+.dt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px}
+.dt-foot:empty{display:none}
+.dt-pages{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.dt-pages button{min-width:28px;height:28px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--dim);font-size:12.5px}
+.dt-pages button:hover:not(:disabled){background:var(--line2);color:var(--ink)}
+.dt-pages button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.dt-pages button:disabled{opacity:.35}
+.dt-gap{min-width:18px;text-align:center;color:var(--faint)}
+.dt-per{height:28px;padding:0 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px}
+.sqllin th{text-align:left;font:600 11px var(--mono);color:var(--dim);padding:5px 6px;border-bottom:1px solid var(--line)}
+.dt-moreacts{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 2px}
+.dt-morebtn{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--accent);padding:2px 12px;font-size:12px;font-weight:600}
+.dt-morebtn.less{color:var(--dim);font-weight:500}
+.dt-chips{align-items:center}
+.dt-chips .tchip{max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.dt-card{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+#termsview .dt-card .tdoc{padding:2px 10px 2px 8px;border:1px solid var(--line2);border-radius:999px;background:var(--bg)}
+#termsview .dt-card .tdoc:hover{border-color:var(--accent);text-decoration:none}
+/* 스키마's lists of standards and tables: long names cut short, never wider than the list; in a wide window the list
+   stays in view beside the pane, as tall as the view, and scrolls inside itself */
+#termsview .gitem{white-space:normal;min-width:0}
+#termsview .gitem-top{min-width:0}
+#termsview .gitem-top .mphys{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#termsview .gitem-top .tsub,#termsview .gitem-top .gcount,#termsview .gitem-top .gdot,#termsview .gitem-top .tstdtag{flex:none;white-space:nowrap}
+#termsview .gitem-sub{min-width:0;overflow-wrap:anywhere}
+#termsview .gpane-head{overflow-wrap:anywhere}
+#termsview .gcols code,#termsview .gcols td>b{white-space:nowrap}
+@media (min-width:901px){#termsview .gsplit>.glist{position:sticky;top:12px;max-height:calc(100dvh - 72px)}}
+/* 스키마 › 카탈로그 as master and detail: in a wide window, one workspace as tall as the view below the header and no
+   page scroll; the list of tables (a box finding them, each server's heading kept at its top) and the picked table (its
+   name and standing chips kept at the top, the box finding its columns kept above them) each scroll on their own */
+#termsview .gcat-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+#termsview .gcat-find{flex:none;width:100%;max-width:none;min-width:0;box-sizing:border-box}
+#termsview .gcat .glist{padding-top:0}
+#termsview .gcat .glist-h{position:sticky;top:0;z-index:1;margin:0 -4px;padding:8px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line2)}
+#termsview .gitem[hidden],#termsview .gcat-group[hidden]{display:none}
+@media (min-width:901px){
+  #termsview .tmain:has(>.gcat){display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+  #termsview .tmain:has(>.gcat)>*{flex:none}
+  #termsview .tmain>.gcat{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;margin-top:4px}
+  #termsview .gcat-side{min-height:0}
+  #termsview .gcat .glist{flex:1 1 0;min-height:0;max-height:none}
+  #termsview .gcat-pane{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+  #termsview .gpane-top{flex:none;padding:14px 16px 6px;border-bottom:1px solid var(--line2)}
+  #termsview .gpane-top .gcoltools{margin-bottom:4px}
+  #termsview .gpane-body{flex:1 1 0;min-height:0;overflow:auto;padding:0 16px 16px}
+  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;margin:0;padding:10px 0 8px;background:var(--panel)}
+  #termsview .gcat .gcols{max-height:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>

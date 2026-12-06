@@ -292,7 +292,8 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     const body = await page.textContent("#rbody");
     assert.match(body, /spark|db2|postgres/);
     assert.match(body, /mart\.monthly/);
-    assert.match(body, /total ← sales\.orders\.amount/);
+    /* the lineage as the page's table: a row a column put out, where it comes from beside it */
+    assert.deepEqual(await page.$$eval('#rbody [data-dt="reader.lineage"] tbody tr', (rs) => rs.map((r) => [...r.cells].map((c) => c.textContent))), [["mart.monthly", "cust", "sales.orders.cust_id"], ["mart.monthly", "total", "sales.orders.amount"]]);
     /* its statements in the content, in GitHub's colours */
     await page.click('#rtabs button[data-tab="content"]');
     assert.ok((await page.locator("#rbody pre.sqlhl .sq-keyword").count()) > 2);
