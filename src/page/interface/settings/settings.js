@@ -3,6 +3,7 @@
 // keeps, and the trace. Each choice takes effect at once; bootstrap applies and remembers it (`app.actions.set`).
 
 import { choiceOf, choicesHtml, esc } from "../app/index.js";
+import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "../terms/index.js";
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -37,7 +38,7 @@ export function mountSettings(app, values) {
   const registryHtml = () => {
     const r = app.privacy.registry, file = (kind) => {
       const f = r.files[kind];
-      return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button><span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
+      return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button>${f ? "" : `<button type="button" data-reg-builtin="${kind}" title="${esc(app.t("registry.builtin.why"))}">${esc(app.t("registry.builtin"))}</button>`}<span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
     };
     return file("schema") + file("sensitive") +
       row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
@@ -109,6 +110,9 @@ export function mountSettings(app, values) {
     const ro = e.target.closest("button[data-reg-open]"), rc = e.target.closest("button[data-reg-clear]");
     if (ro) { registryKind = ro.dataset.regOpen; body.querySelector("input[data-reg-file]").click(); return; }
     if (rc) { app.actions.clearRegistry(rc.dataset.regClear).then(() => { registryProblem = ""; render(); }); return; }
+    /* the built-in example: Kestrelmoor Insurance's databases and personal data columns, as if opened from a file */
+    const rb = e.target.closest("button[data-reg-builtin]");
+    if (rb) { const kind = rb.dataset.regBuiltin; app.actions.loadRegistry(kind, `kestrelmoor-${kind}.json`, kind === "schema" ? KESTRELMOOR_SCHEMA : KESTRELMOOR_SENSITIVE).then((why) => { registryProblem = why; render(); }); return; }
     if (e.target.closest("button[data-model-open]")) { body.querySelector("input[data-model-file]").click(); return; }
     if (e.target.closest("button[data-model-compact]")) { app.actions.saveCompactModel(); return; }
     if (e.target.closest("button[data-forget]")) { app.actions.forgetFolder().then(usage); return; }

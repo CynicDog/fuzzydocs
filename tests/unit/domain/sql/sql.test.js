@@ -15,6 +15,9 @@ test("statements cut where they end; comments kept as text; the dialect guessed 
   assert.deepEqual(comments.map((c) => c.text), ["월별 매출", "작성: 재무팀", "끝"]);
   assert.equal(guessDialect(t).dialect, "tsql");
   assert.deepEqual(guessDialect("select * from t fetch first 5 rows only with ur"), { dialect: "db2", marks: ["WITH UR", "FETCH FIRST"] });
+  /* what exporters write: SSMS's sp_addextendedproperty and N'' strings, db2look's CONNECT TO */
+  assert.equal(guessDialect("CREATE TABLE gl.account (account_code CHAR(4), account_name NVARCHAR(120));\nEXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'Account Number';").dialect, "tsql");
+  assert.equal(guessDialect("CONNECT TO KMCLM01;\nCREATE SCHEMA CLM;\nCONNECT RESET;").dialect, "db2");
   assert.equal(guessDialect("select `a b` from t").dialect, "spark");
   assert.equal(guessDialect("select a::int from t where b ilike 'x%'").dialect, "postgres");
   assert.equal(guessDialect("select 1").dialect, "");

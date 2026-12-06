@@ -14,6 +14,14 @@ Semantic Versioning.
 
 ### Added
 
+- An English enterprise corpus of a fictional Irish non-life insurer, Kestrelmoor Insurance DAC (`fixtures/insurer`,
+  `npm run corpus:insurer`): a simulated world whose books tie (claims, reinsurance, IFRS 17, Solvency II, the ledger),
+  seven databases in four dialects with their schema and personal data columns, about fifty documents written by the
+  company's people and held to the facts, SQL held to the databases by metchurial-js, and records kept as data (a
+  pain.001.001.09 payment file valid against the ISO 20022 schema; the Solvency II disclosure templates).
+- A built-in insurance (non-life) dictionary of 188 terms beside the enterprise standard, written to ISO 704:2000.
+- Settings › Privacy offers a built-in example of the schema and the sensitive file (the insurer's).
+- SQL dialects guessed from SQL Server's exporter marks (EXEC sp_…, N'…', NVARCHAR, APPLY) and db2look's CONNECT TO.
 - The Terms page's two left panels (the menus and the dictionary's index) sized by dragging their grips (or the
   arrow keys) and folded to a rail by « or a double click on the grip, opened again by the rail; each remembered.
 - `docs/concepts/dictionary.md`: lessons from building the enterprise dictionary about organizing meaning so it scales,
@@ -24,6 +32,8 @@ Semantic Versioning.
 
 ### Changed
 
+- The enterprise standard: "title" no longer a synonym of Job Title, "market value" no longer of Market Size (a
+  salutation and an investment's value are other concepts).
 - The enterprise standard checked against ISO 704:2000: 40 definitions rewritten so that examples, open-ended lists,
   hidden definitions in parentheses and non-essential contrasts move to a new Note field (6.3.3, 6.4.2, 6.4.3, 6.5), with
   a test that keeps them out. Its README and docs cite ISO 704:2000, the edition read, instead of 2022.

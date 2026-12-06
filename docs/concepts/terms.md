@@ -28,6 +28,13 @@ matching the sample folder, used by the tests.
 
 `docs/concepts/dictionary.md` has what building it taught about organizing a dictionary that scales.
 
+Beside it, **Insurance (non-life)** (`src/page/interface/terms/insurance.js`, 188 terms) extends it for an insurer:
+policy and cover, underwriting, claims, reserving, reinsurance, IFRS 17, Solvency II, distribution and conduct,
+catastrophe exposure. It repeats no enterprise term; the two are added together. Its terms are the business terms the
+insurer corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Privacy › Built-in example loads
+those databases' schema and personal data columns, so that a column, its standard, its business term and the documents
+that use it connect from the start.
+
 A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
 business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
 published vocabulary. The open ones that cover a company's everyday concepts either forbid redistribution or derivative

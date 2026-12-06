@@ -1,0 +1,44 @@
+[
+ {
+  "server": "KMPAS01",
+  "dialect": "Db2",
+  "about": "Legacy policy administration (Db2 LUW), being replaced by Project Larch; the system of record for motor until migration",
+  "tables": 9
+ },
+ {
+  "server": "LARCH01",
+  "dialect": "PostgreSQL",
+  "about": "Project Larch: the Tessellate policy administration platform (PostgreSQL); household and commercial migrated in 2025, motor in 2026",
+  "tables": 8
+ },
+ {
+  "server": "KMCLM01",
+  "dialect": "Db2",
+  "about": "Claims (Db2 LUW): notification to settlement, reserves, payments, recoveries, investigations, complaints",
+  "tables": 11
+ },
+ {
+  "server": "KMFIN01",
+  "dialect": "T-SQL",
+  "about": "Finance (SQL Server): general ledger, IFRS 17, Solvency II reporting, reinsurance, investments",
+  "tables": 13
+ },
+ {
+  "server": "KMHR01",
+  "dialect": "T-SQL",
+  "about": "HR and payroll (SQL Server)",
+  "tables": 5
+ },
+ {
+  "server": "KMDW01",
+  "dialect": "Spark",
+  "about": "The lakehouse (Spark SQL): bronze copies of the sources, silver conformed, gold for actuarial, finance and regulatory use",
+  "tables": 8
+ },
+ {
+  "server": "KMMART01",
+  "dialect": "PostgreSQL",
+  "about": "The claims and policy data mart (PostgreSQL), loaded nightly from the lakehouse's silver layer, for claims MI and the actuarial team",
+  "tables": 10
+ }
+]

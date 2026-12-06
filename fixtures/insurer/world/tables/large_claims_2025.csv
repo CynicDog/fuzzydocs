@@ -1,0 +1,105 @@
+claim_number,portfolio,occurrence_date,reported_date,cause,event_code,county,branch,status,paid_to_date,case_reserve,incurred,reinsurance_recoverable
+KM-MAR-2025-000204,Marine cargo,2025-08-19,2025-08-22,Fire in container stack at terminal,RTM-CONTAINER-FIRE,,NL,Closed,3412500,0,3412500,1365000
+KM-LIA-2022-000356,SME liability,2022-12-24,2023-06-17,Public liability: property damage,,,IE,Open,248730.58,1525935.88,1774666.46,704432.29
+KM-MOT-2025-014005,Private motor,2025-10-12,2025-11-01,Pedestrian injury,,,IE,Open,0,1232658.11,1232658.11,396847.89
+KM-LIA-2022-000209,SME liability,2022-07-17,2022-11-03,Public liability: slip or trip,,,IE,Open,325292.91,597010.05,922302.96,0
+KM-LIA-2022-000353,SME liability,2022-12-22,2023-04-08,Products liability: defective product,,,IE,Open,284619.95,523032.5,807652.45,0
+KM-LIA-2021-000017,SME liability,2021-01-15,2021-12-01,Public liability: slip or trip,,,IE,Open,353041.25,427454.75,780496,0
+KM-COM-2025-001583,Commercial property,2025-12-08,2025-12-11,Business interruption following fire,,,NL,Open,0,761523.38,761523.38,0
+KM-MOT-2024-016756,Private motor,2024-12-22,2024-12-25,Third-party bodily injury,,,IE,Open,129600.57,605437.16,735037.73,0
+KM-COM-2025-001281,Commercial property,2025-08-19,2025-09-01,Fire,,,NL,Open,293207.28,430276.32,723483.6,0
+KM-LIA-2025-000152,SME liability,2025-05-03,2025-06-28,Employers' liability: workplace injury,,,IE,Open,0,678813.7,678813.7,0
+KM-COM-2025-000850,Commercial property,2025-03-21,2025-04-11,Theft and burglary,,,IE,Open,82361.55,591280.57,673642.12,0
+KM-LIA-2024-000307,SME liability,2024-09-02,2025-09-20,Employers' liability: workplace injury,,,IE,Open,0,673253.04,673253.04,0
+KM-COM-2025-000923,Commercial property,2025-04-19,2025-05-17,Escape of water,,,IE,Closed,662188.79,0,662188.79,0
+KM-COM-2025-000968,Commercial property,2025-05-03,2025-06-05,Escape of water,,,IE,Open,264508.8,382695,647203.8,0
+KM-LIA-2023-000279,SME liability,2023-08-20,2023-10-25,Products liability: defective product,,,IE,Open,97942.65,534619.12,632561.77,0
+KM-COM-2024-000633,Commercial property,2024-08-14,2024-09-08,Business interruption following fire,,,IE,Open,297559.74,317868.71,615428.45,0
+KM-COM-2025-001314,Commercial property,2025-09-01,2025-09-19,Machinery breakdown,,,IE,Open,52305.99,546165.83,598471.82,0
+KM-MOT-2025-009673,Private motor,2025-07-17,2025-07-20,Pedestrian injury,,,IE,Open,0,595344.11,595344.11,0
+KM-COM-2025-000132,Commercial property,2025-02-03,2025-02-03,Storm damage: roof and building,STORM-FENNICK,Clare,IE,Closed,585482.33,0,585482.33,421997.3
+KM-LIA-2023-000247,SME liability,2023-07-28,2024-02-12,Products liability: defective product,,,IE,Open,202587.15,380137.26,582724.41,0
+KM-COM-2025-001221,Commercial property,2025-08-03,2025-08-11,Fire,,,NL,Closed,580810.43,0,580810.43,0
+KM-COM-2025-000091,Commercial property,2025-02-01,2025-02-02,Escape of water,,,IE,Closed,575769.06,0,575769.06,0
+KM-LIA-2024-000034,SME liability,2024-01-24,2025-01-20,Public liability: slip or trip,,,IE,Open,0,559158.65,559158.65,0
+KM-MAR-2025-000094,Marine cargo,2025-04-15,2025-05-10,General average contribution,,,NL,Open,0,554176.72,554176.72,221670.68
+KM-LIA-2023-000298,SME liability,2023-09-01,2024-03-27,Public liability: slip or trip,,,IE,Open,155889.87,368686.35,524576.22,0
+KM-LIA-2022-000083,SME liability,2022-03-20,2022-06-14,Public liability: slip or trip,,,IE,Open,210737.76,305870.14,516607.9,0
+KM-COM-2024-000355,Commercial property,2024-05-06,2024-05-10,Escape of water,,,IE,Open,218717.58,239570.6,458288.18,0
+KM-LIA-2025-000241,SME liability,2025-07-14,2025-09-15,Public liability: slip or trip,,,IE,Open,0,451162.08,451162.08,0
+KM-COM-2025-000168,Commercial property,2025-02-03,2025-02-04,Storm damage: roof and building,STORM-FENNICK,Cork,IE,Closed,448601.4,0,448601.4,323337.82
+KM-LIA-2025-000026,SME liability,2025-01-23,2025-07-10,Employers' liability: workplace injury,,,IE,Open,69495.18,375103.48,444598.66,0
+KM-COM-2025-000904,Commercial property,2025-04-10,2025-05-23,Storm damage,,,IE,Open,0,434256.86,434256.86,0
+KM-COM-2025-000773,Commercial property,2025-02-26,2025-03-25,Storm damage,,,NL,Open,69053.58,349410.26,418463.84,0
+KM-COM-2025-000367,Commercial property,2025-02-03,2025-02-10,Storm damage: roof and building,STORM-FENNICK,Limerick,IE,Open,48852.72,363169.04,412021.76,296972.37
+KM-COM-2024-000147,Commercial property,2024-02-18,2024-03-18,Escape of water,,,IE,Open,53611.86,358316.54,411928.4,0
+KM-MOT-2023-011431,Private motor,2023-09-14,2023-09-20,Passenger injury,,,IE,Open,43609.18,366975.6,410584.78,0
+KM-MOT-2025-015244,Private motor,2025-11-05,2025-11-28,Third-party bodily injury,,,IE,Open,0,410573.59,410573.59,0
+KM-MOT-2024-008740,Private motor,2024-07-06,2024-07-08,Pedestrian injury,,,IE,Open,147213.26,258974.2,406187.46,0
+KM-LIA-2023-000319,SME liability,2023-09-18,2023-09-29,Public liability: slip or trip,,,IE,Open,84179.32,314688.68,398868,0
+KM-COM-2025-000167,Commercial property,2025-02-03,2025-02-04,Storm damage: roof and building,STORM-FENNICK,Mayo,IE,Open,135829.52,256173.57,392003.09,282543.53
+KM-COM-2025-000324,Commercial property,2025-02-03,2025-02-09,Storm damage,STORM-FENNICK,Galway,IE,Closed,376889.41,0,376889.41,271650.07
+KM-COM-2025-001157,Commercial property,2025-07-06,2025-07-10,Malicious damage,,,IE,Closed,375686.25,0,375686.25,0
+KM-MOT-2025-001286,Private motor,2025-01-26,2025-03-06,Passenger injury,,,IE,Open,50739.13,317215.85,367954.98,0
+KM-COM-2025-000245,Commercial property,2025-02-03,2025-02-06,Storm damage: roof and building,STORM-FENNICK,Kerry,IE,Open,141883.01,219831.22,361714.23,260712.27
+KM-COM-2024-000894,Commercial property,2024-11-11,2024-12-17,Theft and burglary,,,IE,Open,70059.87,290916.28,360976.15,0
+KM-LIA-2025-000255,SME liability,2025-07-27,2025-10-01,Public liability: slip or trip,,,IE,Open,0,353570.56,353570.56,0
+KM-COM-2025-000949,Commercial property,2025-04-26,2025-05-23,Machinery breakdown,,,IE,Open,0,350449.34,350449.34,0
+KM-MOT-2025-000892,Private motor,2025-01-18,2025-02-06,Third-party bodily injury,,,IE,Open,54934.51,291012.44,345946.95,0
+KM-COM-2025-001327,Commercial property,2025-09-09,2025-12-27,Fire,,,IE,Open,0,341122.3,341122.3,0
+KM-MOT-2022-014165,Private motor,2022-12-12,2022-12-17,Third-party bodily injury,,,IE,Open,37808.83,300464.64,338273.47,0
+KM-LIA-2023-000357,SME liability,2023-10-17,2024-04-15,Products liability: defective product,,,IE,Open,127827.68,209460.33,337288.01,0
+KM-MOT-2025-015690,Private motor,2025-11-15,2025-11-19,Pedestrian injury,,,IE,Open,0,337192.06,337192.06,0
+KM-COM-2025-000777,Commercial property,2025-02-28,2025-03-11,Storm damage,,,IE,Closed,325575.33,0,325575.33,0
+KM-LIA-2025-000346,SME liability,2025-10-10,2025-12-06,Products liability: defective product,,,IE,Open,0,323098.38,323098.38,0
+KM-LIA-2023-000174,SME liability,2023-06-03,2023-07-26,Public liability: slip or trip,,,IE,Open,130810.06,191556.71,322366.77,0
+KM-MOT-2025-012818,Private motor,2025-09-18,2025-10-06,Passenger injury,,,IE,Open,0,321390.79,321390.79,0
+KM-COM-2025-000475,Commercial property,2025-02-03,2025-02-17,Storm damage: roof and building,STORM-FENNICK,Clare,IE,Closed,314171.5,0,314171.5,226444.96
+KM-MOT-2024-006542,Private motor,2024-05-21,2024-05-23,Passenger injury,,,IE,Open,167979.92,139617.9,307597.82,0
+KM-LIA-2024-000278,SME liability,2024-08-12,2024-10-23,Products liability: defective product,,,IE,Open,43196.93,262794.37,305991.3,0
+KM-MOT-2024-005697,Private motor,2024-05-03,2024-06-02,Third-party bodily injury,,,IE,Open,44447.37,250584.31,295031.68,0
+KM-COM-2025-000136,Commercial property,2025-02-03,2025-02-04,Storm damage,STORM-FENNICK,Kerry,IE,Closed,290201.24,0,290201.24,209167.95
+KM-COM-2025-000758,Commercial property,2025-02-20,2025-02-20,Storm damage,,,IE,Closed,289853.32,0,289853.32,0
+KM-MOT-2024-017136,Private motor,2024-12-30,2025-01-13,Passenger injury,,,IE,Open,46282.7,242496.53,288779.23,0
+KM-MOT-2024-007485,Private motor,2024-06-10,2024-06-14,Pedestrian injury,,,IE,Open,39242.63,247806.8,287049.43,0
+KM-LIA-2023-000258,SME liability,2023-08-05,2024-02-06,Products liability: defective product,,,IE,Open,127425.51,158772.98,286198.49,0
+KM-COM-2025-000243,Commercial property,2025-02-03,2025-02-06,Storm damage: roof and building,STORM-FENNICK,Mayo,IE,Closed,278220.14,0,278220.14,200532.35
+KM-MOT-2025-003314,Private motor,2025-03-10,2025-03-12,Third-party bodily injury,,,IE,Open,116492.1,159145.17,275637.27,0
+KM-MAR-2025-000135,Marine cargo,2025-05-26,2025-07-26,General average contribution,,,NL,Closed,274017.81,0,274017.81,109607.12
+KM-MOT-2023-003856,Private motor,2023-03-28,2023-04-07,Pedestrian injury,,,IE,Open,105488.42,168162.48,273650.9,0
+KM-MOT-2023-002994,Private motor,2023-03-08,2023-03-25,Passenger injury,,,IE,Open,105946.94,167041.7,272988.64,0
+KM-COM-2025-001012,Commercial property,2025-05-20,2025-05-30,Machinery breakdown,,,IE,Open,43960.93,228900.87,272861.8,0
+KM-LIA-2025-000114,SME liability,2025-04-02,2025-05-25,Public liability: property damage,,,IE,Open,0,272148.01,272148.01,0
+KM-COM-2025-000244,Commercial property,2025-02-03,2025-02-06,Storm damage: roof and building,STORM-FENNICK,Clare,IE,Closed,268401.74,0,268401.74,193455.56
+KM-MOT-2025-002970,Private motor,2025-03-03,2025-03-03,Pedestrian injury,,,IE,Open,46803.62,221125.13,267928.75,0
+KM-MOT-2023-006952,Private motor,2023-06-04,2023-06-06,Passenger injury,,,IE,Open,41192.88,221520.09,262712.97,0
+KM-MOT-2023-006175,Private motor,2023-05-18,2023-05-19,Passenger injury,,,IE,Open,117635.82,144988.12,262623.94,0
+KM-MOT-2025-001639,Private motor,2025-02-03,2025-02-27,Passenger injury,,,IE,Open,0,259470.23,259470.23,0
+KM-MOT-2025-007018,Private motor,2025-05-24,2025-05-27,Passenger injury,,,IE,Open,0,258442.52,258442.52,0
+KM-MOT-2022-006922,Private motor,2022-06-18,2022-07-31,Third-party bodily injury,,,IE,Open,116720.61,140888.55,257609.16,0
+KM-LIA-2025-000142,SME liability,2025-04-21,2025-12-20,Employers' liability: workplace injury,,,IE,Open,0,254950.78,254950.78,0
+KM-COM-2025-000703,Commercial property,2025-02-04,2025-02-22,Storm damage,STORM-FENNICK,Mayo,IE,Closed,252512.58,0,252512.58,182003.15
+KM-LIA-2023-000395,SME liability,2023-11-27,2025-03-10,Products liability: defective product,,,IE,Open,45459.53,203626.71,249086.24,0
+KM-MOT-2022-001768,Private motor,2022-02-13,2022-03-19,Third-party bodily injury,,,IE,Open,114061.22,134053,248114.22,0
+KM-COM-2025-000368,Commercial property,2025-02-03,2025-02-10,Storm damage: roof and building,STORM-FENNICK,Galway,IE,Open,133811.3,112014.17,245825.47,177183.29
+KM-MOT-2025-013109,Private motor,2025-09-24,2025-09-27,Passenger injury,,,IE,Open,0,236692.74,236692.74,0
+KM-MOT-2025-000932,Private motor,2025-01-19,2025-02-05,Passenger injury,,,IE,Open,59055.99,177485.7,236541.69,0
+KM-LIA-2024-000119,SME liability,2024-04-01,2025-03-02,Public liability: slip or trip,,,IE,Open,46957.39,175723.7,222681.09,0
+KM-MOT-2024-010236,Private motor,2024-08-06,2024-08-16,Pedestrian injury,,,IE,Open,37830.55,179854.44,217684.99,0
+KM-LIA-2025-000310,SME liability,2025-09-10,2025-12-19,Employers' liability: workplace injury,,,IE,Open,0,214083.38,214083.38,0
+KM-MOT-2025-014753,Private motor,2025-10-27,2025-10-27,Pedestrian injury,,,IE,Open,0,209736.16,209736.16,0
+KM-MOT-2025-013697,Private motor,2025-10-06,2025-10-10,Pedestrian injury,,,IE,Open,0,203642.71,203642.71,0
+KM-LIA-2024-000361,SME liability,2024-10-23,2025-03-12,Employers' liability: workplace injury,,,IE,Open,51778.89,144415.73,196194.62,0
+KM-LIA-2024-000301,SME liability,2024-08-30,2025-01-26,Products liability: defective product,,,IE,Open,0,189689.19,189689.19,0
+KM-MOT-2025-005336,Private motor,2025-04-20,2025-05-05,Third-party bodily injury,,,IE,Open,37852.92,147386.56,185239.48,0
+KM-MOT-2025-006165,Private motor,2025-05-06,2025-07-07,Third-party bodily injury,,,IE,Open,0,163158.48,163158.48,0
+KM-MOT-2025-007737,Private motor,2025-06-07,2025-07-02,Third-party bodily injury,,,IE,Open,0,146034.67,146034.67,0
+KM-MOT-2025-014975,Private motor,2025-10-31,2025-11-05,Passenger injury,,,IE,Open,0,132126.86,132126.86,0
+KM-MOT-2025-014380,Private motor,2025-10-20,2025-10-22,Passenger injury,,,IE,Open,0,86895.99,86895.99,0
+KM-LIA-2025-000203,SME liability,2025-06-12,2026-10-22,Public liability: property damage,,,IE,Closed,0,0,0,0
+KM-LIA-2025-000204,SME liability,2025-06-13,2026-02-07,Public liability: slip or trip,,,IE,Closed,0,0,0,0
+KM-LIA-2025-000343,SME liability,2025-10-06,2027-04-08,Public liability: property damage,,,IE,Closed,0,0,0,0
+KM-LIA-2025-000404,SME liability,2025-11-28,2026-04-18,Public liability: property damage,,,IE,Closed,0,0,0,0
+KM-MOT-2025-017332,Private motor,2025-12-17,2026-03-13,Third-party bodily injury,,,IE,Closed,0,0,0,0
+KM-LIA-2025-000443,SME liability,2025-12-24,2026-05-14,Public liability: slip or trip,,,IE,Closed,0,0,0,0
+KM-MOT-2025-018004,Private motor,2025-12-31,2026-01-13,Third-party bodily injury,,,IE,Closed,0,0,0,0

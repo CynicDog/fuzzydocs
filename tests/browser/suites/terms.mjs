@@ -564,6 +564,52 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: the insurance dictionary added beside the enterprise standard; its README; with the built-in registry, the insurer's columns take its terms", async ({ browser }) => {
+    const { INSURANCE_COUNT } = await import("../../../src/page/interface/terms/insurance.js");
+    const { page, context, errors } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="insurance"]');
+    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${INSURANCE_COUNT} terms in 9 subject areas`));
+    await page.click('#termsview button[data-act="insurance"]');
+    assert.equal(await page.textContent("#termsview .tcount"), `${INSURANCE_COUNT} terms`);
+    const cr = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "Case Reserve"));
+    assert.equal(cr.path[0], "Claims");
+    await page.click('#termsview .tseg [data-tab="readme"]');
+    assert.match(await page.textContent("#termsview .treadme"), /extends the enterprise/i);
+    /* the registry's columns named by its terms: the insurer's claims table's CLM_NO is a Claim Number */
+    await page.click("#setbtn");
+    await page.click('#setbody button[data-reg-builtin="schema"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
+    await page.click("#setclose");
+    const claimNo = await page.evaluate(() => FUZZYDOCS.app.schema.tables.find((t) => t.table === "CLAIM").columns.find((c) => c.name === "CLM_NO").remarks);
+    assert.equal(claimNo, "Claim Number");
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.some((t) => t.name === "Claim Number")));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Settings: the built-in example registry (Kestrelmoor Insurance's databases and personal data columns) loaded by a button each, kept, and cleared", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.click("#setbtn");
+    await page.click('#setbody button[data-reg-builtin="schema"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
+    await page.click('#setbody button[data-reg-builtin="sensitive"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive);
+    const got = await page.evaluate(() => ({ tables: FUZZYDOCS.app.schema.size, schema: FUZZYDOCS.app.privacy.registry.files.schema.name, sensitive: FUZZYDOCS.app.privacy.registry.files.sensitive }));
+    assert.equal(got.schema, "kestrelmoor-schema.json");
+    assert.equal(got.sensitive.name, "kestrelmoor-sensitive.json");
+    assert.ok(got.sensitive.entries >= 50, `${got.sensitive.entries} sensitive columns`);
+    /* no example offered once a file is in place */
+    await page.waitForFunction(() => !document.querySelector("#setbody button[data-reg-builtin]"));
+    /* kept across a reload, as a file opened is */
+    await page.reload();
+    await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
+    await page.click("#setbtn");
+    await page.click('#setbody button[data-reg-clear="schema"]');
+    await page.waitForSelector('#setbody button[data-reg-builtin="schema"]');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Schema: the company's schema opened in Settings; Schema › Catalog lists its tables, one picked shows its columns, types, terms and extracts; a term's columns in the database", async ({ browser }) => {
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
