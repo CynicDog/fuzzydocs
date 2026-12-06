@@ -59,7 +59,10 @@ definitions are written for this page, under its licence, and each term names th
   UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IAS and IFRS standards); no text is
   copied from them.
 
-Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted.
+Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted. Its **README** tab
+says all of this on the page: a dictionary keeps a README in Markdown (`readme` in its JSON), drawn by
+`src/page/interface/terms/markdown.js` and edited in place. The enterprise standard's is written by `enterpriseReadme()`,
+its counts taken from its terms; a copy added before dictionaries kept a README shows it too, until one is written.
 
 1. L. Silverston, *The Data Model Resource Book, Vol. 1*, rev. ed. Wiley, 2001.
 2. M. Uschold, M. King, S. Moralee, Y. Zorgios, "The Enterprise Ontology," *Knowledge Engineering Review* 13(1), 1998.

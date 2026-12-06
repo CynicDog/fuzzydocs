@@ -158,12 +158,18 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .askdoc .f,.askdoc .s{grid-column:2;font-size:11.5px;color:var(--dim)}
 .askdoc .s mark{background:var(--mark);color:inherit;border-radius:2px}
 .asklink{border:0;background:none;color:var(--accent);padding:2px 0;font:600 12px inherit;cursor:pointer}
-#termsview .tside{flex:none;width:320px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .tside{flex:none;width:260px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
 #termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
 #termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tcount{font:11px var(--mono);color:var(--faint)}
 /* the dictionaries: Ossie first, the person's, + add */
-#termsview .tdicts{display:flex;flex-direction:column;gap:4px;padding:4px 10px 10px;border-bottom:1px solid var(--line2);max-height:40vh;overflow:auto}
+#termsview .tdicts{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px 10px 10px;overflow:auto}
+/* the picked dictionary's index: a column of its own, at the page's full height */
+#termsview .tindex{flex:none;width:clamp(280px,24vw,400px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .tindex[hidden]{display:none}
+#termsview .tindex .thead{padding-bottom:0}
+#termsview .tiname{flex:1;margin:0;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .tindex .tcount{flex:none}
 #termsview .tdict{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 10px;cursor:pointer;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tdict small{font:11px var(--mono);color:var(--faint)}
 #termsview .tdict:hover{border-color:var(--accent)}
@@ -341,6 +347,29 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tterm[aria-selected="true"]{background:var(--accent-soft)}
 #termsview .tterm[aria-selected="true"] .tname{color:var(--accent);font-weight:600}
 #termsview .tmain{flex:1;min-width:0;overflow:auto;padding:22px 28px 60px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink)}
+/* a dictionary's README, drawn from its Markdown, and the box it is edited in */
+#termsview .treadme{position:relative;max-width:860px;font-size:14px;line-height:1.65}
+#termsview .treadme-editbtn{position:absolute;top:2px;right:0}
+#termsview .treadme h1{margin:4px 0 10px;padding-right:9em;font:700 24px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .treadme h2{margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font:700 17px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .treadme h3{margin:20px 0 8px;font-size:15px}
+#termsview .treadme p{margin:0 0 12px}
+#termsview .treadme ul,#termsview .treadme ol{margin:0 0 14px;padding-left:22px}
+#termsview .treadme li{margin:0 0 6px}
+#termsview .treadme code{font:12.5px var(--mono);padding:1px 5px;border-radius:5px;background:var(--line2)}
+#termsview .treadme pre{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:auto}
+#termsview .treadme pre code{padding:0;background:none}
+#termsview .treadme blockquote{margin:0 0 12px;padding:2px 14px;border-left:3px solid var(--line);color:var(--dim)}
+#termsview .treadme hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+#termsview .treadme a{color:var(--accent)}
+#termsview .treadme .mdtable{overflow:auto;margin:0 0 16px}
+#termsview .treadme table{border-collapse:collapse;font-size:13px}
+#termsview .treadme th,#termsview .treadme td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+#termsview .treadme th{background:var(--panel);font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+#termsview .treadme-none{max-width:560px;margin-top:8vh}
+#termsview .treadme-edit{display:flex;flex-direction:column;gap:10px;max-width:960px}
+#termsview .treadme-edit .tbar2{display:flex;align-items:center;gap:8px}
+#termsview .treadme-in{width:100%;min-height:62vh;box-sizing:border-box;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:12.5px/1.6 var(--mono);resize:vertical}
 #termsview .tpath{font:11.5px var(--mono);color:var(--faint)}
 #termsview .tname1{margin:4px 0 12px;font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tname1 .tko{font-size:15px;font-weight:500;color:var(--dim)}
@@ -390,7 +419,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tempty{max-width:640px;margin:8vh auto 0}
 #termsview .tempty h2{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tshape{font:12px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside,#termsview .tindex{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}

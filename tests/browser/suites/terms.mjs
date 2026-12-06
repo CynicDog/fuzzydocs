@@ -204,6 +204,22 @@ export const tests = [
     await page.click('#termsview button[data-act="standard"]');
     assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
     assert.equal(await page.textContent("#termsview .tbar1 h2"), "Enterprise Business Dictionary");
+    /* its index in a panel of its own, between the menus and the page */
+    assert.equal(await page.textContent("#termsview .tindex .tiname"), "Enterprise Business Dictionary");
+    const cols = await page.$$eval("#termsview > *", (els) => els.filter((e) => !e.hidden && e.offsetWidth).map((e) => e.className));
+    assert.deepEqual(cols, ["tside", "tindex", "tmain"]);
+    /* its README first among its views: where it came from, drawn from Markdown; edited and kept */
+    assert.deepEqual(await page.$$eval("#termsview .tseg [data-tab]", (els) => els.map((e) => e.dataset.tab)), ["readme", "overview", "entry", "json"]);
+    await page.click('#termsview .tseg [data-tab="readme"]');
+    assert.equal(await page.textContent("#termsview .treadme h1"), "Enterprise Business Dictionary");
+    assert.match(await page.textContent("#termsview .treadme"), /UN\/CEFACT Web Vocabulary[\s\S]*Silverston/);
+    assert.equal(await page.$$eval("#termsview .treadme .mdtable tbody tr", (els) => els.length), 6 + 11);
+    await page.click('#termsview [data-act="readme-edit"]');
+    await page.fill("#termsview .treadme-in", "# Ours\n\nKept by **data governance**.");
+    await page.click('#termsview [data-act="readme-save"]');
+    assert.equal(await page.innerHTML("#termsview .treadme h1"), "Ours");
+    assert.match(await page.innerHTML("#termsview .treadme p"), /<strong>data governance<\/strong>/);
+    await page.click('#termsview .tseg [data-tab="overview"]');
     const gm = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "Gross Margin"));
     assert.deepEqual(gm.path, ["Finance and accounting", "Income statement"]);
     assert.equal(gm.formula, "[Gross Profit] ÷ [Net Revenue] × 100");
