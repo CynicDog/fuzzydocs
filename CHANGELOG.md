@@ -43,6 +43,12 @@ Semantic Versioning.
   seven databases in four dialects with their schema and personal data columns, about fifty documents written by the
   company's people and held to the facts, SQL held to the databases by metchurial-js, and records kept as data (a
   pain.001.001.09 payment file valid against the ISO 20022 schema; the Solvency II disclosure templates).
+- A built-in finance and actuarial dictionary (재무·계리) of 218 terms beside the enterprise and insurance
+  dictionaries, repeating neither: IFRS 9, IFRS 17 measurement, IFRS 13 and the statements; Solvency II, K-ICS and Basel
+  III capital; reserving, ratemaking, credibility, life contingencies, risk measures and catastrophe modelling; treasury.
+  Written to ISO 704:2000, each term citing the paragraph or article it agrees with, with Korean names from the K-IFRS
+  texts and Korean regulations, 20 formulas, and the Solvency II values that change on 30 January 2027 given before and
+  after.
 - A built-in insurance (non-life) dictionary of 191 terms beside the enterprise standard, written to ISO 704:2000.
 - Settings › Privacy offers a built-in example of the schema and the sensitive file (the insurer's).
 - SQL dialects guessed from SQL Server's exporter marks (EXEC sp_…, N'…', NVARCHAR, APPLY) and db2look's CONNECT TO.
