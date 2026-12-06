@@ -14,8 +14,10 @@ Each lesson states the principle, says why it holds, and says what we did (or fa
 ### 1. Organize concepts, not words
 
 A word, the idea it stands for and the things in the world it points at are three different things. Ogden and Richards
-drew them as the semantic triangle [1]. Terminology science (ISO 704 [2]) makes the *concept* the unit of work and the
-*term* only its label. Most dictionary failures come from collapsing the three:
+drew them as the semantic triangle [1]. ISO 704 [2] builds terminology work on the same separation. Objects are
+"perceived or conceived", abstracted into concepts, and "the link between an object and its designation or definition
+is made through the concept" (5.1). A designation is attributed to the concept, never to the objects themselves. Most
+dictionary failures come from collapsing the three:
 
 - One word, two concepts: "Revenue" in Sales (booked orders) and in Finance (recognized revenue). Treated as one entry,
   the two departments disagree forever and both think the dictionary is wrong.
@@ -43,7 +45,18 @@ that whatever word someone starts from, they arrive at the same place). SKOS [4]
 - `altLabel`: the other names people really use;
 - `hiddenLabel`: forms that should be found but never shown, such as misspellings and abbreviations.
 
-Entry points must not overlap. When one word truly means two things, it becomes two entries, each with a qualifier
+ISO 704 names the ideal *monosemy*: one term for one concept, and one concept for one term (7.2.1). Synonymy and
+homonymy break it. Real vocabularies never reach it, which is why the doors are needed, but two of its distinctions keep
+the doors honest:
+
+- **Synonyms and quasi-synonyms.** Synonyms have the same intension and can be swapped anywhere. Quasi-synonyms have
+  almost the same intension and can be swapped only in some contexts, like "dashboard" and "instrument panel" (7.2.4).
+  A list of synonyms that mixes in quasi-synonyms leads people to the wrong concept part of the time.
+- **Preferred, admitted and deprecated terms.** A standardized terminology marks each term's status (8.1). A deprecated
+  term is still recorded, with the reason it was rejected, so that whoever still uses it is pointed at the right one.
+
+Entry points must not overlap. When one word truly means two things, it becomes two entries, each marked with its
+subject field (ISO 704 6.3.4: "⟨programming⟩ pointer" and "⟨user interface⟩ pointer") or with a qualifier
 (ISO 25964 [5]: "Mercury (planet)" and "Mercury (element)"). Never let one alias lead to two rooms.
 
 *In this dictionary:* every term has synonyms that include how columns are really written (`cust_id`, `qty`, `po_no`),
@@ -73,8 +86,10 @@ that the documents are full of.
 ### 4. Define by genus and difference, and say only what the thing is
 
 The oldest rule still works best. A definition names the broader class the concept belongs to (genus), then states what
-sets this concept apart within that class (difference). ISO 704 calls this an intensional definition. ISO/IEC 11179-4
-[8] adds rules for data definitions. A definition:
+sets this concept apart within that class (difference). ISO 704 calls this an *intensional definition* and prefers it to
+every other kind (6.2.1): "lead pencil: pencil whose graphite core is fixed in a wooden casing that is removed for usage
+by sharpening". An entry reads as a sentence with the copula left out: "[A] lead pencil [is a] pencil whose…" (6.3.1).
+ISO/IEC 11179-4 [8] adds rules for data definitions. A definition:
 
 - is stated in the singular;
 - says what the concept is, not what it is for, how it is made or who handles it;
@@ -82,8 +97,23 @@ sets this concept apart within that class (difference). ISO 704 calls this an in
 - stands alone, without needing other definitions to be read first;
 - is not circular, so it doesn't use its own term.
 
-A quick test is **substitution**. Replace the term with its definition in a real sentence, and the sentence should still
-be true and readable.
+ISO 704 adds the ways a definition goes wrong:
+
+- **Circular** (6.4.1), within one definition ("tree height: tree height measured from…") or across two that define each
+  other. The **substitution principle** exposes both (6.3.5): a definition is valid only if it can replace its term in a
+  text without loss of or change in meaning.
+- **Too broad or too narrow** (6.4.2). "Writing instrument composed of a barrel and a refill" lets ball-point pens in.
+  Adding "push-button" shuts some mechanical pencils out.
+- **Negative** (6.4.3). Say what the concept is, not what it is not, unless the absence is itself essential
+  ("nonconformity: non-fulfilment of a specified requirement").
+- **Hidden definitions** (6.3.3). "Pencil whose wooden casing is fixed around graphite, a soft, black form of carbon"
+  quietly defines graphite too. Each concept gets its own definition.
+- **Open-ended lists** (6.4.2). "Conifer such as cedars, cypresses, firs, etc." is not a definition. Typical members go in
+  a note.
+
+ISO 704 also asks for definitions to be **systemic** (6.3.2). They should be coordinated so that the concept system can
+be rebuilt from the definitions alone. In practice, the genus a definition names should itself be in the dictionary or be
+one of the few concepts so basic that they need no definition (6.3.1).
 
 Everything else a person wants to say about a term is valuable, but it belongs in a field of its own:
 
@@ -96,11 +126,17 @@ Everything else a person wants to say about a term is valuable, but it belongs i
 | Note | Freely | Called a "bill" in the retail division. |
 
 Fields are split by **how fast they change**. A definition mixed with a rule has to be rewritten every time the rule
-changes, and each rewrite risks changing the meaning by accident.
+changes, and each rewrite risks changing the meaning by accident. ISO 704 draws the same line: "all secondary and extra
+information on a concept … shall be given in a note that complements the definition" (6.5). That covers non-essential
+characteristics, optional parts, typical members of the extension and explanations.
 
-*In this dictionary:* definitions are one sentence each, written to these rules, and a test rejects any definition that
-uses its own term. Fields beyond the definition are separate (synonyms, formula, reference), and a dictionary's shape can
-add more.
+*In this dictionary:* the first version broke this. 32 of its 289 definitions carried their examples inside them ("A
+three-letter code, from ISO 4217, for a currency, such as USD, EUR or KRW"). Three hid other definitions in parentheses,
+and five ended in a contrast ("…, not their average") that is a remark rather than a characteristic. All 40 were
+rewritten after a reading of ISO 704:2000. The examples and remarks moved to a new **Note** field, and a test now rejects
+"such as", "e.g.", "etc.", "including", "for example", parentheses and trailing contrasts in any definition. Six negative
+definitions stay, because there the absence is essential: a *Lead* is not yet qualified, an *Order Backlog* is not yet
+delivered.
 
 ### 5. For a measure, define the calculation, not the idea
 
@@ -140,7 +176,15 @@ those names had to be listed or memorized. A reader who has never seen "Supplier
 machine can split `SUPP_PSTL_CD` into its parts and find it.
 
 The same idea appears far from IT. Ranganathan's faceted classification builds a book's class number from facets instead
-of listing every subject [11]. Chemistry names compounds by rule rather than by a list.
+of listing every subject [11]. Chemistry names compounds by rule rather than by a list. ISO 704's principles for forming
+terms say the same from the language side (7.3):
+- *transparency*: build a term from a delimiting characteristic, so its meaning can be partly read from its form, but
+  avoid characteristics that technology will soon change;
+- *consistency*: new terms follow the pattern of the system they join, as nylon, orlon and dacron do;
+- *linguistic economy*: keep terms as short as accuracy allows.
+
+It also warns that well-established terms should not be changed without compelling reasons, even poorly formed ones
+(7.3.1).
 
 *In this dictionary:* data-element names end in a representation term wherever one fits, and synonyms carry the
 abbreviated forms that column names use. What the dictionary does **not** do yet is store the parts as parts. A
@@ -155,11 +199,17 @@ under Billing or under Finance? Does "Employee Email" belong under People or und
 every such question gets an arbitrary answer, and each arbitrary answer hides the entry from whoever looks in the other
 place.
 
-Ranganathan's answer, faceted classification, is still the right one. Describe each item along several independent
+ISO 704 builds this into its model of hierarchies (5.4.2). A concept can be subdivided by more than one *criterion of
+subdivision*. Each criterion gives a *dimension*, and a system with several is *multidimensional*. Pencils divide by
+their core (lead pencil, mechanical pencil) and, separately, by their use (office pencil, golf pencil). Ranganathan's
+answer, faceted classification, is still the right one. Describe each item along several independent
 facets, such as subject area, kind of value, owner, sensitivity and lifecycle stage, and let people combine them when
 searching. Trees are for **browsing**; facets are for **finding**.
 
-Also be honest about **what kind of hierarchy** you have. ISO 25964 separates three kinds of "broader":
+Also be honest about **what kind of hierarchy** you have. ISO 704 distinguishes generic relations (*is a kind of*),
+partitive relations (*is a part of*) and associative relations, which are thematic links such as tool and action, or
+cause and effect (5.4). It warns that an indented list "only indicates a hierarchical relationship; it does not allow
+one to distinguish between generic and partitive relations". ISO 25964 separates three kinds of "broader":
 - generic (*is a kind of*): Purchase Order → Order;
 - partitive (*is a part of*): Order Line → Order;
 - instance (*is an example of*): Incoterms 2020 → Trade term standard.
@@ -257,6 +307,13 @@ For an organization, this means:
 A "universal" dictionary is the shared core, not a replacement for local language. Trying to make it everything is how
 enterprise glossaries die.
 
+ISO 704 supports the first half of this and sharpens the second. "Different subject fields view the same bodies of
+knowledge in different ways", which gives different concept systems and distinct designations (5.5.1). A homonym is
+labelled with its subject field (6.3.4). But a context must not quietly narrow a concept. "Organization: for the
+purposes of this regulation, bodies not operating for profit" does not define 'organization'; it says how to read it in
+one text (6.4.2). Such restrictions are interpretations, to be written beside the definition, not new concepts with a
+smaller extension.
+
 *In this dictionary:* the enterprise standard is meant as that core, a starting backbone that a company copies and
 extends. The page already supports several dictionaries side by side. It doesn't yet support explicit mappings between
 them.
@@ -280,7 +337,9 @@ concepts all had a licence that stopped us copying their text:
 - the US GAAP Taxonomy and W3C ORG allow verbatim copies only;
 - schema.org's CC BY-SA would make copied entries share-alike.
 
-That constraint turned out to be good design:
+That constraint turned out to be good design, and ISO 704 says something close to it: an existing definition, even one
+from an International Standard, "shall be adopted as it stands only if it reflects the concept system in question.
+Otherwise, it shall be adapted" (6.3.1).
 
 - **Reference standards by name and code; don't copy their text.** ISO 4217 is cited, not copied. When the standard is
   revised, nothing in your dictionary goes stale.
@@ -326,6 +385,7 @@ The same principles apply to any body of knowledge:
 | Many doors, one room | One preferred name, every alias anyone uses, and no alias shared. |
 | Warrant | Add what the material and the people actually use; measure it. |
 | Genus and difference | Say what the thing is, in one sentence, without its own name. |
+| Notes, not asides | Examples, typical members and remarks go in a note, never in the definition. |
 | Split by rate of change | Definition, rule, procedure and example each get a field of their own. |
 | Compose from primitives | A few parts, combined by rule, beat a long list. |
 | Trees for browsing, facets for finding | A shallow, stable tree, plus independent facets. |
@@ -355,6 +415,10 @@ Being honest about the gaps is part of the method:
 - **Name parts.** Names follow the object class, property and representation term pattern, but the parts aren't stored,
   so the pattern can't be checked or used to generate names.
 - **Lifecycle.** There are no deprecated or replaced-by states, no history of changes, and no owner per term.
+- **Term status.** Synonyms are all treated as admitted. ISO 704 asks for preferred, admitted and deprecated terms, with
+  the reason for each deprecation (8.1), and quasi-synonyms aren't told apart from synonyms (7.2.4).
+- **A systemic check.** No test yet checks that the genus each definition names is itself a term of the dictionary or a
+  basic concept (6.3.2).
 - **Contexts.** Several dictionaries can sit side by side, but there are no mappings between them.
 
 Each of these is a small change to the dictionary's shape, and each one matters more as the dictionary grows.
@@ -362,7 +426,8 @@ Each of these is a small change to the dictionary's shape, and each one matters 
 ## References
 
 1. C. K. Ogden, I. A. Richards, *The Meaning of Meaning*, 1923.
-2. ISO 704:2022, *Terminology work: principles and methods*.
+2. ISO 704:2000, *Terminology work: principles and methods*, 2nd ed. Clause numbers above are this edition's; the 2009
+   and 2022 editions were not read.
 3. G. W. Furnas, T. K. Landauer, L. M. Gomez, S. T. Dumais, "The vocabulary problem in human-system communication,"
    *Communications of the ACM* 30(11), 1987.
 4. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.
