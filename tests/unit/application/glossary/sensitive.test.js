@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// What is sensitive in the sample folder, as the company's registry says (the IT meta through a term's names, the
+// What is sensitive in the test drive, as the company's registry says (the IT meta through a term's names, the
 // sensitive file); its values are masked in the passages export, and no masked value reaches it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,18 +14,18 @@ import { extractFile } from "../../../../src/page/infrastructure/extract/index.j
 import { sampleFiles } from "../../../support/fixtures.js";
 
 const docs = (await Promise.all(sampleFiles().map((f) => extractFile(f)))).filter(Boolean);
-const g = parseGlossary(readFileSync(path.join(import.meta.dirname, "../../../../fixtures/glossary.sample.json"), "utf8"));
+const g = parseGlossary(readFileSync(path.join(import.meta.dirname, "../../../../fixtures/insurer/glossary.test.json"), "utf8"));
 const corpus = new Corpus();
 for (const d of docs) corpus.add(d, termsOf(d.text));
 await corpus.build({});
 
-/* 고객명's standard (CUST_NM) is personal data in the IT meta: the terms view gives 고객명 its mask, and every one of
+/* 사고자명's standard is personal data in the IT meta: the terms view gives 사고자명 its mask, and every one of
    its own names is an entry of the registry */
 const byStandard = (t, mask) => termNames(t).map((column) => ({ server: "", catalog: "", schema: "", table: "", column, encType: mask.encType, rule: mask.rule, from: "bridge" }));
-const customerName = sensitiveIndex(byStandard(g.terms.find((t) => t.name === "고객명"), { encType: "이름", rule: "" }));
+const claimantName = sensitiveIndex(byStandard(g.terms.find((t) => t.name === "사고자명"), { encType: "이름", rule: "" }));
 
-test("personal data as the IT meta says, through a term's names: 이름 in customers.csv and Name in candidates.tsv, both 고객명's", () => {
-  const s = sensitiveOf(corpus.docs, { index: customerName });
+test("personal data as the IT meta says, through a term's names: 이름 in claimants.csv and Name in candidates.tsv, both 사고자명's", () => {
+  const s = sensitiveOf(corpus.docs, { index: claimantName });
   assert.equal(s.columns, 2);
   assert.ok(s.values.has("Candidate A"));
   assert.ok(s.values.has("김민수") && s.values.has("박영희"), [...s.values].join());
@@ -34,7 +34,7 @@ test("personal data as the IT meta says, through a term's names: 이름 in custo
 });
 
 test("no masked value reaches the passages export; without masking they are there", () => {
-  const s = sensitiveOf(corpus.docs, { index: customerName }), m = masker(s.values, maskByRule);
+  const s = sensitiveOf(corpus.docs, { index: claimantName }), m = masker(s.values, maskByRule);
   const plain = passagesJsonl(corpus, g.terms), masked = passagesJsonl(corpus, g.terms, m.text);
   for (const v of s.values.keys()) {
     assert.ok(plain.includes(v), "unmasked, " + v + " is exported");
@@ -44,15 +44,15 @@ test("no masked value reaches the passages export; without masking they are ther
 });
 
 test("the company's sensitive file over the folder: columns matched with their type and rule; none of their values in the export", () => {
-  const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"table": "customers", "column": "고객번호", "enc_type": "계좌번호", "rule": "BACK2"}, {"table": "other", "column": "지역", "enc_type": "주소"}]').entries);
+  const index = sensitiveIndex(readSensitive('[{"column": "이름", "enc_type": "이름"}, {"table": "claimants", "column": "사고번호", "enc_type": "계좌번호", "rule": "BACK2"}, {"table": "other", "column": "지역", "enc_type": "주소"}]').entries);
   const loose = sensitiveOf(corpus.docs, { index });
-  assert.deepEqual(loose.matches.filter((m) => m.from === "file").map((m) => [corpus.docs[m.doc].name, m.header, m.encType, m.how]).sort(), [["customers.csv", "고객번호", "계좌번호", "name"], ["customers.csv", "이름", "이름", "name"], ["customers.csv", "지역", "주소", "name"], ["분기 매출 시트.xlsx", "지역", "주소", "name"]]);
+  assert.deepEqual(loose.matches.filter((m) => m.from === "file").map((m) => [corpus.docs[m.doc].name, m.header, m.encType, m.how]).sort(), [["claimants.csv", "사고번호", "계좌번호", "name"], ["claimants.csv", "이름", "이름", "name"], ["claimants.csv", "지역", "주소", "name"], ["분기 수입보험료 시트.xlsx", "지역", "주소", "name"]]);
   /* strictly, 지역 is sensitive only in a table named other */
   assert.ok(!sensitiveOf(corpus.docs, { index, strict: true }).matches.some((m) => m.header === "지역"));
   /* masked by type and rule, in the export */
   const m = masker(loose.values, maskByRule), out = passagesJsonl(corpus, [], m.text);
   assert.ok(!out.includes("김민수") && out.includes("김••"));
-  assert.ok(!/\b1001\b/.test(out) && out.includes("10••"), "고객번호 BACK2");
+  assert.ok(!/\b1001\b/.test(out) && out.includes("10••"), "사고번호 BACK2");
   assert.ok(loose.values.has("김민수") && loose.values.has("1001"));
 });
 

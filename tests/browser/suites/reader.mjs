@@ -20,11 +20,11 @@ export const tests = [
   ["a slide deck: a section a slide, in order, with its title, bullets, table and notes", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
-    await pick(page, "3분기 실적 보고.pptx");
+    await pick(page, "3분기 출재 실적 보고.pptx");
     assert.ok(await page.isVisible("#reader"));
-    assert.equal(await page.textContent("#rhead h2"), "3분기 실적 보고.pptx");
-    assert.deepEqual(await page.$$eval("#rbody .sect > .secttitle b", (els) => els.map((e) => e.textContent)), ["3분기 실적 보고", "매출 현황", "비용과 예산"]);
-    assert.match(await page.textContent("#rbody .notes"), /매출 증가는 신규 고객 덕분이라고 설명할 것/);
+    assert.equal(await page.textContent("#rhead h2"), "3분기 출재 실적 보고.pptx");
+    assert.deepEqual(await page.$$eval("#rbody .sect > .secttitle b", (els) => els.map((e) => e.textContent)), ["3분기 출재 실적 보고", "수입보험료 현황", "출재와 정산"]);
+    assert.match(await page.textContent("#rbody .notes"), /수입보험료 증가는 신규 기업 계약 덕분이라고 설명할 것/);
     assert.equal(await page.locator("#rbody table tr").count(), 3);
     assert.deepEqual(errors, []);
     await context.close();
@@ -32,7 +32,7 @@ export const tests = [
   ["a workbook's XML: a sheet part laid out, a value on its element's line", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await pick(page, "예산_집계.xlsx");
+    await pick(page, "출재_집계.xlsx");
     await tab(page, "xml");
     await page.click('#rbody details[data-part="xl/worksheets/sheet1.xml"] summary');
     await page.waitForFunction(() => document.querySelector('#rbody details[data-part="xl/worksheets/sheet1.xml"] pre').textContent.length > 0);
@@ -57,14 +57,14 @@ export const tests = [
   ["Related lists the neighbours with why; a click opens one", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await pick(page, "2026 예산 계획.docx");
+    await pick(page, "2026 재보험 계획.docx");
     await tab(page, "related");
     const rows = await page.$$eval("#rbody .relrow", (els) => els.map((e) => e.textContent));
     assert.equal(rows.length, 4);
     assert.ok(rows.some((r) => r.includes("nearly the same")), rows.join(" | "));
     assert.ok(rows.some((r) => r.includes("one links to the other")), rows.join(" | "));
-    await page.click('#rbody .relrow:has-text("3분기 실적 보고.pptx")');
-    assert.equal(await page.textContent("#rhead h2"), "3분기 실적 보고.pptx");
+    await page.click('#rbody .relrow:has-text("3분기 출재 실적 보고.pptx")');
+    assert.equal(await page.textContent("#rhead h2"), "3분기 출재 실적 보고.pptx");
     await context.close();
   }],
   ["a file that could not be read says why and what to do; Markdown reads as headings, a list and a table", async ({ browser }) => {
@@ -74,8 +74,8 @@ export const tests = [
     assert.match(await page.textContent("#rbody .problem"), /문서 보안 프로그램\(DRM\)/);
     await pick(page, "old-report.xls");
     assert.match(await page.textContent("#rbody .problem"), /\.xlsx 형식으로 저장하면/);
-    await pick(page, "고객 정보 관리 지침.md");
-    assert.equal(await page.textContent("#rbody .doc h2"), "고객 정보 관리 지침");
+    await pick(page, "사고자 정보 관리 지침.md");
+    assert.equal(await page.textContent("#rbody .doc h2"), "사고자 정보 관리 지침");
     assert.equal(await page.locator("#rbody .doc li").count(), 2);
     assert.equal(await page.locator("#rbody .doc th").count(), 3);
     await context.close();
@@ -83,7 +83,7 @@ export const tests = [
   ["no serious or critical accessibility violation with the graph and the reader open, on each tab", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await pick(page, "예산_집계.xlsx");
+    await pick(page, "출재_집계.xlsx");
     for (const name of ["content", "keywords", "related", "xml"]) {
       await tab(page, name);
       const bad = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => name + " " + v.id + ": " + v.nodes.map((n) => n.target.join(" ")).join(", "));
@@ -94,9 +94,9 @@ export const tests = [
   ["a sheet's tables found here and there, each with its title, range and total, a note under its table", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await pick(page, "분기 매출 시트.xlsx");
+    await pick(page, "분기 수입보험료 시트.xlsx");
     const caps = await page.$$eval("#rbody .tcap", (els) => els.map((e) => e.textContent));
-    assert.deepEqual(caps, ["2026 분기 매출 요약A3:C6 · ends in a total", "E3:F6", "A11:C13", "A14:C16", "업무목록A1:C3 · Excel table", "D1:H4"]);
+    assert.deepEqual(caps, ["2026 분기 수입보험료 요약A3:C6 · ends in a total", "E3:F6", "A11:C13", "A14:C16", "업무목록A1:C3 · Excel table", "D1:H4"]);
     assert.equal(await page.textContent("#rbody tr.total td"), "합계");
     assert.equal(await page.textContent("#rbody .tnote"), "※ 단위: 백만원");
     await context.close();
@@ -134,9 +134,9 @@ export const tests = [
   ["the popup opens the file itself and copies its path", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
-    await pick(page, "customer-onboarding.docx", null);
+    await pick(page, "claimant-onboarding.docx", null);
     const [download] = await Promise.all([page.waitForEvent("download"), page.click('#rhead button[data-file="open"]')]);
-    assert.equal(download.suggestedFilename(), "customer-onboarding.docx");
+    assert.equal(download.suggestedFilename(), "claimant-onboarding.docx");
     await pick(page, "interview-notes.txt", null);
     const [tab] = await Promise.all([context.waitForEvent("page"), page.click('#rhead button[data-file="open"]')]);
     await tab.waitForLoadState();
@@ -305,9 +305,9 @@ INSERT INTO mart.monthly (cust, total) SELECT s.cust_id, s.revenue FROM s;
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
     await page.keyboard.press("Control+k");
-    await page.keyboard.type("신규 고객");
+    await page.keyboard.type("신규 기업");
     await page.waitForSelector("#dlgsearch .srcho");
-    const row = page.locator('#dlgsearch .srcho:has(.sl:text("3분기 실적 보고.pptx"))');
+    const row = page.locator('#dlgsearch .srcho:has(.sl:text("3분기 출재 실적 보고.pptx"))');
     assert.match(await row.locator(".splace").textContent(), /Slide 2 · Notes/);
     await row.click();
     await page.waitForSelector("#rbody .atpassage");

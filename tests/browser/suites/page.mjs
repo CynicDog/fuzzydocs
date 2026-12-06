@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The page from file://: it opens with no error, reads the sample folder, lists it, searches it with a typo and in
+// The page from file://: it opens with no error, reads the test drive, lists it, searches it with a typo and in
 // Korean, speaks Korean to a Korean browser and English when switched, and has no serious accessibility violation.
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { openPage, openSample } from "../launcher.mjs";
 
-const SAMPLE_DICT = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+const SAMPLE_DICT = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
 /** How many documents the filters leave shown. */
 const shownCount = (page) => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((_d, i) => FUZZYDOCS.app.visible(i)).length);
@@ -21,7 +21,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["the sample folder is read: 14 documents, 3 unreadable, Home listing them", async ({ browser }) => {
+  ["the test drive is read: 14 documents, 3 unreadable, Home listing them", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     const facts = await page.evaluate(() => {
@@ -31,7 +31,7 @@ export const tests = [
     assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "home" });
     assert.equal(await page.locator("#home #listview .doccard").count(), 14);
     assert.equal(await page.locator("#navbar button").count(), 3, "Home, Graph and Terms");
-    assert.match(await page.textContent("#fileline"), /14 documents in sample/);
+    assert.match(await page.textContent("#fileline"), /14 documents in testdrive/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -52,11 +52,11 @@ export const tests = [
     await page.keyboard.type("intervw");
     await page.waitForSelector("#dlgsearch .srcho");
     assert.equal(await page.textContent("#dlgsearch .srcho[aria-selected=true] .sl"), "interview-notes.txt");
-    await page.fill("#dlgsearch .srchq", "예산을");
-    await page.waitForFunction(() => document.querySelector("#dlgsearch .srcho .sl") && document.querySelector("#dlgsearch .srcho .sl").textContent.includes("예산"));
+    await page.fill("#dlgsearch .srchq", "출재를");
+    await page.waitForFunction(() => document.querySelector("#dlgsearch .srcho .sl") && document.querySelector("#dlgsearch .srcho .sl").textContent.includes("출재"));
     await page.keyboard.press("Enter");
     const picked = await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name);
-    assert.ok(picked.includes("예산"), picked);
+    assert.ok(picked.includes("출재"), picked);
     await context.close();
   }],
   ["a Korean browser gets Korean; Settings switches to English at once", async ({ browser }) => {
@@ -86,12 +86,12 @@ export const tests = [
     const { page, context } = await openPage(browser);
     await openSample(page);
     const items = () => page.$$eval("#sidetree li[role=treeitem]:not(.tfile)", (els) => els.map((e) => e.dataset.path + "=" + e.querySelector(":scope > .trow .n").textContent));
-    assert.deepEqual(await items(), ["=14", "고객=3", "보관=3", "재무=5", "채용=3"]);
+    assert.deepEqual(await items(), ["=14", "보관=3", "보상=3", "재보험=5", "채용=3"]);
     await page.focus('#sidetree li[data-path=""]');
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowRight");
-    assert.ok((await items()).includes("재무/보고서=1"), (await items()).join(" "));
-    assert.equal(await page.getAttribute('#sidetree li[data-path="재무"]', "aria-expanded"), "true");
+    assert.ok((await items()).includes("재보험/보고서=1"), (await items()).join(" "));
+    assert.equal(await page.getAttribute('#sidetree li[data-path="재보험"]', "aria-expanded"), "true");
     await page.keyboard.press("Enter");
     assert.equal(await shownCount(page), 5);
     await page.keyboard.press("ArrowDown");
@@ -123,15 +123,15 @@ export const tests = [
     assert.equal(await page.getAttribute('#sidetree li.tfile:has-text("interview-notes.txt")', "aria-selected"), "true");
     assert.ok((await page.locator('#sidetree li.tfile.near').count()) >= 2, "its related files marked");
     /* selected in the graph, a file in a closed folder is shown: its folder opened */
-    await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "customers.csv")));
-    assert.equal(await page.getAttribute('#sidetree li[data-path="고객"]', "aria-expanded"), "true");
+    await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "claimants.csv")));
+    assert.equal(await page.getAttribute('#sidetree li[data-path="보상"]', "aria-expanded"), "true");
     await context.close();
   }],
   ["the search box's clear button sits at its end and clears it", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page);
     await page.keyboard.press("Control+k");
-    await page.keyboard.type("예산");
+    await page.keyboard.type("출재");
     const input = await page.locator("#dlgsearch .srchq").boundingBox(), x = await page.locator("#dlgsearch .srchx").boundingBox();
     assert.ok(input.x + input.width - (x.x + x.width) >= 6 && input.x + input.width - (x.x + x.width) <= 16, "near the end, inside");
     await page.click("#dlgsearch .srchx");
@@ -193,13 +193,13 @@ export const tests = [
     assert.match(await page.locator("#dlgsearch .askmsg.bot").last().textContent(), /Hiring plan 2027\.pptx/);
     await page.click('#dlgsearch [data-ask="reset"]');
     await page.keyboard.press("Escape");
-    /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
+    /* with the dictionary: 수입보험료액 is a synonym of 수입보험료, and the question finds the documents holding 수입보험료 */
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE_DICT);
     await page.waitForSelector("#termsview .tcount");
     await page.evaluate(() => FUZZYDOCS.app.setView("home"));
-    a = await ask("3분기 매출액 목표는 어디 있어?");
-    assert.match(await a.textContent(), /2026 예산 계획/);
+    a = await ask("3분기 수입보험료액 목표는 어디 있어?");
+    assert.match(await a.textContent(), /2026 재보험 계획/);
     await a.locator(".asklink[data-light]").click();
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
@@ -303,7 +303,7 @@ export const tests = [
   }],
   ["the folder read survives a reload: the same documents and view at once, marked kept; opened again, only a changed file is read; forgotten, gone", async ({ browser }) => {
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-kept-")), "sample");
-    cpSync(path.join(import.meta.dirname, "../../../fixtures/sample"), dir, { recursive: true });
+    cpSync(path.join(import.meta.dirname, "../../../fixtures/insurer/testdrive"), dir, { recursive: true });
     const { page, context, errors } = await openPage(browser);
     await page.setInputFiles("#picker", dir);
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length > 0, null, { timeout: 20000 });

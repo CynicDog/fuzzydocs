@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { openPage, openSample } from "../launcher.mjs";
 
-const SAMPLE_GLOSSARY = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+const SAMPLE_GLOSSARY = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
 async function settled(page) {
   await openSample(page);
@@ -34,11 +34,11 @@ export const tests = [
   ["clicking a document selects it; its neighbours are the related documents; empty space clears", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await settled(page);
-    const i = await indexOf(page, "2026 예산 계획.docx");
+    const i = await indexOf(page, "2026 재보험 계획.docx");
     await clickNode(page, i);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), i);
     const near = await page.evaluate((j) => FUZZYDOCS.app.corpus.neighbours(j).map((x) => FUZZYDOCS.app.corpus.docs[x.doc].name).sort(), i);
-    assert.deepEqual(near, ["2026 예산 계획 (최종).docx", "3분기 실적 보고.pptx", "분기 매출 시트.xlsx", "예산_집계.xlsx"]);
+    assert.deepEqual(near, ["2026 재보험 계획 (최종).docx", "3분기 출재 실적 보고.pptx", "분기 수입보험료 시트.xlsx", "출재_집계.xlsx"]);
     assert.ok(await page.isVisible("#gclear"));
     const box = await page.locator("#graph").boundingBox();
     /* empty space at the graph's left edge (the reader is at the top right corner) */
@@ -72,7 +72,7 @@ export const tests = [
   ["topics are found and named; topics and folders group together or alone; groups keep apart; the toolbar zooms", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await settled(page);
-    const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { by: g.by, same: g.of[names("2026 예산 계획.docx")] === g.of[names("3분기 실적 보고.pptx")], apart: g.of[names("2026 예산 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
+    const groups = await page.evaluate(() => { const g = FUZZYDOCS.graph.groups(); const names = (n) => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === n); return { by: g.by, same: g.of[names("2026 재보험 계획.docx")] === g.of[names("3분기 출재 실적 보고.pptx")], apart: g.of[names("2026 재보험 계획.docx")] !== g.of[names("interview-notes.txt")], name: g.names[g.of[names("interview-notes.txt")]] }; });
     assert.deepEqual(groups, { by: { topics: true, folders: false }, same: true, apart: true, name: "interview · candidate" });
     await page.click('#ggroups button[data-groups="folders"]');
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.graph.groups().by), { topics: true, folders: true });
@@ -432,7 +432,7 @@ export const tests = [
     await page.evaluate(() => FUZZYDOCS.graph.setShape("tree"));
     await page.waitForFunction(() => FUZZYDOCS.graph.settled());
     const box = await page.locator("#graph").boundingBox();
-    const at = await page.evaluate(() => { const i = FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "customer-onboarding.docx"); return { i, xy: FUZZYDOCS.graph.screenOf(i) }; });
+    const at = await page.evaluate(() => { const i = FUZZYDOCS.app.corpus.docs.findIndex((d) => d.name === "claimant-onboarding.docx"); return { i, xy: FUZZYDOCS.graph.screenOf(i) }; });
     /* far to the right of the name: nothing */
     await page.mouse.click(box.x + Math.min(box.width - 60, at.xy[0] + 600), box.y + at.xy[1]);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), -1, "the row's empty right is not the file");
@@ -526,7 +526,7 @@ export const tests = [
     await page.click('#gshape button[data-shape="tree"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const tops = () => page.evaluate(() => FUZZYDOCS.graph.treeRows().filter((r) => r.depth === 0).map((r) => r.name));
-    assert.deepEqual(await tops(), ["고객", "보관", "재무", "채용"], "the folders first");
+    assert.deepEqual(await tops(), ["보관", "보상", "재보험", "채용"], "the folders first");
     await page.click('#sideseg button[data-side="terms"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "terms" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const check = await page.evaluate(() => {
@@ -552,7 +552,7 @@ export const tests = [
     assert.equal(check.tops[check.tops.length - 1], "(no term)", "the documents of no term last");
     await page.click('#sideseg button[data-side="folders"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "folders" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
-    assert.deepEqual(await tops(), ["고객", "보관", "재무", "채용"]);
+    assert.deepEqual(await tops(), ["보관", "보상", "재보험", "채용"]);
     assert.deepEqual(errors, []);
     await context.close();
   }],

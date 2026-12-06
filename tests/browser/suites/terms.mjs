@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// 용어: a dictionary opened, its tree, the overview and a term's use in the sample folder; a bad file refused by name.
+// 용어: a dictionary opened, its tree, the overview and a term's use in the test drive; a bad file refused by name.
 
 import assert from "node:assert/strict";
 import path from "node:path";
 import { ENTERPRISE_COUNT } from "../../../src/page/interface/terms/enterprise.js";
 import { openPage, openSample } from "../launcher.mjs";
 
-const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
 export const tests = [
   ["Terms: a dictionary opened from JSON, its overview, and a term's columns and mentions; its type the IT meta's", async ({ browser }) => {
@@ -25,10 +25,10 @@ export const tests = [
     assert.equal(await page.locator("#termsview .tterm").count(), 18, "a small dictionary opens whole");
     assert.match(await page.textContent("#termsview .tmain"), /Used most[\s\S]*Not registered[\s\S]*Not used/);
     assert.ok((await page.locator('#termsview .tchips .tchip:has-text("항목")').count()) === 1, "a column name no term names");
-    /* 마감일 is a term; the sample's "1분기" is near none, but an unknown name near a term points at it */
+    /* 마감일 is a term; the test drive's "1분기" is near none, but an unknown name near a term points at it */
     const pointed = await page.$$eval("#termsview .tchip.near", (els) => els.map((e) => e.textContent));
     assert.ok(pointed.every((p) => p.includes("→")), pointed.join(" | "));
-    await page.click('#termsview .tterm[data-term] >> text=예산');
+    await page.click('#termsview .tterm[data-term] >> text=/^출재$/');
     assert.equal(await page.locator("#termsview .tcolsof tbody tr").count(), 4);
     /* the type is the IT meta's: with none open, the dictionary declares none, and nothing is flagged */
     assert.equal(await page.locator("#termsview .tcolsof tbody tr.off").count(), 0);
@@ -42,9 +42,9 @@ export const tests = [
     assert.equal(await page.getAttribute('#termsview button[data-tab="entry"]', "aria-pressed"), "true");
     assert.equal(await page.inputValue("#termsview .enform [data-name]"), "항목");
     await page.click("#termsview .tdhome");
-    await page.click('#termsview .tterm[data-term] >> text=예산');
-    await page.fill("#termsview .tfind", "revenue");
-    assert.deepEqual(await page.$$eval("#termsview .tterm .tname", (els) => els.map((e) => e.textContent)), ["매출"], "found by a synonym");
+    await page.click('#termsview .tterm[data-term] >> text=/^출재$/');
+    await page.fill("#termsview .tfind", "written premium");
+    assert.deepEqual(await page.$$eval("#termsview .tterm .tname", (els) => els.map((e) => e.textContent)), ["수입보험료"], "found by a synonym");
     /* a file opens in the graph's reader */
     await page.click("#termsview .ttable .tdoc >> nth=0");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
@@ -158,9 +158,9 @@ export const tests = [
   ["Terms: the page's tables, on 컬럼으로 사용된 문서: 10 rows a page and page numbers, 25 from a menu; a header sorts descending, ascending, then not; one box finds rows; a column filtered from its popover; the state kept when the page is drawn again; 언급한 문서 20 chips, then more", async ({ browser }) => {
     const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
-    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-cols-")), "매출들");
+    const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-cols-")), "수입보험료들");
     mkdirSync(dir);
-    for (let i = 1; i <= 23; i++) writeFileSync(path.join(dir, `지점${String(i).padStart(2, "0")}.csv`), `지점,매출\n본점,${i * 100}\n${i % 3 ? "분점" : ""},${i * 120}\n`);
+    for (let i = 1; i <= 23; i++) writeFileSync(path.join(dir, `지점${String(i).padStart(2, "0")}.csv`), `지점,수입보험료\n본점,${i * 100}\n${i % 3 ? "분점" : ""},${i * 120}\n`);
     const { page, context, errors } = await openPage(browser);
     /* WebKit now and then stalls handing a folder to the input (as tests/browser/launcher.mjs says): loaded again, once */
     try {
@@ -176,7 +176,7 @@ export const tests = [
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
-    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "매출").id);
+    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "수입보험료").id);
     await page.click(`#termsview .ttree [data-term="${id}"]`);
     const t = page.locator('#termsview [data-dt="term.cols"]');
     const rows = () => t.locator("tbody tr").count();
@@ -255,7 +255,7 @@ export const tests = [
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
-    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "매출").id);
+    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "수입보험료").id);
     await page.click(`#termsview .ttree [data-term="${id}"]`);
     assert.ok((await page.locator("#termsview .tspace .spmap .sppt").count()) >= 3);
     /* the second word picked: its cosine is the one worked out, the same as in its row */
@@ -338,10 +338,10 @@ export const tests = [
     assert.ok(Math.abs(p2.cam.yaw - p1.cam.yaw) > 0.5 && Math.abs(p2.cam.pitch - p1.cam.pitch) > 0.1, "turned on both axes");
     assert.deepEqual([p2.cam.tx, p2.cam.ty, p2.cam.tz], [p1.cam.tx, p1.cam.ty, p1.cam.tz]);
     /* a word found */
-    await page.fill("#termsview .mmfind input", "매출");
+    await page.fill("#termsview .mmfind input", "수입보험료");
     await page.press("#termsview .mmfind input", "Enter");
     await still();
-    assert.equal((await probe()).focus, "매출");
+    assert.equal((await probe()).focus, "수입보험료");
     await page.fill("#termsview .mmfind input", "zzqxv");
     await page.press("#termsview .mmfind input", "Enter");
     assert.match(await page.textContent("#termsview .mmsay"), /zzqxv/);
@@ -349,7 +349,7 @@ export const tests = [
     const c = await page.evaluate(() => { const el = document.querySelector("#termsview canvas.mmcanvas"); return [el.width / (devicePixelRatio || 1) / 2, el.height / (devicePixelRatio || 1) / 2]; });
     await page.mouse.dblclick(box.x + c[0], box.y + c[1]);
     await page.waitForSelector("#termsview .tname1");
-    assert.match(await page.textContent("#termsview .tname1"), /매출/);
+    assert.match(await page.textContent("#termsview .tname1"), /수입보험료/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -635,14 +635,14 @@ export const tests = [
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
-    await page.click('#termsview .tterm[data-term] >> text=집행률');
+    await page.click('#termsview .tterm[data-term] >> text=출재율');
     const sec = page.locator("#termsview .tformulas");
-    assert.match(await sec.textContent(), /3분기 실적 보고\.pptx/);
+    assert.match(await sec.textContent(), /3분기 출재 실적 보고\.pptx/);
     assert.match(await sec.textContent(), /95\.94[\s\S]*98/);
     assert.match(await sec.textContent(), /2 rows, 0 blank/);
-    await page.click('#termsview .tterm[data-term] >> text=/^예산$/');
+    await page.click('#termsview .tterm[data-term] >> text=/^출재$/');
     assert.match(await page.textContent("#termsview .tformulas"), /words/);
-    assert.equal(await page.textContent("#termsview .tformulas mark"), "배");
+    assert.equal(await page.textContent("#termsview .tformulas mark"), "출");
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -659,9 +659,9 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.privacy.matches.some((m) => m.header === "이름"));
     /* masking is off when the page opens: turned on for the session */
     await page.evaluate(() => FUZZYDOCS.app.actions.setMasking(true));
-    /* the reader: customers.csv's 이름 column masked whole, its other columns as they are */
+    /* the reader: claimants.csv's 이름 column masked whole, its other columns as they are */
     await page.click('#navbar button[data-view="graph"]');
-    const i = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "고객/customers.csv"));
+    const i = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "보상/claimants.csv"));
     await page.evaluate((j) => FUZZYDOCS.app.select(j), i);
     await page.click('#rtabs button[data-tab="content"]');
     const cells = await page.$$eval("#rbody td.masked", (els) => els.map((e) => e.textContent));
@@ -697,7 +697,7 @@ export const tests = [
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-reg-"));
-    writeFileSync(path.join(dir, "sensitive.json"), JSON.stringify([{ column: "이름", enc_type: "이름" }, { table: "customers", column: "고객번호", enc_type: "계좌번호", rule: "BACK2" }]));
+    writeFileSync(path.join(dir, "sensitive.json"), JSON.stringify([{ column: "이름", enc_type: "이름" }, { table: "claimants", column: "사고번호", enc_type: "계좌번호", rule: "BACK2" }]));
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     const open = async (kind, file) => {
@@ -711,7 +711,7 @@ export const tests = [
     await open("sensitive", "sensitive.json");
     const reader = async () => {
       await page.click('#navbar button[data-view="graph"]');
-      await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "고객/customers.csv")));
+      await page.evaluate(() => FUZZYDOCS.app.select(FUZZYDOCS.app.corpus.docs.findIndex((d) => d.path === "보상/claimants.csv")));
       await page.click('#rtabs button[data-tab="content"]');
       return page.$$eval("#rbody td.masked", (els) => els.map((e) => e.textContent));
     };
@@ -800,7 +800,7 @@ export const tests = [
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-schema-"));
-    writeFileSync(path.join(dir, "schema.csv"), "SERVER,SCHEMA,TABLE,COLNAME,TYPENAME,LENGTH,SCALE\ngold,CRM,TBCUST,고객번호,VARCHAR,10,\ngold,CRM,TBCUST,이름,VARCHAR,100,\ngold,CRM,TBCUST,지역,VARCHAR,20,\ngold,CRM,TBETC,X,INTEGER,,\n");
+    writeFileSync(path.join(dir, "schema.csv"), "SERVER,SCHEMA,TABLE,COLNAME,TYPENAME,LENGTH,SCALE\ngold,CLM,TBCLAIMANT,사고번호,VARCHAR,10,\ngold,CLM,TBCLAIMANT,이름,VARCHAR,100,\ngold,CLM,TBCLAIMANT,지역,VARCHAR,20,\ngold,CLM,TBETC,X,INTEGER,,\n");
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -818,14 +818,14 @@ export const tests = [
     await page.click('#termsview button[data-govsub="catalog"]');
     /* every table listed, by server; the one picked shows its columns, types and the folder's extract of it */
     assert.equal(await page.locator("#termsview button[data-gtable]").count(), 2);
-    await page.click('#termsview button[data-gtable*="TBCUST"]');
+    await page.click('#termsview button[data-gtable*="TBCLAIMANT"]');
     const main = await page.textContent("#termsview .gpane");
-    assert.match(main, /gold\.CRM\.TBCUST/);
+    assert.match(main, /gold\.CLM\.TBCLAIMANT/);
     assert.match(main, /VARCHAR\(10\)/);
-    assert.match(main, /customers\.csv/);
+    assert.match(main, /claimants\.csv/);
     /* a term named in the table opens on its page, with its columns in the database */
-    await page.click('#termsview .gpane button.tchip[data-term] >> text=고객번호');
-    assert.match(await page.textContent("#termsview .tmain"), /In the database[\s\S]*gold\.CRM\.TBCUST[\s\S]*고객번호/);
+    await page.click('#termsview .gpane button.tchip[data-term] >> text=사고번호');
+    assert.match(await page.textContent("#termsview .tmain"), /In the database[\s\S]*gold\.CLM\.TBCLAIMANT[\s\S]*사고번호/);
     assert.deepEqual(errors, []);
     await context.close();
   }],

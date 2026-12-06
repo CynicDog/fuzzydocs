@@ -21,8 +21,8 @@ name) and 데이터타입 (data type), and optionally 설명 (definition). It is
 
 English keys are read too: `major`, `middle`, `minor`, `name`, `synonyms`, `formula`, `koreanName`, `dataType`,
 `description`. Synonyms may be a list or a string split by commas, semicolons or slashes. The dictionary is kept in the
-browser (local storage) and can be cleared; it is never sent anywhere. `fixtures/glossary.sample.json` is an example
-matching the sample folder, used by the tests.
+browser (local storage) and can be cleared; it is never sent anywhere. `fixtures/insurer/glossary.test.json` is an
+example matching the test drive (`fixtures/insurer/testdrive`), used by the tests.
 
 ## The built-in dictionary
 
