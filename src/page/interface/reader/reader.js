@@ -20,7 +20,7 @@
 // A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
 // share: a card opens its document, a word lights every document that holds it.
 
-import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText } from "../app/index.js";
+import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText, termCount, termDocs } from "../app/index.js";
 import { blockRenderer } from "./render.js";
 
 const BLOCKS_SHOWN = 600;
@@ -147,6 +147,15 @@ export function mountReader(app) {
       const max = kw.length ? kw[0][1] : 1;
       body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
+    } else if (tab === "terms") {
+      /* the dictionary's terms in this document, most often first: picked, a term lights every document that has it;
+         its ↗ opens its page in Terms */
+      const g = app.state.glossary, by = termDocs(app);
+      const found = !g || !by ? [] : g.terms.filter((t) => by.get(t.id).has(d)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, by.get(t.id).get(d))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
+      const max = found.length ? found[0].n : 1;
+      body.innerHTML = !g ? `<p class="rempty">${esc(app.t("side.noDict"))}</p>` : found.length ? `<p class="kwhint">${esc(app.t("reader.termsHint"))}</p>` +
+        found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.join(" › "))}"><span>${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" title="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}">↗</button></div>`).join("")
+        : `<p class="rempty">${esc(app.t("reader.noTerms"))}</p>`;
     } else if (tab === "related") {
       const near = app.corpus.neighbours(d);
       body.innerHTML = near.length ? near.map(({ doc: j, edge }) => {
@@ -225,6 +234,18 @@ export function mountReader(app) {
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-read-again]")) { app.actions.readAgain(); return; }
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    /* a term of the 용어 tab: its page in Terms, or its documents lit on the canvas (again, let go) */
+    const tp = e.target.closest("button[data-rtermpage]");
+    if (tp) { app.setView("terms"); app.actions.openTerm(Number(tp.dataset.rtermpage)); return; }
+    const rt = e.target.closest("button[data-rterm]");
+    if (rt) {
+      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app);
+      if (!t || !by) return;
+      if (app.state.query === t.name) app.setQuery("", null);
+      else app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
+      for (const b of body.querySelectorAll("button[data-rterm]")) { const x = app.state.glossary.terms.find((y) => y.id === Number(b.dataset.rterm)); b.setAttribute("aria-pressed", String(!!x && app.state.query === x.name)); }
+      return;
+    }
     /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
     const kw = e.target.closest("button[data-term]");
     if (kw) {
