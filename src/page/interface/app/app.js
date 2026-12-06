@@ -23,7 +23,7 @@ export function createApp() {
     state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
-    /** the AI turned on (bootstrap sets it, docs/concepts/ai.md): its kind, provider, where it runs, its settings */
+    /** the AI turned on (bootstrap sets it, docs/09-ask-and-ai.md): its kind, provider, where it runs, its settings */
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
     privacy: { on: false, masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },

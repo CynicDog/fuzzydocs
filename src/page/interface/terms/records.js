@@ -16,7 +16,7 @@
 //     - the data type its columns hold;
 //     - the groups it most likely goes in, by the dictionary's words, meaning and tables, each with how likely;
 //     - values from its columns.
-//   What is suggested, and how it was measured, is application/glossary's suggestions (docs/concepts/suggestions.md).
+//   What is suggested, and how it was measured, is application/glossary's suggestions (docs/07-term-suggestions.md).
 // - **The terms:** a table (../table) with a column for each layer, newest first, paged, sorted and filtered, kept on
 //   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.

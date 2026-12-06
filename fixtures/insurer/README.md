@@ -4,15 +4,16 @@ An English corpus of a fictional Irish non-life insurer, for trying fuzzydocs on
 documents, its records, its SQL and its databases' schema, all of one world. Everything is invented; identifiers are
 valid under their standards and belong to nobody (`WORLD.md`, "Identifiers").
 
-The rendered shared drive is committed: `drive/Kestrelmoor Insurance DAC/`, 522 files (125 .sql, 118 .pdf, 96 .docx,
-77 .xlsx, 45 images, 20 .csv, 19 emails, 18 .pptx), and `drive/registry/` with the schema and the sensitive columns.
+The rendered shared drive is committed: `drive/`, 522 files: `drive/Kestrelmoor Insurance DAC/` (125 .sql, 118 .pdf,
+96 .docx, 77 .xlsx, 45 images, 18 .csv, 19 emails, 18 .pptx, an XML payment file and a Markdown report), and
+`drive/registry/` with the schema and the sensitive columns (four files).
 Open the drive's folder in the page. To make it again:
 
 ```sh
 npm run corpus:insurer        # simulate, check, render into fixtures/insurer/drive
 ```
 
-In the page, Settings › Privacy › Built-in example loads the company's schema and personal data columns, and Terms ›
+In the page, Settings › Personal data › Built-in example loads the company's schema and personal data columns, and Terms ›
 + Add a dictionary › The Enterprise Business Dictionary adds the dictionary its columns and documents are written in.
 
 ## The Korean edition
@@ -56,7 +57,7 @@ The corpus is three layers, each checked against the one below it.
    storm's recovery is the layers' arithmetic). It writes `world/facts.json`, the tables in `world/tables/`, and the
    registry in `world/registry/`.
 2. **The databases.** `tools/fixtures/insurer/databases.mjs`: seven servers in four dialects (Db2, PostgreSQL, SQL
-   Server, Spark), 64 tables, every column with the business term it holds and, for personal data, how it is masked,
+   Server, Spark), 78 tables and 677 columns, every column with the business term it holds and, for personal data, how it is masked,
    with the strays any real estate has. It gives the schema (`schema-syscat.csv`, `schema.json`), the sensitive
    columns (`sensitive.json`, `sensitive.csv`), each server's DDL, and the page's built-in example.
 3. **The documents.** `docs/` holds what people in the company wrote, one Markdown file each with its author, date,
@@ -79,7 +80,7 @@ The standards the corpus relies on, and what was and was not verified, are in `S
 
 ## What it does not have yet
 
-- One year of documents (2025): 214 written (89 documents, 125 SQL files) and 308 kept as data; the world simulates
+- One year of documents (2025): 214 written (95 documents, 119 SQL files) and 308 kept as data; the world simulates
   five years and can carry more.
 - Office files checked by strict parsers (python-docx, openpyxl, python-pptx), not yet by Office itself.
 - Four Db2 query forms metchurial-js does not yet read: VALUES as a row source (in a CTE or in FROM), GROUPING SETS,

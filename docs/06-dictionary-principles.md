@@ -1,12 +1,19 @@
-# Organizing meaning: lessons from building a dictionary
+# Dictionary principles: lessons from building a dictionary
 
-These notes come from building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary (758 terms, 20
-subject areas, 101 subjects, 90 formulas, each term in Korean too), first as three dictionaries (enterprise, insurance, finance and actuarial)
-and then merged into one. The work was about a company's data, but most of what it taught is older than computers and wider
-than IT. Librarians, terminologists, lexicographers and data modellers have each solved parts of the same problem: how
-to give a growing body of knowledge names that many people can find, agree on and keep using for years. The lessons
-below apply to a company glossary, a research group's shared vocabulary, a library, a product catalogue or a person's own
-notes.
+This document holds what building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary taught about
+organizing meaning: sixteen lessons, the principles without IT, and where this dictionary still falls short. What the
+dictionary is and how the page uses it is in [Business terms](05-business-terms.md); how the page suggests a new
+term's place and synonyms is in [Term suggestions](07-term-suggestions.md).
+
+Previous: [Business terms](05-business-terms.md). Next: [Term suggestions](07-term-suggestions.md).
+
+The dictionary has 758 terms in 20 subject areas and 101 subjects, with 90 formulas, each term in Korean too
+([Business terms](05-business-terms.md#the-built-in-dictionary)). It was built first as three dictionaries
+(enterprise, insurance, finance and actuarial) and then merged into one. The work was about a company's data, but most
+of what it taught is older than computers and wider than IT. Librarians, terminologists, lexicographers and data
+modellers have each solved parts of the same problem: how to give a growing body of knowledge names that many people
+can find, agree on and keep using for years. The lessons below apply to a company glossary, a research group's shared
+vocabulary, a library, a product catalogue or a person's own notes.
 
 Each lesson states the principle, says why it holds, and says what we did (or failed to do) in this dictionary.
 
@@ -254,8 +261,8 @@ move is to name it, watch it, and promote whatever grows large in it into a cate
 (time, location, measure, identifier and status, document) is the home for cross-cutting concepts. When the three
 dictionaries were merged, areas that were one domain became one area rather than standing side by side: the ledger,
 IFRS 9 and IFRS 17 are subjects of Finance and accounting; Solvency II's provisions and requirements, K-ICS and Basel
-III of Risk and capital; an insurer's reserves and the actuary's reserving methods of Actuarial. Each of the 99 subjects
-has three terms or more, so none is a category of one.
+III of Risk and capital; an insurer's reserves and the actuary's reserving methods of Actuarial. Each of the 101
+subjects has three terms or more, so none is a category of one.
 
 ### 9. Name things at the level people speak
 
@@ -331,8 +338,8 @@ smaller extension.
 
 *In this dictionary:* the built-in dictionary is meant as that core, a starting backbone that a company copies and
 extends; its three parts (business, finance and risk, insurance) share one set of names, so a column leads to one term
-whatever part its table belongs to. The page already supports several dictionaries side by side. It doesn't yet support explicit mappings between
-them.
+whatever part its table belongs to. The page keeps several dictionaries side by side, one in use at a time. It doesn't
+yet support explicit mappings between them.
 
 ### 13. Every entry needs an owner who can say yes
 
@@ -423,7 +430,7 @@ ask when it's wrong.**
 
 Being honest about the gaps is part of the method:
 
-- **Labels per language.** Each term has one Korean name in a field of its own. SKOS's model, with one preferred label
+- **Labels per language.** Each term has one Korean name, and a Korean definition and note, in fields of their own. SKOS's model, with one preferred label
   per language plus alternative labels per language, is better and would let more languages be added without changing
   the dictionary's shape.
 - **Relationships beyond the tree.** There are no "related term" or "part of" links. The page finds related terms
@@ -435,7 +442,8 @@ Being honest about the gaps is part of the method:
   the reason for each deprecation (8.1), and quasi-synonyms aren't told apart from synonyms (7.2.4).
 - **A systemic check.** No test yet checks that the genus each definition names is itself a term of the dictionary or a
   basic concept (6.3.2).
-- **Contexts.** Several dictionaries can sit side by side, but there are no mappings between them.
+- **Contexts.** Several dictionaries can be kept side by side, one in use at a time, but there are no mappings between
+  them.
 
 Each of these is a small change to the dictionary's shape, and each one matters more as the dictionary grows.
 

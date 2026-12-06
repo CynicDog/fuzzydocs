@@ -7,6 +7,22 @@ Semantic Versioning.
 
 ### Added
 
+- **The documentation, grouped by concept.** `docs/` holds ten documents in reading order, each opening with what it
+  covers and linking its neighbours: Overview, Reading documents, Search and relevance, The meaning space (LSA),
+  Business terms, Dictionary principles, Term suggestions (with its generated report), Data governance, Ask and AI,
+  and Keeping. They replace the fifteen files of `docs/concepts/`, one per feature; overlapping parts are merged.
+  The README has a Documentation section listing them.
+- **The meaning space (LSA)**, a document of its own: why the page has it, with a small example run in Node; the rows
+  (passages, at most 64 a document, definitions), the weights, the vocabulary and the folding; the randomized SVD as
+  written, with its cost and timings; how a query is placed; everything that uses the space; when it is made again;
+  and its limits.
+- **`npm run check:docs`** (`tools/docs/check.mjs`), run by `npm run lint`: every relative link and anchor resolves,
+  every repository path in a code span exists, a number written beside a constant's name is its value, the built-in
+  dictionary's and registry's counts the docs quote are the code's and the data's, and the README lists every doc.
+- **The wiki, published from `docs/`** by `.github/workflows/wiki.yml` on every push to main that changes the docs
+  (and by hand): `tools/docs/wiki.mjs` writes each doc as a page, links to docs as wiki links with their anchors and
+  links to code as github.com addresses, with Home, a sidebar in reading order and a footer saying where to edit. The
+  wiki needs its first page created once in the web UI.
 - The built-in **Enterprise Business Dictionary in Korean.** Every term has a Korean definition and note, written by
   KS X ISO 704 as a Korean standard writes them (one noun phrase, the broader concept last; the note in sentences), the
   Korean sources they follow (보험업법 and its 시행령, 보험업감독규정, 상법 보험편, 개인정보 보호법, the tax laws,
@@ -25,6 +41,14 @@ Semantic Versioning.
 
 ### Changed
 
+- The docs are current with the code: masking is off until turned on, and personal data is the IT meta's, not the
+  dictionary's; the semantic model is read from the IT meta (no Ossie page, no relationships accepted by hand); a term's
+  mentions are whole words; related documents have no limit on neighbours by default; SQL is read in a pool of up to
+  four workers; a standard named exactly by one term is sure; 스키마's sections are 표준 컬럼, 카탈로그, 개인정보 현황,
+  시맨틱 모델 (Ossie) and 관리; the dictionary's counts (758 terms, 101 subjects) and the suggestion evaluation's
+  numbers on them; the insurer corpus's 78 tables and 95 documents and 119 SQL files. `docs/concepts/ossie.md`, which
+  #152 left with a heading run into a sentence and a stray code fence, is rewritten.
+- `node tools/eval/suggest.mjs` writes `docs/07-term-suggestions-report.md`.
 - Korean names are the official ones, the earlier or practice name kept as a synonym: K-ICS's legal names (지급여력비율,
   지급여력금액, 지급여력기준금액), K-IFRS's (수익, 발생기준, 비금융위험에 대한 위험조정, 보험금융수익(비용)), the
   상법's and 보험업법's (보험인수, 청구권대위, 모집수수료, 보험중개사번호), the 공통표준용어's (직원번호,

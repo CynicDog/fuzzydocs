@@ -1,6 +1,6 @@
-# Suggestions: evaluation report
+# Term suggestions: evaluation report
 
-Written by `node tools/eval/suggest.mjs`; docs/concepts/suggestions.md says what is measured and why. Do not edit by hand.
+Written by `node tools/eval/suggest.mjs`; [Term suggestions](07-term-suggestions.md) says what is measured and why. Do not edit by hand.
 
 - **Corpus:** fixtures/insurer (drive and docs), 1381 documents read by the page's own readers (images not read: no OCR); 1055 column names in the folder's tables. The registry: the built-in Kestrelmoor schema, 78 tables, 275 standard columns.
 - **Gold:** the built-in Enterprise Business Dictionary, 758 terms in 101 subjects and 20 subject areas, in three parts: Business 244 terms in 36 subjects and 10 subject areas; Finance and risk 275 terms in 32 subjects and 3 subject areas; Insurance 239 terms in 33 subjects and 7 subject areas. A term's subject is predicted among all 101.

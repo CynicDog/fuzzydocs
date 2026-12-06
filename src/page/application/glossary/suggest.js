@@ -129,7 +129,7 @@ export function suggestTerm(header, ctx) {
 }
 
 /* the group a new term belongs in: suggestions.js's group fusion (the dictionary's words, the Korean names, the space
-   of meaning and the schema's tables, measured held out in docs/concepts/suggestions.md), taken only when sure: the
+   of meaning and the schema's tables, measured held out in docs/07-term-suggestions.md), taken only when sure: the
    subject when its confidence reaches the sure threshold, else its subject area alone when that is sure, else none,
    so a place filled in is right about five times in six */
 function placeOf(draft, ctx) {
