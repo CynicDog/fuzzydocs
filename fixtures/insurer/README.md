@@ -49,9 +49,9 @@ The standards the corpus relies on, and what was and was not verified, are in `S
   can carry more.
 - Office files that fuzzydocs reads but that Office itself may not open (the fixture writers write the parts the page
   reads).
-- Db2 DDL that metchurial-js parses: its Db2 grammar does not yet read column definitions (CREATE TABLE, DECLARE
-  GLOBAL TEMPORARY TABLE), three-part COMMENT ON COLUMN, VALUES in a CTE or FROM, GROUPING SETS, REGEXP_LIKE or
-  LISTAGG … WITHIN GROUP. The Db2 SQL documents are written around these; the Db2 DDL is written as db2look writes it.
+- Four Db2 query forms metchurial-js does not yet read: VALUES as a row source (in a CTE or in FROM), GROUPING SETS,
+  REGEXP_LIKE, and LISTAGG … WITHIN GROUP. The Db2 queries are written around them. DDL is outside metchurial-js's
+  scope (it reads queries), so the servers' DDL is not held to it; the Db2 DDL is written as db2look writes it.
 - A few simplifications in the simulation, named in its comments: the correlations between Solvency II segments, the
   MCR's linear factors, and deferred acquisition costs as a share of unearned premium (the LRC roll-forward shows the
   difference as "other movements").
