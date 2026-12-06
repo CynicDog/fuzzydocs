@@ -94,11 +94,17 @@ Semantic Versioning.
   from the front over 0.65 s (at once with less motion asked for). Drawn on demand, far to near in eight slices of
   depth, each slice's documents one path a colour: about 1 ms a frame for the insurer corpus's 773 documents and
   25,260 links, 60 frames a second while turning.
-- A dictionary's 의미 지도 (map of meaning), beside README and 개요: the folder's space of meaning walked a word at a
-  time, drawn as a term's own map of its words (the word in the middle, its 15 nearest round it in 3D with their
-  cosines, the corner's x, y, z, turned by a drag). It starts at the dictionary's strongest concept; a word clicked
-  becomes the middle; the words looked at stay as a trail to go back by (Esc goes back one); a word typed is jumped
-  to; a term double-clicked opens its page.
+- A dictionary's 의미 지도 (map of meaning), beside README and 개요: every word of the folder's space of meaning at
+  once in 3D (the dictionary's concepts and the folder's 1,800 strongest words, about 2,000 on the insurer corpus),
+  placed by a PCA of their unit vectors (it spreads them about half as wide again as the space's own first three
+  directions, and more evenly), each coloured by a fourth direction, the same every time: a field of stars, all always
+  there. It opens on the dictionary's term with the strongest loading in the space (the longest row of V Σ). The
+  camera turns round the focal word (a drag whirls the field round it, right-drag or Shift-drag moves, the wheel
+  zooms); its 12 nearest glow, joined to it by faint spokes with their cosines as a term's map of its words draws
+  them; every other star is fainter and smaller the less alike it is and the farther from the camera; names on the
+  focal word, its nearest and a few that stand out. A word clicked becomes the focal point, the camera's pivot flying
+  to it, and only the light changes; a word typed is jumped to; a term double-clicked opens.
+  About 0.7 ms a frame at rest, 0.4 ms while turning; 60 frames a second.
 - The graph's Tree by the business terms while the side panel shows 용어: subject area › subject › term › documents,
   each document once, under its strongest term (the one whose names weigh most in it by TF-IDF), those of no term
   last; by the folders again on 폴더.

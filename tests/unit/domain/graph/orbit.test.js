@@ -118,3 +118,22 @@ test("the tree's levels can be other than the folders: a document's term under i
   const folded = treeLayout(docs, new Set(["Finance"]), () => true, { partsOf: (i) => levels[i], sep: "\u001f" });
   assert.equal(folded.rows.length, 3, "a folded area hides its terms and documents");
 });
+
+test("the main directions of many vectors: the first holds the most spread, the same every time, signed the same way; another vector placed as they are", async () => {
+  const { placeOnAxes, principalAxes } = await import("../../../../src/page/domain/relevance/index.js");
+  const n = 300, k = 12, rows = new Float32Array(n * k);
+  for (let i = 0; i < n; i++) {
+    const a = Math.sin(i * 1.3) * 3, b = Math.cos(i * 0.7);
+    for (let c = 0; c < k; c++) rows[i * k + c] = 1 + (c === 0 ? a : c === 1 ? b : 0.01 * Math.sin(i + c));
+  }
+  const { at, spread } = principalAxes(rows, n, k, 3);
+  assert.ok(spread[0] >= spread[1] && spread[1] >= spread[2], spread.join(" "));
+  assert.equal(at.length, n * 3);
+  assert.deepEqual([...principalAxes(rows, n, k, 3).at], [...at]);
+  let far = 0;
+  for (let i = 0; i < n; i++) if (Math.abs(at[i * 3]) > Math.abs(far)) far = at[i * 3];
+  assert.ok(far > 0, "the farthest along the first direction is on its positive side");
+  /* another vector is placed as the rows were: a row placed again lands where it was */
+  const { mean, axes } = principalAxes(rows, n, k, 3), again = placeOnAxes(rows.subarray(7 * k, 8 * k), mean, axes);
+  for (let a = 0; a < 3; a++) assert.ok(Math.abs(again[a] - at[7 * 3 + a]) < 1e-6, `${again[a]} ${at[7 * 3 + a]}`);
+});

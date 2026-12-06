@@ -23,7 +23,7 @@ export function spaceSize(width) {
 }
 const f3 = (x) => (Math.abs(x) < 0.0005 ? "0.000" : x.toFixed(3));
 /* one more direction as a colour: blue for its negative side, red for its positive, grey near nothing */
-const spColour = (t) => (t < 0 ? `hsl(214 ${Math.round(-t * 72)}% ${Math.round(58 - -t * 8)}%)` : `hsl(4 ${Math.round(t * 72)}% ${Math.round(58 - t * 8)}%)`);
+export const spColour = (t) => (t < 0 ? `hsl(214 ${Math.round(-t * 72)}% ${Math.round(58 - -t * 8)}%)` : `hsl(4 ${Math.round(t * 72)}% ${Math.round(58 - t * 8)}%)`);
 const textW = (t) => [...t].reduce((w, ch) => w + (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(ch) ? 12 : 6.6), 0);
 
 /**
