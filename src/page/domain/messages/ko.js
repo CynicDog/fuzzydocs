@@ -49,4 +49,7 @@ export const KO = Object.freeze({
   "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
+  "table.find": "행 {n}개에서 찾기", "table.shown": "행 {total}개 중 {n}개", "table.noMatch": "맞는 행이 없습니다.", "table.sortWhy": "이 열로 정렬합니다: 내림차순, 오름차순, 원래 순서", "table.filterOf": "{col} 필터", "table.filterOn": "{col} 필터 (켜짐)", "table.contains": "들어 있는 글자", "table.every": "모두", "table.nothing": "없음", "table.blank": "(빈 값)", "table.clear": "지우기", "table.close": "닫기", "table.clearAll": "필터 모두 지우기", "more.more": "더 보기 ({n})", "more.less": "접기",
+  "gov.rel.from": "테이블", "gov.rel.to": "조인 대상", "gov.rel.toCols": "대상 컬럼", "gov.rel.how": "찾은 방식", "gov.rel.confirmed": "확인한 쿼리", "gov.server": "서버", "gov.meta.usedIn": "쓰이는 곳", "gov.exposed.out": "내보내는 컬럼", "gov.exposed.from": "원천 컬럼", "terms.c.times": "×{n}", "reader.sql.target": "대상", "reader.sql.from": "원천",
+  "gov.catFind": "테이블 {n}개에서 찾기", "gov.catNone": "맞는 테이블이 없습니다.",
 });

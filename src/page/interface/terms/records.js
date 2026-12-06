@@ -11,12 +11,14 @@
 //     - the data type its columns hold;
 //     - the groups whose terms it sits nearest in the space of meaning;
 //     - values from its columns.
-// - **The terms:** each edited or removed, and rows pasted from a sheet (the first row naming the columns).
+// - **The terms:** a table (../table) with a column for each layer, newest first, paged, sorted and filtered, kept on
+//   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.
 
 import { columnsOf, nearColumnsOf, unknownColumns } from "../../application/glossary/index.js";
 import { groupValues, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
+import { tableHtml } from "../table/index.js";
 
 
 /**
@@ -91,12 +93,20 @@ export function mountRecords(host, app, o) {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
     /* the data type and personal data are the IT meta's to define: not entered here */
     const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
-    const rows = d.records.slice().reverse().slice(0, 200).map((r) => `<tr class="${r.id === st.editing ? "on" : ""}"><td>${esc(r.path.filter(Boolean).join(" › "))}</td><td><b>${esc(r.name)}</b></td><td>${esc(d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · "))}</td><td class="enacts"><button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button></td></tr>`).join("");
+    /* the terms: a column for each layer, the term, its values; the one being edited marked, and on the page shown */
+    const valuesOf = (r) => d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · ");
+    const list = d.records.length ? tableHtml(app, { id: "entry.list", key: d.id, rows: d.records.slice().reverse(), attrs: (r) => (r.id === st.editing ? ' class="on"' : ""),
+      reveal: st.editing >= 0 ? { key: "edit " + st.editing, test: (r) => r.id === st.editing } : undefined, cols: [
+        ...layers.map((l, i) => ({ key: "level" + i, label: l.name, text: (r) => r.path[i] || "" })),
+        { key: "name", label: d.termLabel, text: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b>` },
+        { key: "values", label: app.t("entry.values"), text: valuesOf, filter: false },
+        { key: "", label: "", sort: false, filter: false, cls: "enacts", html: (r) => `<button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button>` },
+      ] }) : "";
     host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
-      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${rows ? `<div class="ttable"><table><thead><tr><th>${esc(layers.map((l) => l.name).join(" › "))}</th><th>${esc(d.termLabel)}</th><th>${esc(app.t("entry.values"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}` +
+      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
       `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
   };
   const refreshHelp = () => { const h = host.querySelector(".enhelpbody"); if (h) h.innerHTML = help(); };

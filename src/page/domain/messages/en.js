@@ -49,4 +49,7 @@ export const EN = Object.freeze({
   "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
+  "table.find": "Find in {n} rows", "table.shown": "{n} of {total} rows", "table.noMatch": "No row matches.", "table.sortWhy": "Sort by this column: descending, then ascending, then as it was", "table.filterOf": "Filter {col}", "table.filterOn": "Filter {col} (on)", "table.contains": "Text it holds", "table.every": "All", "table.nothing": "None", "table.blank": "(blank)", "table.clear": "Clear", "table.close": "Close", "table.clearAll": "Clear filters", "more.more": "Show more ({n})", "more.less": "Show less",
+  "gov.rel.from": "Table", "gov.rel.to": "Joined to", "gov.rel.toCols": "Its column", "gov.rel.how": "Found by", "gov.rel.confirmed": "Queries", "gov.server": "Server", "gov.meta.usedIn": "Where it is used", "gov.exposed.out": "Put out as", "gov.exposed.from": "Read from", "terms.c.times": "×{n}", "reader.sql.target": "Into", "reader.sql.from": "From",
+  "gov.catFind": "Find in {n} tables", "gov.catNone": "No table matches.",
 });

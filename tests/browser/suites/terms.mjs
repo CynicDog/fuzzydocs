@@ -147,14 +147,21 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: 컬럼으로 사용된 문서 a page at a time: page numbers, 10 rows first, 30, 50, 100 or all from a menu", async ({ browser }) => {
+  ["Terms: the page's tables, on 컬럼으로 사용된 문서: 10 rows a page and page numbers, 25 from a menu; a header sorts descending, ascending, then not; one box finds rows; a column filtered from its popover; the state kept when the page is drawn again; 언급한 문서 20 chips, then more", async ({ browser }) => {
     const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "fuzzydocs-cols-")), "매출들");
     mkdirSync(dir);
-    for (let i = 1; i <= 23; i++) writeFileSync(path.join(dir, `지점${String(i).padStart(2, "0")}.csv`), `지점,매출\n본점,${i * 100}\n분점,${i * 120}\n`);
+    for (let i = 1; i <= 23; i++) writeFileSync(path.join(dir, `지점${String(i).padStart(2, "0")}.csv`), `지점,매출\n본점,${i * 100}\n${i % 3 ? "분점" : ""},${i * 120}\n`);
     const { page, context, errors } = await openPage(browser);
-    await page.setInputFiles("#picker", dir);
+    /* WebKit now and then stalls handing a folder to the input (as tests/browser/launcher.mjs says): loaded again, once */
+    try {
+      await page.setInputFiles("#picker", dir, { timeout: 20000 });
+    } catch (e) {
+      if (!/Timeout/.test(String(e && e.message))) throw e;
+      await page.reload();
+      await page.setInputFiles("#picker", dir);
+    }
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 23, null, { timeout: 60000 });
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
@@ -163,30 +170,72 @@ export const tests = [
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "매출").id);
     await page.click(`#termsview .ttree [data-term="${id}"]`);
-    const rows = () => page.locator("#termsview .tcolsof tbody tr").count();
+    const t = page.locator('#termsview [data-dt="term.cols"]');
+    const rows = () => t.locator("tbody tr").count();
+    const files = () => t.locator("tbody tr td:nth-child(1) .tdoc").allTextContents();
     assert.equal(await rows(), 10);
     /* page numbers: 1 2 3, the current one marked; the size from a menu */
-    assert.deepEqual(await page.locator("#termsview .tpages button[data-pg-page]:not([aria-label])").allTextContents(), ["1", "2", "3"]);
-    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "1");
-    await page.click('#termsview .tpages button:text-is("3")');
+    assert.deepEqual(await t.locator(".dt-pages button[data-dt-page]:not([aria-label])").allTextContents(), ["1", "2", "3"]);
+    assert.equal(await t.locator(".dt-pages [aria-current=page]").textContent(), "1");
+    await t.locator('.dt-pages button:text-is("3")').click();
     assert.equal(await rows(), 3, "the last page holds the rest");
-    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "3");
-    await page.click('#termsview .tpages button[aria-label]:first-child');
-    assert.equal(await page.textContent("#termsview .tpages [aria-current=page]"), "2");
-    const per = async (n) => { await page.click("#termsview .tdrop summary"); await page.click(`#termsview .tdrop-menu button[data-pg-per="${n}"]`); };
-    await per(30);
+    assert.equal(await t.locator(".dt-pages [aria-current=page]").textContent(), "3");
+    await t.locator(".dt-pages button[aria-label]").first().click();
+    assert.equal(await t.locator(".dt-pages [aria-current=page]").textContent(), "2");
+    /* the page is kept when the whole page is drawn again (the term picked again) */
+    await page.click(`#termsview .ttree [data-term="${id}"]`);
+    assert.equal(await t.locator(".dt-pages [aria-current=page]").textContent(), "2");
+    assert.deepEqual(await t.locator("[data-dt-per] option").allTextContents(), ["10 a page", "25 a page", "50 a page", "100 a page"]);
+    await t.locator("[data-dt-per]").selectOption("25");
     assert.equal(await rows(), 23);
-    assert.equal(await page.locator("#termsview .tpages button").count(), 0, "one page, no numbers");
-    assert.match(await page.textContent("#termsview .tdrop summary"), /30/);
-    await per(0);
+    assert.equal(await t.locator(".dt-pages button").count(), 0, "one page, no numbers");
+    /* a header: descending, then ascending, then as the rows came */
+    const given = await files();
+    const sorted = [...given].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    await t.locator('[data-dt-sort="file"]').click();
+    assert.equal(await t.locator('th:has([data-dt-sort="file"])').getAttribute("aria-sort"), "descending");
+    assert.match(await t.locator('[data-dt-sort="file"]').textContent(), /↓/);
+    assert.deepEqual(await files(), [...sorted].reverse());
+    await t.locator('[data-dt-sort="file"]').click();
+    assert.equal(await t.locator('th:has([data-dt-sort="file"])').getAttribute("aria-sort"), "ascending");
+    assert.deepEqual(await files(), sorted);
+    await t.locator('[data-dt-sort="file"]').click();
+    assert.equal(await t.locator("th[aria-sort]").count(), 0);
+    assert.deepEqual(await files(), given);
+    /* one box finds rows in any column; typed a key at a time, it keeps its focus */
+    await t.locator("[data-dt-find]").pressSequentially("지점0");
+    assert.equal(await rows(), 9);
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-dt-find")), true);
+    assert.match(await t.locator(".dt-count").textContent(), /9 of 23 rows/);
+    await t.locator("[data-dt-clear]").click();
     assert.equal(await rows(), 23);
-    await per(10);
-    assert.equal(await rows(), 10);
-    /* the menu closes on a click elsewhere */
-    await page.click("#termsview .tdrop summary");
-    assert.equal(await page.locator("#termsview details.tdrop[open]").count(), 1);
-    await page.click("#termsview .tcolsof thead");
-    assert.equal(await page.locator("#termsview details.tdrop[open]").count(), 0);
+    /* no filter row shown: a funnel in a header opens its popover; a column of many values, by its text */
+    assert.equal(await t.locator("thead input").count(), 0);
+    await t.locator('[data-dt-filter="file"]').click();
+    assert.equal(await t.locator(".dt-pop input[data-dt-ftext]").count(), 1);
+    await t.locator(".dt-pop input[data-dt-ftext]").fill("지점2");
+    assert.equal(await rows(), 4);
+    assert.equal(await t.locator('[data-dt-filter="file"].on').count(), 1, "the funnel marked while its filter is on");
+    await page.keyboard.press("Escape");
+    assert.equal(await t.locator(".dt-pop").count(), 0);
+    await t.locator("[data-dt-clear]").click();
+    assert.equal(await t.locator('[data-dt-filter="file"].on').count(), 0);
+    /* the popover closes on a click outside it, its filter kept */
+    await t.locator('[data-dt-filter="file"]').click();
+    await t.locator(".dt-pop input[data-dt-ftext]").fill("없는 이름");
+    assert.match(await t.locator("tbody").textContent(), /No row matches/);
+    await page.click("#termsview .tname1");
+    assert.equal(await t.locator(".dt-pop").count(), 0);
+    assert.equal(await t.locator('[data-dt-filter="file"].on').count(), 1);
+    await t.locator("[data-dt-clear]").click();
+    assert.equal(await rows(), 23);
+    /* 언급한 문서: 20 chips in a card, then the rest on asking, and folded back */
+    const m = page.locator('#termsview [data-more="term.mentions"]');
+    assert.equal(await m.locator(".tdoc").count(), 20);
+    await m.locator("[data-more-add]").click();
+    assert.equal(await m.locator(".tdoc").count(), 23);
+    await m.locator("[data-more-less]").click();
+    assert.equal(await m.locator(".tdoc").count(), 20);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -745,7 +794,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Schema › 개인정보 현황 on the corporate corpus: a pivot of the columns found (kind › name down, folder › file across), and their table sorted by several columns, filtered by each, a page at a time", async ({ browser }) => {
+  ["Schema › 개인정보 현황 on the corporate corpus: a pivot of the columns found (kind › name down, folder › file across), and their table sorted, filtered from its headers' popovers, a page at a time", async ({ browser }) => {
     const { execFileSync } = await import("node:child_process");
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
@@ -767,36 +816,115 @@ export const tests = [
     assert.ok((await pv.locator("tbody tr.pvterm").count()) >= 1, "a kind opens to its columns' names");
     for (let i = 0; i < 6 && !(await pv.locator("thead .pvcol span").allTextContents()).some((t) => /\.(xlsx|csv|sql|md|docx|pptx|json|txt)$/i.test(t)); i++) await pv.locator('thead .pvtog[aria-expanded="false"]').first().click();
     assert.ok((await pv.locator("thead .pvcol span").allTextContents()).some((t) => /\.(xlsx|csv|sql|md|docx|pptx|json|txt)$/i.test(t)), "a folder opens down to its files");
-    /* the table: 10 rows a page, then sorted by kind and, within it, by column */
-    const t = page.locator("#termsview table.gprivt");
+    /* the table: 10 rows a page; all of them on 100 a page */
+    const t = page.locator('#termsview [data-dt="gov.priv"]');
     assert.equal(await t.locator("tbody tr").count(), Math.min(10, matches.length));
-    await page.click("#termsview .tdrop summary");
-    await page.click('#termsview [data-privtable] .tdrop-menu button[data-pg-per="0"]');
-    assert.equal(await t.locator("tbody tr").count(), matches.length);
-    await t.locator('button[data-psort="type"]').click();
-    await t.locator('button[data-psort="column"]').click();
-    assert.equal(await t.locator('th[aria-sort="ascending"]').count(), 2);
-    assert.match(await t.locator('button[data-psort="column"]').textContent(), /↑2/);
+    await t.locator("[data-dt-per]").selectOption("100");
+    const all = Math.min(100, matches.length);
+    assert.equal(await t.locator("tbody tr").count(), all);
+    /* sorted by kind: descending, then ascending, then as found */
     const cellsOf = (n) => t.locator(`tbody tr td:nth-child(${n})`).allTextContents();
-    const kinds = await cellsOf(4), names = await cellsOf(3);
-    for (let i = 1; i < kinds.length; i++) {
-      const k = kinds[i - 1].localeCompare(kinds[i], "en", { numeric: true });
-      assert.ok(k < 0 || (k === 0 && names[i - 1].localeCompare(names[i], "en", { numeric: true }) <= 0), `row ${i} in order`);
-    }
-    /* reversed, then dropped */
-    await t.locator('button[data-psort="type"]').click();
+    const inOrder = (xs, dir) => xs.every((x, i) => !i || dir * xs[i - 1].localeCompare(x, "en", { numeric: true }) <= 0);
+    const found = await cellsOf(4);
+    await t.locator('button[data-dt-sort="type"]').click();
     assert.equal(await t.locator('th[aria-sort="descending"]').count(), 1);
-    await t.locator('button[data-psort="type"]').click();
-    assert.equal(await t.locator("th[aria-sort]").count(), 1);
-    /* filtered by a column: the box keeps its focus, only matching rows stay */
-    const name = matches[0].header;
-    const box = t.locator('input[data-pfilter="column"]');
-    await box.fill(name);
-    assert.ok((await t.locator("tbody tr").count()) >= 1);
-    assert.ok((await cellsOf(3)).every((c) => c.toLowerCase().includes(name.toLowerCase())));
-    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.pfilter), "column");
-    await box.fill("");
-    assert.equal(await t.locator("tbody tr").count(), matches.length);
+    assert.ok(inOrder(await cellsOf(4), -1), "descending");
+    await t.locator('button[data-dt-sort="type"]').click();
+    assert.equal(await t.locator('th[aria-sort="ascending"]').count(), 1);
+    assert.ok(inOrder(await cellsOf(4), 1), "ascending");
+    await t.locator('button[data-dt-sort="type"]').click();
+    assert.equal(await t.locator("th[aria-sort]").count(), 0);
+    assert.deepEqual(await cellsOf(4), found);
+    /* no row of filter boxes: a column filtered from its header's popover */
+    assert.equal(await t.locator("thead input").count(), 0);
+    /* a column of few values, by ticking them */
+    const kinds = [...new Set(matches.map((m) => m.enc))];
+    await t.locator('[data-dt-filter="type"]').click();
+    assert.equal(await t.locator(".dt-pop input[type=checkbox]").count(), kinds.length);
+    await t.locator('.dt-pop [data-dt-every="0"]').click();
+    await t.locator(".dt-pop input[type=checkbox]").first().check();
+    const kept = await t.locator(".dt-pop label span").first().textContent();
+    assert.ok((await cellsOf(4)).every((c) => c.startsWith(kept)), kept);
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.matches(".dt-pop input[type=checkbox]")), true, "the box ticked keeps the focus");
+    await page.keyboard.press("Escape");
+    assert.equal(await t.locator(".dt-pop").count(), 0);
+    assert.equal(await t.locator('[data-dt-filter="type"].on').count(), 1, "the funnel marked while its filter is on");
+    await t.locator("[data-dt-clear]").click();
+    assert.equal(await t.locator("tbody tr").count(), all);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Schema › 카탈로그 on the corporate corpus, master and detail: no page scroll, the list and the table picked each scroll on their own; a table picked keeps the list where it was and opens at its top; ↑ and ↓ pick; a box finds tables; a joined table and a relationship's table open on a click, put in the list's view; 단어's list never scrolls sideways", async ({ browser }) => {
+    const { execFileSync } = await import("node:child_process");
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const out = mkdtempSync(path.join(tmpdir(), "fuzzydocs-corp-"));
+    execFileSync(process.execPath, [path.join(import.meta.dirname, "../../../tools/fixtures/corporate.mjs"), out]);
+    const { page, context, errors } = await openPage(browser, { height: 520 });
+    await page.setInputFiles("#picker", path.join(out, "가온유통"));
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.filter((d) => d.sql).length === 6, null, { timeout: 120000 });
+    for (const [k, f] of [["schema", "schema-syscat.csv"], ["sensitive", "sensitive.json"]]) assert.equal(await page.evaluate(([a, b, c]) => FUZZYDOCS.app.actions.loadRegistry(a, b, c), [k, f, readFileSync(path.join(out, "registry", f), "utf8")]), "");
+    await page.click('#navbar button[data-view="terms"]');
+    /* the business dictionary, whose key terms make the joins */
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', path.join(out, "registry", "business-dictionary.json"));
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#termsview .tdsub[data-govsub="catalog"]');
+    const list = page.locator("#termsview .gsplit .glist");
+    assert.ok(await page.evaluate(() => { const m = document.querySelector("#termsview .tmain"); return m.scrollHeight <= m.clientHeight; }), "no page scroll");
+    assert.ok(await list.evaluate((el) => el.scrollHeight > el.clientHeight), "the list scrolls inside itself");
+    const body = page.locator("#termsview .gpane-body");
+    assert.equal(await body.evaluate((el) => getComputedStyle(el).overflowY), "auto", "the detail scrolls on its own");
+    const top = await list.evaluate((el) => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+    assert.ok(top > 0);
+    /* a table picked low in the list: the list stays where it was */
+    const last = page.locator("#termsview .glist button[data-gtable]").last();
+    const key = await last.getAttribute("data-gtable");
+    await last.click();
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), key);
+    assert.equal(await list.evaluate((el) => el.scrollTop), top);
+    /* the detail: kept where it was for the same table, at its top for another */
+    await body.evaluate((el) => { el.scrollTop = 40; });
+    await page.click('#termsview button[data-colfilter="all"]');
+    assert.equal(await body.evaluate((el) => el.scrollTop), await body.evaluate((el) => Math.min(40, el.scrollHeight - el.clientHeight)));
+    await body.evaluate((el) => { el.scrollTop = 40; });
+    /* ↑ picks the table above, the focus kept in the list */
+    const keys = await page.$$eval("#termsview .glist button[data-gtable]", (bs) => bs.map((b) => b.dataset.gtable));
+    await page.focus("#termsview .glist .gitem.on");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), keys[keys.length - 2]);
+    assert.equal(await page.evaluate(() => document.activeElement.matches(".gitem.on")), true);
+    assert.equal(await body.evaluate((el) => el.scrollTop), 0, "another table opens at its top");
+    /* the box finds tables as typed, the page not drawn again */
+    await page.locator("#termsview input[data-gcat-find]").pressSequentially("cust");
+    const shown = await page.$$eval("#termsview .glist .gitem", (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.gtable));
+    assert.ok(shown.length > 0 && shown.every((k) => /cust/i.test(k)), shown.join());
+    assert.equal(await page.evaluate(() => document.activeElement.matches("input[data-gcat-find]")), true);
+    await page.fill("#termsview input[data-gcat-find]", "");
+    const inView = () => page.evaluate(() => { const l = document.querySelector("#termsview .glist"), o = l.querySelector(".gitem.on"), a = l.getBoundingClientRect(), b = o.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; });
+    /* a joined table opens on a click, put in the list's view */
+    await page.click('#termsview button[data-gtable*="MART_CUST_MON"]');
+    const join = page.locator("#termsview .gjoins button[data-gtable-go]").first();
+    const to = await join.getAttribute("data-gtable-go");
+    await join.click();
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), to);
+    assert.ok(await inView(), "the table picked is in the list's view");
+    /* a relationship's table, in the semantic model, opens in the catalog */
+    await page.click('#termsview .tdsub[data-govsub="model"]');
+    const rel = page.locator('#termsview [data-dt="gov.rels"] button[data-gtable-go]').first();
+    const relTo = await rel.getAttribute("data-gtable-go");
+    await rel.click();
+    assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="catalog"]', "aria-pressed"), "true");
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), relTo);
+    assert.ok(await inView());
+    /* 단어: its list wraps or cuts its words, never scrolls sideways, at any width */
+    await page.click('#termsview .tdsub[data-govsub="meta"]');
+    for (const width of [1280, 1000, 760, 420]) {
+      await page.setViewportSize({ width, height: 700 });
+      const [sw, cw] = await list.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      assert.ok(sw <= cw, `no sideways scroll at ${width}: ${sw} > ${cw}`);
+    }
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -890,17 +1018,17 @@ export const tests = [
     await page.click('#termsview button[data-govsub="catalog"]');
     await page.click('#termsview button[data-gtable*="D_CUST"]');
     /* a wide table's columns found by name, and filtered by standing */
-    await page.fill("#termsview input[data-colfind]", "tel");
+    await page.fill('#termsview [data-dt="gov.cols"] input[data-dt-find]', "tel");
     await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 1);
     assert.match(await page.textContent("#termsview .gcols tbody"), /MBL_TELNO/);
-    await page.fill("#termsview input[data-colfind]", "");
+    await page.fill('#termsview [data-dt="gov.cols"] input[data-dt-find]', "");
     await page.waitForFunction(() => document.querySelectorAll("#termsview .gcols tbody tr").length === 6);
     await page.click('#termsview button[data-colfilter="bad"]');
     const shown = await page.$$eval("#termsview .gcols tbody tr", (rs) => rs.map((r) => r.querySelector("td:last-child").textContent.trim()));
     assert.ok(shown.length > 0 && shown.length < 6 && shown.every((x) => x !== "—"), shown.join());
     /* 스키마 › 관리: the schema edited as rows; MBL_TELNO renamed, the IT meta made again from it */
     await page.click('#termsview .tdsub[data-govsub="files"]');
-    await page.locator('#termsview input[data-reg-find="schema"]').pressSequentially("telno");
+    await page.locator('#termsview [data-dt="reg.schema"] input[data-dt-find]').pressSequentially("telno");
     await page.waitForFunction(() => document.querySelectorAll('#termsview .rsec[data-kind="schema"] tbody tr').length === 1);
     await page.click('#termsview button[data-reg-edit="schema"]');
     await page.fill('#termsview tr.redit input[data-reg-cell="column"]', "MBL_TEL_NO");
@@ -913,7 +1041,8 @@ export const tests = [
     await page.fill('#termsview tr.redit input[data-reg-cell="encType"]', "일자");
     await page.click('#termsview button[data-reg-save="sensitive"]');
     await page.waitForFunction(() => FUZZYDOCS.app.meta.physical("HIRE_DT").sensitive);
-    await page.locator('#termsview input[data-reg-find="sensitive"]').pressSequentially("HIRE");
+    await page.waitForFunction(() => /HIRE_DT/.test(document.querySelector('#termsview .rsec[data-kind="sensitive"] tbody').textContent));
+    await page.locator('#termsview [data-dt="reg.sensitive"] input[data-dt-find]').pressSequentially("HIRE");
     await page.waitForFunction(() => document.querySelectorAll('#termsview .rsec[data-kind="sensitive"] tbody tr').length === 1);
     await page.click('#termsview button[data-reg-del="sensitive"]');
     await page.waitForFunction(() => !FUZZYDOCS.app.meta.physical("HIRE_DT").sensitive);

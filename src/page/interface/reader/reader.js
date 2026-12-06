@@ -21,6 +21,7 @@
 // share: a card opens its document, a word lights every document that holds it.
 
 import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText, termCount, termDocs } from "../app/index.js";
+import { tableHtml } from "../table/index.js";
 import { blockRenderer } from "./render.js";
 
 const BLOCKS_SHOWN = 600;
@@ -106,13 +107,19 @@ export function mountReader(app) {
     const s = doc.sql;
     if (!s) return `<p class="rempty">${esc(app.t("reader.sql.none"))}</p>`;
     const list = (xs) => (xs.length ? xs.map((x) => `<code>${esc(x)}</code>`).join(" ") : "—");
-    const lineage = s.lineage.map((l) => `<tr><td>${esc(l.target || app.t("reader.sql.result", { n: l.statement + 1 }))}</td><td>${l.columns.map((c) => `<div><b>${esc(c.name)}</b> ← ${c.from.length ? c.from.map((f) => `<code>${esc(f)}</code>`).join(", ") : "—"}</div>`).join("")}</td></tr>`).join("");
+    /* the lineage as the page's table: a row a column put out, with where it comes from */
+    const lin = s.lineage.flatMap((l) => l.columns.map((c) => ({ target: l.target || app.t("reader.sql.result", { n: l.statement + 1 }), name: c.name, from: c.from })));
+    const lineage = lin.length ? tableHtml(app, { id: "reader.lineage", key: doc.path, rows: lin, tableCls: "sqllin", cols: [
+      { key: "target", label: app.t("reader.sql.target"), text: (x) => x.target },
+      { key: "name", label: app.t("schema.column"), text: (x) => x.name, html: (x) => `<b>${esc(x.name)}</b>` },
+      { key: "from", label: app.t("reader.sql.from"), text: (x) => x.from.join(", "), html: (x) => (x.from.length ? x.from.map((f) => `<code>${esc(f)}</code>`).join(", ") : "—") },
+    ] }) : "";
     return `<div class="sqlsum"><dl class="sqldl"><dt>${esc(app.t("reader.sql.dialect"))}</dt><dd><b>${esc(s.dialect || "?")}</b>${doc.sqlScript && doc.sqlScript.marks.length ? ` <small>${esc(app.t("reader.sql.marks", { marks: doc.sqlScript.marks.join(", ") }))}</small>` : ""} · ${esc(app.t("reader.sql.statements", { n: s.statements }))}${s.errors ? ` · <span class="bad">${esc(app.t("reader.sql.errors", { n: s.errors }))}</span>` : ""}</dd>` +
       `<dt>${esc(app.t("reader.sql.reads"))}</dt><dd>${list(s.reads.map((r) => r.full))}</dd><dt>${esc(app.t("reader.sql.writes"))}</dt><dd>${list(s.writes)}</dd>` +
       (s.ctes.length ? `<dt>CTE</dt><dd>${list(s.ctes)}</dd>` : "") +
       `<dt>${esc(app.t("reader.sql.joins"))}</dt><dd>${s.joins.length ? s.joins.map((j) => `<div><code>${esc(j.left)}</code> ⋈ <code>${esc(j.right)}</code>${j.on.length ? ` <small>${esc(j.on.map(([a, b]) => a.split(".").pop() + " = " + b.split(".").pop()).join(", "))}</small>` : ""}</div>`).join("") : "—"}</dd>` +
       `<dt>${esc(app.t("reader.sql.aggregates"))}</dt><dd>${s.aggregates.length ? s.aggregates.map((a) => `<div><code>${esc(a.fn)}(${esc(a.over || "*")})</code>${a.as ? ` → <b>${esc(a.as)}</b>` : ""}</div>`).join("") : "—"}</dd></dl>` +
-      (lineage ? `<h4>${esc(app.t("reader.sql.lineage"))}</h4><table class="sqllin"><tbody>${lineage}</tbody></table>` : "") + "</div>";
+      (lineage ? `<h4>${esc(app.t("reader.sql.lineage"))}</h4>${lineage}` : "") + "</div>";
   };
   const renderBody = (d) => {
     const doc = app.corpus.docs[d];

@@ -25,6 +25,7 @@ import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, 
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
+import { moreHtml, tableHtml } from "../table/index.js";
 import { ACTUARIAL_COUNT, actuarialDictionary } from "./actuarial.js";
 import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
@@ -32,7 +33,6 @@ import { ENTERPRISE_COUNT, enterpriseDictionary, enterpriseReadme, isEnterprise 
 import { governanceView } from "./governance.js";
 import { INSURANCE_COUNT, insuranceDictionary } from "./insurance.js";
 import { markdownHtml } from "./markdown.js";
-import { pagerClick, pagerHtml } from "./pager.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { createSemantic } from "./semantic.js";
@@ -68,8 +68,6 @@ export function mountTerms(app, store, dicts) {
   const pivotStates = new Map(), entryStates = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
   let spacePick = "", spaceLast = null;
-  /* 컬럼으로 사용된 문서, a page at a time: its size (0 all) and page, the page going back to the first for another term */
-  let colsPer = 10, colsPage = 0, colsOf = null;
   const spaceRot = { yaw: 0.6, pitch: -0.35 };
   let spaceTurn = 0;
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
@@ -192,7 +190,12 @@ export function mountTerms(app, store, dicts) {
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
   };
 
-  const bars = (rows, total, label = (k) => k, ids = null) => rows.length ? `<div class="tbars">${rows.map(([k, n], r) => `<div class="tbar"${ids ? ` data-term="${ids[r]}" role="button" tabindex="0"` : ""}><span class="k">${esc(label(k))}</span><span class="b"><i style="width:${Math.max(3, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n.toLocaleString(app.lang)}</span></div>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+  /* bars, a long list of them (one a folder) shown a part at a time under the id given */
+  const bars = (rows, total, label = (k) => k, ids = null, more = null) => {
+    if (!rows.length) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+    const items = rows.map(([k, n], r) => `<div class="tbar"${ids ? ` data-term="${ids[r]}" role="button" tabindex="0"` : ""}><span class="k">${esc(label(k))}</span><span class="b"><i style="width:${Math.max(3, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n.toLocaleString(app.lang)}</span></div>`);
+    return more ? moreHtml(app, { ...more, items, cls: "tbars" }) : `<div class="tbars">${items.join("")}</div>`;
+  };
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
@@ -210,10 +213,10 @@ export function mountTerms(app, store, dicts) {
     const byMajor = new Map();
     for (const [t, n] of counts) { const m = t.path[0] || "—", v = byMajor.get(m) || [0, 0]; v[0]++; if (n) v[1]++; byMajor.set(m, v); }
     html += `<section><h3>${esc(app.t("terms.coverage"))}</h3><div class="tbars">${[...byMajor].map(([m, [total, u]]) => `<div class="tbar"><span class="k">${esc(m)}</span><span class="b"><i style="width:${Math.max(3, Math.round((u / total) * 100))}%"></i></span><span class="v">${u}/${total}</span></div>`).join("")}</div></section></div>`;
-    const unknown = unknownColumns(terms, ix, 25);
-    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? `<div class="tchips">${unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
-    const unusedList = counts.filter(([, n]) => !n).slice(0, 40);
-    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))}</h3><div class="tchips">${unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`).join("")}</div></section>`;
+    const unknown = unknownColumns(terms, ix, 200);
+    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? moreHtml(app, { id: "terms.unknown", key: current, first: 25, step: 50, chips: true, cls: "tchips", items: unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
+    const unusedList = counts.filter(([, n]) => !n);
+    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
     main.innerHTML = html;
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
     const d = dictOf(current);
@@ -246,11 +249,15 @@ export function mountTerms(app, store, dicts) {
     if (r.problem) body = `<p class="tfproblem"><code class="tformula">${markAt(t.formula, r.problem.at)}</code></p><p class="thint">${esc(app.t(r.problem.code === "formula.err.words" ? "formula.words" : "formula.cannot", { why: problemText(r.problem) }))}</p>`;
     else if (!r.runs.length) body = `<p class="tnone">${esc(r.nearest ? app.t("formula.nearest", { file: docs[r.nearest.doc].name, missing: r.nearest.missing.join(", ") }) : app.t("formula.noTable", { names: r.names.join(", ") }))}</p>`;
     else {
-      body = `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("formula.columns"))}</th><th>${esc(app.t("formula.result"))}</th></tr></thead><tbody>` +
-        r.runs.map((x) => `<tr class="${x.problem ? "off" : ""}"><td>${docLink(x.doc)}${docs[x.doc].tables.length > 1 ? `<div class="tsub">#${x.table + 1}</div>` : ""}</td><td>${x.columns.map((c, i) => `<div><b>${esc(r.names[i])}</b>${normalName(c) !== normalName(r.names[i]) ? ` <span class="tsub">= ${esc(c)}</span>` : ""}</div>`).join("")}</td><td>` +
-          (x.problem ? `<span class="tkind bad">⚠ ${esc(problemText(x.problem))}</span>`
+      const resultText = (x) => (x.problem ? problemText(x.problem) : x.result.kind === "value" ? shown(x.result.value) : app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }));
+      body = tableHtml(app, { id: "term.formula", key: String(t.id), rows: r.runs, attrs: (x) => (x.problem ? ' class="off"' : ""), cols: [
+        { key: "file", label: app.t("terms.c.file"), text: (x) => docs[x.doc].name, html: (x) => `${docLink(x.doc)}${docs[x.doc].tables.length > 1 ? `<div class="tsub">#${x.table + 1}</div>` : ""}` },
+        { key: "columns", label: app.t("formula.columns"), text: (x) => x.columns.join(", "), html: (x) => x.columns.map((c, i) => `<div><b>${esc(r.names[i])}</b>${normalName(c) !== normalName(r.names[i]) ? ` <span class="tsub">= ${esc(c)}</span>` : ""}</div>`).join("") },
+        { key: "result", label: app.t("formula.result"), text: resultText, num: (x) => (!x.problem && x.result.kind === "value" && typeof x.result.value === "number" ? x.result.value : Number.NEGATIVE_INFINITY), filter: false,
+          html: (x) => (x.problem ? `<span class="tkind bad">⚠ ${esc(problemText(x.problem))}</span>`
             : x.result.kind === "value" ? `<b class="tfvalue">${esc(shown(x.result.value))}</b>`
-            : `<div class="tsamples">${x.result.values.slice(0, 8).map((v) => `<span>${esc(shown(v))}</span>`).join("")}</div><div class="tsub">${esc(app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }))}</div>`) + "</td></tr>").join("") + "</tbody></table></div>";
+            : `<div class="tsamples">${x.result.values.slice(0, 8).map((v) => `<span>${esc(shown(v))}</span>`).join("")}</div><div class="tsub">${esc(app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }))}</div>`) },
+      ] });
     }
     return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
   };
@@ -272,27 +279,44 @@ export function mountTerms(app, store, dicts) {
     if (app.schema && app.schema.size && !(app.meta && sem.standardsOf(t).length)) {
       const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
       const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
-      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th></tr></thead><tbody>` +
-        inDb.slice(0, 80).map(({ x, c }) => { const agrees = !declared || !c.type || typeKind(c.type) === declared; return `<tr class="${agrees ? "" : "off"}"><td>${esc(tableName(x))}</td><td><b>${esc(c.name)}</b></td><td><span class="tkind${agrees ? "" : " bad"}">${agrees ? "" : "⚠ "}${esc(c.type || "—")}</span></td></tr>`; }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
+      const agrees = ({ c }) => !declared || !c.type || typeKind(c.type) === declared;
+      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? tableHtml(app, { id: "term.indb", key: String(t.id), rows: inDb, attrs: (y) => (agrees(y) ? "" : ' class="off"'), cols: [
+        { key: "table", label: app.t("schema.table"), text: ({ x }) => tableName(x) },
+        { key: "column", label: app.t("schema.column"), text: ({ c }) => c.name, html: ({ c }) => `<b>${esc(c.name)}</b>` },
+        { key: "type", label: app.t("schema.type"), text: ({ c }) => c.type || "—", html: (y) => `<span class="tkind${agrees(y) ? "" : " bad"}">${agrees(y) ? "" : "⚠ "}${esc(y.c.type || "—")}</span>` },
+      ] }) : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
     }
     const u = usageOf(t, app.corpus, ix);
     html += `<div class="tgrid"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
-      `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName)}</section>` +
+      `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName, null, { id: "term.byFolder", key: String(t.id) })}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
     if (u.near.length) {
-      html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
-        u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
+      /* a column named alike in many of a file's tables (a query's statements, a book's sheets) is one row, its count beside */
+      const near = new Map();
+      for (const c of u.near) {
+        const k = [c.doc, c.header, c.by, c.kind].join("\u0000");
+        if (near.has(k)) near.get(k).n++;
+        else near.set(k, { ...c, n: 1 });
+      }
+      html += `<section><h3>${esc(app.t("terms.near"))} <small class="tsub">${near.size}</small></h3><p class="thint">${esc(app.t("terms.near.why"))}</p>` + tableHtml(app, { id: "term.near", key: String(t.id), rows: [...near.values()], cols: [
+        { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name, html: (c) => `${docLink(c.doc)}${c.n > 1 ? ` <span class="tsub">${esc(app.t("terms.c.times", { n: c.n }))}</span>` : ""}` },
+        { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>` },
+        { key: "by", label: app.t("terms.c.nearTo"), text: (c) => c.by },
+        { key: "edits", label: app.t("terms.c.edits"), text: (c) => String(c.distance), num: (c) => c.distance },
+        { key: "kind", label: app.t("terms.c.kind"), text: (c) => kindName(c.kind), html: (c) => `<span class="tkind">${esc(kindName(c.kind))}</span>` },
+      ] }) + "</section>";
     }
-    html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
-    if (colsOf !== t.id) { colsOf = t.id; colsPage = 0; }
-    const colPages = colsPer ? Math.max(1, Math.ceil(u.columns.length / colsPer)) : 1;
-    if (colsPage >= colPages) colsPage = colPages - 1;
-    const colsShown = colsPer ? u.columns.slice(colsPage * colsPer, (colsPage + 1) * colsPer) : u.columns;
-    const colsPager = pagerHtml(app, { id: "cols", page: colsPage, pages: colPages, per: colsPer, total: u.columns.length });
-    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable tcolsof"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      colsShown.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
-      "</tbody></table></div>" + colsPager : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    const placeText = (c) => [folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · ");
+    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
+      { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name + " " + placeText(c), html: (c) => `${docLink(c.doc)}<div class="tsub">${esc(placeText(c))}</div>` },
+      { key: "where", label: app.t("terms.c.where"), text: (c) => c.where || "—" },
+      { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}` },
+      { key: "kind", label: app.t("terms.c.kind"), text: (c) => kindName(c.kind), html: (c) => `<span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span>` },
+      { key: "filled", label: app.t("terms.c.filled"), text: (c) => `${c.filled}/${c.rows}`, num: (c) => c.filled, filter: false, html: (c) => `${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}` },
+      { key: "samples", label: app.t("terms.c.samples"), sort: false, filter: false, html: (c) => `<div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div>` },
+    ] }) : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     /* the folder's own candidates for synonyms: the words near the term in the space of meaning (LSA), shown with
        their numbers: on a plane, their cosines, and one worked out */
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
@@ -410,7 +434,7 @@ export function mountTerms(app, store, dicts) {
     indexEl.setAttribute("aria-label", d ? app.t("terms.index", { name: d.name }) : "");
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
-    if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
+    if (current === "governance") { governancePage.before(main); tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
@@ -551,7 +575,6 @@ export function mountTerms(app, store, dicts) {
     svg.addEventListener("pointermove", move);
     svg.addEventListener("pointerup", up);
   });
-  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find], input[data-pfilter]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
@@ -572,23 +595,6 @@ export function mountTerms(app, store, dicts) {
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
-    for (const d of main.querySelectorAll("details.tdrop[open]")) if (!d.contains(e.target)) d.open = false;
-    const pg = pagerClick(e);
-    /* 개인정보 현황's table: a header or its pager, drawn again in place */
-    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.click(e, pg)) { e.stopPropagation(); return; }
-    const cp = pg && pg.id === "cols" && e.target.closest("button");
-    if (cp) {
-      e.stopPropagation();
-      if (pg.per !== undefined) { colsPer = pg.per; colsPage = 0; }
-      else colsPage = Math.max(0, pg.page);
-      const sec = cp.closest("section"), top = sec ? sec.getBoundingClientRect().top : 0, y = main.scrollTop;
-      render();
-      main.scrollTop = y;
-      /* the table's heading kept where it was on screen */
-      const again = main.querySelector(".tcolsof")?.closest("section");
-      if (again && sec) main.scrollTop += again.getBoundingClientRect().top - top;
-      return;
-    }
     const sp = e.target.closest("[data-space-pick]");
     if (sp) {
       e.stopPropagation();
@@ -666,40 +672,15 @@ export function mountTerms(app, store, dicts) {
     const mk = e.target.closest("button[data-gov-mark]");
     if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
   });
-  /* a wide table's columns, or a term for a standard, found as the name is typed; the box keeps its focus and caret */
+  /* a term for a standard found as the name is typed; the box keeps its focus and caret */
   main.addEventListener("input", (e) => {
-    /* 개인정보 현황: a filter box draws only its table's rows again */
-    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.input(e)) return;
-    /* 관리: a cell typed into is kept as it is; the box finding rows draws them again */
-    if (current === "governance" && governancePage.tab() === "files") {
-      const how = governancePage.reg.input(e);
-      if (how === "kept") return;
-      if (how === "find") {
-        const at = e.target.selectionStart, kind = e.target.dataset.regFind, y = main.scrollTop;
-        render();
-        main.scrollTop = y;
-        const box = main.querySelector(`input[data-reg-find="${kind}"]`);
-        if (box) { box.focus(); box.setSelectionRange(at, at); }
-        return;
-      }
-    }
-    const which = e.target.matches && (e.target.matches("input[data-colfind]") ? "colfind" : e.target.matches("input[data-termfind]") ? "termfind" : "");
-    if (!which) return;
+    /* 관리: a cell typed into is kept as it is */
+    if (current === "governance" && governancePage.tab() === "files" && governancePage.reg.input(e)) return;
     /* a term's picker: only its results drawn again, the box left as it is, composing Hangul or not */
-    if (which === "termfind") {
-      sem.find = e.target.value;
-      const box = e.target.closest(".gpicker"), r = box && sem.ofStandard(box.dataset.picker);
-      if (r) box.querySelector(".gpick-results").innerHTML = termPickerResults(app, sem, r, r.term, { terms: sem.terms() }, r.column);
-      return;
-    }
-    /* the columns' box: drawn again once a syllable is composed, not in the middle of one */
-    if (e.isComposing) return;
-    const at = e.target.selectionStart, y = main.scrollTop;
-    governancePage.setColumns({ find: e.target.value });
-    render();
-    main.scrollTop = y;
-    const box = main.querySelector(`input[data-${which}]`);
-    if (box) { box.focus(); box.setSelectionRange(at, at); }
+    if (!(e.target.matches && e.target.matches("input[data-termfind]"))) return;
+    sem.find = e.target.value;
+    const box = e.target.closest(".gpicker"), r = box && sem.ofStandard(box.dataset.picker);
+    if (r) box.querySelector(".gpick-results").innerHTML = termPickerResults(app, sem, r, r.term, { terms: sem.terms() }, r.column);
   });
   main.addEventListener("change", async (e) => {
     if (!e.target.matches("input[data-gov-file]")) return;

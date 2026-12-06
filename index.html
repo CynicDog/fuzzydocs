@@ -686,7 +686,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .tfvalue{font:600 15px var(--mono)}
 #termsview .gsplit{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start;margin-top:10px}
 @media (max-width:900px){#termsview .gsplit{grid-template-columns:1fr}}
-#termsview .glist{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#termsview .glist{display:flex;flex-direction:column;gap:2px;max-height:72vh;overflow:auto;overflow-x:hidden;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #termsview .gsplit+section{margin-top:18px}
 #termsview .glist-h{font:600 12px var(--mono);color:var(--accent);padding:10px 8px 4px;letter-spacing:.04em}
 #termsview .gitem{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid transparent;border-radius:8px;padding:7px 9px;background:none;cursor:pointer;width:100%;font:inherit;color:inherit}
@@ -769,29 +769,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .rtable td{font-size:12.5px;white-space:nowrap}
 #termsview .rtable .rcell{width:100%;min-width:5em;box-sizing:border-box;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);font:12.5px var(--mono);color:var(--ink)}
 #termsview .rtable tr.redit td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-#termsview .rpager{display:flex;align-items:center;gap:10px;margin-top:6px}
-#termsview .tcolpager{display:flex;align-items:center;gap:10px;margin-top:8px}
-#termsview .gprivt thead th{white-space:nowrap}
-#termsview .gprivt thead th button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
-#termsview .gprivt thead th button:hover{color:var(--accent)}
-#termsview .gprivt .gpsort{font:600 11px var(--mono);color:var(--accent)}
-#termsview .gprivt .gpfilter th{padding-top:0;padding-bottom:6px}
-#termsview .gprivt .gpfilter input{width:100%;min-width:60px;box-sizing:border-box;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:12px var(--sans)}
 #termsview .gpriv-pivot{margin-bottom:14px}
-#termsview .tpages{display:flex;align-items:center;gap:2px}
-#termsview .tpages button{min-width:30px;height:28px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--dim);font:13px var(--sans)}
-#termsview .tpages button:hover:not(:disabled){background:var(--line2);color:var(--ink)}
-#termsview .tpages button.on{background:var(--accent);color:#fff;font-weight:600}
-#termsview .tpages button:disabled{opacity:.35;cursor:default}
-#termsview .tpages .tgap{min-width:20px;text-align:center;color:var(--faint)}
-#termsview .tdrop{position:relative}
-#termsview .tdrop summary{list-style:none;cursor:pointer;padding:4px 26px 4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);font-size:13px;position:relative}
-#termsview .tdrop summary::-webkit-details-marker{display:none}
-#termsview .tdrop summary::after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-70%) rotate(45deg)}
-#termsview .tdrop-menu{position:absolute;right:0;bottom:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;min-width:100%;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.12)}
-#termsview .tdrop-menu button{border:0;background:none;text-align:left;padding:6px 12px;border-radius:6px;white-space:nowrap;font-size:13px}
-#termsview .tdrop-menu button:hover{background:var(--line2)}
-#termsview .tdrop-menu button[aria-checked="true"]{color:var(--accent);font-weight:600}
 #termsview .spgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:16px;align-items:start}
 @media (max-width:900px){#termsview .spgrid{grid-template-columns:1fr}}
 #termsview .spmap{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:18px 18px}
@@ -1044,6 +1022,89 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 @media (max-width:640px){
   #setdlg{width:100vw;max-width:none;height:100vh;max-height:none;border-radius:0}
   .dlgwhy{padding-left:0}
+}
+/* The page's tables and long lists (interface/table). A table: the box finding its rows and their count above it, its
+   headers sorted on a click (an arrow says which way) and filtered from a small funnel that opens a popover, its pages
+   below. A long list: its first items, then 더 보기 and 접기; chips in a rounded card, the buttons as chips. */
+.dt{position:relative;min-width:0}
+.dt .ttable{overflow:auto}
+.dt-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}
+.dt-find{flex:1 1 200px;min-width:0;max-width:320px;height:30px;box-sizing:border-box;padding:0 10px 0 30px;border:1px solid var(--line);border-radius:8px;background:var(--bg) no-repeat 10px 50%/13px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.8'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");font:inherit;font-size:12.5px;color:var(--ink);outline:none}
+.dt-find:focus,.dt-ftext:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.dt-count{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font:11px var(--mono);color:var(--faint);white-space:nowrap}
+.dt-clear{border:0;background:none;padding:2px 4px;color:var(--accent);font-size:11.5px;font-weight:600}
+.dt-clear:hover{text-decoration:underline}
+.dt thead th{white-space:nowrap;vertical-align:middle}
+.dt-th{display:inline-flex;align-items:center;gap:2px}
+.dt-sort{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.dt-sort:hover{color:var(--accent)}
+.dt-arrow{min-width:.8em;font:600 11px var(--mono);color:var(--faint);opacity:.4}
+.dt-sort:hover .dt-arrow,.dt-sort:focus-visible .dt-arrow{opacity:1}
+.dt-arrow.on{color:var(--accent);opacity:1}
+.dt-filt{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:none;color:var(--faint);opacity:.5}
+.dt thead th:hover .dt-filt,.dt-filt:focus-visible,.dt-filt[aria-expanded="true"]{opacity:1}
+.dt-filt:hover{background:var(--line2);color:var(--ink)}
+.dt-filt.on,.dt-filt.on:hover{opacity:1;background:var(--accent);color:var(--on-accent)}
+.dt-pop{position:absolute;z-index:20;top:0;left:0;width:250px;max-width:calc(100% - 4px);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 10px 28px rgba(0,0,0,.16);font-size:12.5px;color:var(--ink);white-space:normal}
+.dt-pop-h{font:600 11px var(--mono);color:var(--dim)}
+.dt-pop-acts,.dt-pop-foot{display:flex;align-items:center;gap:6px}
+.dt-pop-acts button,.dt-pop-foot button{padding:3px 9px;border-radius:6px;font-size:12px}
+.dt-pop-list{display:flex;flex-direction:column;max-height:240px;overflow:auto;margin:0 -4px}
+.dt-pop-list label{display:flex;align-items:center;gap:8px;padding:4px;border-radius:6px;cursor:pointer}
+.dt-pop-list label:hover{background:var(--line2)}
+.dt-pop-list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dt-pop-list i{color:var(--faint)}
+.dt-pop-list small{font:10.5px var(--mono);color:var(--faint)}
+.dt-ftext{height:30px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;outline:none}
+.dt-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px}
+.dt-foot:empty{display:none}
+.dt-pages{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.dt-pages button{min-width:28px;height:28px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--dim);font-size:12.5px}
+.dt-pages button:hover:not(:disabled){background:var(--line2);color:var(--ink)}
+.dt-pages button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.dt-pages button:disabled{opacity:.35}
+.dt-gap{min-width:18px;text-align:center;color:var(--faint)}
+.dt-per{height:28px;padding:0 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px}
+.sqllin th{text-align:left;font:600 11px var(--mono);color:var(--dim);padding:5px 6px;border-bottom:1px solid var(--line)}
+.dt-moreacts{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 2px}
+.dt-morebtn{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--accent);padding:2px 12px;font-size:12px;font-weight:600}
+.dt-morebtn.less{color:var(--dim);font-weight:500}
+.dt-chips{align-items:center}
+.dt-chips .tchip{max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.dt-card{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+#termsview .dt-card .tdoc{padding:2px 10px 2px 8px;border:1px solid var(--line2);border-radius:999px;background:var(--bg)}
+#termsview .dt-card .tdoc:hover{border-color:var(--accent);text-decoration:none}
+/* 스키마's lists of standards and tables: long names cut short, never wider than the list; in a wide window the list
+   stays in view beside the pane, as tall as the view, and scrolls inside itself */
+#termsview .gitem{white-space:normal;min-width:0}
+#termsview .gitem-top{min-width:0}
+#termsview .gitem-top .mphys{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#termsview .gitem-top .tsub,#termsview .gitem-top .gcount,#termsview .gitem-top .gdot,#termsview .gitem-top .tstdtag{flex:none;white-space:nowrap}
+#termsview .gitem-sub{min-width:0;overflow-wrap:anywhere}
+#termsview .gpane-head{overflow-wrap:anywhere}
+#termsview .gcols code,#termsview .gcols td>b{white-space:nowrap}
+@media (min-width:901px){#termsview .gsplit>.glist{position:sticky;top:12px;max-height:calc(100dvh - 72px)}}
+/* 스키마 › 카탈로그 as master and detail: in a wide window, one workspace as tall as the view below the header and no
+   page scroll; the list of tables (a box finding them, each server's heading kept at its top) and the picked table (its
+   name and standing chips kept at the top, the box finding its columns kept above them) each scroll on their own */
+#termsview .gcat-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+#termsview .gcat-find{flex:none;width:100%;max-width:none;min-width:0;box-sizing:border-box}
+#termsview .gcat .glist{padding-top:0}
+#termsview .gcat .glist-h{position:sticky;top:0;z-index:1;margin:0 -4px;padding:8px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line2)}
+#termsview .gitem[hidden],#termsview .gcat-group[hidden]{display:none}
+@media (min-width:901px){
+  #termsview .tmain:has(>.gcat){display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+  #termsview .tmain:has(>.gcat)>*{flex:none}
+  #termsview .tmain>.gcat{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;margin-top:4px}
+  #termsview .gcat-side{min-height:0}
+  #termsview .gcat .glist{flex:1 1 0;min-height:0;max-height:none}
+  #termsview .gcat-pane{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+  #termsview .gpane-top{flex:none;padding:14px 16px 6px;border-bottom:1px solid var(--line2)}
+  #termsview .gpane-top .gcoltools{margin-bottom:4px}
+  #termsview .gpane-body{flex:1 1 0;min-height:0;overflow:auto;padding:0 16px 16px}
+  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
+  #termsview .gcat .gcols{max-height:none;overflow:visible}
+  #termsview .gcat .gcols thead th{top:48px;z-index:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -9473,6 +9534,9 @@ const EN = Object.freeze({
   "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
+  "table.find": "Find in {n} rows", "table.shown": "{n} of {total} rows", "table.noMatch": "No row matches.", "table.sortWhy": "Sort by this column: descending, then ascending, then as it was", "table.filterOf": "Filter {col}", "table.filterOn": "Filter {col} (on)", "table.contains": "Text it holds", "table.every": "All", "table.nothing": "None", "table.blank": "(blank)", "table.clear": "Clear", "table.close": "Close", "table.clearAll": "Clear filters", "more.more": "Show more ({n})", "more.less": "Show less",
+  "gov.rel.from": "Table", "gov.rel.to": "Joined to", "gov.rel.toCols": "Its column", "gov.rel.how": "Found by", "gov.rel.confirmed": "Queries", "gov.server": "Server", "gov.meta.usedIn": "Where it is used", "gov.exposed.out": "Put out as", "gov.exposed.from": "Read from", "terms.c.times": "×{n}", "reader.sql.target": "Into", "reader.sql.from": "From",
+  "gov.catFind": "Find in {n} tables", "gov.catNone": "No table matches.",
 });
 
 // What the page says, in Korean. The keys are the English messages' keys.
@@ -9525,6 +9589,9 @@ const KO = Object.freeze({
   "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
+  "table.find": "행 {n}개에서 찾기", "table.shown": "행 {total}개 중 {n}개", "table.noMatch": "맞는 행이 없습니다.", "table.sortWhy": "이 열로 정렬합니다: 내림차순, 오름차순, 원래 순서", "table.filterOf": "{col} 필터", "table.filterOn": "{col} 필터 (켜짐)", "table.contains": "들어 있는 글자", "table.every": "모두", "table.nothing": "없음", "table.blank": "(빈 값)", "table.clear": "지우기", "table.close": "닫기", "table.clearAll": "필터 모두 지우기", "more.more": "더 보기 ({n})", "more.less": "접기",
+  "gov.rel.from": "테이블", "gov.rel.to": "조인 대상", "gov.rel.toCols": "대상 컬럼", "gov.rel.how": "찾은 방식", "gov.rel.confirmed": "확인한 쿼리", "gov.server": "서버", "gov.meta.usedIn": "쓰이는 곳", "gov.exposed.out": "내보내는 컬럼", "gov.exposed.from": "원천 컬럼", "terms.c.times": "×{n}", "reader.sql.target": "대상", "reader.sql.from": "원천",
+  "gov.catFind": "테이블 {n}개에서 찾기", "gov.catNone": "맞는 테이블이 없습니다.",
 });
 
 // The page's words in each language it speaks, and the message a key names, with its `{name}` places filled in. A key
@@ -13476,6 +13543,364 @@ function mountList(app) {
 
 // The Documents view. Other modules import from here only.
 
+// A long list that is not a table, shown a part at a time: its first items, then a button that shows more of them
+// (with how many are left), and one that folds the list back to its first items. Chips (documents, column names) are
+// put in a rounded card, the buttons as chips at their end. How many are shown is kept by the list's id while the page
+// is drawn again; it starts again when the list's `key` changes. Only the list is drawn again, in place.
+
+
+const moreStates = new Map();
+const moreDrawn = new Map();
+
+function moreInner(o) {
+  const { app, items } = o, n = Math.min(items.length, o.st.n);
+  const left = items.length - n;
+  const add = left > 0 ? `<button type="button" class="dt-morebtn" data-more-add>${esc(app.t("more.more", { n: left.toLocaleString(app.lang) }))}</button>` : "";
+  const less = n > o.first ? `<button type="button" class="dt-morebtn less" data-more-less>${esc(app.t("more.less"))}</button>` : "";
+  return items.slice(0, n).join("") + (add || less ? (o.chips ? add + less : `<div class="dt-moreacts">${add}${less}</div>`) : "");
+}
+
+/**
+ * A list shown a part at a time.
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ id: string, key?: string, items: string[], first?: number, step?: number, chips?: boolean, cls?: string }} o
+ */
+function moreHtml(app, o) {
+  moreListen();
+  const first = o.first || 10;
+  let st = moreStates.get(o.id);
+  if (!st || (o.key !== undefined && st.key !== o.key)) {
+    st = { n: first, key: o.key };
+    moreStates.set(o.id, st);
+  }
+  const drawn = { ...o, app, first, step: o.step || first, st };
+  moreDrawn.set(o.id, drawn);
+  return `<div class="dt-more${o.chips ? " dt-chips" : ""}${o.cls ? " " + o.cls : ""}" data-more="${esc(o.id)}">${moreInner(drawn)}</div>`;
+}
+
+let moreListening = false;
+function moreListen() {
+  if (moreListening || typeof document === "undefined") return;
+  moreListening = true;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button[data-more-add], button[data-more-less]");
+    const host = b && b.closest("[data-more]"), o = host && moreDrawn.get(host.dataset.more);
+    if (!o) return;
+    e.stopPropagation();
+    const adding = b.hasAttribute("data-more-add");
+    o.st.n = adding ? o.st.n + o.step : o.first;
+    host.innerHTML = moreInner(o);
+    host.querySelector(adding ? "[data-more-add], [data-more-less]" : "[data-more-add]")?.focus({ preventScroll: true });
+    if (!adding && host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: "nearest" });
+  }, true);
+}
+
+// The page's tables, one behaviour everywhere:
+// - a page at a time (10, 25, 50 or 100 rows), the page numbers below it (the first, the last, two either side of this
+//   one, … between, ‹ and ›);
+// - a header clicked sorts by its column: descending, then ascending, then as the rows came, an arrow saying which;
+// - one box above finds the rows holding what is typed in any column;
+// - each column filtered from a small button in its header, which opens a popover: the values to tick where the column
+//   has few, else a box for the text its cells hold. The button is marked while its filter is on; one button clears
+//   them all.
+// A table is written by tableHtml with an id. Its state (page, size, sort, search, filters) is kept by that id while
+// the page is drawn again, as after a row is edited or deleted; it starts again when the table's `key` (what its rows
+// are of, such as a term) changes. Sorting, paging and filtering draw only the table again, in place: a box keeps its
+// focus and caret, and Hangul is composed in it. The page's own handlers never see those clicks.
+
+
+const TABLE_SIZES = [10, 25, 50, 100];
+/* a column of this many distinct values or fewer is filtered by ticking them; one of more, by its text */
+const TABLE_CHOICES = 12;
+/* the toolbar (the box, the count) and the filters' buttons are shown on a table of more rows than this */
+const TABLE_SMALL = 5;
+
+/* each table's state, and what it was last drawn with (so it is drawn again in place), by its id */
+const tableStates = new Map();
+const tableDrawn = new Map();
+
+const tableLow = (s) => String(s ?? "").toLowerCase();
+const tableText = (c, r) => String(c.text ? c.text(r) : "");
+
+/** A new table's state. */
+function tableState(per = TABLE_SIZES[0]) {
+  return { page: 0, per, sort: null, q: "", filters: {}, open: null, key: undefined, revealed: undefined };
+}
+
+/** A header clicked: descending, then ascending, then not sorted. */
+function nextSort(sort, key) {
+  if (!sort || sort.key !== key) return { key, dir: -1 };
+  return sort.dir < 0 ? { key, dir: 1 } : null;
+}
+
+/** Whether a column's filter keeps anything out. */
+const filterOn = (f) => !!f && (f.out ? f.out.length > 0 : String(f.text || "").trim() !== "");
+
+/**
+ * The rows a table shows, in order: found by its box, kept by its filters, sorted; and the page of them.
+ * @param {{ cols: any[], rows: any[] }} spec
+ * @param {ReturnType<typeof tableState>} st
+ */
+function tableRows(spec, st, lang = "en") {
+  const cols = spec.cols.filter((c) => c.text);
+  const q = tableLow(st.q).trim();
+  const want = cols.filter((c) => filterOn(st.filters[c.key])).map((c) => [c, st.filters[c.key]]);
+  let list = spec.rows.filter((r) => {
+    for (const [c, f] of want) {
+      const v = tableText(c, r);
+      if (f.out ? f.out.includes(v) : !tableLow(v).includes(tableLow(f.text).trim())) return false;
+    }
+    return !q || cols.some((c) => tableLow(tableText(c, r)).includes(q));
+  });
+  const by = st.sort && spec.cols.find((c) => c.key === st.sort.key);
+  if (by) {
+    const dir = st.sort.dir, value = by.num || ((r) => tableText(by, r));
+    const keyed = list.map((r, i) => [r, value(r), i]);
+    keyed.sort((a, b) => {
+      const x = a[1], y = b[1];
+      const d = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), lang, { numeric: true });
+      return d ? d * dir : a[2] - b[2];
+    });
+    list = keyed.map((k) => k[0]);
+  }
+  const pages = Math.max(1, Math.ceil(list.length / st.per));
+  if (spec.reveal && spec.reveal.key !== st.revealed) {
+    st.revealed = spec.reveal.key;
+    const at = list.findIndex(spec.reveal.test);
+    if (at >= 0) st.page = Math.floor(at / st.per);
+  }
+  st.page = Math.min(Math.max(0, st.page), pages - 1);
+  return { list, pages, page: st.page, rows: list.slice(st.page * st.per, (st.page + 1) * st.per) };
+}
+
+/** A column's distinct values, each with how many rows hold it, or null where there are too many to tick. */
+function tableChoices(spec, c) {
+  const n = new Map();
+  for (const r of spec.rows) {
+    const v = tableText(c, r);
+    n.set(v, (n.get(v) || 0) + 1);
+    if (n.size > TABLE_CHOICES) return null;
+  }
+  return n.size > 1 || (spec.st.filters[c.key] && spec.st.filters[c.key].out) ? [...n].sort((a, b) => a[0].localeCompare(b[0], spec.app.lang, { numeric: true })) : null;
+}
+
+const FUNNEL = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2 3h12l-4.6 5.4v4.4l-2.8 1.4V8.4z" fill="currentColor"/></svg>';
+
+function tableHead(spec) {
+  const { app, st } = spec, big = spec.rows.length > TABLE_SMALL;
+  return `<tr>${spec.cols.map((c) => {
+    const s = st.sort && st.sort.key === c.key ? st.sort.dir : 0;
+    const sortable = c.sort !== false && !!(c.text || c.num) && spec.rows.length > 1, filterable = c.filter !== false && !!c.text && big;
+    if (!sortable && !filterable) return `<th scope="col"${c.width ? ` style="width:${c.width}"` : ""}>${esc(c.label || "")}</th>`;
+    const label = sortable
+      ? `<button type="button" class="dt-sort" data-dt-sort="${esc(c.key)}" title="${esc(app.t("table.sortWhy"))}">${esc(c.label)}<span class="dt-arrow${s ? " on" : ""}" aria-hidden="true">${s < 0 ? "↓" : s > 0 ? "↑" : "↕"}</span></button>`
+      : `<span>${esc(c.label)}</span>`;
+    const on = filterOn(st.filters[c.key]);
+    const funnel = filterable ? `<button type="button" class="dt-filt${on ? " on" : ""}" data-dt-filter="${esc(c.key)}" aria-haspopup="dialog" aria-expanded="${st.open === c.key}" aria-label="${esc(app.t(on ? "table.filterOn" : "table.filterOf", { col: c.label }))}" title="${esc(app.t(on ? "table.filterOn" : "table.filterOf", { col: c.label }))}">${FUNNEL}</button>` : "";
+    return `<th scope="col"${s ? ` aria-sort="${s < 0 ? "descending" : "ascending"}"` : ""}${c.width ? ` style="width:${c.width}"` : ""}><span class="dt-th">${label}${funnel}</span></th>`;
+  }).join("")}</tr>`;
+}
+
+function tableBody(spec, p) {
+  const { app, cols } = spec;
+  const cells = (r) => cols.map((c) => `<td${c.cls ? ` class="${c.cls}"` : ""}>${c.html ? c.html(r) : esc(tableText(c, r))}</td>`).join("");
+  const rows = p.rows.map((r) => (spec.row ? spec.row(r, cells) : `<tr${spec.attrs ? spec.attrs(r) : ""}>${cells(r)}</tr>`)).join("");
+  return (spec.lead || "") + (rows || (spec.lead ? "" : `<tr><td colspan="${cols.length}" class="tnone">${esc(app.t("table.noMatch"))}</td></tr>`));
+}
+
+function tablePager(spec, p) {
+  const { app, st } = spec;
+  if (spec.rows.length <= TABLE_SIZES[0]) return "";
+  const nums = [];
+  for (let n = 0; n < p.pages; n++) if (n === 0 || n === p.pages - 1 || Math.abs(n - p.page) <= 2) { if (nums.length && n - nums[nums.length - 1] > 1) nums.push(-1); nums.push(n); }
+  const pages = p.pages > 1
+    ? `<button type="button" data-dt-page="${p.page - 1}" ${p.page ? "" : "disabled"} aria-label="${esc(app.t("terms.prevPage"))}">‹</button>` +
+      nums.map((n) => (n < 0 ? '<span class="dt-gap">…</span>' : `<button type="button" data-dt-page="${n}"${n === p.page ? ' aria-current="page" class="on"' : ""}>${n + 1}</button>`)).join("") +
+      `<button type="button" data-dt-page="${p.page + 1}" ${p.page + 1 < p.pages ? "" : "disabled"} aria-label="${esc(app.t("terms.nextPage"))}">›</button>`
+    : "";
+  return `<nav class="dt-pages" aria-label="${esc(app.t("terms.pages"))}">${pages}</nav><span class="grow"></span>` +
+    `<select class="dt-per" data-dt-per aria-label="${esc(app.t("terms.perPage"))}">${TABLE_SIZES.map((n) => `<option value="${n}"${n === st.per ? " selected" : ""}>${esc(app.t("terms.perPageN", { n }))}</option>`).join("")}</select>`;
+}
+
+/** The count of rows, and the button clearing the box and the filters while any is on. */
+function tableCount(spec, p) {
+  const { app, st } = spec, total = spec.rows.length;
+  const any = st.q.trim() || Object.values(st.filters).some(filterOn);
+  return `<span class="dt-n">${esc(p.list.length === total ? app.t("terms.rows", { n: total.toLocaleString(app.lang) }) : app.t("table.shown", { n: p.list.length.toLocaleString(app.lang), total: total.toLocaleString(app.lang) }))}</span>` +
+    (any ? `<button type="button" class="dt-clear" data-dt-clear>${esc(app.t("table.clearAll"))}</button>` : "");
+}
+
+/** The popover of the column whose filter is open: its values to tick, or a box for its text. */
+function tablePopover(spec) {
+  const { app, st } = spec, c = st.open && spec.cols.find((x) => x.key === st.open);
+  if (!c) return "";
+  const f = st.filters[c.key] || {}, choices = tableChoices(spec, c);
+  const body = choices
+    ? `<div class="dt-pop-acts"><button type="button" data-dt-every="1">${esc(app.t("table.every"))}</button><button type="button" data-dt-every="0">${esc(app.t("table.nothing"))}</button></div>` +
+      `<div class="dt-pop-list">${choices.map(([v, n], i) => `<label><input type="checkbox" data-dt-val="${i}"${(f.out || []).includes(v) ? "" : " checked"}><span>${v === "" ? `<i>${esc(app.t("table.blank"))}</i>` : esc(v)}</span><small>${n}</small></label>`).join("")}</div>`
+    : `<input type="search" class="dt-ftext" data-dt-ftext value="${esc(f.text || "")}" placeholder="${esc(app.t("table.contains"))}" aria-label="${esc(app.t("table.filterOf", { col: c.label }))}" autocomplete="off" spellcheck="false">`;
+  return `<div class="dt-pop" role="dialog" aria-label="${esc(app.t("table.filterOf", { col: c.label }))}" data-dt-pop="${esc(c.key)}"><b class="dt-pop-h">${esc(c.label)}</b>${body}` +
+    `<div class="dt-pop-foot"><button type="button" data-dt-fclear>${esc(app.t("table.clear"))}</button><span class="grow"></span><button type="button" data-dt-fclose>${esc(app.t("table.close"))}</button></div></div>`;
+}
+
+function tableInner(spec) {
+  const p = tableRows(spec, spec.st, spec.app.lang), big = spec.rows.length > TABLE_SMALL;
+  const tools = big ? `<div class="dt-tools"><input type="search" class="dt-find" data-dt-find value="${esc(spec.st.q)}" placeholder="${esc(spec.app.t("table.find", { n: spec.rows.length.toLocaleString(spec.app.lang) }))}" aria-label="${esc(spec.app.t("table.find", { n: spec.rows.length.toLocaleString(spec.app.lang) }))}" autocomplete="off" spellcheck="false"><span class="dt-count">${tableCount(spec, p)}</span></div>` : "";
+  return tools + `<div class="ttable${spec.cls ? " " + spec.cls : ""}"><table${spec.tableCls ? ` class="${spec.tableCls}"` : ""}>${spec.colgroup || ""}<thead>${tableHead(spec)}</thead><tbody>${tableBody(spec, p)}</tbody></table></div>` +
+    `<div class="dt-foot">${tablePager(spec, p)}</div>` + tablePopover(spec);
+}
+
+/**
+ * A table, sorted, found, filtered and paged in place.
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ id: string, key?: string, cols: { key: string, label: string, text?: (r: any) => string, html?: (r: any) => string,
+ *   num?: (r: any) => number, sort?: boolean, filter?: boolean, cls?: string, width?: string }[], rows: any[],
+ *   attrs?: (r: any) => string, row?: (r: any, cells: (r: any) => string) => string, lead?: string, cls?: string,
+ *   tableCls?: string, colgroup?: string, per?: number, reveal?: { key: string, test: (r: any) => boolean } }} spec
+ */
+function tableHtml(app, spec) {
+  tableListen();
+  let st = tableStates.get(spec.id);
+  if (!st) {
+    st = tableState(spec.per);
+    tableStates.set(spec.id, st);
+  }
+  if (spec.key !== undefined && st.key !== spec.key) Object.assign(st, { page: 0, q: "", filters: {}, key: spec.key, revealed: undefined });
+  st.open = null;
+  tableRefocus(spec.id);
+  const drawn = { ...spec, app, st };
+  tableDrawn.set(spec.id, drawn);
+  return `<div class="dt" data-dt="${esc(spec.id)}">${tableInner(drawn)}</div>`;
+}
+
+/** A table drawn again whole while its box was being typed in (the page drawn again for another reason): the new
+    box given the focus and the caret, once the page is in place. */
+function tableRefocus(id) {
+  if (typeof document === "undefined") return;
+  const a = document.activeElement, host = a && a.matches && a.matches("[data-dt-find]") && a.closest("[data-dt]");
+  if (!host || host.dataset.dt !== id) return;
+  const at = a.selectionStart;
+  queueMicrotask(() => {
+    const box = document.querySelector(`[data-dt="${CSS.escape(id)}"] [data-dt-find]`);
+    if (!box || box === a) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(at, at);
+  });
+}
+
+/** The table a node is in, with what it was drawn with; null when none. */
+function tableAt(node) {
+  const host = node && node.closest && node.closest("[data-dt]");
+  const spec = host && tableDrawn.get(host.dataset.dt);
+  return spec ? { host, spec } : null;
+}
+
+/** The table drawn again in place; its popover put under its button, and the focus put back where it was. */
+function tableRedraw(host, spec, focus) {
+  host.innerHTML = tableInner(spec);
+  const pop = host.querySelector(".dt-pop");
+  if (pop) {
+    const btn = host.querySelector(`[data-dt-filter="${CSS.escape(spec.st.open)}"]`), hb = host.getBoundingClientRect();
+    if (btn) {
+      const b = btn.getBoundingClientRect(), w = pop.offsetWidth;
+      pop.style.top = `${b.bottom - hb.top + 4}px`;
+      pop.style.left = `${Math.max(0, Math.min(b.right - hb.left - w, host.clientWidth - w))}px`;
+    }
+  }
+  const el = focus && host.querySelector(focus);
+  if (el) { el.focus({ preventScroll: true }); if (el.setSelectionRange && el.type === "search") el.setSelectionRange(el.value.length, el.value.length); }
+}
+
+/** The rows, the pages and the count drawn again, the boxes left as they are (a box typed into keeps its focus). */
+function tableRefresh(host, spec) {
+  const p = tableRows(spec, spec.st, spec.app.lang);
+  host.querySelector("tbody").innerHTML = tableBody(spec, p);
+  host.querySelector(".dt-foot").innerHTML = tablePager(spec, p);
+  const count = host.querySelector(".dt-count");
+  if (count) count.innerHTML = tableCount(spec, p);
+  for (const b of host.querySelectorAll("[data-dt-filter]")) b.classList.toggle("on", filterOn(spec.st.filters[b.dataset.dtFilter]));
+}
+
+let tableListening = false;
+/* the tables' clicks, boxes and menus, heard once for the whole page, before the views' own handlers */
+function tableListen() {
+  if (tableListening || typeof document === "undefined") return;
+  tableListening = true;
+  document.addEventListener("click", (e) => {
+    const at = tableAt(e.target);
+    /* a click outside an open popover closes it */
+    for (const [id, spec] of tableDrawn) {
+      if (!spec.st.open || (at && at.spec === spec && e.target.closest(".dt-pop, [data-dt-filter]"))) continue;
+      spec.st.open = null;
+      const host = document.querySelector(`[data-dt="${CSS.escape(id)}"]`), pop = host && host.querySelector(".dt-pop");
+      if (pop) pop.remove();
+      for (const b of host ? host.querySelectorAll('[data-dt-filter][aria-expanded="true"]') : []) b.setAttribute("aria-expanded", "false");
+    }
+    if (!at) return;
+    const { host, spec } = at, st = spec.st, b = e.target.closest("button");
+    if (!b || !host.contains(b)) return;
+    const d = b.dataset;
+    let focus = null;
+    if (d.dtSort !== undefined) { st.sort = nextSort(st.sort, d.dtSort); st.page = 0; focus = `[data-dt-sort="${CSS.escape(d.dtSort)}"]`; }
+    else if (d.dtPage !== undefined) st.page = Number(d.dtPage);
+    else if (d.dtFilter !== undefined) { st.open = st.open === d.dtFilter ? null : d.dtFilter; focus = st.open ? ".dt-pop input" : `[data-dt-filter="${CSS.escape(d.dtFilter)}"]`; }
+    else if (d.dtEvery !== undefined) {
+      const c = spec.cols.find((x) => x.key === st.open), choices = c && tableChoices(spec, c);
+      if (choices) st.filters[c.key] = { out: d.dtEvery === "1" ? [] : choices.map((x) => x[0]) };
+      st.page = 0;
+      focus = `[data-dt-every="${d.dtEvery}"]`;
+    } else if (d.dtFclear !== undefined) { delete st.filters[st.open]; st.page = 0; focus = ".dt-pop input"; }
+    else if (d.dtFclose !== undefined) { focus = `[data-dt-filter="${CSS.escape(st.open)}"]`; st.open = null; }
+    else if (d.dtClear !== undefined) { st.filters = {}; st.q = ""; st.page = 0; focus = "[data-dt-find]"; }
+    else return;
+    e.stopPropagation();
+    tableRedraw(host, spec, focus);
+  }, true);
+  const typed = (e) => {
+    const at = tableAt(e.target);
+    if (!at || !e.target.matches("[data-dt-find], [data-dt-ftext]")) return false;
+    e.stopPropagation();
+    if (e.isComposing) return true;
+    const { host, spec } = at;
+    if (e.target.matches("[data-dt-find]")) spec.st.q = e.target.value;
+    else spec.st.filters[spec.st.open] = { text: e.target.value };
+    spec.st.page = 0;
+    tableRefresh(host, spec);
+    return true;
+  };
+  document.addEventListener("input", typed, true);
+  document.addEventListener("compositionend", typed, true);
+  document.addEventListener("change", (e) => {
+    const at = tableAt(e.target);
+    if (!at) return;
+    const { host, spec } = at, st = spec.st, t = e.target;
+    if (t.matches("[data-dt-per]")) { st.per = Number(t.value) || TABLE_SIZES[0]; st.page = 0; e.stopPropagation(); tableRedraw(host, spec, "[data-dt-per]"); return; }
+    if (t.matches("[data-dt-val]")) {
+      const c = spec.cols.find((x) => x.key === st.open), choices = c && tableChoices(spec, c);
+      if (!choices) return;
+      const v = choices[Number(t.dataset.dtVal)][0], out = new Set((st.filters[c.key] && st.filters[c.key].out) || []);
+      if (t.checked) out.delete(v);
+      else out.add(v);
+      st.filters[c.key] = { out: [...out] };
+      st.page = 0;
+      e.stopPropagation();
+      tableRedraw(host, spec, `[data-dt-val="${t.dataset.dtVal}"]`);
+    }
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const at = tableAt(e.target);
+    if (!at || !at.spec.st.open || !e.target.closest(".dt-pop")) return;
+    e.stopPropagation();
+    const key = at.spec.st.open;
+    at.spec.st.open = null;
+    tableRedraw(at.host, at.spec, `[data-dt-filter="${CSS.escape(key)}"]`);
+  }, true);
+}
+
+// The page's tables (paged, sorted, found and filtered in place) and its long lists shown a part at a time. Other
+// modules import from here only.
+
 // A document's blocks as the reader shows them, the Write view's preview too: headings, paragraphs, lists, code,
 // tables (the first row the header, numbers to the right, a found table's title, range, total row and notes), and a
 // slide or sheet as a framed section with its notes. Words given are marked wherever they occur.
@@ -13661,13 +14086,19 @@ function mountReader(app) {
     const s = doc.sql;
     if (!s) return `<p class="rempty">${esc(app.t("reader.sql.none"))}</p>`;
     const list = (xs) => (xs.length ? xs.map((x) => `<code>${esc(x)}</code>`).join(" ") : "—");
-    const lineage = s.lineage.map((l) => `<tr><td>${esc(l.target || app.t("reader.sql.result", { n: l.statement + 1 }))}</td><td>${l.columns.map((c) => `<div><b>${esc(c.name)}</b> ← ${c.from.length ? c.from.map((f) => `<code>${esc(f)}</code>`).join(", ") : "—"}</div>`).join("")}</td></tr>`).join("");
+    /* the lineage as the page's table: a row a column put out, with where it comes from */
+    const lin = s.lineage.flatMap((l) => l.columns.map((c) => ({ target: l.target || app.t("reader.sql.result", { n: l.statement + 1 }), name: c.name, from: c.from })));
+    const lineage = lin.length ? tableHtml(app, { id: "reader.lineage", key: doc.path, rows: lin, tableCls: "sqllin", cols: [
+      { key: "target", label: app.t("reader.sql.target"), text: (x) => x.target },
+      { key: "name", label: app.t("schema.column"), text: (x) => x.name, html: (x) => `<b>${esc(x.name)}</b>` },
+      { key: "from", label: app.t("reader.sql.from"), text: (x) => x.from.join(", "), html: (x) => (x.from.length ? x.from.map((f) => `<code>${esc(f)}</code>`).join(", ") : "—") },
+    ] }) : "";
     return `<div class="sqlsum"><dl class="sqldl"><dt>${esc(app.t("reader.sql.dialect"))}</dt><dd><b>${esc(s.dialect || "?")}</b>${doc.sqlScript && doc.sqlScript.marks.length ? ` <small>${esc(app.t("reader.sql.marks", { marks: doc.sqlScript.marks.join(", ") }))}</small>` : ""} · ${esc(app.t("reader.sql.statements", { n: s.statements }))}${s.errors ? ` · <span class="bad">${esc(app.t("reader.sql.errors", { n: s.errors }))}</span>` : ""}</dd>` +
       `<dt>${esc(app.t("reader.sql.reads"))}</dt><dd>${list(s.reads.map((r) => r.full))}</dd><dt>${esc(app.t("reader.sql.writes"))}</dt><dd>${list(s.writes)}</dd>` +
       (s.ctes.length ? `<dt>CTE</dt><dd>${list(s.ctes)}</dd>` : "") +
       `<dt>${esc(app.t("reader.sql.joins"))}</dt><dd>${s.joins.length ? s.joins.map((j) => `<div><code>${esc(j.left)}</code> ⋈ <code>${esc(j.right)}</code>${j.on.length ? ` <small>${esc(j.on.map(([a, b]) => a.split(".").pop() + " = " + b.split(".").pop()).join(", "))}</small>` : ""}</div>`).join("") : "—"}</dd>` +
       `<dt>${esc(app.t("reader.sql.aggregates"))}</dt><dd>${s.aggregates.length ? s.aggregates.map((a) => `<div><code>${esc(a.fn)}(${esc(a.over || "*")})</code>${a.as ? ` → <b>${esc(a.as)}</b>` : ""}</div>`).join("") : "—"}</dd></dl>` +
-      (lineage ? `<h4>${esc(app.t("reader.sql.lineage"))}</h4><table class="sqllin"><tbody>${lineage}</tbody></table>` : "") + "</div>";
+      (lineage ? `<h4>${esc(app.t("reader.sql.lineage"))}</h4>${lineage}` : "") + "</div>";
   };
   const renderBody = (d) => {
     const doc = app.corpus.docs[d];
@@ -15536,144 +15967,30 @@ function mountPivot(host, app, o) {
   render();
 }
 
-// A long table's pages, the same everywhere on the Terms page: the page numbers on the left (the first, the last, two
-// either side of this one, … between, ‹ and ›), the rows and how many a page from a small menu on the right (10개씩 ▾:
-// 10, 30, 50, 100, 전체). A table of 10 rows or fewer has none. Its buttons say which table they turn (data-pg).
-
-
-const PAGE_SIZES = [10, 30, 50, 100, 0];
-
-/** The page of a list shown: its rows, the page (kept within the pages there are) and how many pages. */
-function pageOf(list, page, per) {
-  const pages = per ? Math.max(1, Math.ceil(list.length / per)) : 1, at = Math.min(Math.max(0, page), pages - 1);
-  return { rows: per ? list.slice(at * per, (at + 1) * per) : list, page: at, pages };
-}
-
-/**
- * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ id: string, page: number, pages: number, per: number, total: number }} o
- */
-function pagerHtml(app, o) {
-  if (o.total <= PAGE_SIZES[0]) return "";
-  const nums = [];
-  for (let n = 0; n < o.pages; n++) if (n === 0 || n === o.pages - 1 || Math.abs(n - o.page) <= 2) { if (nums.length && n - nums[nums.length - 1] > 1) nums.push(-1); nums.push(n); }
-  const perLabel = (n) => (n ? app.t("terms.perPageN", { n }) : app.t("terms.all"));
-  const pages = o.pages > 1
-    ? `<button type="button" data-pg-page="${o.page - 1}" ${o.page ? "" : "disabled"} aria-label="${esc(app.t("terms.prevPage"))}">‹</button>` +
-      nums.map((n) => (n < 0 ? `<span class="tgap">…</span>` : `<button type="button" data-pg-page="${n}"${n === o.page ? ' aria-current="page" class="on"' : ""}>${n + 1}</button>`)).join("") +
-      `<button type="button" data-pg-page="${o.page + 1}" ${o.page + 1 < o.pages ? "" : "disabled"} aria-label="${esc(app.t("terms.nextPage"))}">›</button>`
-    : "";
-  return `<div class="tcolpager" data-pg="${esc(o.id)}"><nav class="tpages" aria-label="${esc(app.t("terms.pages"))}">${pages}</nav><span class="grow"></span>` +
-    `<span class="tsub">${esc(app.t("terms.rows", { n: o.total.toLocaleString(app.lang) }))}</span>` +
-    `<details class="tdrop"><summary aria-label="${esc(app.t("terms.perPage"))}">${esc(perLabel(o.per))}</summary><div class="tdrop-menu" role="menu">${PAGE_SIZES.map((n) => `<button type="button" role="menuitemradio" aria-checked="${o.per === n}" data-pg-per="${n}">${esc(perLabel(n))}</button>`).join("")}</div></details></div>`;
-}
-
-/** A click on a pager: which table, and the page or the size asked for; null when it was not one. */
-function pagerClick(e) {
-  const b = e.target.closest && e.target.closest("button[data-pg-page], button[data-pg-per]");
-  const host = b && b.closest("[data-pg]");
-  if (!host) return null;
-  return b.dataset.pgPer !== undefined ? { id: host.dataset.pg, per: Number(b.dataset.pgPer) } : { id: host.dataset.pg, page: Number(b.dataset.pgPage) };
-}
-
-// 개인정보 현황's table of the personal data found in the folder's columns, sorted and filtered as a spreadsheet is:
-// - a header clicked sorts by it (ascending, then descending, then not); headers clicked one after another sort by each
-//   in turn, their order shown on them (multi-column sort);
-// - under each header a box keeps the rows whose value in that column holds what is typed (all boxes at once);
-// - a page at a time (./pager.js).
-// Only the table is drawn again, never the page; a box keeps its focus and caret, and Hangul is composed in it.
-
-
-/**
- * @param {ReturnType<import("../app/app.js").createApp>} app
- */
-function privacyTable(app) {
-  const st = { sorts: [], filters: {}, page: 0, per: 10 };
-  /** @type {{ key: string, label: string, text: (r: any) => string, html: (r: any) => string }[]} */
-  let cols = [];
-  let rows = [];
-  const low = (s) => String(s ?? "").toLowerCase();
-  const shown = () => {
-    const want = cols.filter((c) => String(st.filters[c.key] || "").trim()).map((c) => [c, low(st.filters[c.key]).trim()]);
-    const list = want.length ? rows.filter((r) => want.every(([c, q]) => low(c.text(r)).includes(q))) : [...rows];
-    if (st.sorts.length) {
-      const by = st.sorts.map((s) => [cols.find((c) => c.key === s.key), s.dir]).filter(([c]) => c);
-      list.sort((a, b) => { for (const [c, dir] of by) { const d = String(c.text(a)).localeCompare(String(c.text(b)), app.lang, { numeric: true }); if (d) return d * dir; } return 0; });
-    }
-    return list;
-  };
-  const head = () => `<tr>${cols.map((c) => {
-    const i = st.sorts.findIndex((s) => s.key === c.key), s = st.sorts[i];
-    const mark = s ? `<span class="gpsort">${s.dir > 0 ? "↑" : "↓"}${st.sorts.length > 1 ? i + 1 : ""}</span>` : "";
-    return `<th scope="col"${s ? ` aria-sort="${s.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-psort="${esc(c.key)}" title="${esc(app.t("gov.p.sortWhy"))}">${esc(c.label)}${mark}</button></th>`;
-  }).join("")}</tr><tr class="gpfilter">${cols.map((c) => `<th><input type="search" data-pfilter="${esc(c.key)}" value="${esc(st.filters[c.key] || "")}" placeholder="${esc(app.t("gov.p.filter"))}" aria-label="${esc(app.t("gov.p.filterOf", { col: c.label }))}" autocomplete="off" spellcheck="false"></th>`).join("")}</tr>`;
-  const body = (p) => (p.rows.length ? p.rows.map((r) => `<tr>${cols.map((c) => `<td>${c.html(r)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${cols.length}" class="tnone">${esc(app.t("terms.noneFound"))}</td></tr>`);
-  const foot = (list, p) => pagerHtml(app, { id: "priv", page: p.page, pages: p.pages, per: st.per, total: list.length });
-  const parts = () => { const list = shown(), p = pageOf(list, st.page, st.per); st.page = p.page; return { list, p }; };
-  const inner = () => { const { list, p } = parts(); return `<div class="ttable"><table class="gprivt"><thead>${head()}</thead><tbody>${body(p)}</tbody></table></div><div class="gpriv-foot">${foot(list, p)}</div>`; };
-  return {
-    /** The table for these rows and columns. */
-    html(c, r) { cols = c; rows = r; return `<div class="gpriv" data-privtable>${inner()}</div>`; },
-    /** A click in the table (a header, a pager): drawn again in place; true when it was the table's. */
-    click(e, page) {
-      const host = e.target.closest && e.target.closest("[data-privtable]");
-      if (!host) return false;
-      const s = e.target.closest("button[data-psort]");
-      if (s) {
-        const k = s.dataset.psort, at = st.sorts.findIndex((x) => x.key === k);
-        if (at < 0) st.sorts.push({ key: k, dir: 1 });
-        else if (st.sorts[at].dir > 0) st.sorts[at].dir = -1;
-        else st.sorts.splice(at, 1);
-        st.page = 0;
-      } else if (page) {
-        if (page.per !== undefined) { st.per = page.per; st.page = 0; } else st.page = page.page;
-      } else return false;
-      host.innerHTML = inner();
-      return true;
-    },
-    /** A filter box typed into: the rows and the pages drawn again, the boxes left as they are. */
-    input(e) {
-      const box = e.target.closest && e.target.closest("input[data-pfilter]");
-      if (!box) return false;
-      if (e.isComposing) return true;
-      st.filters[box.dataset.pfilter] = box.value;
-      st.page = 0;
-      const host = box.closest("[data-privtable]"), { list, p } = parts();
-      host.querySelector("tbody").innerHTML = body(p);
-      host.querySelector(".gpriv-foot").innerHTML = foot(list, p);
-      return true;
-    },
-  };
-}
-
 // 스키마 › 관리: the schema and the sensitive file, each as a table of rows to edit in the page (a column of a table,
 // SYSCAT's; an entry of the sensitive file). A row is added, edited in place, copied or deleted; each change is written
-// back as the file kept in this browser (as CSV), and the IT meta is made again from it. The rows are found by a box
-// and shown a page at a time, for a schema of many thousands; the whole is saved as CSV.
+// back as the file kept in this browser (as CSV), and the IT meta is made again from it. The rows are the page's table
+// (../table): found, filtered, sorted and shown a page at a time, for a schema of many thousands, and kept on their
+// page while a row is edited or deleted; the whole is saved as CSV.
 
-
-const REG_PAGE = 100;
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
  */
 function registryEditor(app) {
-  /* each file's state: what is typed in its box, its page, the row being edited (an index, -1 a new one) and its draft */
-  const st = { schema: { find: "", page: 0, editing: null, draft: {} }, sensitive: { find: "", page: 0, editing: null, draft: {} } };
+  /* each file's state: the row being edited (an index, -1 a new one) and its draft */
+  const st = { schema: { editing: null, draft: {} }, sensitive: { editing: null, draft: {} } };
   const rowsOf = (kind) => app.actions.registryRows(kind);
-  const shown = (kind) => {
-    const q = st[kind].find.trim().toLowerCase();
-    return rowsOf(kind).map((r, i) => [r, i]).filter(([r]) => !q || Object.values(r).some((v) => String(v).toLowerCase().includes(q)));
-  };
   const table = (kind) => {
-    const s = st[kind], cols = app.actions.registryColumns(kind), rows = shown(kind), pages = Math.max(1, Math.ceil(rows.length / REG_PAGE));
-    if (s.page >= pages) s.page = pages - 1;
+    const s = st[kind], cols = app.actions.registryColumns(kind), rows = rowsOf(kind).map((r, i) => [r, i]);
     const editRow = (i) => `<tr class="redit" data-reg-row="${i}">${cols.map(([k, h]) => `<td><input class="rcell" data-reg-cell="${k}" value="${esc(s.draft[k] ?? "")}" aria-label="${esc(h)}" autocomplete="off" spellcheck="false"></td>`).join("")}<td class="enacts"><button type="button" class="primary" data-reg-save="${kind}">${esc(app.t("reg.save"))}</button><button type="button" data-reg-cancel="${kind}">${esc(app.t("reg.cancel"))}</button></td></tr>`;
-    const viewRow = ([r, i]) => (s.editing === i ? editRow(i) : `<tr>${cols.map(([k]) => `<td>${k === "column" ? `<b>${esc(r[k])}</b>` : esc(r[k])}</td>`).join("")}<td class="enacts"><button type="button" data-reg-edit="${kind}" data-i="${i}">${esc(app.t("entry.edit"))}</button><button type="button" data-reg-copy="${kind}" data-i="${i}">${esc(app.t("reg.copy"))}</button><button type="button" data-reg-del="${kind}" data-i="${i}">${esc(app.t("shape.remove"))}</button></td></tr>`);
-    const slice = rows.slice(s.page * REG_PAGE, (s.page + 1) * REG_PAGE);
-    return `<div class="rtools"><input type="search" class="gcolfind" data-reg-find="${kind}" value="${esc(s.find)}" placeholder="${esc(app.t("reg.find", { n: rowsOf(kind).length }))}" aria-label="${esc(app.t("reg.find", { n: rowsOf(kind).length }))}"><button type="button" data-reg-add="${kind}">+ ${esc(app.t("reg.add"))}</button><span class="grow"></span>${rowsOf(kind).length ? `<button type="button" data-reg-csv="${kind}">${esc(app.t("reg.csv"))}</button>` : ""}</div>` +
-      `<div class="ttable rtable"><table><thead><tr>${cols.map(([, h]) => `<th>${esc(h)}</th>`).join("")}<th></th></tr></thead><tbody>${s.editing === -1 ? editRow(-1) : ""}${slice.map(viewRow).join("")}</tbody></table></div>` +
-      (pages > 1 ? `<div class="rpager"><button type="button" data-reg-page="${kind}" data-to="${s.page - 1}" ${s.page ? "" : "disabled"}>‹</button><span class="tsub">${esc(app.t("reg.page", { p: s.page + 1, of: pages, n: rows.length }))}</span><button type="button" data-reg-page="${kind}" data-to="${s.page + 1}" ${s.page + 1 < pages ? "" : "disabled"}>›</button></div>` : "");
+    const acts = ([, i]) => `<button type="button" data-reg-edit="${kind}" data-i="${i}">${esc(app.t("entry.edit"))}</button><button type="button" data-reg-copy="${kind}" data-i="${i}">${esc(app.t("reg.copy"))}</button><button type="button" data-reg-del="${kind}" data-i="${i}">${esc(app.t("shape.remove"))}</button>`;
+    const tcols = [
+      ...cols.map(([k, h]) => ({ key: k, label: h, text: ([r]) => String(r[k] ?? ""), html: k === "column" ? ([r]) => `<b>${esc(r[k])}</b>` : undefined })),
+      { key: "", label: "", sort: false, filter: false, cls: "enacts", html: acts },
+    ];
+    return `<div class="rtools"><button type="button" data-reg-add="${kind}">+ ${esc(app.t("reg.add"))}</button><span class="grow"></span>${rows.length ? `<button type="button" data-reg-csv="${kind}">${esc(app.t("reg.csv"))}</button>` : ""}</div>` +
+      tableHtml(app, { id: "reg." + kind, cols: tcols, rows, cls: "rtable", per: 25, lead: s.editing === -1 ? editRow(-1) : "", row: (x, cells) => (s.editing === x[1] ? editRow(x[1]) : `<tr>${cells(x)}</tr>`) });
   };
   const write = async (kind, rows) => { const why = await app.actions.saveRegistryRows(kind, rows); if (why) app.actions.error(why); };
   return {
@@ -15683,7 +16000,7 @@ function registryEditor(app) {
       const b = e.target.closest("button");
       if (!b) return false;
       const d = b.dataset;
-      const kind = d.regAdd || d.regEdit || d.regCopy || d.regDel || d.regSave || d.regCancel || d.regPage || d.regCsv;
+      const kind = d.regAdd || d.regEdit || d.regCopy || d.regDel || d.regSave || d.regCancel || d.regCsv;
       if (!kind || !st[kind]) return false;
       const s = st[kind], rows = rowsOf(kind);
       if (d.regAdd) { s.editing = -1; s.draft = {}; }
@@ -15691,7 +16008,6 @@ function registryEditor(app) {
       else if (d.regCopy) { s.editing = -1; s.draft = { ...rows[Number(d.i)] }; }
       else if (d.regDel) { await write(kind, rows.filter((_r, i) => i !== Number(d.i))); }
       else if (d.regCancel) { s.editing = null; s.draft = {}; }
-      else if (d.regPage) { s.page = Math.max(0, Number(d.to)); }
       else if (d.regCsv) { app.actions.download(app.actions.registryCsv(kind, rows), "text/csv", kind + ".csv"); return true; }
       else if (d.regSave) {
         /* a column is needed, and a table for the schema */
@@ -15706,13 +16022,13 @@ function registryEditor(app) {
       if (s.editing !== null) document.querySelector(`[data-reg-row="${s.editing}"] input`)?.focus();
       return true;
     },
-    /** A cell typed into: kept in the draft, nothing drawn again (Hangul is composed in it). */
+    /** A cell typed into: kept in the draft, nothing drawn again (Hangul is composed in it); true when it was one. */
     input(e) {
       const cell = e.target.closest && e.target.closest("input[data-reg-cell]");
-      if (cell) { const row = cell.closest("tr[data-reg-row]"), kind = row && row.closest(".rsec") ? row.closest(".rsec").dataset.kind : ""; if (kind) st[kind].draft[cell.dataset.regCell] = cell.value; return "kept"; }
-      const find = e.target.closest && e.target.closest("input[data-reg-find]");
-      if (find) { if (e.isComposing) return "kept"; st[find.dataset.regFind].find = find.value; st[find.dataset.regFind].page = 0; return "find"; }
-      return "";
+      if (!cell) return false;
+      const row = cell.closest("tr[data-reg-row]"), kind = row && row.closest(".rsec") ? row.closest(".rsec").dataset.kind : "";
+      if (kind) st[kind].draft[cell.dataset.regCell] = cell.value;
+      return true;
     },
   };
 }
@@ -15817,7 +16133,7 @@ const META_FILTERS = ["all", "ask", "sensitive", "noTerm", "unused", "off"];
  * @param {{ glossary: () => { terms: any[] } | null, semantic: ReturnType<import("./semantic.js").createSemantic> }} o
  */
 function governanceView(app, o) {
-  let tab = "meta", filter = "all", pickedStd = "", pickedTable = "", colFind = "", colFilter = "all";
+  let tab = "meta", filter = "all", pickedStd = "", pickedTable = "", colFilter = "all";
   const sem = o.semantic, reg = registryEditor(app);
   /* the semantic model (Ossie), made again when the schema, the meta, the terms' choices or the folder change */
   let modelMade = null;
@@ -15829,24 +16145,44 @@ function governanceView(app, o) {
     modelMade = { schema: app.schema, rows, corpus: app.corpus, value };
     return value;
   };
+  /* a dataset of the model, by its name: the catalog's key of its table, so its name opens it there */
+  const tableKeyOf = (m, name) => {
+    const ds = m.semantic_model[0].datasets.find((d) => d.name === name), s = app.schema;
+    const t = ds && s && s.tables.find((x) => [x.server, x.schema, x.table].filter(Boolean).join(".") === ds.source);
+    return t ? [t.server, t.schema, t.table].join("|") : "";
+  };
+  const tableGo = (m, name) => { const k = tableKeyOf(m, name); return k ? `<button type="button" class="gname gtablego" data-gtable-go="${esc(k)}" title="${esc(app.t("gov.toCatalog"))}">${esc(name)}</button>` : `<b>${esc(name)}</b>`; };
+  /* a relationship's own facts (how it was found, the queries that confirm it), read once */
+  const relFacts = new WeakMap();
+  const ext = (x) => { if (!relFacts.has(x)) relFacts.set(x, JSON.parse(x.custom_extensions[0].data)); return relFacts.get(x); };
+  const howText = (r) => app.t(ext(r).how === "key" ? "gov.model.byKey" : "gov.model.byQuery");
   const yamlOf = (m) => "# Apache Ossie (Open Semantic Interchange) semantic model, core-spec 0.1.1\n" + toYaml({ semantic_model: m.semantic_model }) + "\n";
   /* the semantic model: what it holds in one sentence, its relationships, and the YAML */
   const modelHtml = () => {
     const m = model();
     if (!m) return `<div class="govempty"><p>${esc(app.t("gov.model.none"))}</p>${openFile("schema")}</div>`;
     const s = m.stats, rels = m.semantic_model[0].relationships || [];
-    const ext = (x) => JSON.parse(x.custom_extensions[0].data);
+    const cols = [
+      { key: "from", label: app.t("gov.rel.from"), text: (r) => r.from, html: (r) => tableGo(m, r.from) },
+      { key: "fromCols", label: app.t("schema.column"), text: (r) => r.from_columns.join(", "), html: (r) => `<code>${esc(r.from_columns.join(", "))}</code>` },
+      { key: "arrow", label: "", sort: false, filter: false, html: () => '<span class="garrow" aria-hidden="true">→</span>' },
+      { key: "to", label: app.t("gov.rel.to"), text: (r) => r.to, html: (r) => tableGo(m, r.to) },
+      { key: "toCols", label: app.t("gov.rel.toCols"), text: (r) => r.to_columns.join(", "), html: (r) => `<code>${esc(r.to_columns.join(", "))}</code>` },
+      { key: "how", label: app.t("gov.rel.how"), text: howText, html: (r) => `<span class="tsub">${esc(howText(r))}</span>` },
+      { key: "confirmed", label: app.t("gov.rel.confirmed"), text: (r) => String(ext(r).confirmed_by.length), num: (r) => ext(r).confirmed_by.length, filter: false, html: (r) => (ext(r).confirmed_by.length ? esc(app.t("gov.model.confirmed", { n: ext(r).confirmed_by.length })) : "—") },
+    ];
     return `<p>${esc(app.t("gov.model.sum", s))}</p>` +
-      (rels.length ? `<section><h3>${esc(app.t("gov.model.rels"))}</h3><div class="ttable"><table><tbody>${rels.map((r) => { const e = ext(r); return `<tr><td><b>${esc(r.from)}</b>.${esc(r.from_columns.join(", "))}</td><td aria-hidden="true">→</td><td><b>${esc(r.to)}</b>.${esc(r.to_columns.join(", "))}</td><td class="tsub">${esc(app.t(e.how === "key" ? "gov.model.byKey" : "gov.model.byQuery"))}${e.confirmed_by.length ? " · " + esc(app.t("gov.model.confirmed", { n: e.confirmed_by.length })) : ""}</td></tr>`; }).join("")}</tbody></table></div></section>` : "") +
+      (rels.length ? `<section><h3>${esc(app.t("gov.model.rels"))} <small class="tsub">${rels.length.toLocaleString(app.lang)}</small></h3>${tableHtml(app, { id: "gov.rels", cols, rows: rels, cls: "grels" })}</section>` : "") +
       codeBlock(app, { text: yamlOf(m), lang: "yaml", file: (app.state.folderName || "company") + ".ossie.yaml" });
   };
   const docLink = (i) => { const d = app.corpus.docs[i]; return `<button type="button" class="tdoc" data-doc="${i}" title="${esc(d.path)}"><span class="dot ${familyClass(d.family)}"></span>${esc(d.name)}</button>`; };
   const typeText = (c) => (c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "—");
   const rule = (encType, r) => esc([encType, r].filter(Boolean).join(" · ") || app.t("gov.dictionary"));
   const termChip = (t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`;
-  const statusOf = (k) => k.status === "standard" ? `<span class="gok">${esc(app.t("gov.std.standard"))}</span>`
-    : k.status === "deviates" ? `<span class="tkind bad">${esc(k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", "))}</span>`
-    : `<span class="tkind bad">${esc(k.near ? app.t(k.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard"))}</span>`;
+  const statusText = (k) => k.status === "standard" ? app.t("gov.std.standard")
+    : k.status === "deviates" ? k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", ")
+    : k.near ? app.t(k.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard");
+  const statusOf = (k) => (k.status === "standard" ? `<span class="gok">${esc(statusText(k))}</span>` : `<span class="tkind bad">${esc(statusText(k))}</span>`);
   const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
 
 
@@ -15891,17 +16227,22 @@ function governanceView(app, o) {
     const pane = (r) => {
       if (!r) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
       const { c, row, term, uses } = r;
-      const by = new Map();
-      for (const u of uses) { const k = u.server || "—"; if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
+      const ucols = [
+        { key: "server", label: app.t("gov.server"), text: (u) => u.server || "—" },
+        { key: "table", label: app.t("schema.table"), text: (u) => [u.schema, u.table].filter(Boolean).join("."), html: (u) => `<button type="button" class="gname gtablego" data-gtable-go="${esc([u.server, u.schema, u.table].join("|"))}" title="${esc(app.t("gov.toCatalog"))}">${esc([u.schema, u.table].filter(Boolean).join("."))}</button>` },
+        { key: "column", label: app.t("schema.column"), text: (u) => u.column, html: (u) => `<b>${esc(u.column)}</b>` },
+        { key: "type", label: app.t("schema.type"), text: typeText, html: (u) => `<code>${esc(typeText(u))}</code>` },
+        { key: "status", label: app.t("gov.standard"), text: statusText, html: statusOf },
+      ];
       const seen = c.seen && c.seen.types.length > 1 ? `<p class="tsub">${esc(app.t("gov.meta.seen", { types: c.seen.types.map((x) => typeText(x) + " " + app.t("gov.meta.inTables", { n: x.n })).join(" · ") }))}</p>` : "";
       return `<div class="gpane-head"><span class="mphys big">${esc(c.physical)}</span><span class="gpane-name">${esc(c.logical)}</span><code>${esc(typeText(c))}</code>${c.domain ? `<span class="tchip">${esc(c.domain)}</span>` : ""}</div>` + seen +
         (c.about ? `<p>${esc(c.about)}</p>` : "") +
         `<dl class="tdef"><dt>${esc(app.t("gov.meta.term"))}</dt><dd>${termRow(c, row, term, g)}</dd>` +
         `<dt>${esc(app.t("gov.meta.masking"))}</dt><dd>${c.sensitive ? `<span class="tkind bad">${rule(c.encType, c.rule)}</span> <span class="tsub">${esc(app.t("gov.meta.maskedWhere", { n: uses.length }))}</span>` : "—"}</dd></dl>` +
-        (conf ? (uses.length ? [...by].map(([server, us]) => `<h4 class="gsrvh">${esc(server)} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: us.length }))}</span></h4><div class="ttable"><table class="guses"><colgroup><col style="width:38%"><col style="width:24%"><col style="width:20%"><col style="width:18%"></colgroup><tbody>${us.map((u) => `<tr><td><button type="button" class="gname gtablego" data-gtable-go="${esc([u.server, u.schema, u.table].join("|"))}" title="${esc(app.t("gov.toCatalog"))}">${esc([u.schema, u.table].filter(Boolean).join("."))}</button></td><td><b>${esc(u.column)}</b></td><td><code>${esc(typeText(u))}</code></td><td>${statusOf(u)}</td></tr>`).join("")}</tbody></table></div>`).join("") : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
+        (conf ? (uses.length ? `<h4 class="gsrvh">${esc(app.t("gov.meta.usedIn"))} <span class="tsub">${esc(app.t("gov.meta.inTables", { n: uses.length }))}</span></h4>${tableHtml(app, { id: "gov.uses", key: c.physical, cols: ucols, rows: uses, tableCls: "guses" })}` : `<p class="tnone">${esc(app.t("gov.meta.unusedLong"))}</p>`) : "");
     };
     html += `<div class="gsplit"><div class="glist" role="list">${shown.slice(0, 800).map(item).join("")}${shown.length > 800 ? `<p class="tsub">${esc(app.t("gov.more", { n: shown.length - 800 }))}</p>` : ""}</div><div class="gpane">${pane(sel)}</div></div>`;
-    if (meta.words && meta.words.length) html += `<section><h3>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</h3><div class="tchips">${meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`).join("")}</div></section>`;
+    if (meta.words && meta.words.length) html += `<section><h3>${esc(app.t("gov.meta.words", { n: meta.words.length }))}</h3>${moreHtml(app, { id: "gov.words", items: meta.words.map((w) => `<span class="tchip">${esc(w.word)} <code>${esc(w.abbr)}</code></span>`), first: 20, step: 40, chips: true, cls: "tchips" })}</section>`;
     return html;
   };
 
@@ -15953,30 +16294,57 @@ function governanceView(app, o) {
       const ds = m.semantic_model[0].datasets.find((d) => d.source === [t.server, t.schema, t.table].filter(Boolean).join("."));
       const rels = (m.semantic_model[0].relationships || []).filter((r) => ds && (r.from === ds.name || r.to === ds.name));
       if (!rels.length) return "";
-      const ext = (x) => JSON.parse(x.custom_extensions[0].data);
-      return `<h4 class="gsrvh">${esc(app.t("gov.joins"))}</h4><div class="gjoins">${rels.map((r) => { const e = ext(r), out = r.from === ds.name; return `<div class="gjoin"><code>${esc(out ? r.from_columns.join(", ") : r.to_columns.join(", "))}</code><span aria-hidden="true">${out ? "→" : "←"}</span><b>${esc(out ? r.to : r.from)}</b><span class="tsub">${esc(app.t(e.how === "key" ? "gov.model.byKey" : "gov.model.byQuery"))}${e.confirmed_by.length ? " · " + esc(app.t("gov.model.confirmed", { n: e.confirmed_by.length })) : ""}</span></div>`; }).join("")}</div>`;
+      /* the table at the other end of each join opens in the catalog */
+      const items = rels.map((r) => { const e = ext(r), out = r.from === ds.name; return `<div class="gjoin"><code>${esc(out ? r.from_columns.join(", ") : r.to_columns.join(", "))}</code><span aria-hidden="true">${out ? "→" : "←"}</span>${tableGo(m, out ? r.to : r.from)}<span class="tsub">${esc(howText(r))}${e.confirmed_by.length ? " · " + esc(app.t("gov.model.confirmed", { n: e.confirmed_by.length })) : ""}</span></div>`; });
+      return `<h4 class="gsrvh">${esc(app.t("gov.joins"))} <span class="tsub">${rels.length}</span></h4>${moreHtml(app, { id: "gov.joins", key: ds.name, items, cls: "gjoins" })}`;
     };
     const pane = (t) => {
       const u = usesOf(t);
-      /* a wide table's columns found by name and filtered by standing */
-      const q = colFind.trim().toUpperCase(), cols = t.columns.filter((c) => (!q || c.name.toUpperCase().includes(q)) && (colFilter === "all" || standing(t, c) === colFilter));
-      const counts = { all: t.columns.length, warn: 0, bad: 0, none: 0 };
-      for (const c of t.columns) { const st = standing(t, c); if (st in counts) counts[st]++; }
-      const tools = `<div class="gcoltools"><input type="search" class="gcolfind" data-colfind value="${esc(colFind)}" placeholder="${esc(app.t("gov.colFind", { n: t.columns.length }))}" aria-label="${esc(app.t("gov.colFind", { n: t.columns.length }))}"><span class="tseg" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${["all", "warn", "bad", "none"].filter((k) => k === "all" || counts[k] || colFilter === k).map((k) => `<button type="button" data-colfilter="${k}" aria-pressed="${colFilter === k}">${esc(app.t("gov.col.f." + k))} <small>${counts[k]}</small></button>`).join("")}</span></div>`;
-      const rows = cols.map((c) => {
-        const { k, term, r } = colInfo(t, c), std = k && k.standard;
-        return `<tr><td><b>${esc(c.name)}</b>${c.remarks || std ? `<div class="tsub">${esc(c.remarks || std.logical)}</div>` : ""}</td><td><code>${esc(typeText(c))}</code></td><td>${k ? statusOf(k) : "—"}</td><td>${term ? termChip(term) : "—"}</td><td>${r ? `<span class="tkind bad">${rule(r.encType, r.rule)}</span>` : "—"}</td></tr>`;
-      }).join("");
-      return `<div class="gpane-head"><span class="tsub">${esc(t.server || t.catalog || "")}</span><span class="mphys big">${esc(tableName(t))}</span></div>` +
-        tools + `<div class="ttable gcols"><table><thead><tr><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th><th>${esc(app.t("gov.standard"))}</th><th>${esc(app.t("gov.meta.term"))}</th><th>${esc(app.t("schema.masked"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-        joinsHtml(t) + (u.extracts.length || u.queries.length ? `<h4 class="gsrvh">${esc(app.t("gov.usedBy"))}</h4><div class="tmentions">${[...u.extracts, ...u.queries].map(docLink).join("")}</div>` : `<p class="tsub">${esc(app.t("gov.notUsed"))}</p>`);
+      /* a wide table's columns, filtered by standing; found, sorted and paged by the table itself */
+      const all = t.columns.map((c) => ({ c, st: standing(t, c), ...colInfo(t, c) }));
+      const counts = { all: all.length, warn: 0, bad: 0, none: 0 };
+      for (const x of all) if (x.st in counts) counts[x.st]++;
+      const tools = `<div class="gcoltools"><span class="tseg" role="group" aria-label="${esc(app.t("gov.meta.filter"))}">${["all", "warn", "bad", "none"].filter((k) => k === "all" || counts[k] || colFilter === k).map((k) => `<button type="button" data-colfilter="${k}" aria-pressed="${colFilter === k}">${esc(app.t("gov.col.f." + k))} <small>${counts[k]}</small></button>`).join("")}</span></div>`;
+      const sub = (x) => x.c.remarks || (x.k && x.k.standard ? x.k.standard.logical : "");
+      const ruleText = (x) => (x.r ? [x.r.encType, x.r.rule].filter(Boolean).join(" · ") || app.t("gov.dictionary") : "—");
+      const cols = [
+        { key: "column", label: app.t("schema.column"), text: (x) => x.c.name + (sub(x) ? " " + sub(x) : ""), html: (x) => `<b>${esc(x.c.name)}</b>${sub(x) ? `<div class="tsub">${esc(sub(x))}</div>` : ""}` },
+        { key: "type", label: app.t("schema.type"), text: (x) => typeText(x.c), html: (x) => `<code>${esc(typeText(x.c))}</code>` },
+        { key: "standard", label: app.t("gov.standard"), text: (x) => (x.k ? statusText(x.k) : "—"), html: (x) => (x.k ? statusOf(x.k) : "—") },
+        { key: "term", label: app.t("gov.meta.term"), text: (x) => (x.term ? x.term.name : "—"), html: (x) => (x.term ? termChip(x.term) : "—") },
+        { key: "masked", label: app.t("schema.masked"), text: ruleText, html: (x) => (x.r ? `<span class="tkind bad">${rule(x.r.encType, x.r.rule)}</span>` : "—") },
+      ];
+      const docs = [...u.extracts, ...u.queries];
+      /* its name and the standing chips stay at the pane's top; the rest scrolls under them */
+      return `<div class="gpane-top"><div class="gpane-head"><span class="tsub">${esc(t.server || t.catalog || "")}</span><span class="mphys big">${esc(tableName(t))}</span></div>${tools}</div>` +
+        `<div class="gpane-body" data-gpane-of="${esc(keyOfTable(t))}">${tableHtml(app, { id: "gov.cols", key: keyOfTable(t), cols, rows: all.filter((x) => colFilter === "all" || x.st === colFilter), cls: "gcols" })}` +
+        joinsHtml(t) + (docs.length ? `<h4 class="gsrvh">${esc(app.t("gov.usedBy"))} <span class="tsub">${docs.length}</span></h4>${moreHtml(app, { id: "gov.usedBy", key: keyOfTable(t), items: docs.map(docLink), first: 20, step: 40, chips: true, cls: "tmentions" })}` : `<p class="tsub">${esc(app.t("gov.notUsed"))}</p>`) + "</div>";
     };
-    return cards + legend + `<div class="gsplit"><div class="glist" role="list">${[...servers].map(([server, tables]) => `<div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>` + tables.map(item).join("")).join("")}</div><div class="gpane">${pane(sel)}</div></div>`;
+    /* master and detail, each scrolling on its own in a workspace as tall as the window: the tables by server (its
+       heading kept at the list's top while its tables pass), found by a box; the picked one's columns, joins and files */
+    const find = `<input type="search" class="gcolfind gcat-find" data-gcat-find value="${esc(listFind)}" placeholder="${esc(app.t("gov.catFind", { n: s.tables.length }))}" aria-label="${esc(app.t("gov.catFind", { n: s.tables.length }))}" autocomplete="off" spellcheck="false">`;
+    const groups = [...servers].map(([server, tables]) => `<div class="gcat-group"><div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>${tables.map(item).join("")}</div>`).join("");
+    return cards + legend + `<div class="gsplit gcat"><div class="gcat-side">${find}<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.catalog"))}">${groups}<p class="tnone gcat-none" hidden>${esc(app.t("gov.catNone"))}</p></div></div><div class="gpane gcat-pane">${pane(sel)}</div></div>`;
   };
 
-  /* 개인정보 현황: its table (sorted, filtered, paged in place), the rows it was last drawn with, and its pivot's state */
-  const privTable = privacyTable(app);
+  /* 개인정보 현황: the rows its table was last drawn with, and its pivot's state */
   let privRows = [];
+  /* the list of standards or tables: where it and the pane were scrolled to before the page was drawn again, whether
+     it had the focus; and what the catalog's list is found by */
+  let listKept = null, listFind = "";
+  /* the catalog's tables kept by the box: each table whose name holds what is typed, each server with any of them */
+  const findTables = (host) => {
+    const q = listFind.trim().toLowerCase();
+    let any = false;
+    for (const g of host.querySelectorAll(".gcat-group")) {
+      let n = 0;
+      for (const b of g.querySelectorAll(".gitem")) { const on = !q || b.dataset.gtable.toLowerCase().includes(q); b.hidden = !on; if (on) n++; }
+      g.hidden = !n;
+      any = any || n > 0;
+    }
+    const none = host.querySelector(".gcat-none");
+    if (none) none.hidden = any;
+  };
   const privPivot = { measure: "columns", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null };
   const privacyHtml = () => {
     const p = app.privacy, r = p.registry, c = app.corpus;
@@ -15998,12 +16366,39 @@ function governanceView(app, o) {
       { key: "how", label: app.t("gov.how"), text: howOf, html: (m) => esc(howOf(m)) },
       { key: "sample", label: app.t("gov.sample"), text: sampleOf, html: (m) => `<code>${esc(sampleOf(m))}</code>` },
     ];
-    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${privTable.html(pcols, matches)}` : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
-    if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`).join("")}</section>`;
-    html += `<section><h3>${esc(app.t("gov.suspectsTitle"))}</h3><p class="thint">${esc(app.t("gov.suspectsWhy"))}</p>` + (p.suspects.length ? p.suspects.map((s, i) => `<div class="trel">${docLink(s.doc)}<b>${esc(s.header)}</b><span class="tchip">${esc(s.kind)}</span><span class="trel-ev">${esc(app.t("gov.share", { p: Math.round(s.share * 100) }))} · <code>${esc(maskByRule(s.sample, s.kind, ""))}</code></span><span class="grow"></span><button type="button" data-gov-mark="${i}">${esc(app.t("gov.mark"))}</button></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
-    html += `<section><h3>${esc(app.t("gov.exposedTitle"))}</h3><p class="thint">${esc(app.t("gov.exposedWhy"))}</p>` + (exposures.length ? exposures.slice(0, 200).map((x) => `<div class="trel">${docLink(x.doc)}<b>${esc(x.target || app.t("reader.sql.result", { n: x.statement + 1 }))}.${esc(x.output)}</b><span class="trel-arrow">←</span><code>${esc(x.from)}</code><span class="trel-ev">${rule(x.encType, x.rule)}</span></div>`).join("") : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
-    if (stale.length) html += `<section><h3>${esc(app.t("gov.staleTitle"))}</h3><p class="thint">${esc(app.t("gov.staleWhy"))}</p>${stale.slice(0, 100).map((e) => `<div class="trel"><code>${esc([e.schema, e.table, e.column].filter(Boolean).join("."))}</code><span class="trel-ev">${rule(e.encType, e.rule)}</span></div>`).join("")}</section>`;
+    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${tableHtml(app, { id: "gov.priv", cols: pcols, rows: matches, tableCls: "gprivt" })}` : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
+    /* the lists under it: their first rows, then more of them on asking */
+    const count = (n) => ` <small class="tsub">${n.toLocaleString(app.lang)}</small>`;
+    if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}${count(near.length)}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${moreHtml(app, { id: "gov.near", items: near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`) })}</section>`;
+    html += `<section><h3>${esc(app.t("gov.suspectsTitle"))}${p.suspects.length ? count(p.suspects.length) : ""}</h3><p class="thint">${esc(app.t("gov.suspectsWhy"))}</p>` + (p.suspects.length ? moreHtml(app, { id: "gov.suspects", items: p.suspects.map((s, i) => `<div class="trel">${docLink(s.doc)}<b>${esc(s.header)}</b><span class="tchip">${esc(s.kind)}</span><span class="trel-ev">${esc(app.t("gov.share", { p: Math.round(s.share * 100) }))} · <code>${esc(maskByRule(s.sample, s.kind, ""))}</code></span><span class="grow"></span><button type="button" data-gov-mark="${i}">${esc(app.t("gov.mark"))}</button></div>`) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    /* what the queries expose is a table: the file, the column it puts out, the column it is read from, the rule */
+    const outOf = (x) => `${x.target || app.t("reader.sql.result", { n: x.statement + 1 })}.${x.output}`;
+    const xcols = [
+      { key: "file", label: app.t("terms.c.file"), text: (x) => c.docs[x.doc].path, html: (x) => docLink(x.doc) },
+      { key: "out", label: app.t("gov.exposed.out"), text: outOf, html: (x) => `<b>${esc(outOf(x))}</b>` },
+      { key: "arrow", label: "", sort: false, filter: false, html: () => '<span class="trel-arrow" aria-hidden="true">←</span>' },
+      { key: "from", label: app.t("gov.exposed.from"), text: (x) => x.from, html: (x) => `<code>${esc(x.from)}</code>` },
+      { key: "rule", label: app.t("gov.type"), text: (x) => [x.encType, x.rule].filter(Boolean).join(" · "), html: (x) => rule(x.encType, x.rule) },
+    ];
+    html += `<section><h3>${esc(app.t("gov.exposedTitle"))}${exposures.length ? count(exposures.length) : ""}</h3><p class="thint">${esc(app.t("gov.exposedWhy"))}</p>` + (exposures.length ? tableHtml(app, { id: "gov.exposed", cols: xcols, rows: exposures }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    if (stale.length) html += `<section><h3>${esc(app.t("gov.staleTitle"))}${count(stale.length)}</h3><p class="thint">${esc(app.t("gov.staleWhy"))}</p>${moreHtml(app, { id: "gov.stale", items: stale.map((e) => `<div class="trel"><code>${esc([e.schema, e.table, e.column].filter(Boolean).join("."))}</code><span class="trel-ev">${rule(e.encType, e.rule)}</span></div>`) })}</section>`;
     return html;
+  };
+
+  /* the catalog drawn: its box finding tables as typed (the page not drawn again, the box keeping its focus), and ↑ and
+     ↓ in the list picking the table above or below */
+  const catalogAfter = (host, list) => {
+    findTables(host);
+    const box = host.querySelector("input[data-gcat-find]");
+    if (box) box.addEventListener("input", (e) => { e.stopPropagation(); listFind = box.value; findTables(host); });
+    list.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const items = [...list.querySelectorAll(".gitem")].filter((b) => !b.hidden && !b.closest(".gcat-group[hidden]"));
+      const at = items.indexOf(e.target.closest(".gitem") || list.querySelector(".gitem.on"));
+      const next = items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))];
+      e.preventDefault();
+      if (next && next !== items[at]) next.click();
+    });
   };
 
   /* 관리: the schema and the sensitive file, each opened or replaced as a file, and edited here as rows */
@@ -16027,11 +16422,32 @@ function governanceView(app, o) {
     sections: GOV_TABS,
     setFilter(f) { if (META_FILTERS.includes(f)) filter = f; },
     pickStandard(p) { if (p !== pickedStd) { sem.find = ""; sem.asking = null; } pickedStd = p; },
-    pickTable(k) { if (k !== pickedTable) { colFind = ""; colFilter = "all"; } pickedTable = k; },
-    setColumns(o) { if (o.find !== undefined) colFind = o.find; if (o.filter) colFilter = o.filter; },
+    pickTable(k) { if (k !== pickedTable) colFilter = "all"; pickedTable = k; },
+    setColumns(o) { if (o.filter) colFilter = o.filter; },
     tab: () => tab,
-    /** After the page is drawn: 개인정보 현황's pivot, the columns found by their kind and name, by folder and file. */
+    /** Before the page is drawn again: where the list of standards or tables was scrolled to. */
+    before(host) {
+      const l = host.querySelector(".gsplit .glist"), body = host.querySelector(".gpane-body");
+      listKept = l ? { tab, top: l.scrollTop, focused: l.contains(document.activeElement), pane: body ? body.dataset.gpaneOf : "", paneTop: body ? body.scrollTop : 0 } : null;
+    },
+    /** After the page is drawn: the list scrolled back to where it was (the one picked in view), and 개인정보 현황's
+        pivot, the columns found by their kind and name, by folder and file. */
     after(host) {
+      const list = host.querySelector(".gsplit .glist");
+      if (list) {
+        const same = listKept && listKept.tab === tab;
+        if (tab === "catalog") catalogAfter(host, list, same);
+        if (same) list.scrollTop = listKept.top;
+        const on = list.querySelector(".gitem.on");
+        if (on) {
+          const lb = list.getBoundingClientRect(), ob = on.getBoundingClientRect(), head = list.querySelector(".glist-h"), over = head && tab === "catalog" ? head.offsetHeight : 0;
+          if (ob.top < lb.top + over || ob.bottom > lb.bottom) list.scrollTop += ob.top - lb.top - Math.max(over, (lb.height - ob.height) / 2);
+          if (same && listKept.focused) on.focus({ preventScroll: true });
+        }
+        /* the pane kept where it was for the same table, at its top for another */
+        const body = host.querySelector(".gpane-body");
+        if (body) body.scrollTop = same && body.dataset.gpaneOf === listKept.pane ? listKept.paneTop : 0;
+      }
       const el = tab === "privacy" && host.querySelector(".gpriv-pivot");
       if (!el || !privRows.length) return;
       const groups = new Map();
@@ -16044,7 +16460,6 @@ function governanceView(app, o) {
       const terms = [...groups.values()], uses = new Map(terms.map((t) => [t.id, { columns: t.columns, mentions: t.mentions }]));
       mountPivot(el, app, { levels: [{ name: "" }], terms, uses, state: privPivot, files: true, title: "", why: app.t("gov.p.pivotWhy"), corner: app.t("gov.p.corner") });
     },
-    privTable,
     reg,
     markSuspect(i) { const s = app.privacy.suspects[i]; if (!s) return; const [e] = suspectEntries([s]); app.actions.markSensitive({ ...e, encType: e.enc_type }); },
   };
@@ -16549,7 +16964,8 @@ function markdownHtml(text) {
 //     - the data type its columns hold;
 //     - the groups whose terms it sits nearest in the space of meaning;
 //     - values from its columns.
-// - **The terms:** each edited or removed, and rows pasted from a sheet (the first row naming the columns).
+// - **The terms:** a table (../table) with a column for each layer, newest first, paged, sorted and filtered, kept on
+//   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.
 
 
@@ -16626,12 +17042,20 @@ function mountRecords(host, app, o) {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
     /* the data type and personal data are the IT meta's to define: not entered here */
     const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
-    const rows = d.records.slice().reverse().slice(0, 200).map((r) => `<tr class="${r.id === st.editing ? "on" : ""}"><td>${esc(r.path.filter(Boolean).join(" › "))}</td><td><b>${esc(r.name)}</b></td><td>${esc(d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · "))}</td><td class="enacts"><button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button></td></tr>`).join("");
+    /* the terms: a column for each layer, the term, its values; the one being edited marked, and on the page shown */
+    const valuesOf = (r) => d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · ");
+    const list = d.records.length ? tableHtml(app, { id: "entry.list", key: d.id, rows: d.records.slice().reverse(), attrs: (r) => (r.id === st.editing ? ' class="on"' : ""),
+      reveal: st.editing >= 0 ? { key: "edit " + st.editing, test: (r) => r.id === st.editing } : undefined, cols: [
+        ...layers.map((l, i) => ({ key: "level" + i, label: l.name, text: (r) => r.path[i] || "" })),
+        { key: "name", label: d.termLabel, text: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b>` },
+        { key: "values", label: app.t("entry.values"), text: valuesOf, filter: false },
+        { key: "", label: "", sort: false, filter: false, cls: "enacts", html: (r) => `<button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button>` },
+      ] }) : "";
     host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
-      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${rows ? `<div class="ttable"><table><thead><tr><th>${esc(layers.map((l) => l.name).join(" › "))}</th><th>${esc(d.termLabel)}</th><th>${esc(app.t("entry.values"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}` +
+      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
       `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
   };
   const refreshHelp = () => { const h = host.querySelector(".enhelpbody"); if (h) h.innerHTML = help(); };
@@ -17268,8 +17692,6 @@ function mountTerms(app, store, dicts) {
   const pivotStates = new Map(), entryStates = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
   let spacePick = "", spaceLast = null;
-  /* 컬럼으로 사용된 문서, a page at a time: its size (0 all) and page, the page going back to the first for another term */
-  let colsPer = 10, colsPage = 0, colsOf = null;
   const spaceRot = { yaw: 0.6, pitch: -0.35 };
   let spaceTurn = 0;
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
@@ -17392,7 +17814,12 @@ function mountTerms(app, store, dicts) {
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
   };
 
-  const bars = (rows, total, label = (k) => k, ids = null) => rows.length ? `<div class="tbars">${rows.map(([k, n], r) => `<div class="tbar"${ids ? ` data-term="${ids[r]}" role="button" tabindex="0"` : ""}><span class="k">${esc(label(k))}</span><span class="b"><i style="width:${Math.max(3, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n.toLocaleString(app.lang)}</span></div>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+  /* bars, a long list of them (one a folder) shown a part at a time under the id given */
+  const bars = (rows, total, label = (k) => k, ids = null, more = null) => {
+    if (!rows.length) return `<p class="tnone">${esc(app.t("terms.none"))}</p>`;
+    const items = rows.map(([k, n], r) => `<div class="tbar"${ids ? ` data-term="${ids[r]}" role="button" tabindex="0"` : ""}><span class="k">${esc(label(k))}</span><span class="b"><i style="width:${Math.max(3, Math.round((n / Math.max(1, total)) * 100))}%"></i></span><span class="v">${n.toLocaleString(app.lang)}</span></div>`);
+    return more ? moreHtml(app, { ...more, items, cls: "tbars" }) : `<div class="tbars">${items.join("")}</div>`;
+  };
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
@@ -17410,10 +17837,10 @@ function mountTerms(app, store, dicts) {
     const byMajor = new Map();
     for (const [t, n] of counts) { const m = t.path[0] || "—", v = byMajor.get(m) || [0, 0]; v[0]++; if (n) v[1]++; byMajor.set(m, v); }
     html += `<section><h3>${esc(app.t("terms.coverage"))}</h3><div class="tbars">${[...byMajor].map(([m, [total, u]]) => `<div class="tbar"><span class="k">${esc(m)}</span><span class="b"><i style="width:${Math.max(3, Math.round((u / total) * 100))}%"></i></span><span class="v">${u}/${total}</span></div>`).join("")}</div></section></div>`;
-    const unknown = unknownColumns(terms, ix, 25);
-    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? `<div class="tchips">${unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
-    const unusedList = counts.filter(([, n]) => !n).slice(0, 40);
-    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))}</h3><div class="tchips">${unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`).join("")}</div></section>`;
+    const unknown = unknownColumns(terms, ix, 200);
+    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? moreHtml(app, { id: "terms.unknown", key: current, first: 25, step: 50, chips: true, cls: "tchips", items: unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
+    const unusedList = counts.filter(([, n]) => !n);
+    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
     main.innerHTML = html;
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
     const d = dictOf(current);
@@ -17446,11 +17873,15 @@ function mountTerms(app, store, dicts) {
     if (r.problem) body = `<p class="tfproblem"><code class="tformula">${markAt(t.formula, r.problem.at)}</code></p><p class="thint">${esc(app.t(r.problem.code === "formula.err.words" ? "formula.words" : "formula.cannot", { why: problemText(r.problem) }))}</p>`;
     else if (!r.runs.length) body = `<p class="tnone">${esc(r.nearest ? app.t("formula.nearest", { file: docs[r.nearest.doc].name, missing: r.nearest.missing.join(", ") }) : app.t("formula.noTable", { names: r.names.join(", ") }))}</p>`;
     else {
-      body = `<div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("formula.columns"))}</th><th>${esc(app.t("formula.result"))}</th></tr></thead><tbody>` +
-        r.runs.map((x) => `<tr class="${x.problem ? "off" : ""}"><td>${docLink(x.doc)}${docs[x.doc].tables.length > 1 ? `<div class="tsub">#${x.table + 1}</div>` : ""}</td><td>${x.columns.map((c, i) => `<div><b>${esc(r.names[i])}</b>${normalName(c) !== normalName(r.names[i]) ? ` <span class="tsub">= ${esc(c)}</span>` : ""}</div>`).join("")}</td><td>` +
-          (x.problem ? `<span class="tkind bad">⚠ ${esc(problemText(x.problem))}</span>`
+      const resultText = (x) => (x.problem ? problemText(x.problem) : x.result.kind === "value" ? shown(x.result.value) : app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }));
+      body = tableHtml(app, { id: "term.formula", key: String(t.id), rows: r.runs, attrs: (x) => (x.problem ? ' class="off"' : ""), cols: [
+        { key: "file", label: app.t("terms.c.file"), text: (x) => docs[x.doc].name, html: (x) => `${docLink(x.doc)}${docs[x.doc].tables.length > 1 ? `<div class="tsub">#${x.table + 1}</div>` : ""}` },
+        { key: "columns", label: app.t("formula.columns"), text: (x) => x.columns.join(", "), html: (x) => x.columns.map((c, i) => `<div><b>${esc(r.names[i])}</b>${normalName(c) !== normalName(r.names[i]) ? ` <span class="tsub">= ${esc(c)}</span>` : ""}</div>`).join("") },
+        { key: "result", label: app.t("formula.result"), text: resultText, num: (x) => (!x.problem && x.result.kind === "value" && typeof x.result.value === "number" ? x.result.value : Number.NEGATIVE_INFINITY), filter: false,
+          html: (x) => (x.problem ? `<span class="tkind bad">⚠ ${esc(problemText(x.problem))}</span>`
             : x.result.kind === "value" ? `<b class="tfvalue">${esc(shown(x.result.value))}</b>`
-            : `<div class="tsamples">${x.result.values.slice(0, 8).map((v) => `<span>${esc(shown(v))}</span>`).join("")}</div><div class="tsub">${esc(app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }))}</div>`) + "</td></tr>").join("") + "</tbody></table></div>";
+            : `<div class="tsamples">${x.result.values.slice(0, 8).map((v) => `<span>${esc(shown(v))}</span>`).join("")}</div><div class="tsub">${esc(app.t("formula.rows", { n: x.result.values.length, blank: x.result.blank }))}</div>`) },
+      ] });
     }
     return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
   };
@@ -17472,27 +17903,44 @@ function mountTerms(app, store, dicts) {
     if (app.schema && app.schema.size && !(app.meta && sem.standardsOf(t).length)) {
       const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
       const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
-      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? `<div class="ttable"><table><thead><tr><th>${esc(app.t("schema.table"))}</th><th>${esc(app.t("schema.column"))}</th><th>${esc(app.t("schema.type"))}</th></tr></thead><tbody>` +
-        inDb.slice(0, 80).map(({ x, c }) => { const agrees = !declared || !c.type || typeKind(c.type) === declared; return `<tr class="${agrees ? "" : "off"}"><td>${esc(tableName(x))}</td><td><b>${esc(c.name)}</b></td><td><span class="tkind${agrees ? "" : " bad"}">${agrees ? "" : "⚠ "}${esc(c.type || "—")}</span></td></tr>`; }).join("") + "</tbody></table></div>" : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
+      const agrees = ({ c }) => !declared || !c.type || typeKind(c.type) === declared;
+      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? tableHtml(app, { id: "term.indb", key: String(t.id), rows: inDb, attrs: (y) => (agrees(y) ? "" : ' class="off"'), cols: [
+        { key: "table", label: app.t("schema.table"), text: ({ x }) => tableName(x) },
+        { key: "column", label: app.t("schema.column"), text: ({ c }) => c.name, html: ({ c }) => `<b>${esc(c.name)}</b>` },
+        { key: "type", label: app.t("schema.type"), text: ({ c }) => c.type || "—", html: (y) => `<span class="tkind${agrees(y) ? "" : " bad"}">${agrees(y) ? "" : "⚠ "}${esc(y.c.type || "—")}</span>` },
+      ] }) : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
     }
     const u = usageOf(t, app.corpus, ix);
     html += `<div class="tgrid"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
-      `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName)}</section>` +
+      `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName, null, { id: "term.byFolder", key: String(t.id) })}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
     if (u.near.length) {
-      html += `<section><h3>${esc(app.t("terms.near"))}</h3><p class="thint">${esc(app.t("terms.near.why"))}</p><div class="ttable"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.nearTo"))}</th><th>${esc(app.t("terms.c.edits"))}</th><th>${esc(app.t("terms.c.kind"))}</th></tr></thead><tbody>` +
-        u.near.slice(0, 60).map((c) => `<tr><td>${docLink(c.doc)}</td><td><b>${esc(c.header)}</b></td><td>${esc(c.by)}</td><td>${c.distance}</td><td><span class="tkind">${esc(kindName(c.kind))}</span></td></tr>`).join("") + "</tbody></table></div></section>";
+      /* a column named alike in many of a file's tables (a query's statements, a book's sheets) is one row, its count beside */
+      const near = new Map();
+      for (const c of u.near) {
+        const k = [c.doc, c.header, c.by, c.kind].join("\u0000");
+        if (near.has(k)) near.get(k).n++;
+        else near.set(k, { ...c, n: 1 });
+      }
+      html += `<section><h3>${esc(app.t("terms.near"))} <small class="tsub">${near.size}</small></h3><p class="thint">${esc(app.t("terms.near.why"))}</p>` + tableHtml(app, { id: "term.near", key: String(t.id), rows: [...near.values()], cols: [
+        { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name, html: (c) => `${docLink(c.doc)}${c.n > 1 ? ` <span class="tsub">${esc(app.t("terms.c.times", { n: c.n }))}</span>` : ""}` },
+        { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>` },
+        { key: "by", label: app.t("terms.c.nearTo"), text: (c) => c.by },
+        { key: "edits", label: app.t("terms.c.edits"), text: (c) => String(c.distance), num: (c) => c.distance },
+        { key: "kind", label: app.t("terms.c.kind"), text: (c) => kindName(c.kind), html: (c) => `<span class="tkind">${esc(kindName(c.kind))}</span>` },
+      ] }) + "</section>";
     }
-    html += `<section><h3>${esc(app.t("terms.mentions"))}</h3>` + (u.mentions.length ? `<div class="tmentions">${u.mentions.slice(0, 60).map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
-    if (colsOf !== t.id) { colsOf = t.id; colsPage = 0; }
-    const colPages = colsPer ? Math.max(1, Math.ceil(u.columns.length / colsPer)) : 1;
-    if (colsPage >= colPages) colsPage = colPages - 1;
-    const colsShown = colsPer ? u.columns.slice(colsPage * colsPer, (colsPage + 1) * colsPer) : u.columns;
-    const colsPager = pagerHtml(app, { id: "cols", page: colsPage, pages: colPages, per: colsPer, total: u.columns.length });
-    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? `<div class="ttable tcolsof"><table><thead><tr><th>${esc(app.t("terms.c.file"))}</th><th>${esc(app.t("terms.c.where"))}</th><th>${esc(app.t("terms.c.header"))}</th><th>${esc(app.t("terms.c.kind"))}</th><th>${esc(app.t("terms.c.filled"))}</th><th>${esc(app.t("terms.c.samples"))}</th></tr></thead><tbody>` +
-      colsShown.map((c) => `<tr class="${c.agrees ? "" : "off"}"><td>${docLink(c.doc)}<div class="tsub">${esc([folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · "))}</div></td><td>${esc(c.where || "—")}</td><td><b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}</td><td><span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span></td><td>${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}</td><td><div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div></td></tr>`).join("") +
-      "</tbody></table></div>" + colsPager : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    const placeText = (c) => [folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · ");
+    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
+      { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name + " " + placeText(c), html: (c) => `${docLink(c.doc)}<div class="tsub">${esc(placeText(c))}</div>` },
+      { key: "where", label: app.t("terms.c.where"), text: (c) => c.where || "—" },
+      { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}` },
+      { key: "kind", label: app.t("terms.c.kind"), text: (c) => kindName(c.kind), html: (c) => `<span class="tkind${c.agrees ? "" : " bad"}">${c.agrees ? "✓" : "⚠"} ${esc(kindName(c.kind))}</span>` },
+      { key: "filled", label: app.t("terms.c.filled"), text: (c) => `${c.filled}/${c.rows}`, num: (c) => c.filled, filter: false, html: (c) => `${c.filled}/${c.rows} · ${esc(app.t("terms.distinct", { n: c.distinct }))}` },
+      { key: "samples", label: app.t("terms.c.samples"), sort: false, filter: false, html: (c) => `<div class="tsamples">${c.samples.map((raw) => { const v = app.maskCell(c.header, raw, placeOfTable(app.corpus.docs[c.doc], app.corpus.docs[c.doc].tables[c.table])); return `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`; }).join("")}</div>` },
+    ] }) : `<p class="tnone">${esc(app.t("terms.noColumns"))}</p>`) + "</section>";
     /* the folder's own candidates for synonyms: the words near the term in the space of meaning (LSA), shown with
        their numbers: on a plane, their cosines, and one worked out */
     const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(normalName));
@@ -17610,7 +18058,7 @@ function mountTerms(app, store, dicts) {
     indexEl.setAttribute("aria-label", d ? app.t("terms.index", { name: d.name }) : "");
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
-    if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
+    if (current === "governance") { governancePage.before(main); tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
@@ -17751,7 +18199,6 @@ function mountTerms(app, store, dicts) {
     svg.addEventListener("pointermove", move);
     svg.addEventListener("pointerup", up);
   });
-  main.addEventListener("compositionend", (e) => { if (e.target.matches && e.target.matches("input[data-colfind], input[data-reg-find], input[data-pfilter]")) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
   main.addEventListener("input", (e) => { if (e.target.classList.contains("tname-in") && current === "new") { draftName = e.target.value; if (newShape) newShape.refresh(); } });
   file.addEventListener("change", async () => {
     const f = file.files && file.files[0];
@@ -17772,23 +18219,6 @@ function mountTerms(app, store, dicts) {
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
     /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
-    for (const d of main.querySelectorAll("details.tdrop[open]")) if (!d.contains(e.target)) d.open = false;
-    const pg = pagerClick(e);
-    /* 개인정보 현황's table: a header or its pager, drawn again in place */
-    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.click(e, pg)) { e.stopPropagation(); return; }
-    const cp = pg && pg.id === "cols" && e.target.closest("button");
-    if (cp) {
-      e.stopPropagation();
-      if (pg.per !== undefined) { colsPer = pg.per; colsPage = 0; }
-      else colsPage = Math.max(0, pg.page);
-      const sec = cp.closest("section"), top = sec ? sec.getBoundingClientRect().top : 0, y = main.scrollTop;
-      render();
-      main.scrollTop = y;
-      /* the table's heading kept where it was on screen */
-      const again = main.querySelector(".tcolsof")?.closest("section");
-      if (again && sec) main.scrollTop += again.getBoundingClientRect().top - top;
-      return;
-    }
     const sp = e.target.closest("[data-space-pick]");
     if (sp) {
       e.stopPropagation();
@@ -17866,40 +18296,15 @@ function mountTerms(app, store, dicts) {
     const mk = e.target.closest("button[data-gov-mark]");
     if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
   });
-  /* a wide table's columns, or a term for a standard, found as the name is typed; the box keeps its focus and caret */
+  /* a term for a standard found as the name is typed; the box keeps its focus and caret */
   main.addEventListener("input", (e) => {
-    /* 개인정보 현황: a filter box draws only its table's rows again */
-    if (current === "governance" && governancePage.tab() === "privacy" && governancePage.privTable.input(e)) return;
-    /* 관리: a cell typed into is kept as it is; the box finding rows draws them again */
-    if (current === "governance" && governancePage.tab() === "files") {
-      const how = governancePage.reg.input(e);
-      if (how === "kept") return;
-      if (how === "find") {
-        const at = e.target.selectionStart, kind = e.target.dataset.regFind, y = main.scrollTop;
-        render();
-        main.scrollTop = y;
-        const box = main.querySelector(`input[data-reg-find="${kind}"]`);
-        if (box) { box.focus(); box.setSelectionRange(at, at); }
-        return;
-      }
-    }
-    const which = e.target.matches && (e.target.matches("input[data-colfind]") ? "colfind" : e.target.matches("input[data-termfind]") ? "termfind" : "");
-    if (!which) return;
+    /* 관리: a cell typed into is kept as it is */
+    if (current === "governance" && governancePage.tab() === "files" && governancePage.reg.input(e)) return;
     /* a term's picker: only its results drawn again, the box left as it is, composing Hangul or not */
-    if (which === "termfind") {
-      sem.find = e.target.value;
-      const box = e.target.closest(".gpicker"), r = box && sem.ofStandard(box.dataset.picker);
-      if (r) box.querySelector(".gpick-results").innerHTML = termPickerResults(app, sem, r, r.term, { terms: sem.terms() }, r.column);
-      return;
-    }
-    /* the columns' box: drawn again once a syllable is composed, not in the middle of one */
-    if (e.isComposing) return;
-    const at = e.target.selectionStart, y = main.scrollTop;
-    governancePage.setColumns({ find: e.target.value });
-    render();
-    main.scrollTop = y;
-    const box = main.querySelector(`input[data-${which}]`);
-    if (box) { box.focus(); box.setSelectionRange(at, at); }
+    if (!(e.target.matches && e.target.matches("input[data-termfind]"))) return;
+    sem.find = e.target.value;
+    const box = e.target.closest(".gpicker"), r = box && sem.ofStandard(box.dataset.picker);
+    if (r) box.querySelector(".gpick-results").innerHTML = termPickerResults(app, sem, r, r.term, { terms: sem.terms() }, r.column);
   });
   main.addEventListener("change", async (e) => {
     if (!e.target.matches("input[data-gov-file]")) return;

@@ -5,6 +5,32 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Changed
+
+- Every table of the page behaves the same (interface/table): 10, 25, 50 or 100 rows a page with page numbers; a
+  header clicked sorts descending, then ascending, then as the rows came, an arrow saying which; one box finds rows
+  in any column; each column is filtered from a small funnel in its header, which opens a popover (the values to
+  tick where there are few, else a box for the text), marked while on, and one button clears every filter. A table
+  keeps its page, sort and filters when the page is drawn again after an edit or a delete. Converted: a term's
+  formula runs, columns in the database, near names (one row a column in a file, its count beside) and columns used;
+  the dictionary's 용어 입력 list (a column for each level); 스키마's relationships (each table opening in the
+  catalog), the tables using a standard (one table, the server a column), a table's columns, 개인정보 현황's columns
+  and what the queries expose; 관리's schema and sensitive rows; the reader's SQL lineage (a row a column).
+- 개인정보 현황's table no longer shows a row of filter boxes under its headers; its filters open from the headers.
+- Long lists show their first items, then 더 보기 (N) and 접기: near names, suspects and stale entries in 개인정보
+  현황, a table's joins and files in the catalog, the standard words, names not registered and terms not used, a
+  term's folders. A term's 언급한 문서 shows 20 chips in a rounded card, then the rest on asking (it stopped at 60).
+- 스키마 › 카탈로그 is master and detail in one workspace as tall as the window, with no page scroll: the tables, by
+  server, with each server's heading kept in view and a box finding them, scroll on their own and keep their place
+  when a table is picked; ↑ and ↓ pick the table above or below; the picked table's name and standing chips stay at
+  the top of its pane, which scrolls on its own and opens at its top for another table. A joined table's name opens
+  it there, put in the list's view.
+
+### Fixed
+
+- 스키마 › 단어's list of standards no longer scrolls sideways: long names are cut short and descriptions wrap, at
+  any width.
+
 ### Performance
 
 - Opening a folder of many SQL files reads them in up to four metchurial-js workers, not one: the insurer corpus (759
