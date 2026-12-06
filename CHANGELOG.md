@@ -81,6 +81,10 @@ Semantic Versioning.
 
 ### Fixed
 
+- A term's name is found as a whole word at both ends, in the overview's mentions as everywhere else: "ar" (Accounts
+  Receivable) is no longer counted in "are" or "area", "order" in "border" or "ordered", 출재 in 출재율. Only a plural
+  or possessive may follow a name in Latin letters, and only a particle or an ending a Korean one; a name of three
+  letters or fewer that is also an English word (so, as) counts only in capitals, as its acronym.
 - The reader's 용어 tab no longer freezes the page the first time it opens: it finds the terms of the document open,
   not every term's documents across the folder; the folder's term index is kept while the terms' names are the same,
   and a one-word name outside a query is found by the index without reading the text.
@@ -94,6 +98,14 @@ Semantic Versioning.
 
 ### Performance
 
+- Folders of long PDFs (books of 400 pages and more) no longer make the business terms slow. On 40 books (27 million
+  characters): adding a dictionary 10.3 s → 4.0 s, the graph's 용어 panel 6.5 s → 0.4 s, reading the folder 16.6 s →
+  12.5 s.
+  - A document gives the space of meaning at most 64 rows, each of neighbouring passages together, not one a passage.
+  - The space keeps the 20,000 most frequent words, not 60,000.
+  - The documents' rows of the space are kept from one dictionary to the next.
+  - A term's name of several words, in Latin letters, is found by the word pairs a document holds, from one pass over its
+    words, not by reading its text for each name.
 - Putting another dictionary in use on the insurer corpus is done in about 5 s, not 7 s, with the progress card up at
   once, not after 3.4 s of a page that does not answer: the space of meaning is made once, not twice (the images'
   text is corrected toward the dictionary first, and the folder indexed again only when that changed its words), and

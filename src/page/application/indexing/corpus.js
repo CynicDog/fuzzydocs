@@ -7,9 +7,9 @@
 // and the space is made again. `semantic` finds documents by meaning, `searchFused` joins that to the words' search.
 
 import { passagesOf } from "../../domain/document/index.js";
-import { ownNames } from "../../domain/glossary/index.js";
+import { ownNames, termNames } from "../../domain/glossary/index.js";
 import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaExplain, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
-import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
+import { hasHangul, searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
 import { hangulBigrams, isHangul, normalise, phraseCount, phrasePattern, termsOf } from "../../domain/text/index.js";
 import { traceFor } from "../ports/index.js";
@@ -27,6 +27,9 @@ const SLICE = 150;
  * When none is left (a single letter, a stop word) the query's own words are kept, for the names.
  * @param {string} query
  */
+/** The most rows of the space of meaning one document gives (about 77,000 characters of passages, one each). */
+const ROWS_PER_DOC = 64;
+
 /** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
 const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
 
@@ -73,6 +76,15 @@ export class Corpus {
     const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
     if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return false; }
     this.dictKey = key;
+    /* the word pairs of the dictionary's names written in Latin letters (order date: order → date): a document's are
+       found once, by one pass over its words, and a name of several words is then looked up there, not in its text */
+    this.namePairs = new Map();
+    this.pairSets = null;
+    for (const t of terms || []) for (const name of termNames(t)) {
+      if (hasHangul(name)) continue;
+      const ws = termsOf(name);
+      for (let i = 1; i < ws.length; i++) { if (!this.namePairs.has(ws[i - 1])) this.namePairs.set(ws[i - 1], new Set()); this.namePairs.get(ws[i - 1]).add(ws[i]); }
+    }
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.dictTerms = terms || [];
     this.fold = new Map();
@@ -117,14 +129,24 @@ export class Corpus {
       for (const [t, w] of v) v.set(t, w / norm);
       return v;
     };
+    /* the documents' rows hang on the folder alone: kept from one dictionary to the next, made again by a build */
+    if (this.docRows && this.docRows.index === this.index) return [...this.docRows.rows, ...this.termRows(vectorOf)];
     const rows = [];
     this.docs.forEach((_d, i) => {
       const ps = this.passages(i), before = rows.length;
-      if (ps.length >= 2) for (const p of ps) { const v = vectorOf(termsOf(p.text)); if (v.size) rows.push({ doc: i, vector: v }); }
+      /* a long document (a book) gives at most ROWS_PER_DOC rows, each of neighbouring passages together: its passages
+         one by one would make the space thousands of rows longer for one document, and slow it for every other */
+      const per = Math.ceil(ps.length / ROWS_PER_DOC);
+      if (ps.length >= 2) for (let k = 0; k < ps.length; k += per) { const v = vectorOf(termsOf(ps.slice(k, k + per).map((p) => p.text).join("\n"))); if (v.size) rows.push({ doc: i, vector: v }); }
       if (rows.length === before) rows.push({ doc: i, vector: this.index.vectors[i] });
     });
-    for (const t of this.dictTerms || []) if (t.about) rows.push({ doc: -1, vector: vectorOf(termsOf([...ownNames(t), t.about].join(" "))) });
-    return rows;
+    this.docRows = { index: this.index, rows };
+    return [...rows, ...this.termRows(vectorOf)];
+  }
+
+  /* each dictionary term with a definition, its names and definition as a row of no document */
+  termRows(vectorOf) {
+    return (this.dictTerms || []).filter((t) => t.about).map((t) => ({ doc: -1, vector: vectorOf(termsOf([...ownNames(t), t.about].join(" "))) }));
   }
 
   /** What the space says about a query, for the console: its words, the concepts they fold into, and the nearest. */
@@ -253,6 +275,7 @@ export class Corpus {
     this.passageCache = new Map();
     this.textCache = null;
     this.termSets = null;
+    this.pairSets = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -333,7 +356,7 @@ export class Corpus {
       if (!docs.length) return [];
     }
     const texts = this.texts(), form = String(name).toLowerCase(), one = oneWord(name);
-    return docs.filter((d) => this.phraseIn(d, pattern, one, texts)).map((doc) => ({ doc, terms: [form] }));
+    return docs.filter((d) => this.phraseIn(d, pattern, one, texts, words, name)).map((doc) => ({ doc, terms: [form] }));
   }
 
   /**
@@ -351,14 +374,40 @@ export class Corpus {
     if (!set) { set = new Set(this.terms[d]); this.termSets.set(d, set); }
     if (!words.every((w) => set.has(w))) return false;
     const pattern = phrasePattern(name);
-    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts());
+    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts(), words, name);
   }
 
   /* the text decides, but for a name of one word in a document that is not a query: the index holding the word is
      enough there (the text is read only to tell a query's ORDER BY from a name), and the text is not read at all */
-  phraseIn(d, pattern, one, texts) {
-    if (one && this.docs[d].family !== "sql") return true;
+  phraseIn(d, pattern, one, texts, words, name) {
+    const query = this.docs[d].family === "sql";
+    if (one && !query) return true;
+    if (!query && words && words.length > 1 && !hasHangul(name)) {
+      const pairs = this.pairsOf(d);
+      if (pairs) {
+        let known = true, all = true;
+        for (let i = 1; i < words.length && known; i++) {
+          if (!(this.namePairs.get(words[i - 1]) || new Set()).has(words[i])) known = false;
+          else if (!pairs.has(words[i - 1] + "\u0001" + words[i])) all = false;
+        }
+        if (known) return all;
+      }
+    }
     return phraseCount(texts[d], pattern, 1) > 0;
+  }
+
+  /* the dictionary's name pairs one document holds, its words next to each other: found by one pass over its words */
+  pairsOf(d) {
+    if (!this.namePairs || !this.namePairs.size || !this.terms[d]) return null;
+    if (!this.pairSets) this.pairSets = new Map();
+    let set = this.pairSets.get(d);
+    if (!set) {
+      set = new Set();
+      const ts = this.terms[d];
+      for (let i = 1; i < ts.length; i++) { const next = this.namePairs.get(ts[i - 1]); if (next && next.has(ts[i])) set.add(ts[i - 1] + "\u0001" + ts[i]); }
+      this.pairSets.set(d, set);
+    }
+    return set;
   }
 
   /**

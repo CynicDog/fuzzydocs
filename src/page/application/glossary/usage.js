@@ -10,6 +10,7 @@
 // The overview needs only the column index; a term's mentions are counted when it is opened.
 
 import { editDistance, editsAllowed, normalName, spelled, termNames, typeKind } from "../../domain/glossary/index.js";
+import { phraseCount, phrasePattern } from "../../domain/text/index.js";
 
 /**
  * @typedef {{ doc: number, table: number, col: number, header: string, kind: string, filled: number, distinct: number,
@@ -78,18 +79,6 @@ export function nearestTerm(header, terms) {
   return best;
 }
 
-/** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
-function count(hay, needle, cap = 500) {
-  let n = 0;
-  for (let at = hay.indexOf(needle); at >= 0 && n < cap; at = hay.indexOf(needle, at + needle.length)) n++;
-  return n;
-}
-
-const lowered = new WeakMap();
-const lowerOf = (doc) => {
-  if (!lowered.has(doc)) lowered.set(doc, String(doc.text || "").toLowerCase());
-  return lowered.get(doc);
-};
 const topFolder = (path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
 
 /**
@@ -103,14 +92,14 @@ export function usageOf(term, corpus, index) {
   const docs = corpus.docs, names = termNames(term), declared = typeKind(term.type);
   const columns = columnsOf(term, index);
   for (const c of columns) c.agrees = !declared || c.kind === declared;
-  /* mentions: a name of two characters or more, in the text */
+  /* mentions: a name of two characters or more, written as a word in the text (phrasePattern): "ar" is not in "are" */
   const mentions = [];
-  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2);
+  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2), patterns = needles.map(phrasePattern);
   docs.forEach((d, i) => {
     if (d.unreadable) return;
-    const hay = lowerOf(d), by = {};
+    const by = {};
     let total = 0;
-    for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
+    needles.forEach((n, j) => { const k = phraseCount(d.text || "", patterns[j]); if (k) { by[n] = k; total += k; } });
     /* named only once OCR's misreads were corrected: said so */
     const ocr = !!(total && d.ocr && d.ocr.fixes && d.ocr.fixes.some((f) => needles.some((n) => f.to.toLowerCase().includes(n))));
     if (total) mentions.push({ doc: i, count: total, by, ...(ocr ? { ocr: true } : {}) });
