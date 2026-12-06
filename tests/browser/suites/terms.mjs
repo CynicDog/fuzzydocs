@@ -299,7 +299,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: the dictionary's map of meaning, drawn as a term's map: a word clicked becomes the middle; the trail goes back; a word found; a drag turns it; a term double-clicked opens", async ({ browser }) => {
+  ["Terms: the dictionary's map of meaning: every word at once in 3D; a word clicked becomes the pivot, joined to its nearest with their cosines; a drag whirls round it; a word found; a term double-clicked opens", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
@@ -308,49 +308,46 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
     await page.click('#termsview button[data-tab="map"]');
-    const svg = page.locator("#termsview svg[data-mm-3d]");
-    await svg.waitFor();
-    /* the term's map, as it is: pills with cosines, the spokes, the corner's x, y, z */
-    assert.ok((await svg.locator(".sppt").count()) >= 3);
-    assert.equal(await svg.locator(".spgizmo line").count(), 3);
-    assert.match(await svg.locator(".sppt").first().textContent(), /\d\.\d\d/);
-    const middle = () => page.textContent("#termsview .mmtrail button[aria-current=\"true\"]");
-    const trail = () => page.$$eval("#termsview .mmtrail button", (els) => els.map((e) => e.textContent));
-    const first = await middle();
+    const canvas = page.locator("#termsview canvas.mmcanvas");
+    await canvas.waitFor();
+    /* a frame drawn now, then what it drew */
+    const probe = () => page.evaluate(() => { const el = document.querySelector("#termsview canvas.mmcanvas"); el.mapProbe().drawTimed(); return el.mapProbe(); });
+    const still = () => page.waitForFunction(() => !document.querySelector("#termsview canvas.mmcanvas").mapProbe().moving, null, { timeout: 10000 });
+    const p0 = await probe();
+    const words = await page.evaluate(() => FUZZYDOCS.app.corpus.lsa.terms.size);
+    assert.ok(p0.n >= Math.min(30, words / 2), `every word worth a place: ${p0.n} of ${words}`);
+    assert.ok(p0.near.length >= 5 && p0.near.every((x) => x.cos > 0 && x.cos <= 1), "spokes to its nearest, with cosines");
+    assert.equal(await page.locator("#termsview .mmtrail, #termsview .splist, #termsview .mmlegend").count(), 0, "no trail, no list, no legend");
+    /* the pivot is the focal word */
+    assert.deepEqual([p0.cam.tx, p0.cam.ty, p0.cam.tz], p0.at);
+    /* one of its nearest clicked: the pivot flies to it, the cloud stays */
+    const box = await canvas.boundingBox();
+    const next = p0.near.find((x) => x.x > 30 && x.y > 30 && x.x < box.width - 30 && x.y < box.height - 30);
+    await page.mouse.click(box.x + next.x, box.y + next.y);
+    await still();
+    const p1 = await probe();
+    assert.equal(p1.focus, next.name);
+    assert.equal(p1.n, p0.n, "the whole cloud stays");
+    for (let a = 0; a < 3; a++) assert.ok(Math.abs([p1.cam.tx, p1.cam.ty, p1.cam.tz][a] - p1.at[a]) < 1e-9, "the pivot is the word clicked");
+    /* a drag whirls the cloud round it; the pivot stays */
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 150, box.y + 70, { steps: 6 });
+    await page.mouse.up();
+    const p2 = await probe();
+    assert.ok(Math.abs(p2.cam.yaw - p1.cam.yaw) > 0.5 && Math.abs(p2.cam.pitch - p1.cam.pitch) > 0.1, "turned on both axes");
+    assert.deepEqual([p2.cam.tx, p2.cam.ty, p2.cam.tz], [p1.cam.tx, p1.cam.ty, p1.cam.tz]);
     /* a word found */
     await page.fill("#termsview .mmfind input", "매출");
     await page.press("#termsview .mmfind input", "Enter");
-    assert.equal(await middle(), "매출");
-    assert.match(await svg.locator(".spbaselab").textContent(), /매출/);
-    /* a word clicked becomes the middle */
-    const next = (await svg.locator(".sppt").first().getAttribute("data-mm-pick"));
-    await svg.locator(`.sppt[data-mm-pick="${next}"] circle`).click();
-    assert.equal(await middle(), next);
-    assert.deepEqual(await trail(), [first, "매출", next]);
-    assert.match(await svg.locator(".spbaselab").textContent(), new RegExp(next));
-    /* the trail goes back, and Esc one step */
-    await page.click('#termsview .mmtrail button[data-mm-trail="1"]');
-    assert.equal(await middle(), "매출");
-    assert.deepEqual(await trail(), [first, "매출"]);
-    await svg.focus();
-    await page.keyboard.press("Escape");
-    assert.deepEqual(await trail(), [first]);
-    /* a drag turns it */
-    const before = await svg.locator(".spgizmo line.gx").getAttribute("x2");
-    const box = await svg.boundingBox();
-    await page.mouse.move(box.x + 20, box.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 120, box.y + 40, { steps: 4 });
-    await page.mouse.up();
-    assert.notEqual(await svg.locator(".spgizmo line.gx").getAttribute("x2"), before);
-    /* a word not in the space is said so */
+    await still();
+    assert.equal((await probe()).focus, "매출");
     await page.fill("#termsview .mmfind input", "zzqxv");
     await page.press("#termsview .mmfind input", "Enter");
     assert.match(await page.textContent("#termsview .mmsay"), /zzqxv/);
-    /* a term double-clicked opens its page */
-    await page.fill("#termsview .mmfind input", "매출");
-    await page.press("#termsview .mmfind input", "Enter");
-    await svg.locator(".spbase3").dblclick();
+    /* the focal term double-clicked opens its page */
+    const c = await page.evaluate(() => { const el = document.querySelector("#termsview canvas.mmcanvas"); return [el.width / (devicePixelRatio || 1) / 2, el.height / (devicePixelRatio || 1) / 2]; });
+    await page.mouse.dblclick(box.x + c[0], box.y + c[1]);
     await page.waitForSelector("#termsview .tname1");
     assert.match(await page.textContent("#termsview .tname1"), /매출/);
     assert.deepEqual(errors, []);

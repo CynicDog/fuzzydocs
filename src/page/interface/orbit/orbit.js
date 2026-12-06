@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// Looking round a scene in three dimensions with a pointer, for the graph in 3D: a drag turns the camera round the
-// point it looks at, a right drag or a drag with Shift moves the picture, the wheel (or a pinch, on a touchpad as on a
-// screen) zooms about the pointer, and a press that does not move is a click. Between moves nothing runs: whoever
-// binds it draws a frame when told the camera changed. The view's corner shows the camera's angle as a small x, y, z
-// (domain/graph's gizmoEnds, which a term's map of its words draws too), on the scene's own canvas.
+// Looking round a scene in three dimensions with a pointer, for the graph in 3D and the dictionary's map of meaning:
+// a drag turns the camera round the point it looks at, a right drag or a drag with Shift moves the picture, the wheel
+// (or a pinch, on a touchpad as on a screen) zooms about the pointer, and a press that does not move is a click.
+// Between moves nothing runs: whoever binds it draws a frame when told the camera changed. The view's corner shows the
+// camera's angle as a small x, y, z (domain/graph's gizmoEnds, which a term's map of its words draws too), on the
+// scene's own canvas.
 
 import { gizmoEnds, orbitBy, zoomAbout } from "../../domain/graph/index.js";
 
@@ -128,6 +129,18 @@ export function drawGizmo(ctx, x, y, len, cam, c) {
     ctx.fillText(g.name, x + g.x, y + g.y + 0.5);
   }
   ctx.restore();
+}
+
+/**
+ * A canvas sized to its box at the screen's pixel density.
+ * @param {HTMLCanvasElement} canvas
+ * @returns {{ w: number, h: number, dpr: number }}
+ */
+export function fitCanvas(canvas) {
+  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  return { w: r.width, h: r.height, dpr };
 }
 
 /** Whether the person asked for less motion: then a camera jumps where it would fly. */

@@ -804,14 +804,14 @@ table.docs td .why{color:var(--warn)}
 #termsview .spword .spbar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
 #termsview .spword .spbar i{display:block;height:100%;background:var(--accent)}
 #termsview .spword .spcos{font:11px var(--mono);color:var(--dim);text-align:right}
-/* the dictionary's map of meaning, drawn as a term's map: above it, the trail of words looked at and a box to find a
-   word; and the graph's 2D/3D switch, which is the toolbar's own segmented control */
+/* the dictionary's map of meaning: a box to find a word above the map, which has a term's map's border and dotted
+   ground at the height a canvas needs; and the graph's 2D/3D switch, which is the toolbar's own segmented control */
 #termsview .tmap .mmbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
-#termsview .mmtrail{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--faint)}
-#termsview .mmtrail button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font:inherit;color:var(--dim);cursor:pointer}
-#termsview .mmtrail button[aria-current="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
 #termsview .mmfind input{width:180px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
-#termsview .mmsay{min-height:1.4em;margin:0 0 4px}
+#termsview .mmsay{min-height:1.4em;margin:0}
+#termsview .spmap.mmcanvas{height:min(70vh,660px);min-height:380px;cursor:grab;touch-action:none}
+#termsview .spmap.mmcanvas.dragging{cursor:grabbing}
+#termsview .spmap.mmcanvas.over{cursor:pointer}
 .gbar .gdims button{min-width:34px;font-weight:600}
 #termsview .spcalc{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #termsview .spvec td,#termsview .spvec th{font:11.5px var(--mono);text-align:right;white-space:nowrap}
