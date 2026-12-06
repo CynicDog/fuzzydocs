@@ -16,7 +16,8 @@
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/architecture/*.test.js\"",
     "test:browser": "node tests/browser/run.mjs",
     "corpus": "node tools/fixtures/corporate.mjs",
-    "corpus:insurer": "node tools/fixtures/insurer/simulate.mjs && node tools/fixtures/insurer/check.mjs && node tools/fixtures/insurer/render.mjs"
+    "corpus:insurer": "node tools/fixtures/insurer/simulate.mjs && node tools/fixtures/insurer/check.mjs && node tools/fixtures/insurer/render.mjs",
+    "corpus:insurer:ko": "node tools/fixtures/insurer/registry-ko.mjs && node tools/fixtures/insurer/check-ko.mjs && node tools/fixtures/insurer/render.mjs --lang ko"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

@@ -137,6 +137,15 @@ Semantic Versioning.
 
 ### Added
 
+- The insurer corpus in Korean (`fixtures/insurer/ko`): the same company, facts and figures, each of its 214 documents
+  written again as a Korean insurer's staff would write it (의사록, 개조식 reports, 조·항·호 policies, Korean business
+  mail), its SQL the original's with Korean comments; a Korean shared drive rendered by the same pipeline
+  (`render.mjs --lang ko`, the records and letters in Korean, PDFs and images in a Korean typeface); the registry's
+  terms and descriptions in Korean (증권번호, 사고번호, 개별추산액, 출재보험료 …); its style rules and terms in
+  `ko/WRITING.ko.md`. `check-ko.mjs` holds every Korean figure to the facts as Korean writes it (4,240만 유로,
+  2억 9,300만 유로, 3.2%p, a table in 백만 유로) and the edition to one Korean document for each English one;
+  `npm run corpus:insurer:ko` makes it again.
+
 - A progress card for work that takes a while: reading a folder (listing, reading N of M with the kinds of file read
   so far, finding related documents) and putting another dictionary in use. It shows the phase, a bar, the time
   taken and an "In the background" button that leaves only the bar's progress (with a button there to bring it

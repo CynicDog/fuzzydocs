@@ -15,6 +15,34 @@ npm run corpus:insurer        # simulate, check, render into fixtures/insurer/dr
 In the page, Settings › Privacy › Built-in example loads the company's schema and personal data columns, and Terms ›
 + Add a dictionary › The Enterprise Business Dictionary adds the dictionary its columns and documents are written in.
 
+## The Korean edition
+
+`ko/` is the same company in Korean: not another company and not a translation sentence by sentence, but each document
+written again as a Korean non-life insurer's staff would write it (minutes as 의사록, reports in 개조식, policies in
+조·항·호, emails as Korean business mail), with the same facts, figures, dates and identifiers. Its rules, terms and
+number formats are in `ko/WRITING.ko.md`.
+
+- `ko/docs/`: one Korean document for each English one (214: 95 documents, 119 SQL files), in Korean folders and
+  file names (`01 이사회와 거버넌스/이사회/2025-03-27 이사회 의사록.md`); each names its English original in `original`.
+  The SQL is the original's character for character; only its comments are Korean.
+- `ko/drive/Kestrelmoor Insurance DAC/`: the Korean shared drive, rendered by the same pipeline (`render.mjs --lang ko`):
+  the documents, and the records in Korean (monthly packs, broker statements, claim files and letters, policy
+  schedules and renewal notices, bordereaux, dashboards, registers, the servers' DDL with Korean comments). PDFs and
+  images are set in Apple SD Gothic Neo (then Noto Sans KR, Malgun Gothic). The Solvency II templates keep the labels of
+  Implementing Regulation (EU) 2023/895, which has no Korean text; the SEPA file stays as the bank takes it.
+- `ko/world/registry/`: the schema with every column's business term and every table's description in Korean
+  (증권번호, 사고번호, 피보험자, 지급보험금, 개별추산액, 출재보험료, 보종, 담보), the same physical names
+  (`tools/fixtures/insurer/terms-ko.mjs`, written by `registry-ko.mjs`). The sensitive columns hold no text, so the
+  drive's registry carries the English `sensitive.json` and `.csv`.
+
+`tools/fixtures/insurer/check-ko.mjs` holds the Korean documents to `world/facts.json` as the English checker does,
+reading figures as Korean writes them (4,240만 유로, 2억 9,300만 유로, 3.2%p, a table's numbers in its `(단위: 백만 유로)`),
+and checks the edition is complete and its SQL the original's. To make it again:
+
+```sh
+npm run corpus:insurer:ko     # registry, check, render into fixtures/insurer/ko/drive
+```
+
 ## How it is made
 
 The corpus is three layers, each checked against the one below it.

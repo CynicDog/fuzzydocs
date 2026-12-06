@@ -57,7 +57,7 @@ function leaves(v, out = []) {
 }
 
 /* what is taken out of the text before figures are read: dates, identifiers, codes, references to laws and standards */
-const STRIP = [
+export const STRIP = [
   /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\s+\d{2}:\d{2}(:\d{2})?\s*([+-]\d{4}|GMT|UTC)?/g,
   /\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+\d{4}\b/g,
   /^(\s*(?:#{1,6}\s*)?)\d+(?:\.\d+)*[.)]\s+/gm,

@@ -6,7 +6,10 @@
 // bordereau, the headcount, Project Larch's earned value, the claims payment run as an ISO 20022 pain.001.001.09 file,
 // and the Solvency II disclosure templates (tools/fixtures/insurer/qrt.mjs).
 //
-//   node tools/fixtures/insurer/render.mjs [dir]      default fixtures/insurer/drive
+//   node tools/fixtures/insurer/render.mjs [dir]                default fixtures/insurer/drive
+//   node tools/fixtures/insurer/render.mjs [dir] --lang ko      the Korean edition: fixtures/insurer/ko/docs into
+//                                                               fixtures/insurer/ko/drive (default), the records in
+//                                                               Korean, the registry from ko/world/registry
 //
 // <dir>/Kestrelmoor Insurance DAC/ is the folder to open in fuzzydocs; <dir>/registry/ holds the data office's schema
 // (schema-syscat.csv, schema.json) and sensitive columns (sensitive.json, sensitive.csv), to open in its settings.
@@ -20,6 +23,8 @@ import { bordereaux, brokerStatements, claimFiles, monthly, policyDocs } from ".
 import { docx, pptx, xlsx } from "./office.mjs";
 import { page, printer } from "./printer.mjs";
 import { qrtSheets } from "./qrt.mjs";
+import { ABOUT_KO, TERMS_KO } from "./terms-ko.mjs";
+import { ACCOUNT, CAUSE, COMPLAINT, FUNCTION, GOODS, LINE_SHORT, PORTFOLIO, SERVER_ABOUT, STATUS } from "./text-ko.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, "..", "..", "..", "fixtures", "insurer");
@@ -61,14 +66,14 @@ function slidesOf(meta, bs) {
     if (b[0] === "h2") { slides.push({ title: b[1], bullets: [] }); continue; }
     const s = slides[slides.length - 1];
     if (b[0] === "table") s.table = b[1];
-    else if (b[0] === "p" && /^Notes:/i.test(b[1])) s.notes = b[1].replace(/^Notes:\s*/i, "");
+    else if (b[0] === "p" && /^(Notes|발표자 메모):/i.test(b[1])) s.notes = b[1].replace(/^(Notes|발표자 메모):\s*/i, "");
     else s.bullets.push(b[1]);
   }
   return slides;
 }
 
 /** A PDF's HTML: the blocks in the house style (tools/fixtures/insurer/printer.mjs), lists grouped, tables with headers. */
-function htmlOf(meta, bs) {
+function htmlOf(meta, bs, lang = "en") {
   const out = [];
   let list = "";
   const close = () => { if (list) { out.push(list === "ol" ? "</ol>" : "</ul>"); list = ""; } };
@@ -82,7 +87,7 @@ function htmlOf(meta, bs) {
     else out.push(`<p>${e(b[1])}</p>`);
   }
   close();
-  return page(meta.title, out.join(""), { meta: `${meta.author} · ${meta.audience} · ${meta.date}`, branch: meta.path.startsWith("11 ") ? "Netherlands branch" : "" });
+  return page(meta.title, out.join(""), { meta: `${meta.author} · ${meta.audience} · ${meta.date}`, branch: meta.path.startsWith("11 ") ? (lang === "ko" ? "네덜란드 지점" : "Netherlands branch") : "", lang });
 }
 
 /** A workbook from a document: each `##` a sheet, its first table the sheet's rows; numbers as numbers. */
@@ -97,18 +102,19 @@ function sheetsOf(bs) {
   return sheets.length ? sheets : [["Sheet1", [["(empty)"]]]];
 }
 
-const metaOf = (meta) => ({ title: meta.title, creator: meta.author.split(",")[0], created: `${meta.date}T09:00:00Z`, modified: `${meta.date}T17:30:00Z`, subject: meta.audience });
+const metaOf = (meta, lang = "en") => ({ title: meta.title, creator: meta.author.split(",")[0], created: `${meta.date}T09:00:00Z`, modified: `${meta.date}T17:30:00Z`, subject: meta.audience, ...(lang === "ko" ? { lang } : {}) });
 /* the slides of a presentation for the Office writer: the title slide's subtitle, then each slide */
 const deckOf = (meta, bs) => slidesOf(meta, bs).map((s, i) => (i === 0 ? { title: s.title, subtitle: s.bullets.join(" · ") } : s));
 
 /** A written document as its file. */
-function renderDoc(file, pr) {
+function renderDoc(file, pr, lang = "en") {
   const { meta, body } = parse(readFileSync(file, "utf8"));
-  const bs = blocks(body), m = { ...metaOf(meta), classification: /minutes|Board|Committee|ORSA|SIU|breach|Remuneration/i.test(meta.path) ? "Confidential" : "Internal" };
+  const confidential = lang === "ko" ? /의사록|이사회|위원회|ORSA|SIU|유출|보수/.test(meta.path) : /minutes|Board|Committee|ORSA|SIU|breach|Remuneration/i.test(meta.path);
+  const bs = blocks(body), m = { ...metaOf(meta, lang), classification: lang === "ko" ? (confidential ? "대외비" : "사내한정") : confidential ? "Confidential" : "Internal" };
   const make = {
     docx: async () => docx([["title", meta.title], ...bs.filter((b) => b[0] !== "h1")], m),
     pptx: async () => pptx(deckOf(meta, bs), m),
-    pdf: () => pr.pdf(htmlOf(meta, bs), { footer: meta.title, classification: m.classification }),
+    pdf: () => pr.pdf(htmlOf(meta, bs, lang), { footer: meta.title, classification: m.classification }),
     xlsx: async () => xlsx(sheetsOf(bs), m),
     txt: async () => Buffer.from(body.replace(/^\n+/, "")),
     md: async () => Buffer.from(body.replace(/^\n+/, "")),
@@ -185,18 +191,57 @@ function records() {
   ];
 }
 
+/* the Korean edition's records: the same tables, their headings and the values they hold as codes in Korean, CSVs with
+   a byte order mark as Korean systems export them for Excel; the SEPA file as the bank takes it; the Solvency II
+   templates with the labels of Implementing Regulation (EU) 2023/895, which has no Korean text */
+const csvText = (rows) => rows.map((r) => r.map((c) => { const t = String(c ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(",")).join("\n") + "\n";
+/** A table of the world in Korean: its header replaced, each column's values through its map. */
+function koTable(name, header, maps = {}) {
+  const rows = csvRows(table(name));
+  return [header, ...rows.slice(1).map((r) => r.map((c, i) => (maps[i] ? (maps[i][c] ?? c) : c)))];
+}
+const koSheet = (name, rows) => [name, rows.map((r, i) => (i === 0 ? r : r.map(cellValue)))];
+const koCsv = (rows) => Buffer.from("\ufeff" + csvText(rows));
+
+function recordsKo() {
+  const facts = JSON.parse(readFileSync(path.join(ROOT, "world", "facts.json"), "utf8"));
+  const run = JSON.parse(readFileSync(path.join(ROOT, "world", "payment_run_2025-12-15.json"), "utf8"));
+  const LINES = ["motor", "household", "commercial", "liability", "marine"];
+  const by = (creator, date, title) => ({ title, creator, created: `${date}T09:00:00Z`, modified: `${date}T17:30:00Z`, lang: "ko" });
+  const lines = Object.values(PORTFOLIO);
+  return [
+    ["02 재무/총계정원장/2025-12-31 시산표.csv", () => koCsv(koTable("trial_balance_2025.csv", ["계정코드", "계정과목명", "잔액(유로)"], { 1: ACCOUNT }))],
+    ["02 재무/2025년 월별 원수보험료.xlsx", () => xlsx([koSheet("월별 원수보험료", koTable("gwp_by_month_2025.csv", ["월", ...lines, "합계"]))], by("Brian Treacy", "2026-01-09", "2025년 월별 원수보험료"))],
+    ["02 재무/Solvency II/2025 SFCR 공시 정량서식.xlsx", () => xlsx(qrtSheets(facts, 2025), by("Deirdre Folan", "2026-04-02", "2025년 지급여력·재무상태보고서(SFCR) 정량서식(단위: 천 유로)"))],
+    ["03 계리/2025-12-31 손해진전삼각형.xlsx", () => xlsx(LINES.flatMap((k) => [["paid", "지급"], ["incurred", "발생"]].map(([kind, ko]) => { const rows = csvRows(table(`triangle_${k}_${kind}.csv`)); return koSheet(`${LINE_SHORT[k]} ${ko}`, [["사고연도", ...rows[0].slice(1).map((_c, i) => `진전 ${i + 1}년차`)], ...rows.slice(1)]); })), by("Dr Padraig Lennon", "2026-01-14", "2025년 12월 31일 손해진전삼각형(폭풍 페닉 제외)"))],
+    ["05 보상/2025년 대형사고 관리대장.xlsx", () => xlsx([koSheet("대형사고", koTable("large_claims_2025.csv", ["사고번호", "보종", "사고일자", "접수일자", "사고원인", "재해코드", "주(카운티)", "지점", "상태", "누적 지급보험금(유로)", "개별추산액(유로)", "발생손해액(유로)", "재보험 회수 예정액(유로)"], { 1: PORTFOLIO, 4: CAUSE, 8: STATUS }))], by("Ronan Tierney", "2026-01-08", "대형사고 관리대장(원수 발생손해액 25만 유로 이상)"))],
+    ["05 보상/2025년 월별 사고 접수 현황.csv", () => koCsv(koTable("claims_notified_by_month_2025.csv", ["월", ...lines, "폭풍 페닉 해당분"]))],
+    ["05 보상/폭풍 페닉/폭풍 페닉 주별 사고 현황.csv", () => koCsv(koTable("storm_fennick_by_county.csv", ["주(카운티)", "사고 건수", "원수 최종손해액(유로)"]))],
+    ["05 보상/보험금 지급/2025-12-15 SEPA 일괄지급 KM-PAY-20251215-001.xml", () => Buffer.from(pain001(run))],
+    ["07 리스크관리와 준법/2025년 민원 관리대장.xlsx", () => xlsx([koSheet("2025년 민원", koTable("complaints_register_2025.csv", ["민원번호", "접수일자", "민원유형", "보종", "접수채널", "접수확인일자", "최종회신일자", "처리소요일수", "처리결과", "FSPO 회부 가능"], { 2: COMPLAINT, 3: PORTFOLIO, 4: COMPLAINT, 8: COMPLAINT, 9: COMPLAINT }))], by("Eimear Gaskin", "2026-01-12", "2025년 민원 관리대장"))],
+    ["08 인사/2025-12-31 기능·근무지별 인원 현황.xlsx", () => xlsx([koSheet("인원 현황", koTable("headcount_2025.csv", ["기능", "더블린", "코크", "로테르담", "전일제 환산인원(FTE)", "FTE당 평균 인건비(유로)", "2025년 입사", "2025년 퇴사"], { 0: FUNCTION }))], by("Gráinne Hollis", "2026-01-06", "2025년 12월 31일 기능·근무지별 인원 현황"))],
+    ["09 IT와 데이터/Larch 프로젝트/2025 Larch 프로젝트 획득가치.csv", () => koCsv(koTable("project_larch_evm.csv", ["월", "계획가치(천 유로)", "획득가치(천 유로)", "실제원가(천 유로)", "원가성과지수(CPI)", "일정성과지수(SPI)", "완료시점 예상원가(천 유로)"]))],
+    ["10 판매채널과 상품/2025Q4 중개사 수수료 명세.csv", () => koCsv(koTable("broker_commission_statement_2025Q4.csv", ["중개사", "보종", "원수보험료(유로)", "수수료율", "수수료(유로)"], { 1: PORTFOLIO }))],
+    ["11 네덜란드 지점/2025Q3 적하보험 보더로.csv", () => koCsv(koTable("marine_bordereau_2025Q3.csv", ["적하증명서번호", "중개사", "출항일", "적재항(UN/LOCODE)", "양륙항(UN/LOCODE)", "HS 코드", "화물", "인코텀즈", "적용 약관", "보험가입금액(유로)", "요율", "보험료(유로)"], { 6: GOODS, 8: { "Institute Cargo Clauses (A)": "협회적하약관 ICC(A)" } }))],
+    ...Object.entries(SERVERS).filter(([name]) => name !== "KMMART01").map(([name, sv]) => [`09 IT와 데이터/데이터베이스 DDL/${name} (${sv.dialect}).sql`, () => Buffer.from(serverDdl(name, "데이터베이스 관리팀", "2025-12-31", { lang: "ko", terms: TERMS_KO, about: ABOUT_KO, server: SERVER_ABOUT[name] }) + "\n")]),
+  ];
+}
+
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir, n); return statSync(p).isDirectory() ? walk(p) : n.endsWith(".md") ? [p] : []; });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const out = path.resolve(process.argv[2] || path.join(ROOT, "drive"));
-  const pr = await printer();
+  const args = process.argv.slice(2), at = args.indexOf("--lang"), lang = at >= 0 ? args.splice(at, 2)[1] : "en", ko = lang === "ko";
+  const out = path.resolve(args[0] || path.join(ROOT, ko ? "ko" : "", "drive"));
+  const pr = await printer({ lang });
   const facts = JSON.parse(readFileSync(path.join(ROOT, "world", "facts.json"), "utf8"));
   const samples = Object.fromEntries(["claims", "policies", "broker-statements", "marine-bordereaux"].map((n) => [n, JSON.parse(readFileSync(path.join(ROOT, "world", "samples", `${n}.json`), "utf8"))]));
-  const written = walk(path.join(ROOT, "docs")).map((f) => renderDoc(f, pr));
-  const made = [...records(), ...monthly(facts, pr), ...brokerStatements(samples, facts), ...claimFiles(samples, pr), ...policyDocs(samples, pr), ...bordereaux(samples)];
+  const written = walk(path.join(ROOT, ko ? "ko" : "", "docs")).map((f) => renderDoc(f, pr, lang));
+  const made = [...(ko ? recordsKo() : records()), ...monthly(facts, pr, lang), ...brokerStatements(samples, facts, lang), ...claimFiles(samples, pr, lang), ...policyDocs(samples, pr, lang), ...bordereaux(samples, lang)];
   const all = [...written, ...made].map(([p, make]) => [path.join(COMPANY, p), make]);
-  /* the data office's registry beside the folder: the schema and the sensitive columns, for the page's settings */
-  for (const f of ["schema-syscat.csv", "schema.json", "sensitive.json", "sensitive.csv"]) all.push([path.join("registry", f), () => readFileSync(path.join(ROOT, "world", "registry", f))]);
+  /* the data office's registry beside the folder: the schema and the sensitive columns, for the page's settings; the
+     Korean edition's schema has its terms in Korean, its sensitive columns are the English ones (codes, no text) */
+  for (const f of ["schema-syscat.csv", "schema.json"]) all.push([path.join("registry", f), () => readFileSync(path.join(ROOT, ko ? "ko" : "", "world", "registry", f))]);
+  for (const f of ["sensitive.json", "sensitive.csv"]) all.push([path.join("registry", f), () => readFileSync(path.join(ROOT, "world", "registry", f))]);
   rmSync(out, { recursive: true, force: true });
   for (const [rel, make] of all) { const f = path.join(out, rel); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, await make()); }
   await pr.close();

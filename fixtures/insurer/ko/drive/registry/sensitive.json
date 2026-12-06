@@ -1,0 +1,695 @@
+[
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "FRST_NM",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "LAST_NM",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "BRTH_DT",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "PPSN",
+  "enc_type": "PPSN",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "EMAIL_ADDR",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "MBL_NO",
+  "enc_type": "PHONE",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "ADDR_LN1",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "ADDR_LN2",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "column": "EIRCODE",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "MOTOR_RISK",
+  "column": "VEH_REG_NO",
+  "enc_type": "VRN",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "MOTOR_RISK",
+  "column": "GARAGE_EIRCODE",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "MOTOR_DRIVER",
+  "column": "DRVR_NM",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "MOTOR_DRIVER",
+  "column": "BRTH_DT",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "MOTOR_DRIVER",
+  "column": "LIC_NO",
+  "enc_type": "LICENSE",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "PROPERTY_RISK",
+  "column": "RISK_ADDR",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMPAS01",
+  "catalog": "",
+  "schema": "PAS",
+  "table": "PROPERTY_RISK",
+  "column": "EIRCODE",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party",
+  "column": "given_name",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party",
+  "column": "family_name",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party",
+  "column": "date_of_birth",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party",
+  "column": "national_id",
+  "enc_type": "PPSN",
+  "rule": "BACK6"
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party_contact",
+  "column": "email_address",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party_contact",
+  "column": "mobile_number",
+  "enc_type": "PHONE",
+  "rule": "BACK4"
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party_contact",
+  "column": "address_line_1",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party_contact",
+  "column": "address_line_2",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "party_contact",
+  "column": "postal_code",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "insured_property",
+  "column": "address_line_1",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "core",
+  "table": "insured_property",
+  "column": "postal_code",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "LARCH01",
+  "catalog": "",
+  "schema": "billing",
+  "table": "direct_debit_mandate",
+  "column": "debtor_iban",
+  "enc_type": "ACCOUNT",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "column": "CLMT_NM",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "column": "BRTH_DT",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "column": "PPSN",
+  "enc_type": "PPSN",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "column": "ADDR_TXT",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "column": "EMAIL_ADDR",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "INJURY",
+  "column": "INJ_TYP_CD",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "INJURY",
+  "column": "INJ_DESC",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "INJURY",
+  "column": "MED_RPT_RCVD_DT",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "INJURY",
+  "column": "GUIDELINE_BAND_CD",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "PAYMENT",
+  "column": "PAYEE_NM",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "PAYMENT",
+  "column": "PAYEE_IBAN",
+  "enc_type": "ACCOUNT",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "CLAIM_NOTE",
+  "column": "NOTE_TXT",
+  "enc_type": "FREETEXT",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMCLM01",
+  "catalog": "",
+  "schema": "CLM",
+  "table": "SIU_LINK",
+  "column": "ENTITY_KEY",
+  "enc_type": "FREETEXT",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "FIRST_NAME",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "SURNAME",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "DOB",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "PPS_NUMBER",
+  "enc_type": "PPSN",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "GENDER_CD",
+  "enc_type": "GENDER",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "HOME_ADDRESS",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "PERSONAL_EMAIL",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "column": "BANK_ACCT_NO",
+  "enc_type": "ACCOUNT",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "POSITION",
+  "column": "ANNUAL_SALARY",
+  "enc_type": "SALARY",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "ABSENCE",
+  "column": "SICK_REASON",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMHR01",
+  "catalog": "",
+  "schema": "hr",
+  "table": "PAYROLL_LINE",
+  "column": "AMOUNT",
+  "enc_type": "SALARY",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMDW01",
+  "catalog": "",
+  "schema": "silver",
+  "table": "policy",
+  "column": "contact_ref",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "gvn_nm",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "fam_nm",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "org_nm",
+  "enc_type": "NAME",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "birth_dt",
+  "enc_type": "DOB",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "email_addr",
+  "enc_type": "EMAIL",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "pstl_addr_ln1",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "pstl_addr_ln2",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "city_nm",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "party",
+  "column": "pstl_cd",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "vehicle",
+  "column": "vhcl_reg_no",
+  "enc_type": "VRN",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "column": "risk_addr_ln1",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "column": "risk_addr_ln2",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "column": "pstl_cd",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "column": "lat",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "column": "lon",
+  "enc_type": "ADDRESS",
+  "rule": ""
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim",
+  "column": "loss_desc_txt",
+  "enc_type": "FREETEXT",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim",
+  "column": "hndl_emp_id",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim",
+  "column": "injury_ind",
+  "enc_type": "HEALTH",
+  "rule": "ALL"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim",
+  "column": "siu_rfrl_ind",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim_reserve_movement",
+  "column": "entd_by_emp_id",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim_reserve_movement",
+  "column": "apprd_by_emp_id",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim_payment",
+  "column": "payee_pty_id",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim_payment",
+  "column": "cdtr_iban",
+  "enc_type": "ACCOUNT",
+  "rule": "BACK6"
+ },
+ {
+  "server": "KMMART01",
+  "catalog": "",
+  "schema": "claims_mart",
+  "table": "claim_payment",
+  "column": "apprd_by_emp_id",
+  "enc_type": "IDENTIFIER",
+  "rule": "BACK4"
+ }
+]
