@@ -17,9 +17,14 @@
 //   where published sources differ.
 // - References name the standards, laws and texts a term agrees with (ISO 4217, IFRS 17 paragraphs, Directive
 //   2009/138/EC articles, Friedland's chapters...): names only, no text taken from them.
+// - Each term is in Korean too: its Korean name is the official one (a law, K-IFRS, the 공공데이터 공통표준용어) where
+//   there is one, the earlier or practice name kept as a synonym; its Korean definition and note are written by KS X
+//   ISO 704 as a Korean standard writes them (one noun phrase, the broader concept last); its Korean sources name the
+//   law article, K-IFRS paragraph or glossary entry; and its 공통표준 mapping gives the standard term, abbreviation and
+//   domain a column for it takes. The page shows the Korean definition and note first when it speaks Korean.
 // enterpriseReadme() writes the scope, the tree and the sources as the dictionary's README, which its README tab shows.
 
-import { newDictionary, putRecord } from "../../domain/glossary/index.js";
+import { COMMON_STD_FIELDS, newDictionary, putRecord } from "../../domain/glossary/index.js";
 import { ACTUARIAL_AREA } from "./enterprise/actuarial.js";
 import { BILLING_AREA } from "./enterprise/billing.js";
 import { CATASTROPHE_AREA } from "./enterprise/catastrophe.js";
@@ -41,7 +46,7 @@ import { TREASURY_AREA } from "./enterprise/treasury.js";
 import { UNDERWRITING_AREA } from "./enterprise/underwriting.js";
 import { WORK_AREA } from "./enterprise/work.js";
 
-/** The dictionary's shape: two levels, the term under the second; its fields in English. */
+/** The dictionary's shape: two levels, the term under the second; its fields named in English, the Korean ones beside. */
 export const ENTERPRISE_SHAPE = {
   levels: [{ key: "area", name: "Subject area", type: "object", fields: [] }, { key: "subject", name: "Subject", type: "object", fields: [] }],
   top: [],
@@ -49,19 +54,25 @@ export const ENTERPRISE_SHAPE = {
   termLabel: "Term",
   fields: [
     { key: "about", name: "Definition", type: "string", role: "about" },
-    { key: "note", name: "Note", type: "string", role: "" },
+    { key: "note", name: "Note", type: "string", role: "note" },
     { key: "synonyms", name: "Synonyms", type: "array", role: "synonyms" },
     { key: "formula", name: "Formula", type: "string", role: "formula" },
     { key: "korean", name: "Korean name", type: "string", role: "korean" },
     { key: "reference", name: "Reference", type: "string", role: "" },
+    { key: "aboutKo", name: "Korean definition", type: "string", role: "aboutKo" },
+    { key: "noteKo", name: "Korean note", type: "string", role: "noteKo" },
+    { key: "sourcesKo", name: "Korean sources", type: "array", role: "sourcesKo" },
+    { key: "commonStd", name: "Public data standard", type: "object", role: "commonStd", children: COMMON_STD_FIELDS },
   ],
 };
 
 /*
  * The parts, each with its subject areas in order. An area is [name, subjects]; a subject is [name, terms]; a term is
- * [name, Korean name, synonyms ("; " between), definition, formula, reference, note]. The note holds what ISO 704:2000
- * (6.5) keeps out of a definition: examples, typical members, values in force, a deprecated name, and the broader or
- * neighbouring term a concept is told apart from.
+ * [name, Korean name, synonyms ("; " between), definition, formula, reference, note, Korean], the Korean being
+ * { about, note, sources, std: { term, abbr, domain, basis } }: the Korean definition and note, the Korean sources, and
+ * the 공통표준 mapping, `registered` when the 공통표준용어 has the term and `composed` when it is made of 공통표준단어.
+ * The note holds what ISO 704:2000 (6.5) keeps out of a definition: examples, typical members, values in force, a
+ * deprecated name, and the broader or neighbouring term a concept is told apart from.
  */
 export const ENTERPRISE_PARTS = [
   ["Business", [PARTY_AREA, PRODUCT_AREA, SALES_AREA, ORDERS_AREA, LOGISTICS_AREA, WORK_AREA, BILLING_AREA, PEOPLE_AREA, STRATEGY_AREA, REFERENCE_AREA]],
@@ -86,11 +97,17 @@ export function enterpriseDictionary(name, now = Date.now()) {
   const records = [];
   for (const [area, subjects] of ENTERPRISE_TERMS) {
     for (const [subject, terms] of subjects) {
-      for (const [term, korean, synonyms, about, formula, reference, note] of terms) {
+      for (const [term, korean, synonyms, about, formula, reference, note, ko] of terms) {
         const values = { about, synonyms: synonyms ? synonyms.split("; ") : [], korean };
         if (formula) values.formula = formula;
         if (reference) values.reference = reference;
         if (note) values.note = note;
+        if (ko) {
+          values.aboutKo = ko.about;
+          if (ko.note) values.noteKo = ko.note;
+          if (ko.sources && ko.sources.length) values.sourcesKo = ko.sources;
+          if (ko.std) values.commonStd = ko.std;
+        }
         records.push({ path: [area, subject], name: term, values });
       }
     }
@@ -118,6 +135,8 @@ const treeOf = () => ENTERPRISE_PARTS.map(([part, areas]) => {
 export function enterpriseReadme() {
   const all = ENTERPRISE_TERMS.flatMap(termsOfArea);
   const formulas = all.filter((t) => t[4]).length, subjects = ENTERPRISE_TERMS.reduce((n, [, ss]) => n + ss.length, 0);
+  const koSourced = all.filter((t) => t[7] && t[7].sources && t[7].sources.length).length;
+  const registered = all.filter((t) => t[7] && t[7].std && t[7].std.basis === "registered").length, composed = all.filter((t) => t[7] && t[7].std && t[7].std.basis === "composed").length;
   return `# Enterprise Business Dictionary
 
 An English business dictionary of **${ENTERPRISE_COUNT} terms** in **${ENTERPRISE_TERMS.length} subject areas** and ${subjects} subjects, with **${formulas} metric formulas** the page runs on the folder's tables. It is built into fuzzydocs for a company's documents and data before the company has a dictionary of its own. Once added, it is yours like any other dictionary: rename it, reshape it, add, change or delete its terms, and edit this README.
@@ -169,11 +188,53 @@ The business terms agree with ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 136
 - **Note.** What ISO 704 keeps out of a definition goes here (6.5): typical members (*USD, EUR and KRW are currency codes*), scales, rates and thresholds in force at the time of writing (the 4.75% cost of capital from 2027, 1,082 claims for full credibility), the convention other sources use, calculations the page's formula language cannot write, and the broader or neighbouring term a concept is told apart from (*Insurance Revenue* and *Revenue*, *Valuation Discount Rate* and *Price Discount Rate*).
 - **Name.** The one preferred term. A data element's name ends in its ISO/IEC 11179 and CCTS representation term [10] where one fits: Customer Identifier, Order Date, Unit Price, Currency Code, Claim Number, Sum Insured, Line of Business Code. Where a column of the insurer's registry holds the concept, the name is the column's business name.
 - **Synonyms.** Admitted terms and the abbreviations columns are written with: \`cust_id\`, \`qty\`, \`po_no\`, \`clm_no\`, \`ibnr\`, \`gwp\`, \`scr\`, \`ecl_amt\`, \`isin\`. Matching column names by such lists, and by splitting and expanding abbreviations, is the basic technique of schema matching [11, 12]. No synonym belongs to two terms, and none names another term's concept: *retention* is reinsurance's *Net Retention*, not *Customer Retention Rate*'s; *severity* is *Claim Severity*, not a risk's *Impact*; *discount rate* is the *Valuation Discount Rate* of IFRS 17, while the share taken off a price is *Price Discount Rate*; *line of business* is the class of insurance (*Line of Business Code*), not a *Business Unit*. A deprecated name is a synonym whose note says so and what replaced it (*building block approach* for the General Measurement Model).
-- **Korean name.** Each term has one, so Korean column headers match too: the term Korean standards and regulators use where there is one (보험계약마진, 상각후원가, 기대신용손실, 신지급여력제도, 준비금부채), in Korean insurance usage (보험계약번호, 개별추산액, 보유한도), and otherwise the one Korean practitioners use. One style: a compound noun is written joined, as Korean data standards and the IT meta's logical names write a term (고객번호, 계약상태코드, 재보험자인수비율); a name that is a phrase, with a particle or a verb form in it, keeps its spaces as K-IFRS writes it (신용이 손상된 금융자산); a space beside Latin letters or digits stays (K-ICS 비율, ECL 1단계).
+- **Korean name.** Each term has one, so Korean column headers match too: the official term where a Korean law, K-IFRS or the 공공데이터 공통표준용어 has one (보험계약마진, 상각후원가, 지급여력비율, 보험인수, 청구권대위, 고객번호), and otherwise the one Korean practitioners use (개별추산액, 테일팩터). The earlier or practice name stays a synonym, so it still finds the term (K-IFRS 매출 → 수익, K-ICS 비율 → 지급여력비율, 언더라이팅 → 보험인수). One style: a compound noun is written joined, as Korean data standards and the IT meta's logical names write a term (고객번호, 계약상태코드, 재보험자인수비율); a name that is a phrase, with a particle or a verb form in it, keeps its spaces as K-IFRS writes it (신용이 손상된 금융자산, 비금융위험에 대한 위험조정); a regime's legal name keeps the spacing of the rule that names it (건전성감독기준 재무상태표); a space beside Latin letters or digits stays (ECL 1단계, Solvency II 지급여력비율).
+- **Korean definition and note.** Written by KS X ISO 704, the Korean adoption of ISO 704, as a Korean standard writes a definition: one noun phrase with the broader concept last and no final period (고객번호: 기업 안에서 한 고객을 다른 모든 고객과 구별하는 식별자), quoted or paraphrased from the law, K-IFRS paragraph or glossary entry that defines the concept where one does. The Korean note is plain sentences: the Korean law or K-IFRS paragraph that governs the concept, and where Korean practice differs from the English.
+- **Korean sources.** The article, paragraph or entry the Korean text follows (보험업법 시행령 제65조제1항제3호, K-IFRS 제1117호 부록 A, 공통표준용어(8차) 「고객번호」), for ${koSourced} of the terms.
+- **Public data standard (공통표준).** The 공공데이터 공통표준 a column for the term takes: the standard term, its English abbreviation and its domain (고객번호 · CUST_NO · 번호V10). For ${registered} terms the 공통표준용어 registers the term; for ${composed} more it is composed of 공통표준단어, each word checked for its meaning there (통화 in the standard words is a telephone call, so a currency is 화폐, CRNC).
 - **Formula.** For a metric, a formula over the dictionary's own terms: margins, turnover and days outstanding; churn and market share; earned value; the loss, expense and combined ratios on earned premium; rate on line; the solvency, K-ICS, CET1, liquidity coverage and net stable funding ratios; the IFRS 17 insurance service result; the loss ratio method's indicated rate change. Where sources differ, the definition or the note says which convention is used: DSO with receivables at the end of the period, churn against customers at the start, the loss ratio on accident years against ultimate loss.
 - **Reference.** The standards, laws and texts a term agrees with, by name, paragraph, article or chapter.
 
 These are the attributes DAMA-DMBOK [7], SBVR [8] and SKOS [9] give a glossary entry: preferred name, definition, synonyms and source.
+
+## In Korean
+
+Every term is in Korean too: its Korean name, a Korean definition and note, the Korean sources they follow and the 공통표준 mapping. When the page speaks Korean, a term's page shows the Korean definition and note first and the English beneath; in English, the reverse. The JSON export keeps every field.
+
+**Korean sources.** Only sources that were opened and read, cited by article, paragraph or entry:
+
+| Source | What it gives |
+|---|---|
+| 국가법령정보센터 [34]: 상법 (보험편), 보험업법 and its 시행령, 보험업감독규정 and 보험업감독업무시행세칙, 개인정보 보호법 and its 시행령, 신용정보법, 부가가치세법 and its 시행령, 법인세법, 소득세법, 국세기본법, 외부감사법 and its 시행령, 자본시장법, 금융소비자보호법, 금융사지배구조법, 근로기준법, 도로명주소법, 주민등록법, 출입국관리법, 여권법, 국가공무원법 | Legal names and definitions: 보험자, 피보험자, 보험가액, 책임준비금, 지급여력비율, 고유식별정보, 세금계산서, 원천징수 |
+| K-IFRS 한국어판, 한국회계기준원 회계기준 열람서비스 [35]: 제1001, 1002, 1007, 1012, 1016, 1019, 1021, 1036, 1037, 1038, 1107, 1109, 1113, 1115, 1117호; 일반기업회계기준 제1장 | The standards' Korean terms and their 부록 A definitions |
+| 공공데이터 공통표준용어, 공통표준단어, 공통표준도메인 (행정안전부, 8차, 2025-11) [36] | Column names, abbreviations and domains |
+| 금융감독원 금융용어사전, 한국은행 경제금융용어 700선, 손해보험협회 보험용어 [37] | Market and supervisory usage |
+| 금융위원회 보도자료 (2025.10.20.), 보험부채 할인율 현실화 방안 [38] | 최종관찰만기, 장기선도금리, 유동성프리미엄 |
+| 한국산업표준: KS X ISO 704, KS X ISO 8601-1, KS X ISO/IEC 11179-4 and -5, KS X ISO/IEC 5218, KS X 1510-1, KS X ISO 6166 [39]; 표준국어대사전 | How definitions and data names are written; dates, gender and country codes, ISIN |
+
+ISO 4217, ISO 3166-1, ISO 17442, ISO 9362 and ISO 13616 have no Korean Industrial Standard of their own and are cited by their ISO numbers.
+
+**Decisions.**
+
+- The official Korean term is the Korean name, and the practice or earlier name is a synonym: 수익 (매출), 성별코드 (성별), 국적코드 (국적), 테일팩터 (잔여보험금요소), 보험인수 (언더라이팅), 발생기준 (발생주의); *LEI* keeps its letters, with 법인식별기호 a synonym.
+- K-ICS takes the legal names of 보험업법 시행령 제65조 and 보험업감독규정 제7-1조 and 제7-2조: 지급여력비율, 지급여력금액, 지급여력기준금액, 기본요구자본. The Solvency II terms that held some of them before take renderings (지급여력요구자본, 최소요구자본, Solvency II 지급여력비율), and their notes say there is no official Korean term; so do the Irish terms'. *Price Walking* and the *IPID* keep their English names, glossed in Korean.
+- *Policy Value* is 보험료적립금, with 장래법 책임준비금 a synonym; the statutory 책임준비금 of 보험업법 제120조 is a term of its own.
+- *National Identifier* is the general concept, 국가개인식별번호; Korea's 주민등록번호 is a term of its own, under Party › Personal data, with the other kinds of personal data Korean law names (개인정보, 고유식별정보, 민감정보, 가명정보, 정보주체, 개인신용정보).
+- *Net Book Value* (장부가액) and *Carrying Amount* (장부금액) are both kept, and their notes tell them apart: the first is cost less accumulated depreciation, the second the amount recognised, after impairment and loss allowances.
+- *Country Code* stays the two-letter ISO 3166-1 code; the 공통표준 국가코드, a three-digit number, is in its note.
+- Korean-standard terms the dictionary lacked are added: Korea's identifiers and addresses (법인등록번호, 외국인등록번호, 도로명주소, 법정동코드, 행정표준코드), value-added tax and withholding, the reporting frameworks (Finance and accounting › Reporting framework), the 상법's insurance concepts, and K-ICS supervision (책임준비금, 비상위험준비금, 적기시정조치, 자산건전성분류).
+- The Korean column descriptions of the fictional insurer's Korean registry (증권번호, 사고번호, 보종코드, 출재보험료) are synonyms of their terms, so its standard columns find their terms as the English ones do.
+
+## 한국어로 읽기
+
+이 사전의 모든 용어는 한국어로도 쓰여 있다. 한글명, 한국어 정의와 주석, 그 근거가 된 출처, 공공데이터 공통표준 매핑을 함께 둔다. 화면이 한국어이면 용어 페이지에 한국어 정의와 주석이 먼저 나오고 영문 정의가 그 아래에 나온다.
+
+- **한글명.** 법령, K-IFRS 한국어판, 공공데이터 공통표준용어에 정해진 이름이 있으면 그 이름을 쓴다(보험계약마진, 상각후원가, 지급여력비율, 보험인수, 청구권대위). 정해진 이름이 없으면 국내 실무에서 쓰는 이름을 쓴다. 전에 쓰던 이름과 현업에서 흔히 쓰는 이름은 유사어로 남겨 두므로 그 이름으로 찾아도 같은 용어에 이른다(매출 → 수익, K-ICS 비율 → 지급여력비율). 합성 명사는 붙여 쓰고, 조사나 어미가 들어간 구는 기준서처럼 띄어 쓴다(신용이 손상된 금융자산).
+- **정의.** KS X ISO 704에 따라 한 개의 명사구로 쓴다. 상위 개념을 끝에 두고 그 앞에 구별 특성을 적으며, 마침표를 찍지 않는다. 예시, 열린 목록, 괄호는 정의에 넣지 않고 주석으로 보낸다. 법령이나 기준서에 정의가 있으면 그 정의를 옮기거나 다듬어 쓰고, 출처에 조문과 문단을 밝힌다.
+- **주석.** 국내에서 그 개념을 다루는 법령 조문이나 K-IFRS 문단, 그리고 국내 실무가 영문 정의와 다른 점을 평서문으로 적는다. Solvency II와 아일랜드 제도의 용어는 공식 한국어 용어가 없다는 점을 주석에 밝힌다.
+- **출처.** 실제로 열람한 원문만 적는다. 국가법령정보센터의 법령과 행정규칙, 한국회계기준원의 K-IFRS 한국어판, 행정안전부의 공공데이터 공통표준(8차), 금융감독원 금융용어사전, 한국은행 경제금융용어 700선, 손해보험협회 보험용어, 금융위원회 보도자료가 그것이다.
+- **공통표준.** 용어를 담는 컬럼이 따를 표준용어, 영문약어, 표준도메인을 적는다(고객번호 · CUST_NO · 번호V10). 공통표준용어에 등록된 용어는 그대로 옮기고, 등록되지 않은 용어는 공통표준단어로 조합하되 단어마다 표준에서의 뜻을 확인한다. 표준단어의 '통화'는 전화 통화를 뜻하므로, 돈의 단위인 통화는 '화폐'(CRNC)로 조합한다.
+- **새로 더한 용어.** 법인등록번호, 외국인등록번호, 도로명주소, 법정동코드, 행정표준코드 같은 국내 식별자와 주소, 주민등록번호를 비롯한 개인정보 보호법의 분류, 부가가치세와 원천징수, 한국채택국제회계기준과 일반기업회계기준, 상법 보험편의 보험자, 피보험자, 보험가액, 고지의무, 그리고 책임준비금, 비상위험준비금, 적기시정조치 같은 K-ICS 감독 용어를 더했다.
 
 ## What it leaves out
 
@@ -187,7 +248,7 @@ These are the attributes DAMA-DMBOK [7], SBVR [8] and SKOS [9] give a glossary e
 
 ## How it is checked
 
-The tests hold every term to: a name, Korean name and synonyms that no other term has; a definition of one sentence that does not use its own term (ISO 704 6.4.1), with no examples, open-ended lists, parentheses or trailing contrast (6.3.3, 6.4.2); a formula that parses and names only terms of the dictionary; every subject with at least three terms; and every insurance column description in the fictional insurer's registry being a term's name or synonym.
+The tests hold every term to: a name, Korean name and synonyms that no other term has; a definition of one sentence that does not use its own term (ISO 704 6.4.1), with no examples, open-ended lists, parentheses or trailing contrast (6.3.3, 6.4.2); a formula that parses and names only terms of the dictionary; every subject with at least three terms; every insurance column description in the fictional insurer's registry being a term's name or synonym; and, in Korean, a definition of one noun phrase that does not use its own Korean name, a note in sentences, Korean names and synonyms that no other term has, and a 공통표준 mapping written as the standard writes it.
 
 ## References
 
@@ -224,8 +285,18 @@ The tests hold every term to: a name, Korean name and synonyms that no other ter
 31. M. Hardy, *An Introduction to Risk Measures for Actuarial Applications*, SOA/CAS, 2006; C. Acerbi and D. Tasche, "On the coherence of Expected Shortfall", *Journal of Banking and Finance* 26(7), 2002.
 32. D. Homer and M. Li, "Notes on Using Property Catastrophe Model Results", CAS E-Forum, 2017.
 33. "International Actuarial Notation", *PCAS*; SOA, *Notation and terminology used for Exam FM*.
+34. 국가법령정보센터: https://www.law.go.kr (보험업감독규정: https://www.law.go.kr/행정규칙/보험업감독규정)
+35. 한국회계기준원, 회계기준 열람서비스: https://db.kasb.or.kr/standard/
+36. 행정안전부, 공공데이터 공통표준용어: https://www.data.go.kr/data/15156379/fileData.do ; 공통표준단어: https://www.data.go.kr/data/15156439/fileData.do ; 공통표준도메인: https://www.data.go.kr/data/15156442/fileData.do
+37. 금융감독원 금융용어사전: https://fine.fss.or.kr/fine/fnctip/fncDicary/list.do?menuNo=900021 ; 한국은행 경제용어사전: https://www.bok.or.kr/portal/ecEdu/ecWordDicary/search.do?menuNo=200688 ; 손해보험협회 보험용어: https://www.knia.or.kr/howtouse/dictionary
+38. 금융위원회 보도자료, 2025.10.20.: https://www.fsc.go.kr/no010101/85446
+39. e-나라표준인증: https://www.standard.go.kr
 `;
 }
+
+/* the fields every built-in dictionary had; the note and the Korean ones came later */
+const LATER_FIELDS = new Set(["note", "aboutKo", "noteKo", "sourcesKo", "commonStd"]);
+const baseKeys = (fields) => fields.map((f) => f.key).filter((k) => !LATER_FIELDS.has(k)).join();
 
 /**
  * Whether a dictionary is in the built-in one's shape, as one added before dictionaries kept a README is: the README
@@ -233,4 +304,4 @@ The tests hold every term to: a name, Korean name and synonyms that no other ter
  * built-in ones, the insurance and finance and actuarial dictionaries among them) shows that one.
  * @param {any} d
  */
-export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && d.fields.map((f) => f.key).filter((k) => k !== "note").join() === ENTERPRISE_SHAPE.fields.map((f) => f.key).filter((k) => k !== "note").join();
+export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && baseKeys(d.fields) === baseKeys(ENTERPRISE_SHAPE.fields);

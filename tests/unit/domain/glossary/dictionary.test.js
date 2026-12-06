@@ -4,7 +4,7 @@
 // and read back.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
+import { COMMON_STD_FIELDS, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
 
 test("records are put into the shape and read as the page's terms, by their fields' kinds", () => {
   let d = newDictionary("영업 사전", defaultShape(), 1);
@@ -15,12 +15,31 @@ test("records are put into the shape and read as the page's terms, by their fiel
   assert.deepEqual(d.records[0].values.synonyms, ["매출", "sales", "revenue"]);
   assert.equal(d.records[0].values.nothing, undefined, "a value of no field is dropped");
   const terms = dictionaryTerms(d);
-  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, extra: {} });
+  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, note: "", aboutKo: "", noteKo: "", sourcesKo: [], commonStd: null, extra: {} });
   /* replaced by id; removed */
   d = putRecord(d, { id: 0, path: ["영업", "매출"], name: "매출 금액", values: {} }, 4);
   assert.equal(d.records.find((r) => r.id === 0).name, "매출 금액");
   assert.equal(removeRecord(d, 1).records.length, 1);
   assert.throws(() => putRecord(d, { path: [], name: " " }), /no-name/);
+});
+
+test("a note, the Korean definition, note and sources, and the 공통표준 a term maps to are read by their roles", () => {
+  const shape = { ...defaultShape(), fields: [...defaultShape().fields,
+    { key: "n", name: "Note", type: "string", role: "note" }, { key: "ak", name: "정의(한국어)", type: "string", role: "aboutKo" },
+    { key: "nk", name: "주석", type: "string", role: "noteKo" }, { key: "sk", name: "출처", type: "array", role: "sourcesKo" },
+    { key: "cs", name: "공통표준", type: "object", role: "commonStd", children: COMMON_STD_FIELDS }, { key: "ref", name: "Reference", type: "string", role: "" }] };
+  let d = newDictionary("x", shape, 1);
+  d = putRecord(d, { path: ["고객"], name: "Customer Identifier", values: { about: "An identifier.", n: "A note.", ak: "고객을 구별하는 식별자", nk: "주석이다.", sk: "공통표준용어; 개인정보 보호법 제2조", cs: { term: "고객번호", abbr: "CUST_NO", domain: "번호V10", basis: "registered", other: "x" }, ref: "ISO" } }, 2);
+  const [t] = dictionaryTerms(d);
+  assert.equal(t.note, "A note.");
+  assert.equal(t.aboutKo, "고객을 구별하는 식별자");
+  assert.equal(t.noteKo, "주석이다.");
+  assert.deepEqual(t.sourcesKo, ["공통표준용어", "개인정보 보호법 제2조"]);
+  assert.deepEqual(t.commonStd, { term: "고객번호", abbr: "CUST_NO", domain: "번호V10", basis: "registered" });
+  /* the roles' fields are not custom: only the reference rides along */
+  assert.deepEqual(t.extra, { Reference: "ISO" });
+  /* kept by a save and a read back */
+  assert.deepEqual(dictionaryTerms(dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d)))))[0].commonStd, t.commonStd);
 });
 
 test("reshaped: a level moved keeps each record's place, a new level is empty, a field taken away takes its values", () => {

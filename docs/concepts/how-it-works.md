@@ -71,7 +71,7 @@ The reads are kept in this browser ([keeping.md](keeping.md)).
 ## 2. Choosing a dictionary
 
 **Terms › + 사전 추가** adds a dictionary: the built-in Enterprise Business Dictionary
-(`src/page/interface/terms/enterprise.js` and its areas under `enterprise/`, 699 terms: a company's business, its
+(`src/page/interface/terms/enterprise.js` and its areas under `enterprise/`, 758 terms, each in Korean too: a company's business, its
 finance and risk, and a non-life insurer's business in one taxonomy), a JSON file in any shape [terms.md](terms.md)
 lists, or a shape drawn by hand, kept in IndexedDB (`src/page/infrastructure/store/dictionaries.js`). **One dictionary
 is in use at a time**: the one last picked (`use` in `src/page/interface/terms/terms.js`). The built-in one covers the

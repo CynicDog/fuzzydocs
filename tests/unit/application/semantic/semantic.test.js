@@ -82,6 +82,20 @@ test("the IT meta as the source of truth: every standard with at most one term, 
   assert.deepEqual([chosen.term.name, chosen.how], ["고객번호", "chosen"]);
 });
 
+test("a term that names a standard exactly is sure over one whose name only begins it: 부서명, not 부서", async () => {
+  const { assignStandards } = await import("../../../../src/page/application/semantic/index.js");
+  const m = { columns: [{ physical: "DEPT_NM", logical: "부서명" }], words: [{ word: "부서", abbr: "DEPT" }, { word: "명", abbr: "NM" }] };
+  const ts = [{ id: 0, name: "부서", korean: "", synonyms: [], path: [], type: "" }, { id: 1, name: "부서명", korean: "", synonyms: [], path: [], type: "" }];
+  const br = proposeBridge(ts, m);
+  const [row] = assignStandards(br, m.columns);
+  assert.ok(row.candidates[1].score >= 0.85, "the neighbour is close behind");
+  assert.deepEqual([row.how, row.term.name], ["sure", "부서명"]);
+  assert.ok(br[1].sure);
+  /* two exact names: neither is sure */
+  const twice = assignStandards(proposeBridge([ts[1], { ...ts[0], id: 2, synonyms: ["부서명"] }], m), m.columns)[0];
+  assert.equal(twice.how, "ask");
+});
+
 test("a term answers to its standard's names, which the matching ignores", async () => {
   const { termNames } = await import("../../../../src/page/domain/glossary/index.js");
   const t = { ...terms.find((x) => x.name === "고객번호"), standard: ["CUST_NO", "고객번호"] };

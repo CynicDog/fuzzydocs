@@ -5,8 +5,37 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Added
+
+- The built-in **Enterprise Business Dictionary in Korean.** Every term has a Korean definition and note, written by
+  KS X ISO 704 as a Korean standard writes them (one noun phrase, the broader concept last; the note in sentences), the
+  Korean sources they follow (보험업법 and its 시행령, 보험업감독규정, 상법 보험편, 개인정보 보호법, the tax laws,
+  K-IFRS 한국어판, the 공공데이터 공통표준, the FSS, Bank of Korea and 손해보험협회 glossaries, cited by article,
+  paragraph or entry), and its 공통표준 mapping: the standard term, abbreviation and domain a column for it takes
+  (고객번호 · CUST_NO · 번호V10), registered or composed of standard words. A term's page shows the Korean definition
+  and note first when the page speaks Korean, the English beneath; in English, the reverse. Dictionaries gain the
+  field roles behind them (note, Korean definition, Korean note, Korean sources, 공통표준), which the JSON export keeps.
+- 59 Korean-standard terms: Korea's identifiers and addresses (주민등록번호, 법인등록번호, 외국인등록번호, 여권번호,
+  도로명주소, 법정동코드, 행정표준코드), the kinds of personal data (개인정보, 고유식별정보, 민감정보, 가명정보,
+  정보주체, 개인신용정보) under a new subject Party › Personal data, value-added tax, tax invoices and withholding, the
+  reporting frameworks under a new subject Finance and accounting › Reporting framework, the Commercial Act's insurance
+  concepts (보험자, 피보험자, 보험수익자, 보험가액, 고지의무, 해약환급금), and K-ICS supervision (책임준비금,
+  비상위험준비금, 기본자본, 보완자본, 적기시정조치, 자산건전성분류). 758 terms in all.
+- The README tab says where the Korean comes from and what was decided, and has a section in Korean.
+
 ### Changed
 
+- Korean names are the official ones, the earlier or practice name kept as a synonym: K-ICS's legal names (지급여력비율,
+  지급여력금액, 지급여력기준금액), K-IFRS's (수익, 발생기준, 비금융위험에 대한 위험조정, 보험금융수익(비용)), the
+  상법's and 보험업법's (보험인수, 청구권대위, 모집수수료, 보험중개사번호), the 공통표준용어's (직원번호,
+  이메일주소, 자동차등록번호, 성별코드, 국적코드). The Solvency II and Irish terms that held a K-ICS name take a
+  rendering, and their notes say there is no official Korean term. National Identifier is the general
+  국가개인식별번호, with Korea's 주민등록번호 a term of its own.
+- The Korean insurer registry's column descriptions (증권번호, 사고번호, 보종코드, 출재보험료) are synonyms of their
+  terms: with fixtures/insurer/ko open and its schema loaded, 185 of its 274 standard columns take a term surely, up from
+  93. The English registry's 187 are unchanged.
+- A term that names a standard column exactly is sure over one whose name only begins it (부서명, not 부서): in Korean a
+  compound begun by another term's name is the rule, and such pairs were left to be chosen.
 - The built-in dictionaries are one, the **Enterprise Business Dictionary** (699 terms in 20 subject areas and 99
   subjects, 90 formulas): the enterprise, insurance and finance and actuarial dictionaries merged into one taxonomy in
   three parts (business; finance and risk; insurance), designed rather than put side by side. Finance and accounting

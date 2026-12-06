@@ -12,8 +12,11 @@
 //   wanted.
 //
 // A field has a JSON **type** (string, number, boolean, date, array, object) and may have a **role** that tells the
-// page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive. A field with no role is
-// the person's own (a custom field): kept, shown and exported, but not read for meaning.
+// page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive; a note beside the
+// definition; the definition, note and sources in Korean, which the page shows first when it speaks Korean; and the
+// 공공데이터 공통표준 the term maps to (its standard term, abbreviation, domain, and whether the term is registered or
+// composed of standard words). A field with no role is the person's own (a custom field): kept, shown and exported,
+// but not read for meaning.
 //
 // A record is one term: its place under the levels (a name a level, "" where it has none), its name, and its fields'
 // values. A group's attributes are kept apart, by the level and the names above it (`groups`). The rest of the page
@@ -21,11 +24,18 @@
 // saying which value is the synonyms, the formula, and so on.
 
 /** What a field can mean to the page. */
-export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive"]);
+export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "note", "aboutKo", "noteKo", "sourcesKo", "commonStd"]);
 /** The JSON types of a field's values. */
 export const FIELD_TYPES = Object.freeze(["string", "number", "boolean", "date", "array", "object"]);
 /** The type a role's values have. */
-export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean" });
+export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean", note: "string", aboutKo: "string", noteKo: "string", sourcesKo: "array", commonStd: "object" });
+/** The parts of a 공통표준 field (role commonStd): the standard term, its abbreviation, its domain, and the basis. */
+export const COMMON_STD_FIELDS = Object.freeze([
+  { key: "term", name: "term", type: "string", role: "" },
+  { key: "abbr", name: "abbreviation", type: "string", role: "" },
+  { key: "domain", name: "domain", type: "string", role: "" },
+  { key: "basis", name: "basis", type: "string", role: "" },
+]);
 /* the kinds of the first version, as role and type */
 const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"], formula: ["formula", "string"], type: ["type", "string"], about: ["about", "string"], owner: ["owner", "string"], sensitive: ["sensitive", "boolean"], text: ["", "string"], list: ["", "array"] };
 
@@ -199,8 +209,8 @@ export function groupValues(dict, level, at) {
 
 /**
  * The dictionary's records as the page's terms (domain/glossary's Term): the first field of each role gives the term's
- * synonyms, 한글명, formula, type and definition; the record's path is the term's categories; its custom fields ride
- * along as `extra`.
+ * synonyms, 한글명, formula, type, definition and note, their Korean definition, note and sources, and the 공통표준
+ * it maps to; the record's path is the term's categories; its custom fields ride along as `extra`.
  * @param {Dictionary} dict
  * @returns {import("./glossary.js").Term[]}
  */
@@ -217,10 +227,15 @@ export function dictionaryTerms(dict) {
       synonyms: [...new Set(Array.isArray(syn) ? syn : [])].filter((s) => s !== r.name),
       formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
       owner: String(get(r, "owner") || ""), sensitive: get(r, "sensitive") === true, record: r.id,
+      note: String(get(r, "note") || ""), aboutKo: String(get(r, "aboutKo") || ""), noteKo: String(get(r, "noteKo") || ""),
+      sourcesKo: Array.isArray(get(r, "sourcesKo")) ? get(r, "sourcesKo") : [], commonStd: commonStdOf(get(r, "commonStd")),
       extra: Object.fromEntries(custom.filter((f) => r.values[f.key] !== undefined).map((f) => [f.name, r.values[f.key]])),
     };
   });
 }
+
+/* a 공통표준 value as a term carries it: its term and abbreviation, or none */
+const commonStdOf = (v) => (v && typeof v === "object" && (v.term || v.abbr) ? { term: String(v.term || ""), abbr: String(v.abbr || ""), domain: String(v.domain || ""), basis: String(v.basis || "") } : null);
 
 /**
  * A dictionary made from terms read out of a file (domain/glossary's `parseGlossary`), in the usual shape.

@@ -32,6 +32,6 @@ test("the built-in dictionary keeps its README, counted from its own terms, thro
   assert.ok(isEnterprise(back));
   const { readme: _r, ...none } = dictionaryJson(d);
   assert.equal(dictionaryFromJson(none).readme, undefined, "a dictionary written without one has none");
-  assert.equal(markdownHtml(d.readme).match(/<h2>/g).length, 7);
+  assert.equal(markdownHtml(d.readme).match(/<h2>/g).length, 9, "with In Korean and 한국어로 읽기");
   assert.equal(markdownHtml(d.readme).match(/<h3>/g).length, 3, "a heading for each part");
 });

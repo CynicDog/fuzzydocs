@@ -4,7 +4,9 @@
 // each name, Korean name and synonym belongs to one term, and no synonym names another term's concept; each definition
 // is one descriptive sentence that does not use its own term (ISO/IEC 11179-4, ISO 704); each formula parses and names
 // only the dictionary's terms; none has a data type (the IT meta's); and every column description of the fictional
-// insurer's registry is a term's name or synonym, or a housekeeping or general column the dictionary leaves out.
+// insurer's registry is a term's name or synonym, or a housekeeping or general column the dictionary leaves out. In
+// Korean, each term has its official name (the earlier or practice one a synonym), a definition written by KS X ISO 704
+// as one noun phrase, a note, its Korean sources and, where the 공공데이터 공통표준 has one, its standard mapping.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -67,19 +69,22 @@ test("no synonym names another term's concept", () => {
   };
   for (const [word, want] of Object.entries(SENSE)) assert.equal(owner.get(normalName(word)), want, word);
   assert.equal(term("Discount Rate"), undefined, "the price discount is Price Discount Rate");
-  assert.match(term("Customer Retention Rate").extra.Note, /Net Retention/);
+  assert.match(term("Customer Retention Rate").note, /Net Retention/);
 });
 
 test("each Korean name is written in one style: a compound noun joined, a phrase spaced", () => {
-  const phrase = (k) => /(^| )(및|의)( |$)|[의이] |(된|는|있는|적인) /.test(k);
+  const phrase = (k) => /(^| )(및|의)( |$)|[의이] |(된|는|있는|적인|대한) /.test(k);
+  /* a regime's legal name keeps the spacing of the rule that names it */
+  const legal = new Set(["건전성감독기준 재무상태표", "위험기준 지급여력제도"]);
   for (const t of terms) {
-    if (!phrase(t.korean)) assert.doesNotMatch(t.korean, /[가-힣] [가-힣]/, `${t.name}: ${t.korean}`);
+    if (!phrase(t.korean) && !legal.has(t.korean)) assert.doesNotMatch(t.korean, /[가-힣] [가-힣]/, `${t.name}: ${t.korean}`);
     assert.doesNotMatch(t.korean, /\([A-Za-z]+\)/, `${t.name}: ${t.korean}`);
   }
   assert.equal(term("Customer Identifier").korean, "고객번호");
   assert.equal(term("Policy Status Code").korean, "계약상태코드");
   assert.equal(term("Credit-impaired Financial Asset").korean, "신용이 손상된 금융자산");
-  assert.equal(term("K-ICS Ratio").korean, "K-ICS 비율");
+  assert.equal(term("K-ICS Ratio").korean, "지급여력비율");
+  assert.equal(term("Risk Adjustment").korean, "비금융위험에 대한 위험조정");
 });
 
 test("each definition is one sentence that says what the term is, without the term", () => {
@@ -100,19 +105,103 @@ test("a definition keeps to ISO 704: no examples, open lists or hidden definitio
     assert.doesNotMatch(t.about, /, not (the|their|its|a|an) /, `${t.name}: a contrast belongs in the note`);
   }
   assert.equal(term("Currency Code").about, "A three-letter code, from ISO 4217, for a currency.");
-  assert.equal(term("Currency Code").extra.Note, "USD, EUR and KRW are currency codes.");
+  assert.equal(term("Currency Code").note, "USD, EUR and KRW are currency codes.");
   assert.equal(term("Quota Share").about, "Reinsurance under which the reinsurer takes the same fixed share of the premium and claims of every risk in a class.");
-  assert.match(term("Quota Share").extra.Note, /ceding commission/);
+  assert.match(term("Quota Share").note, /ceding commission/);
   const csm = term("Contractual Service Margin");
   assert.equal(csm.about, "The component of the carrying amount of a group of insurance contracts that represents the profit the entity has not yet recognised because it relates to insurance contract services still to be provided.");
   assert.equal(csm.korean, "보험계약마진");
   /* a value in force is a note, with the date it changes */
-  assert.match(term("Cost-of-Capital Rate").extra.Note, /6%.*4\.75%/);
+  assert.match(term("Cost-of-Capital Rate").note, /6%.*4\.75%/);
   /* a deprecated name is an admitted synonym whose note says so */
   assert.ok(term("General Measurement Model").synonyms.includes("building block approach"));
-  assert.match(term("General Measurement Model").extra.Note, /deprecated/);
+  assert.match(term("General Measurement Model").note, /deprecated/);
   /* a note names no dictionary: there is one */
-  for (const t of terms) assert.doesNotMatch(t.extra.Note || "", /dictionary/i, t.name);
+  for (const t of terms) assert.doesNotMatch(t.note || "", /dictionary/i, t.name);
+});
+
+/* KS X ISO 704: a Korean definition is one noun phrase, the broader concept last, with no final period and no
+   "~을 말한다"; it holds no example, open list or parenthesis and does not use its own Korean name; a note is sentences */
+test("each term is in Korean: a definition, a note in sentences, the sources it follows", () => {
+  for (const t of terms) {
+    assert.ok(t.aboutKo, `${t.name} has no Korean definition`);
+    assert.doesNotMatch(t.aboutKo, /[.。]$|(을|를) 말한다|(을|를) 의미|이다$/, `${t.name}: "${t.aboutKo}" is a noun phrase`);
+    assert.doesNotMatch(t.aboutKo, /[()]|예를 들|따위| 등(\s|$)/, `${t.name}: "${t.aboutKo}"`);
+    const own = t.korean.replace(/\s/g, "");
+    if (own.length > 1) assert.ok(!t.aboutKo.replace(/\s/g, "").includes(own), `${t.name} defined by its Korean name`);
+    if (t.noteKo) assert.match(t.noteKo, /[다.)]\.?$/, `${t.name}: the Korean note is sentences`);
+    for (const word of ["다양한", "효과적으로", "에 있어서", "되어지", "것이 중요"]) assert.ok(!(t.aboutKo + t.noteKo).includes(word), `${t.name}: "${word}"`);
+    assert.ok(Array.isArray(t.sourcesKo), t.name);
+  }
+  assert.ok(terms.filter((t) => t.sourcesKo.length).length >= 500, "most terms cite a Korean source");
+  const csm = term("Contractual Service Margin");
+  assert.equal(csm.aboutKo, "보험계약집합의 장부금액 가운데 앞으로 보험계약서비스를 제공하면서 인식할 미실현이익을 나타내는 구성요소");
+  assert.ok(csm.sourcesKo.includes("K-IFRS 제1117호 부록 A"));
+  assert.equal(term("Expected Credit Loss").aboutKo, "개별 채무불이행 발생 위험으로 가중평균한 신용손실");
+  assert.match(term("K-ICS Ratio").noteKo, /보험업법 시행령 제65조/);
+});
+
+test("the Korean name is the official one; the earlier and the practice names are synonyms", () => {
+  const ko = (name) => term(name).korean;
+  for (const [name, official, kept] of [
+    ["K-ICS Ratio", "지급여력비율", "K-ICS 비율"], ["K-ICS Available Capital", "지급여력금액", "K-ICS 가용자본"], ["K-ICS Required Capital", "지급여력기준금액", "K-ICS 요구자본"],
+    ["Revenue", "수익", "매출"], ["Gender Code", "성별코드", "성별"], ["Nationality Code", "국적코드", "국적"], ["Tail Factor", "테일팩터", "잔여보험금요소"],
+    ["Underwriting", "보험인수", "언더라이팅"], ["Subrogation", "청구권대위", "대위"], ["Employee Identifier", "직원번호", "사번"], ["Accrual Basis", "발생기준", "발생주의"],
+    ["Insurance Finance Income or Expenses", "보험금융수익(비용)", "보험금융손익"], ["Policy Value", "보험료적립금", "장래법 책임준비금"], ["Legal Entity Identifier", "LEI", "법인식별기호"],
+    ["Price Walking", "Price Walking", "갱신가격차별"], ["Solvency Capital Requirement", "지급여력요구자본", undefined], ["Mack Method", "Mack법", "Mack 방법"],
+  ]) {
+    assert.equal(ko(name), official, name);
+    if (kept) assert.equal(owner.get(normalName(kept)), name, `${kept} leads to ${name}`);
+  }
+  /* a legal name another regime's term had is that regime's now: the Solvency II terms say there is no Korean one */
+  assert.equal(owner.get(normalName("지급여력기준금액")), "K-ICS Required Capital");
+  assert.match(term("Solvency Capital Requirement").noteKo, /공식 한국어 용어가 없다/);
+  assert.match(term("Insurance Levy").noteKo, /공식 한국어 용어가 없다/);
+  /* the general concept and Korea's own: a national identifier, and the resident registration number, unique identification information */
+  assert.equal(ko("National Identifier"), "국가개인식별번호");
+  const rrn = term("Resident Registration Number");
+  assert.deepEqual([rrn.korean, rrn.path.join(" › ")], ["주민등록번호", "Party › Personal data"]);
+  assert.match(rrn.noteKo, /고유식별정보/);
+  assert.equal(owner.get(normalName("rrn")), "Resident Registration Number");
+  /* the carrying amount and the net book value, kept apart and told apart */
+  assert.equal(ko("Carrying Amount"), "장부금액");
+  assert.equal(ko("Net Book Value"), "장부가액");
+  assert.match(term("Net Book Value").noteKo, /손상차손/);
+  assert.match(term("Carrying Amount").noteKo, /장부가액/);
+});
+
+test("the 공통표준 mapping: a registered standard term as the 공통표준용어 writes it, or one composed of its words", () => {
+  const mapped = terms.filter((t) => t.commonStd);
+  assert.ok(mapped.length >= 450, `${mapped.length} mapped`);
+  for (const t of mapped) {
+    assert.match(t.commonStd.abbr, /^[A-Z0-9]+(_[A-Z0-9]+)*$/, t.name);
+    assert.ok(["registered", "composed"].includes(t.commonStd.basis), t.name);
+    assert.match(t.commonStd.term, /^[가-힣0-9A-Za-z]+$/, `${t.name}: ${t.commonStd.term}`);
+  }
+  assert.deepEqual(term("Customer Identifier").commonStd, { term: "고객번호", abbr: "CUST_NO", domain: "번호V10", basis: "registered" });
+  assert.deepEqual(term("Postal Code").commonStd, { term: "우편번호", abbr: "ZIP", domain: "우편번호C5", basis: "registered" });
+  assert.deepEqual(term("Resident Registration Number").commonStd, { term: "주민등록번호", abbr: "RRNO", domain: "주민등록번호C13", basis: "registered" });
+  /* currency is 화폐 in the standard words: 통화 there is a telephone call */
+  assert.equal(term("Currency Code").commonStd.abbr, "CRNC_CD");
+});
+
+test("the Korean-standard terms: Korea's identifiers, personal data, tax, insurance law and supervision", () => {
+  const at = (name) => term(name).path.join(" › ");
+  for (const [name, korean, where] of [
+    ["Corporate Registration Number", "법인등록번호", "Party › Organization"], ["Road Name Address", "도로명주소", "Party › Contact"],
+    ["Personal Information", "개인정보", "Party › Personal data"], ["Unique Identification Information", "고유식별정보", "Party › Personal data"],
+    ["Pseudonymous Information", "가명정보", "Party › Personal data"], ["Legal Dong Code", "법정동코드", "Reference › Location"],
+    ["Tax Invoice", "세금계산서", "Billing and payment › Invoice"], ["Value-added Tax", "부가가치세", "Finance and accounting › Tax and currency"],
+    ["Withholding", "원천징수", "Finance and accounting › Tax and currency"], ["Korean International Financial Reporting Standards", "한국채택국제회계기준", "Finance and accounting › Reporting framework"],
+    ["Insured", "피보험자", "Policy and cover › Policy"], ["Insurable Value", "보험가액", "Policy and cover › Sum insured and limits"],
+    ["Statutory Policy Reserve", "책임준비금", "Risk and capital › Technical provisions"], ["Contingency Reserve", "비상위험준비금", "Risk and capital › Technical provisions"],
+    ["Prompt Corrective Action", "적기시정조치", "Risk and capital › K-ICS"], ["Office Premium", "영업보험료", "Underwriting › Premium"],
+  ]) {
+    assert.equal(term(name).korean, korean, name);
+    assert.equal(at(name), where, name);
+  }
+  assert.match(term("Statutory Policy Reserve").noteKo, /보험업법 시행령 제63조/);
+  assert.ok(term("Tax Invoice").sourcesKo.includes("부가가치세법 제32조제1항"));
 });
 
 test("no term has a data type: a column's type is the IT meta's; a reference names the standards", () => {
@@ -205,5 +294,10 @@ test("the README counts the dictionary's own terms and draws its tree", () => {
   }
   /* the sources of every domain */
   for (const source of ["UN/CEFACT", "Regulation (EU) 2023/1803", "Directive 2009/138/EC", "보험업감독규정", "Basel Framework", "Directive (EU) 2016/97", "Friedland", "Werner and Modlin", "Bühlmann"]) assert.ok(readme.includes(source), source);
+  /* in Korean: the sources read, the decisions, and a section in Korean */
+  for (const source of ["국가법령정보센터", "보험업법 시행령", "K-IFRS 한국어판", "공통표준용어", "금융감독원 금융용어사전", "한국은행 경제금융용어 700선", "손해보험협회 보험용어", "KS X ISO 704"]) assert.ok(readme.includes(source), source);
+  assert.match(readme, /^## In Korean$/m);
+  assert.match(readme, /^## 한국어로 읽기$/m);
+  assert.match(readme, /국가개인식별번호/);
   assert.equal(enterpriseDictionary("Enterprise", 1).readme, readme);
 });
