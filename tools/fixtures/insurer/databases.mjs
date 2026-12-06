@@ -256,12 +256,18 @@ export function loadMart(ddl) {
 }
 
 /* a server's DDL as its DBA exports it (db2look, pg_dump --schema-only, SSMS "Script as CREATE", SHOW CREATE TABLE), in
-   its own dialect, the business terms as its comments: what the corpus keeps in 09 IT and data/Database DDL */
+   its own dialect, the business terms as its comments: what the corpus keeps in 09 IT and data/Database DDL. `o.lang:
+   "ko"` exports it as the Korean edition's DBA does: the header in Korean, the terms and descriptions from o.terms and
+   o.about (tools/fixtures/insurer/terms-ko.mjs), the server's purpose from o.server */
 const typeOf = (c) => `${c.type}${c.length !== "" ? `(${c.length}${c.scale !== "" ? `,${c.scale}` : ""})` : ""}`;
 const sq = (s) => `'${String(s).replace(/'/g, "''")}'`;
-export function serverDdl(server, who = "Database Administration", when = "2025-12-31") {
-  const s = SERVERS[server], out = [];
-  const head = (tool) => [`-- ${server}: ${s.about}`, `-- Exported ${when} by ${who} with ${tool}. Business terms as comments, from the data dictionary.`, ""];
+export function serverDdl(server, who = "Database Administration", when = "2025-12-31", o = {}) {
+  const ko = o.lang === "ko", s0 = SERVERS[server], out = [];
+  const tr = (t) => (ko ? { ...t, about: o.about[t.about], columns: t.columns.map((c) => ({ ...c, remarks: o.terms[c.remarks] })) } : t);
+  const s = ko ? { ...s0, schemas: Object.fromEntries(Object.entries(s0.schemas).map(([n, ts]) => [n, Object.fromEntries(Object.entries(ts).map(([k, t]) => [k, tr(t)]))])) } : s0;
+  const head = (tool) => (ko
+    ? [`-- ${server}: ${o.server}`, `-- ${when} ${who}에서 ${tool}로 추출. 컬럼 주석은 데이터 사전의 업무 용어.`, ""]
+    : [`-- ${server}: ${s.about}`, `-- Exported ${when} by ${who} with ${tool}. Business terms as comments, from the data dictionary.`, ""]);
   if (s.dialect === "Db2" || s.dialect === "PostgreSQL") {
     out.push(...head(s.dialect === "Db2" ? "db2look -d " + server + " -e" : "pg_dump --schema-only"));
     if (s.dialect === "Db2") out.push(`CONNECT TO ${server};`, "");

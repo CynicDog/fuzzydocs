@@ -3,7 +3,9 @@
 // repository tests with), so that they look as a company's print and scans do: A4 pages with the letterhead, a running
 // header and page numbers; images as a scanner or a screenshot leaves them.
 // - `printer()` starts one browser for a run; its `pdf(html, o)` and `image(html, o)` lay out a page of HTML.
-// - `page(title, bodyHtml, o)` wraps a document's body in the house style.
+// - `page(title, bodyHtml, o)` wraps a document's body in the house style; `o.lang: "ko"` sets it in Korean, the
+//   letterhead's lines in Korean and the text in a Korean typeface (Apple SD Gothic Neo on macOS, then Noto Sans KR,
+//   Malgun Gothic and Nanum Gothic), as `printer({ lang: "ko" })` does for the running header and footer.
 
 import { chromium } from "playwright";
 
@@ -32,24 +34,32 @@ ul, ol { margin: 0 0 8px 18px; padding: 0; }
 .sig { margin-top: 28px; }
 `;
 
+/* Korean: a CJK typeface first for Hangul, the Latin faces kept for names and figures; Korean wraps by word */
+export const KOREAN_FONTS = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Nanum Gothic"`;
+const STYLE_KO = `body { font-family: "Helvetica Neue", Arial, ${KOREAN_FONTS}, sans-serif; word-break: keep-all; line-height: 1.6; }
+.brand small, .addr { font-family: Arial, ${KOREAN_FONTS}, sans-serif; }`;
+
 /** A document's HTML in the house style: the letterhead, its title, a line of who and when, its body. */
 export function page(title, body, o = {}) {
-  const head = o.letterhead === false ? "" : `<div class="letterhead"><div class="brand">Kestrelmoor Insurance<small>Kestrelmoor Insurance DAC${o.branch ? ` · ${esc(o.branch)}` : ""}</small></div><div class="addr">${o.branch ? "Maaskade 211, 3071 Rotterdam, Netherlands" : "4 Gannet Quay, Dublin 2, Ireland"}<br>kestrelmoor.example<br>Regulated by the Central Bank of Ireland (C418772)</div></div>`;
-  return `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}${o.css || ""}</style></head><body>${head}${o.noTitle ? "" : `<h1>${esc(title)}</h1>`}${o.meta ? `<div class="meta">${esc(o.meta)}</div>` : ""}${body}</body></html>`;
+  const ko = o.lang === "ko";
+  const regulated = ko ? "아일랜드 중앙은행 감독 대상(C418772)" : "Regulated by the Central Bank of Ireland (C418772)";
+  const head = o.letterhead === false ? "" : `<div class="letterhead"><div class="brand">Kestrelmoor Insurance<small>Kestrelmoor Insurance DAC${o.branch ? ` · ${esc(o.branch)}` : ""}</small></div><div class="addr">${o.branch ? "Maaskade 211, 3071 Rotterdam, Netherlands" : "4 Gannet Quay, Dublin 2, Ireland"}<br>kestrelmoor.example<br>${regulated}</div></div>`;
+  return `<!doctype html><html lang="${ko ? "ko-KR" : "en-IE"}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}${ko ? STYLE_KO : ""}${o.css || ""}</style></head><body>${head}${o.noTitle ? "" : `<h1>${esc(title)}</h1>`}${o.meta ? `<div class="meta">${esc(o.meta)}</div>` : ""}${body}</body></html>`;
 }
 
-/** One browser for a run of prints; closed by `close()`. */
-export async function printer() {
+/** One browser for a run of prints; closed by `close()`. `lang: "ko"` prints the running header and footer in Korean. */
+export async function printer({ lang = "en" } = {}) {
+  const ko = lang === "ko", font = ko ? `font:7pt Arial,${KOREAN_FONTS.replace(/"/g, "'")}` : "font:7pt Arial";
   const browser = await chromium.launch();
-  const context = await browser.newContext({ locale: "en-IE", deviceScaleFactor: 1 });
+  const context = await browser.newContext({ locale: ko ? "ko-KR" : "en-IE", deviceScaleFactor: 1 });
   const tab = await context.newPage();
   return {
     /** A PDF of the HTML: A4, the document's title and page numbers in the margins. */
     async pdf(html, o = {}) {
       await tab.setContent(html, { waitUntil: "load" });
       return tab.pdf({ format: "A4", printBackground: true, displayHeaderFooter: true, margin: { top: "22mm", bottom: "20mm", left: "18mm", right: "18mm" },
-        headerTemplate: `<div style="font:7pt Arial;color:#777;width:100%;padding:0 18mm;display:flex;justify-content:space-between"><span>Kestrelmoor Insurance DAC</span><span>${esc(o.classification || "Internal")}</span></div>`,
-        footerTemplate: `<div style="font:7pt Arial;color:#777;width:100%;padding:0 18mm;display:flex;justify-content:space-between"><span>${esc(o.footer || "")}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>` });
+        headerTemplate: `<div style="${font};color:#777;width:100%;padding:0 18mm;display:flex;justify-content:space-between"><span>Kestrelmoor Insurance DAC</span><span>${esc(o.classification || (ko ? "사내한정" : "Internal"))}</span></div>`,
+        footerTemplate: `<div style="${font};color:#777;width:100%;padding:0 18mm;display:flex;justify-content:space-between"><span>${esc(o.footer || "")}</span><span>${ko ? '<span class="pageNumber"></span> / <span class="totalPages"></span>' : 'Page <span class="pageNumber"></span> of <span class="totalPages"></span>'}</span></div>` });
     },
     /** An image of the HTML at A4-ish width: a scan (grey, a slight skew, JPEG) or a screenshot (PNG). */
     async image(html, o = {}) {

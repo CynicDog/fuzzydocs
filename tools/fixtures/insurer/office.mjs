@@ -36,6 +36,7 @@ const runs = (text, rPr = "") => String(text ?? "").split(/(\*\*[^*]+\*\*)/).fil
  * @param {{ title: string, creator: string, created: string, modified?: string, subject?: string, classification?: string }} meta
  */
 export function docx(blocks, meta) {
+  const ko = meta.lang === "ko";
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + REL + '"';
   const para = (style, text) => `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr>${runs(text)}</w:p>`;
   let olRun = 0, inOl = false;
@@ -57,7 +58,7 @@ export function docx(blocks, meta) {
   const sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1134" w:bottom="1418" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
   const font = '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Malgun Gothic" w:cs="Calibri"/>';
   const styleP = (id, name, rPr, pPr = "", extra = "") => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>${extra}<w:qFormat/>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}<w:rPr>${rPr}</w:rPr></w:style>`;
-  const styles = XML + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr>${font}<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-IE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+  const styles = XML + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr>${font}<w:sz w:val="22"/><w:szCs w:val="22"/>${ko ? '<w:lang w:val="en-IE" w:eastAsia="ko-KR"/>' : '<w:lang w:val="en-IE"/>'}</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
     styleP("Title", "Title", '<w:b/><w:color w:val="1F3864"/><w:sz w:val="40"/>', '<w:spacing w:after="240"/>') +
     styleP("Heading1", "heading 1", '<w:b/><w:color w:val="1F3864"/><w:sz w:val="30"/>', '<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>') +
@@ -71,7 +72,7 @@ export function docx(blocks, meta) {
   const numbering = XML + `<w:numbering ${W}>${abstract(0, "bullet", "")}${abstract(1, "decimal", "%1.")}<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>` +
     Array.from({ length: olRun }, (_x, i) => `<w:num w:numId="${2 + i}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join("") + "</w:numbering>";
   const header = XML + `<w:hdr ${W}><w:p><w:pPr><w:pStyle w:val="Header"/><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>${runs("Kestrelmoor Insurance DAC")}<w:r><w:tab/></w:r>${runs(meta.classification || "Internal")}</w:p></w:hdr>`;
-  const footer = XML + `<w:ftr ${W}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>${runs(meta.title)}<w:r><w:tab/></w:r>${runs("Page ")}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+  const footer = XML + `<w:ftr ${W}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>${runs(meta.title)}<w:r><w:tab/></w:r>${runs(ko ? "- " : "Page ")}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>${ko ? runs(" -") : ""}</w:p></w:ftr>`;
   const settings = XML + `<w:settings ${W}><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`;
   const main = "application/vnd.openxmlformats-officedocument.wordprocessingml";
   return zipFiles([
@@ -117,7 +118,7 @@ export function xlsx(sheets, meta) {
   const names = sheets.map(([name], i) => (String(name).replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || `Sheet${i + 1}`));
   const files = sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(rows)]);
   const styles = XML + `<styleSheet ${S}><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts>` +
-    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF1F3864"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+    (meta.lang === "ko" ? '<fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/><family val="2"/><charset val="129"/></font><font><b/><sz val="11"/><color rgb="FF1F3864"/><name val="맑은 고딕"/><family val="2"/><charset val="129"/></font></fonts>' : '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF1F3864"/><name val="Calibri"/><family val="2"/></font></fonts>') +
     '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F0"/><bgColor indexed="64"/></patternFill></fill></fills>' +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF8EA9C8"/></bottom><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
@@ -152,14 +153,15 @@ const THEME = XML + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawing
  * @param {{ title: string, creator: string, created: string, modified?: string, subject?: string }} meta
  */
 export function pptx(slides, meta) {
+  const LANG = meta.lang === "ko" ? "ko-KR" : "en-IE", theme = meta.lang === "ko" ? THEME.replace(/<a:ea typeface=""\/>/g, '<a:ea typeface="맑은 고딕"/>') : THEME;
   const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + REL + '" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
   const CX = 12192000, CY = 6858000, EMU = (x) => Math.round(x);
   const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${EMU(x)}" y="${EMU(y)}"/><a:ext cx="${EMU(w)}" cy="${EMU(h)}"/></a:xfrm>`;
-  const txt = (paras, size) => paras.map((t) => `<a:p><a:r><a:rPr lang="en-IE" dirty="0"${size ? ` sz="${size}"` : ""}/><a:t>${esc(t)}</a:t></a:r></a:p>`).join("") || '<a:p><a:endParaRPr lang="en-IE"/></a:p>';
+  const txt = (paras, size) => paras.map((t) => `<a:p><a:r><a:rPr lang="${LANG}" dirty="0"${size ? ` sz="${size}"` : ""}/><a:t>${esc(t)}</a:t></a:r></a:p>`).join("") || `<a:p><a:endParaRPr lang="${LANG}"/></a:p>`;
   const ph = (id, name, type, idx, paras, size) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph${type ? ` type="${type}"` : ""}${idx !== undefined ? ` idx="${idx}"` : ""}/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${txt(paras, size)}</p:txBody></p:sp>`;
   const tree = (inner) => `<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${inner}</p:spTree></p:cSld>`;
   /* the master and its layouts: positioned placeholders */
-  const phPos = (id, name, type, idx, x, y, w, h, extra = "") => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph${type ? ` type="${type}"` : ""}${idx !== undefined ? ` idx="${idx}"` : ""}/></p:nvPr></p:nvSpPr><p:spPr>${xfrm(x, y, w, h)}</p:spPr><p:txBody><a:bodyPr${extra}/><a:lstStyle/><a:p><a:endParaRPr lang="en-IE"/></a:p></p:txBody></p:sp>`;
+  const phPos = (id, name, type, idx, x, y, w, h, extra = "") => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph${type ? ` type="${type}"` : ""}${idx !== undefined ? ` idx="${idx}"` : ""}/></p:nvPr></p:nvSpPr><p:spPr>${xfrm(x, y, w, h)}</p:spPr><p:txBody><a:bodyPr${extra}/><a:lstStyle/><a:p><a:endParaRPr lang="${LANG}"/></a:p></p:txBody></p:sp>`;
   const lvl = (n, sz, bullet) => `<a:lvl${n}pPr marL="${228600 * n}" indent="-228600"${bullet ? "" : ' algn="l"'}>${bullet ? '<a:buFont typeface="Arial"/><a:buChar char="•"/>' : "<a:buNone/>"}<a:defRPr sz="${sz}"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl${n}pPr>`;
   const master = XML + `<p:sldMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>` +
     phPos(2, "Title Placeholder 1", "title", undefined, 838200, 365125, 10515600, 1325563, ' anchor="ctr"') + phPos(3, "Text Placeholder 2", "body", 1, 838200, 1825625, 10515600, 4351338) +
@@ -175,7 +177,7 @@ export function pptx(slides, meta) {
   const table = (rows, y, h) => {
     const n = Math.max(...rows.map((r) => r.length)), w = 10515600, cw = Math.floor(w / n), rh = Math.min(370840, Math.floor(h / rows.length));
     return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="Table 3"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="838200" y="${y}"/><a:ext cx="${cw * n}" cy="${rh * rows.length}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>${Array.from({ length: n }, () => `<a:gridCol w="${cw}"/>`).join("")}</a:tblGrid>` +
-      rows.map((r, i) => `<a:tr h="${rh}">${Array.from({ length: n }, (_x, c) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-IE" sz="${n > 6 || rows.length > 10 ? 1000 : 1200}"${i === 0 ? ' b="1"' : ""} dirty="0"/><a:t>${esc(r[c] ?? "")}</a:t></a:r></a:p></a:txBody><a:tcPr><a:lnL w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnL><a:lnR w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnR><a:lnT w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnT><a:lnB w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnB>${i === 0 ? '<a:solidFill><a:srgbClr val="DCE6F0"/></a:solidFill>' : ""}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("") + "</a:tbl></a:graphicData></a:graphic></p:graphicFrame>";
+      rows.map((r, i) => `<a:tr h="${rh}">${Array.from({ length: n }, (_x, c) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="${LANG}" sz="${n > 6 || rows.length > 10 ? 1000 : 1200}"${i === 0 ? ' b="1"' : ""} dirty="0"/><a:t>${esc(r[c] ?? "")}</a:t></a:r></a:p></a:txBody><a:tcPr><a:lnL w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnL><a:lnR w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnR><a:lnT w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnT><a:lnB w="6350"><a:solidFill><a:srgbClr val="A6A6A6"/></a:solidFill></a:lnB>${i === 0 ? '<a:solidFill><a:srgbClr val="DCE6F0"/></a:solidFill>' : ""}</a:tcPr></a:tc>`).join("")}</a:tr>`).join("") + "</a:tbl></a:graphicData></a:graphic></p:graphicFrame>";
   };
   const files = [];
   const notesMaster = XML + `<p:notesMaster ${NS}>${tree(phPos(2, "Slide Image Placeholder 1", "sldImg", undefined, 1143000, 685800, 4572000, 3429000) + phPos(3, "Notes Placeholder 2", "body", 1, 685800, 4400550, 5486400, 3600450))}<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle><a:lvl1pPr><a:defRPr sz="1200"/></a:lvl1pPr></p:notesStyle></p:notesMaster>`;
@@ -206,8 +208,8 @@ export function pptx(slides, meta) {
     ["ppt/slideMasters/_rels/slideMaster1.xml.rels", rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "slideLayout", "../slideLayouts/slideLayout2.xml"], ["rId3", "slideLayout", "../slideLayouts/slideLayout3.xml"], ["rId4", "theme", "../theme/theme1.xml"]])],
     ...layouts.map((x, k) => [`ppt/slideLayouts/slideLayout${k + 1}.xml`, x]),
     ...layouts.map((_x, k) => [`ppt/slideLayouts/_rels/slideLayout${k + 1}.xml.rels`, rels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]])]),
-    ["ppt/theme/theme1.xml", THEME],
-    ...(hasNotes ? [["ppt/notesMasters/notesMaster1.xml", notesMaster], ["ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([["rId1", "theme", "../theme/theme2.xml"]])], ["ppt/theme/theme2.xml", THEME]] : []),
+    ["ppt/theme/theme1.xml", theme],
+    ...(hasNotes ? [["ppt/notesMasters/notesMaster1.xml", notesMaster], ["ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([["rId1", "theme", "../theme/theme2.xml"]])], ["ppt/theme/theme2.xml", theme]] : []),
     ...files,
     ["ppt/presProps.xml", XML + `<p:presentationPr ${NS}/>`],
     ["ppt/viewProps.xml", XML + `<p:viewPr ${NS}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`],

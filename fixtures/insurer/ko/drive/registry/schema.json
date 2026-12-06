@@ -1,0 +1,4620 @@
+[
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "description": "계약자, 당사자당 1행",
+  "columns": [
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "고객번호",
+    "keyseq": 1
+   },
+   {
+    "name": "CUST_TYP_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "당사자유형코드"
+   },
+   {
+    "name": "TTL_CD",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "호칭"
+   },
+   {
+    "name": "FRST_NM",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "이름"
+   },
+   {
+    "name": "LAST_NM",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "성"
+   },
+   {
+    "name": "CO_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "법인명"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "PPSN",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "개인식별번호(PPSN)"
+   },
+   {
+    "name": "EMAIL_ADDR",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "이메일주소"
+   },
+   {
+    "name": "MBL_NO",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "전화번호"
+   },
+   {
+    "name": "ADDR_LN1",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "ADDR_LN2",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "CTRY_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "VULN_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "취약 금융소비자 여부"
+   },
+   {
+    "name": "MKTG_CNSNT_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "마케팅 수신동의 여부"
+   },
+   {
+    "name": "CRT_TS",
+    "type": "TIMESTAMP",
+    "remarks": "생성일시"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "BROKER",
+  "description": "업무협약을 맺은 보험중개사",
+  "columns": [
+   {
+    "name": "BRKR_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "중개사 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "BRKR_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "중개사명"
+   },
+   {
+    "name": "CBI_REF",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "감독기관 접수번호"
+   },
+   {
+    "name": "CTRY_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "TOBA_DT",
+    "type": "DATE",
+    "remarks": "협약개시일자"
+   },
+   {
+    "name": "BRKR_STAT_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "상태"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "POLICY_HDR",
+  "description": "증권 기본, 보험기간당 1행",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "PROD_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "상품코드"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "고객번호"
+   },
+   {
+    "name": "BRKR_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "중개사 ID"
+   },
+   {
+    "name": "CHNL_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "판매채널"
+   },
+   {
+    "name": "INCPT_DT",
+    "type": "DATE",
+    "remarks": "보험시기"
+   },
+   {
+    "name": "EXPRY_DT",
+    "type": "DATE",
+    "remarks": "보험종기"
+   },
+   {
+    "name": "POL_STAT_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "증권상태코드"
+   },
+   {
+    "name": "CNCL_DT",
+    "type": "DATE",
+    "remarks": "해지일자"
+   },
+   {
+    "name": "CNCL_RSN_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "해지사유코드"
+   },
+   {
+    "name": "GWP_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "LEVY_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험부과금"
+   },
+   {
+    "name": "ICF_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험보상기금(ICF) 분담금"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "BR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "지점코드"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "COVER",
+  "description": "보험기간별 가입 담보",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "CVR_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "담보코드",
+    "keyseq": 3
+   },
+   {
+    "name": "SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보험가입금액"
+   },
+   {
+    "name": "XS_AMT",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "자기부담금"
+   },
+   {
+    "name": "LMT_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보상한도액"
+   },
+   {
+    "name": "PREM_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "원수보험료"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "MOTOR_RISK",
+  "description": "자동차보험의 피보험자동차",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "VEH_REG_NO",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "차량등록번호"
+   },
+   {
+    "name": "VIN",
+    "type": "CHAR",
+    "length": 17,
+    "remarks": "차대번호(VIN)"
+   },
+   {
+    "name": "MAKE_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "제조사"
+   },
+   {
+    "name": "MODEL_NM",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "차종"
+   },
+   {
+    "name": "YR_OF_MFR",
+    "type": "SMALLINT",
+    "remarks": "제작연도"
+   },
+   {
+    "name": "VEH_GRP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "차량등급"
+   },
+   {
+    "name": "NCD_YRS",
+    "type": "SMALLINT",
+    "remarks": "무사고할인(NCD) 연수"
+   },
+   {
+    "name": "CVR_TYP_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "자동차 담보유형"
+   },
+   {
+    "name": "GARAGE_EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "우편번호"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "MOTOR_DRIVER",
+  "description": "자동차보험 지정 운전자",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "DRVR_SEQ",
+    "type": "SMALLINT",
+    "remarks": "운전자순번",
+    "keyseq": 3
+   },
+   {
+    "name": "DRVR_NM",
+    "type": "VARCHAR",
+    "length": 100,
+    "remarks": "성명"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "LIC_NO",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "운전면허번호"
+   },
+   {
+    "name": "LIC_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "운전면허종류"
+   },
+   {
+    "name": "PNLTY_PTS",
+    "type": "SMALLINT",
+    "remarks": "벌점"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "PROPERTY_RISK",
+  "description": "주택·기업재산 보험의 보험목적 건물",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "RISK_SEQ",
+    "type": "SMALLINT",
+    "remarks": "위험순번",
+    "keyseq": 3
+   },
+   {
+    "name": "RISK_ADDR",
+    "type": "VARCHAR",
+    "length": 160,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "NACE_CD",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "업종코드"
+   },
+   {
+    "name": "CNSTR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "건물구조등급"
+   },
+   {
+    "name": "BLDG_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "건물 보험가입금액"
+   },
+   {
+    "name": "CNTS_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "가재도구 보험가입금액"
+   },
+   {
+    "name": "BI_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "기업휴지 보험가입금액"
+   },
+   {
+    "name": "FLOOD_ZN_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "홍수위험구역"
+   },
+   {
+    "name": "ROOF_SRVY_DT",
+    "type": "DATE",
+    "remarks": "지붕조사일자"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "PREMIUM_TXN",
+  "description": "보험료 거래: 신계약, 갱신, 배서, 해지",
+  "columns": [
+   {
+    "name": "TXN_ID",
+    "type": "BIGINT",
+    "remarks": "보험료거래 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호"
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번"
+   },
+   {
+    "name": "TXN_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "거래유형"
+   },
+   {
+    "name": "TXN_DT",
+    "type": "DATE",
+    "remarks": "거래일자"
+   },
+   {
+    "name": "EFF_DT",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "GWP_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "LEVY_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험부과금"
+   },
+   {
+    "name": "ICF_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험보상기금(ICF) 분담금"
+   },
+   {
+    "name": "COMM_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "수수료금액"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "RTE",
+  "table": "RATE_FACTOR",
+  "description": "요율엔진 요율요소, 버전별",
+  "columns": [
+   {
+    "name": "RT_VER_NO",
+    "type": "INTEGER",
+    "remarks": "요율버전",
+    "keyseq": 1
+   },
+   {
+    "name": "FCTR_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "요율요소",
+    "keyseq": 2
+   },
+   {
+    "name": "FCTR_LVL",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "요율요소 수준",
+    "keyseq": 3
+   },
+   {
+    "name": "RLTVTY",
+    "type": "DECIMAL",
+    "length": 9,
+    "scale": 6,
+    "remarks": "상대도"
+   },
+   {
+    "name": "EFF_DT",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "party",
+  "description": "당사자: 고객, 청구인 대리인, 중개사 담당자",
+  "columns": [
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "당사자 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "party_type",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "당사자유형코드"
+   },
+   {
+    "name": "given_name",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "이름"
+   },
+   {
+    "name": "family_name",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "성"
+   },
+   {
+    "name": "organisation_name",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "법인명"
+   },
+   {
+    "name": "date_of_birth",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "national_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "개인식별번호(PPSN)"
+   },
+   {
+    "name": "legal_entity_identifier",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "법인식별기호(LEI)"
+   },
+   {
+    "name": "legacy_customer_no",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "고객번호"
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP",
+    "remarks": "생성일시"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "party_contact",
+  "description": "당사자 주소와 연락처",
+  "columns": [
+   {
+    "name": "party_contact_id",
+    "type": "BIGINT",
+    "remarks": "당사자 연락처 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "당사자 ID"
+   },
+   {
+    "name": "contact_type",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "연락처유형"
+   },
+   {
+    "name": "email_address",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "이메일주소"
+   },
+   {
+    "name": "mobile_number",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "전화번호"
+   },
+   {
+    "name": "address_line_1",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "address_line_2",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "town",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "도시"
+   },
+   {
+    "name": "county",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "postal_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "country_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "valid_from",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "valid_to",
+    "type": "DATE",
+    "remarks": "만료일자"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "policy",
+  "description": "증권, 증권당 1행",
+  "columns": [
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "증권 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "증권번호"
+   },
+   {
+    "name": "product_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "상품코드"
+   },
+   {
+    "name": "line_of_business",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "policyholder_party_id",
+    "type": "BIGINT",
+    "remarks": "당사자 ID"
+   },
+   {
+    "name": "broker_code",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "중개사 ID"
+   },
+   {
+    "name": "branch_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "지점코드"
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "증권상태코드"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "policy_version",
+  "description": "증권의 보험기간과 중도 배서, 버전당 1행",
+  "columns": [
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "증권버전 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "증권 ID"
+   },
+   {
+    "name": "version_no",
+    "type": "INTEGER",
+    "remarks": "증권버전번호"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "보험시기"
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "remarks": "보험종기"
+   },
+   {
+    "name": "effective_date",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "levy_amount",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험부과금"
+   },
+   {
+    "name": "currency_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "transaction_reason",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "거래유형"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "coverage",
+  "description": "증권 버전별 담보",
+  "columns": [
+   {
+    "name": "coverage_id",
+    "type": "BIGINT",
+    "remarks": "담보 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "증권버전 ID"
+   },
+   {
+    "name": "coverage_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "담보코드"
+   },
+   {
+    "name": "sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보험가입금액"
+   },
+   {
+    "name": "excess_amount",
+    "type": "NUMERIC",
+    "length": 11,
+    "scale": 2,
+    "remarks": "자기부담금"
+   },
+   {
+    "name": "limit_amount",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보상한도액"
+   },
+   {
+    "name": "premium",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "원수보험료"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "insured_property",
+  "description": "보험목적 건물",
+  "columns": [
+   {
+    "name": "insured_property_id",
+    "type": "BIGINT",
+    "remarks": "보험목적 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "증권버전 ID"
+   },
+   {
+    "name": "address_line_1",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "postal_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "county",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "nace_code",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "업종코드"
+   },
+   {
+    "name": "construction_class",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "건물구조등급"
+   },
+   {
+    "name": "buildings_sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "건물 보험가입금액"
+   },
+   {
+    "name": "contents_sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "가재도구 보험가입금액"
+   },
+   {
+    "name": "flood_zone",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "홍수위험구역"
+   },
+   {
+    "name": "roof_survey_date",
+    "type": "DATE",
+    "remarks": "지붕조사일자"
+   },
+   {
+    "name": "latitude",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "위도"
+   },
+   {
+    "name": "longitude",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "경도"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "billing",
+  "table": "direct_debit_mandate",
+  "description": "분할납입 보험료의 SEPA 자동이체 동의",
+  "columns": [
+   {
+    "name": "mandate_reference",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "자동이체 동의번호",
+    "keyseq": 1
+   },
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "당사자 ID"
+   },
+   {
+    "name": "debtor_iban",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "은행계좌번호"
+   },
+   {
+    "name": "debtor_bic",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "은행식별코드(BIC)"
+   },
+   {
+    "name": "signed_date",
+    "type": "DATE",
+    "remarks": "협약개시일자"
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "상태"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "migration",
+  "table": "policy_xref",
+  "description": "기존 증권번호와 Larch 증권의 대응 및 건별 대사 결과",
+  "columns": [
+   {
+    "name": "legacy_policy_no",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "legacy_term_seq",
+    "type": "SMALLINT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "증권 ID"
+   },
+   {
+    "name": "migrated_at",
+    "type": "TIMESTAMP",
+    "remarks": "이관일시"
+   },
+   {
+    "name": "recon_status",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "대사상태"
+   },
+   {
+    "name": "premium_difference",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIM",
+  "description": "사고 기본, 사고당 1행",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "증권번호"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "OCRD_DT",
+    "type": "DATE",
+    "remarks": "사고발생일자"
+   },
+   {
+    "name": "RPTD_DT",
+    "type": "DATE",
+    "remarks": "사고접수일자"
+   },
+   {
+    "name": "CLSD_DT",
+    "type": "DATE",
+    "remarks": "종결일자"
+   },
+   {
+    "name": "CLM_STAT_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "사고상태코드"
+   },
+   {
+    "name": "CAUSE_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "사고원인코드"
+   },
+   {
+    "name": "EVENT_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "BR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "지점코드"
+   },
+   {
+    "name": "TEAM_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보상팀"
+   },
+   {
+    "name": "HNDLR_ID",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호"
+   },
+   {
+    "name": "SIU_REF_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "보험사기 의뢰여부"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "description": "사고별 청구인(개인·법인)",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "CLMT_SEQ",
+    "type": "SMALLINT",
+    "remarks": "청구인순번",
+    "keyseq": 2
+   },
+   {
+    "name": "CLMT_ROLE_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "청구인역할"
+   },
+   {
+    "name": "CLMT_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "성명"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "PPSN",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "개인식별번호(PPSN)"
+   },
+   {
+    "name": "ADDR_TXT",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "EMAIL_ADDR",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "이메일주소"
+   },
+   {
+    "name": "REPRESENTATIVE_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "법률대리인명"
+   },
+   {
+    "name": "VULN_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "취약 금융소비자 여부"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "INJURY",
+  "description": "청구 상해 내역: 건강정보(GDPR 제9조)",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "CLMT_SEQ",
+    "type": "SMALLINT",
+    "remarks": "청구인순번",
+    "keyseq": 2
+   },
+   {
+    "name": "INJ_SEQ",
+    "type": "SMALLINT",
+    "remarks": "상해순번",
+    "keyseq": 3
+   },
+   {
+    "name": "INJ_TYP_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "상해유형"
+   },
+   {
+    "name": "INJ_DESC",
+    "type": "VARCHAR",
+    "length": 400,
+    "remarks": "상해내용"
+   },
+   {
+    "name": "MED_RPT_RCVD_DT",
+    "type": "DATE",
+    "remarks": "진단서일자"
+   },
+   {
+    "name": "IRB_REF",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "상해배상위원회(IRB) 접수번호"
+   },
+   {
+    "name": "GUIDELINE_BAND_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "인신상해 배상 가이드라인 구간"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "RESERVE_MVMT",
+  "description": "사고별 개별추산액 변동 이력",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "MVMT_SEQ",
+    "type": "INTEGER",
+    "remarks": "추산액 변동순번",
+    "keyseq": 2
+   },
+   {
+    "name": "MVMT_DT",
+    "type": "DATE",
+    "remarks": "거래일자"
+   },
+   {
+    "name": "RSV_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "추산액유형"
+   },
+   {
+    "name": "PREV_RSV_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "NEW_RSV_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "RSN_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "추산액 변동사유"
+   },
+   {
+    "name": "AUTH_BY",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "PAYMENT",
+  "description": "보험금 지급, SEPA 계좌이체",
+  "columns": [
+   {
+    "name": "PAY_ID",
+    "type": "BIGINT",
+    "remarks": "보험금지급 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "PAY_DT",
+    "type": "DATE",
+    "remarks": "지급일자"
+   },
+   {
+    "name": "PAYEE_NM",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "수령인명"
+   },
+   {
+    "name": "PAYEE_IBAN",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "은행계좌번호"
+   },
+   {
+    "name": "PAYEE_BIC",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "은행식별코드(BIC)"
+   },
+   {
+    "name": "PAY_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "지급보험금"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "PAY_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "지급유형"
+   },
+   {
+    "name": "E2E_ID",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "End-to-End 식별자"
+   },
+   {
+    "name": "PAY_RUN_ID",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "일괄지급번호"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "RECOVERY",
+  "description": "구상·잔존물 회수",
+  "columns": [
+   {
+    "name": "RCVY_ID",
+    "type": "BIGINT",
+    "remarks": "회수 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "RCVY_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "회수유형"
+   },
+   {
+    "name": "RCVY_FROM_NM",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "법인명"
+   },
+   {
+    "name": "EXPCTD_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "금액"
+   },
+   {
+    "name": "RCVD_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "금액"
+   },
+   {
+    "name": "RCVD_DT",
+    "type": "DATE",
+    "remarks": "지급일자"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIM_NOTE",
+  "description": "보상 담당자의 사고 메모(자유 기술)",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "NOTE_SEQ",
+    "type": "INTEGER",
+    "remarks": "메모순번",
+    "keyseq": 2
+   },
+   {
+    "name": "NOTE_TS",
+    "type": "TIMESTAMP",
+    "remarks": "생성일시"
+   },
+   {
+    "name": "AUTHOR_ID",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호"
+   },
+   {
+    "name": "NOTE_TXT",
+    "type": "VARCHAR",
+    "length": 4000,
+    "remarks": "사고메모"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "ADJUSTER_APPT",
+  "description": "선임한 손해사정사·조사인",
+  "columns": [
+   {
+    "name": "APPT_ID",
+    "type": "BIGINT",
+    "remarks": "선임 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "FIRM_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "공급업체명"
+   },
+   {
+    "name": "APPT_DT",
+    "type": "DATE",
+    "remarks": "선임일자"
+   },
+   {
+    "name": "RPT_DT",
+    "type": "DATE",
+    "remarks": "보고일자"
+   },
+   {
+    "name": "FEE_AMT",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "손해사정 수수료"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "SIU_CASE",
+  "description": "보험사기특별조사팀(SIU) 조사건",
+  "columns": [
+   {
+    "name": "SIU_CASE_ID",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "조사건 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "OPENED_DT",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "CLOSED_DT",
+    "type": "DATE",
+    "remarks": "만료일자"
+   },
+   {
+    "name": "CASE_NM",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "조사건명"
+   },
+   {
+    "name": "OUTCOME_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "조사결과"
+   },
+   {
+    "name": "GARDA_REF_DT",
+    "type": "DATE",
+    "remarks": "수사의뢰일자"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "SIU_LINK",
+  "description": "사고와 공유 연결대상(주소, 차량, 정비업체, 변호사, 기기)",
+  "columns": [
+   {
+    "name": "SIU_CASE_ID",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "조사건 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호",
+    "keyseq": 2
+   },
+   {
+    "name": "ENTITY_TYP_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "연결대상 유형",
+    "keyseq": 3
+   },
+   {
+    "name": "ENTITY_KEY",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "연결대상 키",
+    "keyseq": 4
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "COMPLAINT",
+  "description": "소비자보호규정(CPC)에 따른 민원",
+  "columns": [
+   {
+    "name": "CMPLT_REF",
+    "type": "CHAR",
+    "length": 15,
+    "remarks": "민원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "RCVD_DT",
+    "type": "DATE",
+    "remarks": "접수일자"
+   },
+   {
+    "name": "CATEGORY",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "민원유형"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "CHNL_CD",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "연락채널"
+   },
+   {
+    "name": "ACK_DT",
+    "type": "DATE",
+    "remarks": "접수확인일자"
+   },
+   {
+    "name": "FINAL_RSP_DT",
+    "type": "DATE",
+    "remarks": "최종회신일자"
+   },
+   {
+    "name": "OUTCOME_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "민원처리결과"
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "고객번호"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "account",
+  "description": "계정과목표",
+  "columns": [
+   {
+    "name": "account_code",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "계정코드",
+    "keyseq": 1
+   },
+   {
+    "name": "account_name",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "계정과목명"
+   },
+   {
+    "name": "account_class",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "계정분류"
+   },
+   {
+    "name": "ifrs_line",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "재무제표항목"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "journal_header",
+  "description": "전표 머리",
+  "columns": [
+   {
+    "name": "journal_id",
+    "type": "BIGINT",
+    "remarks": "전표번호",
+    "keyseq": 1
+   },
+   {
+    "name": "posting_date",
+    "type": "DATE",
+    "remarks": "전기일자"
+   },
+   {
+    "name": "fiscal_period",
+    "type": "CHAR",
+    "length": 7,
+    "remarks": "회계기간"
+   },
+   {
+    "name": "source_system",
+    "type": "NVARCHAR",
+    "length": 10,
+    "remarks": "원천시스템"
+   },
+   {
+    "name": "description",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "내용(적요)"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "journal_line",
+  "description": "전표 행",
+  "columns": [
+   {
+    "name": "journal_id",
+    "type": "BIGINT",
+    "remarks": "전표번호",
+    "keyseq": 1
+   },
+   {
+    "name": "line_no",
+    "type": "INT",
+    "remarks": "행번호",
+    "keyseq": 2
+   },
+   {
+    "name": "account_code",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "계정코드"
+   },
+   {
+    "name": "portfolio_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "debit_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "차변금액"
+   },
+   {
+    "name": "credit_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "대변금액"
+   },
+   {
+    "name": "currency_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "contract_group",
+  "description": "IFRS 17 보험계약집합(포트폴리오, 발행연도 코호트, 수익성)",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "보험계약집합 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "portfolio_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "보종코드"
+   },
+   {
+    "name": "cohort_year",
+    "type": "SMALLINT",
+    "remarks": "발행연도 코호트"
+   },
+   {
+    "name": "measurement_model",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "측정모형"
+   },
+   {
+    "name": "onerous_flag",
+    "type": "BIT",
+    "remarks": "손실부담계약 여부"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "lic_balance",
+  "description": "보험계약집합·분기별 발생사고요소",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "보험계약집합 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "SMALLINT",
+    "remarks": "사고연도",
+    "keyseq": 3
+   },
+   {
+    "name": "pv_future_cash_flows",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "미래현금흐름의 현재가치"
+   },
+   {
+    "name": "risk_adjustment",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "위험조정"
+   },
+   {
+    "name": "discount_rate",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 5,
+    "remarks": "할인율"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "lrc_balance",
+  "description": "보험계약집합·분기별 잔여보장요소",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "보험계약집합 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 2
+   },
+   {
+    "name": "lrc_excl_loss_component",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "잔여보장요소"
+   },
+   {
+    "name": "loss_component",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "손실요소"
+   },
+   {
+    "name": "deferred_acquisition",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "보험취득현금흐름"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "sii",
+  "table": "qrt_s0501",
+  "description": "S.05.01.02 산출용 데이터, 보종·행 코드별",
+  "columns": [
+   {
+    "name": "reporting_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 1
+   },
+   {
+    "name": "row_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "보고서식 행 코드",
+    "keyseq": 2
+   },
+   {
+    "name": "column_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "보고서식 열 코드",
+    "keyseq": 3
+   },
+   {
+    "name": "amount_eur_k",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 0,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "sii",
+  "table": "qrt_s0201",
+  "description": "S.02.01.02 산출용 데이터",
+  "columns": [
+   {
+    "name": "reporting_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 1
+   },
+   {
+    "name": "row_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "보고서식 행 코드",
+    "keyseq": 2
+   },
+   {
+    "name": "solvency_ii_value_eur_k",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 0,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "reinsurer",
+  "description": "재보험자 패널",
+  "columns": [
+   {
+    "name": "reinsurer_id",
+    "type": "INT",
+    "remarks": "재보험자 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "reinsurer_name",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "법인명"
+   },
+   {
+    "name": "lei",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "법인식별기호(LEI)"
+   },
+   {
+    "name": "credit_quality_step",
+    "type": "TINYINT",
+    "remarks": "신용등급단계(CQS)"
+   },
+   {
+    "name": "country_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "treaty",
+  "description": "특약과 레이어",
+  "columns": [
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "특약 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "layer_no",
+    "type": "TINYINT",
+    "remarks": "레이어번호",
+    "keyseq": 2
+   },
+   {
+    "name": "treaty_type",
+    "type": "NVARCHAR",
+    "length": 30,
+    "remarks": "특약유형"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "보험시기"
+   },
+   {
+    "name": "attachment_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "개시점"
+   },
+   {
+    "name": "limit_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "보상한도액"
+   },
+   {
+    "name": "rate_on_line",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 5,
+    "remarks": "ROL(한도 대비 재보험료율)"
+   },
+   {
+    "name": "deposit_premium_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "출재보험료"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "treaty_share",
+  "description": "특약별 재보험자 인수비율",
+  "columns": [
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "특약 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "reinsurer_id",
+    "type": "INT",
+    "remarks": "재보험자 ID",
+    "keyseq": 2
+   },
+   {
+    "name": "share",
+    "type": "DECIMAL",
+    "length": 5,
+    "scale": 4,
+    "remarks": "재보험자 인수비율"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "recovery",
+  "description": "특약별 재보험금 청구·회수",
+  "columns": [
+   {
+    "name": "recovery_id",
+    "type": "BIGINT",
+    "remarks": "회수 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "특약 ID"
+   },
+   {
+    "name": "layer_no",
+    "type": "TINYINT",
+    "remarks": "레이어번호"
+   },
+   {
+    "name": "event_code",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "claim_number",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "advised_date",
+    "type": "DATE",
+    "remarks": "사고접수일자"
+   },
+   {
+    "name": "recovery_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   },
+   {
+    "name": "reinstatement_premium_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "복원보험료"
+   },
+   {
+    "name": "collected_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "inv",
+  "table": "holding",
+  "description": "월말 보유 운용자산",
+  "columns": [
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 1
+   },
+   {
+    "name": "isin",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "증권식별코드(ISIN)",
+    "keyseq": 2
+   },
+   {
+    "name": "issuer_lei",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "법인식별기호(LEI)"
+   },
+   {
+    "name": "asset_class",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "자산군"
+   },
+   {
+    "name": "market_value_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "시가"
+   },
+   {
+    "name": "modified_duration",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 3,
+    "remarks": "수정 듀레이션"
+   },
+   {
+    "name": "credit_quality_step",
+    "type": "TINYINT",
+    "remarks": "신용등급단계(CQS)"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "description": "임직원",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "FIRST_NAME",
+    "type": "NVARCHAR",
+    "length": 40,
+    "remarks": "이름"
+   },
+   {
+    "name": "SURNAME",
+    "type": "NVARCHAR",
+    "length": 60,
+    "remarks": "성"
+   },
+   {
+    "name": "DOB",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "PPS_NUMBER",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "개인식별번호(PPSN)"
+   },
+   {
+    "name": "GENDER_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "성별코드"
+   },
+   {
+    "name": "HOME_ADDRESS",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "우편주소"
+   },
+   {
+    "name": "PERSONAL_EMAIL",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "이메일주소"
+   },
+   {
+    "name": "BANK_ACCT_NO",
+    "type": "NVARCHAR",
+    "length": 34,
+    "remarks": "은행계좌번호"
+   },
+   {
+    "name": "HIRE_DATE",
+    "type": "DATE",
+    "remarks": "입사일자"
+   },
+   {
+    "name": "LEAVE_DATE",
+    "type": "DATE",
+    "remarks": "퇴직일자"
+   },
+   {
+    "name": "LOCATION_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "근무지코드"
+   },
+   {
+    "name": "ORG_UNIT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "부서코드"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "POSITION",
+  "description": "직위 이력",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "VALID_FROM",
+    "type": "DATE",
+    "remarks": "효력발생일자",
+    "keyseq": 2
+   },
+   {
+    "name": "JOB_TITLE",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "직무명"
+   },
+   {
+    "name": "GRADE_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "직급"
+   },
+   {
+    "name": "FTE",
+    "type": "DECIMAL",
+    "length": 4,
+    "scale": 3,
+    "remarks": "전일제 환산인원(FTE)"
+   },
+   {
+    "name": "ANNUAL_SALARY",
+    "type": "DECIMAL",
+    "length": 12,
+    "scale": 2,
+    "remarks": "기본급"
+   },
+   {
+    "name": "MANAGER_EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호"
+   },
+   {
+    "name": "IDENTIFIED_STAFF_FLAG",
+    "type": "BIT",
+    "remarks": "보수 규제 대상 임직원 여부"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "ABSENCE",
+  "description": "결근, 병가와 그 사유(건강정보)",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "START_DATE",
+    "type": "DATE",
+    "remarks": "시작일자",
+    "keyseq": 2
+   },
+   {
+    "name": "END_DATE",
+    "type": "DATE",
+    "remarks": "종료일자"
+   },
+   {
+    "name": "ABSENCE_TYPE",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "결근유형"
+   },
+   {
+    "name": "SICK_REASON",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "결근사유"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "PAYROLL_LINE",
+  "description": "임직원·기간별 급여",
+  "columns": [
+   {
+    "name": "PAY_PERIOD",
+    "type": "CHAR",
+    "length": 7,
+    "remarks": "회계기간",
+    "keyseq": 1
+   },
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호",
+    "keyseq": 2
+   },
+   {
+    "name": "PAY_ELEMENT",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "급여항목",
+    "keyseq": 3
+   },
+   {
+    "name": "AMOUNT",
+    "type": "DECIMAL",
+    "length": 12,
+    "scale": 2,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "ORG_UNIT",
+  "description": "조직 단위",
+  "columns": [
+   {
+    "name": "ORG_UNIT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "부서코드",
+    "keyseq": 1
+   },
+   {
+    "name": "ORG_UNIT_NAME",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "부서명"
+   },
+   {
+    "name": "FUNCTION_NAME",
+    "type": "NVARCHAR",
+    "length": 60,
+    "remarks": "업무기능"
+   },
+   {
+    "name": "PARENT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "부서코드"
+   },
+   {
+    "name": "HEAD_EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "사원번호"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "policy",
+  "description": "Db2와 Larch에서 통합한 증권",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "source_system",
+    "type": "STRING",
+    "remarks": "원천시스템"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "보종코드"
+   },
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "고객번호"
+   },
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "중개사 ID"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "보험시기"
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "remarks": "보험종기"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "contact_ref",
+    "type": "STRING",
+    "remarks": "이메일주소"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim",
+  "description": "통합 사고",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "보종코드"
+   },
+   {
+    "name": "occurrence_date",
+    "type": "DATE",
+    "remarks": "사고발생일자"
+   },
+   {
+    "name": "notification_date",
+    "type": "DATE",
+    "remarks": "사고접수일자"
+   },
+   {
+    "name": "closed_date",
+    "type": "DATE",
+    "remarks": "종결일자"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "사고상태코드"
+   },
+   {
+    "name": "cause",
+    "type": "STRING",
+    "remarks": "사고원인코드"
+   },
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "branch",
+    "type": "STRING",
+    "remarks": "지점코드"
+   },
+   {
+    "name": "claims_team",
+    "type": "STRING",
+    "remarks": "보상팀"
+   },
+   {
+    "name": "handler_id",
+    "type": "STRING",
+    "remarks": "사원번호"
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "customer",
+  "description": "기존 시스템과 Larch에서 통합한 고객, 고객당 1행",
+  "columns": [
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "고객번호",
+    "keyseq": 1
+   },
+   {
+    "name": "source_system",
+    "type": "STRING",
+    "remarks": "원천시스템"
+   },
+   {
+    "name": "party_type",
+    "type": "STRING",
+    "remarks": "당사자유형코드"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "country_code",
+    "type": "STRING",
+    "remarks": "국가코드"
+   },
+   {
+    "name": "birth_year",
+    "type": "INT",
+    "remarks": "출생연도"
+   },
+   {
+    "name": "customer_since",
+    "type": "DATE",
+    "remarks": "최초거래일자"
+   },
+   {
+    "name": "vulnerable_flag",
+    "type": "BOOLEAN",
+    "remarks": "취약 금융소비자 여부"
+   },
+   {
+    "name": "marketing_consent",
+    "type": "BOOLEAN",
+    "remarks": "마케팅 수신동의 여부"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "broker",
+  "description": "통합 중개사",
+  "columns": [
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "중개사 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "broker_name",
+    "type": "STRING",
+    "remarks": "중개사명"
+   },
+   {
+    "name": "country_code",
+    "type": "STRING",
+    "remarks": "국가코드"
+   },
+   {
+    "name": "regulator_ref",
+    "type": "STRING",
+    "remarks": "감독기관 접수번호"
+   },
+   {
+    "name": "agreement_start",
+    "type": "DATE",
+    "remarks": "협약개시일자"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "상태"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "policy_coverage",
+  "description": "보험기간별 담보",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "cover_code",
+    "type": "STRING",
+    "remarks": "담보코드",
+    "keyseq": 3
+   },
+   {
+    "name": "sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보험가입금액"
+   },
+   {
+    "name": "excess",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "자기부담금"
+   },
+   {
+    "name": "limit_of_indemnity",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보상한도액"
+   },
+   {
+    "name": "premium",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "원수보험료"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "property_risk",
+  "description": "보험목적 건물, 우편번호 지역코드 수준의 위치와 구조",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "risk_seq",
+    "type": "INT",
+    "remarks": "위험순번",
+    "keyseq": 3
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "eircode_routing_key",
+    "type": "STRING",
+    "remarks": "우편번호"
+   },
+   {
+    "name": "nace_code",
+    "type": "STRING",
+    "remarks": "업종코드"
+   },
+   {
+    "name": "construction_class",
+    "type": "STRING",
+    "remarks": "건물구조등급"
+   },
+   {
+    "name": "buildings_sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "건물 보험가입금액"
+   },
+   {
+    "name": "contents_sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "가재도구 보험가입금액"
+   },
+   {
+    "name": "flood_zone",
+    "type": "STRING",
+    "remarks": "홍수위험구역"
+   },
+   {
+    "name": "roof_survey_date",
+    "type": "DATE",
+    "remarks": "지붕조사일자"
+   },
+   {
+    "name": "accumulation_zone",
+    "type": "STRING",
+    "remarks": "누적위험구역"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "vehicle",
+  "description": "피보험자동차, 요율 속성만",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "vehicle_group",
+    "type": "STRING",
+    "remarks": "차량등급"
+   },
+   {
+    "name": "year_of_manufacture",
+    "type": "INT",
+    "remarks": "제작연도"
+   },
+   {
+    "name": "make",
+    "type": "STRING",
+    "remarks": "제조사"
+   },
+   {
+    "name": "cover_type",
+    "type": "STRING",
+    "remarks": "자동차 담보유형"
+   },
+   {
+    "name": "ncd_years",
+    "type": "INT",
+    "remarks": "무사고할인(NCD) 연수"
+   },
+   {
+    "name": "youngest_driver_age",
+    "type": "INT",
+    "remarks": "운전자연령"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "premium_transaction",
+  "description": "통합 보험료 거래",
+  "columns": [
+   {
+    "name": "transaction_id",
+    "type": "STRING",
+    "remarks": "보험료거래 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호"
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번"
+   },
+   {
+    "name": "transaction_type",
+    "type": "STRING",
+    "remarks": "거래유형"
+   },
+   {
+    "name": "transaction_date",
+    "type": "DATE",
+    "remarks": "거래일자"
+   },
+   {
+    "name": "effective_date",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "levy",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "보험부과금"
+   },
+   {
+    "name": "commission",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "수수료금액"
+   },
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "중개사 ID"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_payment",
+  "description": "통합 보험금 지급, 수령인 정보 제외",
+  "columns": [
+   {
+    "name": "payment_id",
+    "type": "STRING",
+    "remarks": "보험금지급 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호"
+   },
+   {
+    "name": "payment_date",
+    "type": "DATE",
+    "remarks": "지급일자"
+   },
+   {
+    "name": "amount",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "지급보험금"
+   },
+   {
+    "name": "payment_type",
+    "type": "STRING",
+    "remarks": "지급유형"
+   },
+   {
+    "name": "payment_run_id",
+    "type": "STRING",
+    "remarks": "일괄지급번호"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_reserve_movement",
+  "description": "통합 개별추산액 변동",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "movement_seq",
+    "type": "INT",
+    "remarks": "추산액 변동순번",
+    "keyseq": 2
+   },
+   {
+    "name": "movement_date",
+    "type": "DATE",
+    "remarks": "거래일자"
+   },
+   {
+    "name": "reserve_type",
+    "type": "STRING",
+    "remarks": "추산액유형"
+   },
+   {
+    "name": "previous_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "new_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "reason_code",
+    "type": "STRING",
+    "remarks": "추산액 변동사유"
+   },
+   {
+    "name": "authorised_by",
+    "type": "STRING",
+    "remarks": "사원번호"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "complaint",
+  "description": "통합 민원",
+  "columns": [
+   {
+    "name": "complaint_reference",
+    "type": "STRING",
+    "remarks": "민원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "received_date",
+    "type": "DATE",
+    "remarks": "접수일자"
+   },
+   {
+    "name": "category",
+    "type": "STRING",
+    "remarks": "민원유형"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "보종코드"
+   },
+   {
+    "name": "channel",
+    "type": "STRING",
+    "remarks": "연락채널"
+   },
+   {
+    "name": "acknowledged_date",
+    "type": "DATE",
+    "remarks": "접수확인일자"
+   },
+   {
+    "name": "final_response_date",
+    "type": "DATE",
+    "remarks": "최종회신일자"
+   },
+   {
+    "name": "outcome",
+    "type": "STRING",
+    "remarks": "민원처리결과"
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호"
+   },
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "고객번호"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "ri_recovery",
+  "description": "통합 재보험금 회수",
+  "columns": [
+   {
+    "name": "recovery_id",
+    "type": "STRING",
+    "remarks": "회수 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "treaty_id",
+    "type": "STRING",
+    "remarks": "특약 ID"
+   },
+   {
+    "name": "layer_no",
+    "type": "INT",
+    "remarks": "레이어번호"
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호"
+   },
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "advised_date",
+    "type": "DATE",
+    "remarks": "사고접수일자"
+   },
+   {
+    "name": "recovery_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   },
+   {
+    "name": "collected_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "금액"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "employee",
+  "description": "분석용 가명처리 임직원: 기능, 근무지, 팀, 성명 제외",
+  "columns": [
+   {
+    "name": "employee_id",
+    "type": "STRING",
+    "remarks": "사원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "business_function",
+    "type": "STRING",
+    "remarks": "업무기능"
+   },
+   {
+    "name": "location_code",
+    "type": "STRING",
+    "remarks": "근무지코드"
+   },
+   {
+    "name": "department_code",
+    "type": "STRING",
+    "remarks": "부서코드"
+   },
+   {
+    "name": "hire_date",
+    "type": "DATE",
+    "remarks": "입사일자"
+   },
+   {
+    "name": "termination_date",
+    "type": "DATE",
+    "remarks": "퇴직일자"
+   },
+   {
+    "name": "grade",
+    "type": "STRING",
+    "remarks": "직급"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_financial",
+  "description": "사고별 월말 누적 지급보험금과 개별추산액",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 2
+   },
+   {
+    "name": "paid_to_date",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "누적 지급보험금"
+   },
+   {
+    "name": "case_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "발생손해액"
+   },
+   {
+    "name": "ri_recoverable",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "claim_triangle",
+  "description": "포트폴리오·사고연도·진전연도별 누적 지급보험금과 발생손해액",
+  "columns": [
+   {
+    "name": "portfolio",
+    "type": "STRING",
+    "remarks": "보종코드",
+    "keyseq": 1
+   },
+   {
+    "name": "basis",
+    "type": "STRING",
+    "remarks": "삼각형 기준(지급·발생)",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "INT",
+    "remarks": "사고연도",
+    "keyseq": 3
+   },
+   {
+    "name": "development_year",
+    "type": "INT",
+    "remarks": "진전연도",
+    "keyseq": 4
+   },
+   {
+    "name": "cumulative_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "금액"
+   },
+   {
+    "name": "excludes_event",
+    "type": "STRING",
+    "remarks": "자연재해사건코드"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "large_claims",
+  "description": "원수 발생손해액 25만 유로 이상 사고",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "사고번호",
+    "keyseq": 1
+   },
+   {
+    "name": "portfolio",
+    "type": "STRING",
+    "remarks": "보종코드"
+   },
+   {
+    "name": "occurrence_date",
+    "type": "DATE",
+    "remarks": "사고발생일자"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "발생손해액"
+   },
+   {
+    "name": "ri_recoverable",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "사고상태코드"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "storm_event_claims",
+  "description": "자연재해 사건별 사고, 주·일자별",
+  "columns": [
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "자연재해사건코드",
+    "keyseq": 1
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)",
+    "keyseq": 2
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 3
+   },
+   {
+    "name": "claims_reported",
+    "type": "INT",
+    "remarks": "사고건수"
+   },
+   {
+    "name": "gross_incurred",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "발생손해액"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "complaints_sla",
+  "description": "소비자보호규정 처리기한 대비 민원",
+  "columns": [
+   {
+    "name": "complaint_reference",
+    "type": "STRING",
+    "remarks": "민원번호",
+    "keyseq": 1
+   },
+   {
+    "name": "received_date",
+    "type": "DATE",
+    "remarks": "접수일자"
+   },
+   {
+    "name": "category",
+    "type": "STRING",
+    "remarks": "민원유형"
+   },
+   {
+    "name": "days_to_resolve",
+    "type": "INT",
+    "remarks": "처리소요일수"
+   },
+   {
+    "name": "breached_40_days",
+    "type": "BOOLEAN",
+    "remarks": "처리기한 위반 여부"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "earned_exposure",
+  "description": "보험기간·월별 경과보험료와 익스포저",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "증권번호",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "보험기간순번",
+    "keyseq": 2
+   },
+   {
+    "name": "month",
+    "type": "DATE",
+    "remarks": "회계기간",
+    "keyseq": 3
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "보종코드"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "주(카운티)"
+   },
+   {
+    "name": "earned_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "경과보험료"
+   },
+   {
+    "name": "earned_exposure_years",
+    "type": "DECIMAL",
+    "length": 9,
+    "scale": 6,
+    "remarks": "경과익스포저"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "broker_performance",
+  "description": "중개사별 연간 실적, 포트폴리오별: 원수보험료, 경과보험료, 발생손해액, 수수료",
+  "columns": [
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "중개사 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "year",
+    "type": "INT",
+    "remarks": "회계연도",
+    "keyseq": 2
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "보종코드",
+    "keyseq": 3
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "earned_premium",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "경과보험료"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "발생손해액"
+   },
+   {
+    "name": "commission",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "수수료금액"
+   },
+   {
+    "name": "policies",
+    "type": "INT",
+    "remarks": "증권건수"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "customer_360",
+  "description": "고객당 1행: 유효 증권, 보험료, 사고, 민원, 거래기간",
+  "columns": [
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "고객번호",
+    "keyseq": 1
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 2
+   },
+   {
+    "name": "live_policies",
+    "type": "INT",
+    "remarks": "증권건수"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "claims_5y",
+    "type": "INT",
+    "remarks": "사고건수"
+   },
+   {
+    "name": "complaints_2y",
+    "type": "INT",
+    "remarks": "민원건수"
+   },
+   {
+    "name": "tenure_years",
+    "type": "INT",
+    "remarks": "거래기간"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "ifrs17_lic_input",
+  "description": "보험계약집합별 할인 전 미지급 사고 추정액, IFRS 17 산출용 계리 입력값",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "STRING",
+    "remarks": "보험계약집합 ID",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "평가기준일",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "INT",
+    "remarks": "사고연도",
+    "keyseq": 3
+   },
+   {
+    "name": "case_reserve",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "ibnr",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "미보고발생손해액(IBNR)"
+   },
+   {
+    "name": "ri_share",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "party",
+  "description": "당사자. 계약자, 청구인, 제3자, 수령인, 중개사, 재보험자 등 어떤 역할로든 당사와 관계가 있는 개인이나 법인. 역할과 관계없이 당사자당 1행.",
+  "columns": [
+   {
+    "name": "pty_id",
+    "type": "BIGINT",
+    "remarks": "당사자 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "pty_typ_cd",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "코드: 당사자 유형"
+   },
+   {
+    "name": "cust_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "고객번호"
+   },
+   {
+    "name": "gvn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "이름"
+   },
+   {
+    "name": "fam_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "성"
+   },
+   {
+    "name": "org_nm",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "법인명"
+   },
+   {
+    "name": "birth_dt",
+    "type": "DATE",
+    "remarks": "생년월일"
+   },
+   {
+    "name": "lei_cd",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "법인식별기호(LEI)"
+   },
+   {
+    "name": "brn",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "사업자등록번호"
+   },
+   {
+    "name": "email_addr",
+    "type": "VARCHAR",
+    "length": 254,
+    "remarks": "이메일주소"
+   },
+   {
+    "name": "pstl_addr_ln1",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "우편주소(첫째 줄)"
+   },
+   {
+    "name": "pstl_addr_ln2",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "우편주소(둘째 줄)"
+   },
+   {
+    "name": "city_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "도시"
+   },
+   {
+    "name": "rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "권역"
+   },
+   {
+    "name": "pstl_cd",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "gone_away_ind",
+    "type": "BOOLEAN",
+    "remarks": "여부: 주소불명(반송)"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 생성"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 최종 수정"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "broker",
+  "description": "중개사. 당사와 업무협약을 맺고 계약을 모집·관리하는 보험중개사.",
+  "columns": [
+   {
+    "name": "brkr_id",
+    "type": "BIGINT",
+    "remarks": "중개사 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "pty_id",
+    "type": "BIGINT",
+    "remarks": "당사자"
+   },
+   {
+    "name": "brkr_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "코드: 수수료 명세서에 인쇄되는 중개사 대리점코드"
+   },
+   {
+    "name": "rgltr_ref_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "문서번호: 감독기관 등록부(아일랜드 중앙은행 또는 네덜란드 금융시장감독청)상 중개사 등록번호"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "comm_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "수수료율"
+   },
+   {
+    "name": "agcy_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "상태: 중개사 업무협약"
+   },
+   {
+    "name": "eff_dt",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "exp_dt",
+    "type": "DATE",
+    "remarks": "만료일자"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "policy",
+  "description": "증권. 한 보험기간(대개 1년)의 보험계약. 갱신할 때마다 새 행을 만들고 prev_pol_id로 직전 보험기간을 가리킨다.",
+  "columns": [
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "증권 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "pol_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "증권번호"
+   },
+   {
+    "name": "pol_eff_dt",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "pol_exp_dt",
+    "type": "DATE",
+    "remarks": "만료일자"
+   },
+   {
+    "name": "orig_incp_dt",
+    "type": "DATE",
+    "remarks": "최초 보험시기"
+   },
+   {
+    "name": "cust_pty_id",
+    "type": "BIGINT",
+    "remarks": "고객"
+   },
+   {
+    "name": "brkr_id",
+    "type": "BIGINT",
+    "remarks": "중개사"
+   },
+   {
+    "name": "sls_chnl_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "판매채널"
+   },
+   {
+    "name": "pfl_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "포트폴리오"
+   },
+   {
+    "name": "sii_lob_cd",
+    "type": "SMALLINT",
+    "remarks": "Solvency II 보종"
+   },
+   {
+    "name": "pol_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "상태: 보험기간"
+   },
+   {
+    "name": "gwp_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "lvy_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "세액"
+   },
+   {
+    "name": "comm_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "수수료율"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "renw_ntc_dt",
+    "type": "DATE",
+    "remarks": "문서일자: 다음 보험기간의 갱신 안내문 발송일"
+   },
+   {
+    "name": "prev_pol_id",
+    "type": "BIGINT",
+    "remarks": "증권: 같은 증권번호의 직전 보험기간, 첫 보험기간이면 null"
+   },
+   {
+    "name": "canc_dt",
+    "type": "DATE",
+    "remarks": "해지일자"
+   },
+   {
+    "name": "src_sys_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "코드: 원천 시스템"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 생성"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 최종 수정"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "vehicle",
+  "description": "차량. 개인용 자동차보험 담보의 보험목적인 자동차.",
+  "columns": [
+   {
+    "name": "vhcl_id",
+    "type": "BIGINT",
+    "remarks": "차량 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "vhcl_reg_no",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "차량등록번호"
+   },
+   {
+    "name": "vin",
+    "type": "CHAR",
+    "length": 17,
+    "remarks": "차대번호(VIN)"
+   },
+   {
+    "name": "brand_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "브랜드"
+   },
+   {
+    "name": "prod_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "상품명"
+   },
+   {
+    "name": "first_reg_dt",
+    "type": "DATE",
+    "remarks": "최초등록일자"
+   },
+   {
+    "name": "reg_ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "description": "재물위험. 주택·기업재산 보험 담보의 보험목적인 건물이나 사업장.",
+  "columns": [
+   {
+    "name": "prop_risk_id",
+    "type": "BIGINT",
+    "remarks": "재물위험 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "risk_addr_ln1",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "보험목적 소재지 주소(첫째 줄)"
+   },
+   {
+    "name": "risk_addr_ln2",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "보험목적 소재지 주소(둘째 줄)"
+   },
+   {
+    "name": "city_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "도시"
+   },
+   {
+    "name": "rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "권역"
+   },
+   {
+    "name": "pstl_cd",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "우편번호"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "lat",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "위도"
+   },
+   {
+    "name": "lon",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "경도"
+   },
+   {
+    "name": "constr_typ_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "코드: 기업재산 인수지침의 건물 구조 유형"
+   },
+   {
+    "name": "ocpy_ind_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "업종코드"
+   },
+   {
+    "name": "acml_zn_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "누적위험구역"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "policy_coverage",
+  "description": "담보. 한 보험기간에 부여한 담보 하나. 차량 한 대, 재물위험 하나, 또는 (배상책임과 적하는) 증권 전체에 붙는다.",
+  "columns": [
+   {
+    "name": "pol_cvg_id",
+    "type": "BIGINT",
+    "remarks": "담보 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "증권"
+   },
+   {
+    "name": "cvg_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "담보코드"
+   },
+   {
+    "name": "sii_lob_cd",
+    "type": "SMALLINT",
+    "remarks": "이 담보의 Solvency II 보종: MOT_TPL은 4, MOT_OD는 5"
+   },
+   {
+    "name": "vhcl_id",
+    "type": "BIGINT",
+    "remarks": "차량"
+   },
+   {
+    "name": "prop_risk_id",
+    "type": "BIGINT",
+    "remarks": "재물위험"
+   },
+   {
+    "name": "sum_insd_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "보험가입금액"
+   },
+   {
+    "name": "xs_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "자기부담금"
+   },
+   {
+    "name": "gwp_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "원수보험료"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "eff_dt",
+    "type": "DATE",
+    "remarks": "효력발생일자"
+   },
+   {
+    "name": "exp_dt",
+    "type": "DATE",
+    "remarks": "만료일자"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim",
+  "description": "사고. 한 사고로 담보에 따라 청구된 보험금, 접수부터 종결까지.",
+  "columns": [
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "사고 ID(참조)",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "사고번호"
+   },
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "증권"
+   },
+   {
+    "name": "pol_cvg_id",
+    "type": "BIGINT",
+    "remarks": "담보"
+   },
+   {
+    "name": "clmnt_pty_id",
+    "type": "BIGINT",
+    "remarks": "당사자 역할: 청구인"
+   },
+   {
+    "name": "clm_ocrd_dt",
+    "type": "DATE",
+    "remarks": "손해발생일자"
+   },
+   {
+    "name": "clm_ntfd_dt",
+    "type": "DATE",
+    "remarks": "사고접수일자"
+   },
+   {
+    "name": "acdnt_yr",
+    "type": "SMALLINT",
+    "remarks": "사고연도"
+   },
+   {
+    "name": "peril_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "담보위험"
+   },
+   {
+    "name": "cat_evt_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "loss_ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "국가코드"
+   },
+   {
+    "name": "loss_rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "권역"
+   },
+   {
+    "name": "loss_desc_txt",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "내용(적요)"
+   },
+   {
+    "name": "clm_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "상태: 사고"
+   },
+   {
+    "name": "clm_cls_dt",
+    "type": "DATE",
+    "remarks": "일자: 사고 종결·부지급·청구 취하일, 진행 중이면 null"
+   },
+   {
+    "name": "hndl_team_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "부서코드"
+   },
+   {
+    "name": "hndl_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "사원번호"
+   },
+   {
+    "name": "injury_ind",
+    "type": "BOOLEAN",
+    "remarks": "여부: 대인 사고"
+   },
+   {
+    "name": "siu_rfrl_ind",
+    "type": "BOOLEAN",
+    "remarks": "여부: 보험사기특별조사팀(SIU) 의뢰"
+   },
+   {
+    "name": "dup_of_clm_id",
+    "type": "BIGINT",
+    "remarks": "사고: 같은 사고가 두 번 접수되어 사고 두 건으로 열린 경우(폭풍 페닉 때처럼) 이 접수가 중복하는 사고"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 생성"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 최종 수정"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim_reserve_movement",
+  "description": "개별추산액 변동. 보상 담당자가 정한 사고별 향후 지급 예상액의 변경. 미보고발생손해액(IBNR)은 여기에 두지 않는다.",
+  "columns": [
+   {
+    "name": "rsrv_mvmt_id",
+    "type": "BIGINT",
+    "remarks": "식별자",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "사고"
+   },
+   {
+    "name": "mvmt_dt",
+    "type": "DATE",
+    "remarks": "일자: 변동 효력일, 손해진전삼각형의 진전기간 기준"
+   },
+   {
+    "name": "rsrv_typ_cd",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "코드: 추산액 유형"
+   },
+   {
+    "name": "mvmt_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "거래금액"
+   },
+   {
+    "name": "rsrv_bal_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "개별추산액"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "rsn_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "코드: 추산액 변동 사유"
+   },
+   {
+    "name": "entd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "사원번호"
+   },
+   {
+    "name": "apprd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "승인자"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 생성"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim_payment",
+  "description": "보험금 지급. 사고에 대해 청구인, 수리업체, 손해사정사 등 수령인에게 지급한 금액.",
+  "columns": [
+   {
+    "name": "clm_pmt_id",
+    "type": "BIGINT",
+    "remarks": "식별자",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "사고"
+   },
+   {
+    "name": "pmt_dt",
+    "type": "DATE",
+    "remarks": "지급일자"
+   },
+   {
+    "name": "pmt_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "지급금액"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "pmt_typ_cd",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "코드: 지급 유형"
+   },
+   {
+    "name": "pmt_mthd_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "지급방법"
+   },
+   {
+    "name": "payee_pty_id",
+    "type": "BIGINT",
+    "remarks": "당사자 역할: 수령인"
+   },
+   {
+    "name": "cdtr_iban",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "IBAN"
+   },
+   {
+    "name": "cdtr_bic",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "BIC"
+   },
+   {
+    "name": "pmt_run_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "문서번호: 해당 지급을 처리한 일괄지급 번호(예: KM-PAY-20251215-001)"
+   },
+   {
+    "name": "e2e_id",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "식별자: pain.001 파일의 End-to-End 식별값, 은행이 처리결과 보고에 되돌려 줌"
+   },
+   {
+    "name": "apprd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "승인자"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "일시: 마트 행 생성"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "reinsurance_recovery",
+  "description": "재보험금 회수. 한 특약 레이어에 따라 재보험자 한 곳이 당사에 지급할 금액. 사고 한 건, 자연재해 프로그램에서는 사건 하나 단위.",
+  "columns": [
+   {
+    "name": "ri_rcvy_id",
+    "type": "BIGINT",
+    "remarks": "식별자",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "사고"
+   },
+   {
+    "name": "cat_evt_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "자연재해사건코드"
+   },
+   {
+    "name": "trty_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "특약"
+   },
+   {
+    "name": "uwy",
+    "type": "SMALLINT",
+    "remarks": "연도: 특약연도(재보험계약의 인수연도), 대개 1월 1일부터의 역년"
+   },
+   {
+    "name": "lyr_no",
+    "type": "SMALLINT",
+    "remarks": "레이어"
+   },
+   {
+    "name": "rinsr_pty_id",
+    "type": "BIGINT",
+    "remarks": "재보험자"
+   },
+   {
+    "name": "rinsr_shr_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "재보험자 인수비율"
+   },
+   {
+    "name": "rcvy_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "재보험금 회수액"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "통화코드"
+   },
+   {
+    "name": "rcvy_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "상태: 회수"
+   },
+   {
+    "name": "bill_dt",
+    "type": "DATE",
+    "remarks": "청구서일자"
+   },
+   {
+    "name": "rcvd_dt",
+    "type": "DATE",
+    "remarks": "지급일자"
+   }
+  ]
+ }
+]
