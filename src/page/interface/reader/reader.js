@@ -23,7 +23,7 @@
 
 import { termNames } from "../../domain/glossary/index.js";
 import { phrasePattern } from "../../domain/text/index.js";
-import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText, termCount, termDocs } from "../app/index.js";
+import { dateText, docCardHtml, docsOfTerm, esc, familyClass, folderOf, sizeText, termCount, termsInDoc } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
 import { blockRenderer } from "./render.js";
 
@@ -193,8 +193,8 @@ export function mountReader(app) {
     } else if (tab === "terms") {
       /* the dictionary's terms in this document, most often first: picked, a term lights every document that has it;
          its ↗ opens its page in Terms */
-      const g = app.state.glossary, by = termDocs(app);
-      const found = !g || !by ? [] : g.terms.filter((t) => by.get(t.id).has(d)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, by.get(t.id).get(d))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
+      const g = app.state.glossary, here = termsInDoc(app, d);
+      const found = !g || !here ? [] : g.terms.filter((t) => here.has(t.id)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, here.get(t.id))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
       const max = found.length ? found[0].n : 1;
       body.innerHTML = !g ? `<p class="rempty">${esc(app.t("side.noDict"))}</p>` : found.length ? `<p class="kwhint">${esc(app.t("reader.termsHint"))}</p>` +
         found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.concat(t.name).join(" › "))}"><span class="trmname">${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" data-tip="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}"><span aria-hidden="true">↗</span></button></div>`).join("")
@@ -283,9 +283,9 @@ export function mountReader(app) {
     /* a term of the 용어 tab: its documents lit on the canvas, and this one read at its first mention */
     const rt = e.target.closest("button[data-rterm]");
     if (rt) {
-      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app), d = app.state.selected;
-      if (!t || !by) return;
-      if (app.state.query !== t.name) app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
+      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), d = app.state.selected;
+      if (!t) return;
+      if (app.state.query !== t.name) app.setQuery(t.name, new Set(docsOfTerm(app, t).keys()), { reveal: true });
       focusOn(d, t);
       tab = "content";
       renderBody(d);

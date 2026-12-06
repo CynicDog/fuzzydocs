@@ -27,6 +27,9 @@ const SLICE = 150;
  * When none is left (a single letter, a stop word) the query's own words are kept, for the names.
  * @param {string} query
  */
+/** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
+const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
+
 export function queryWords(query) {
   const stems = termsOf(query);
   if (stems.length) return [...new Set(stems)];
@@ -249,6 +252,7 @@ export class Corpus {
   async build(o = {}) {
     this.passageCache = new Map();
     this.textCache = null;
+    this.termSets = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -328,8 +332,33 @@ export class Corpus {
       else { const set = new Set(here); docs = docs.filter((d) => set.has(d)); }
       if (!docs.length) return [];
     }
-    const texts = this.texts(), form = String(name).toLowerCase();
-    return docs.filter((d) => phraseCount(texts[d], pattern, 1) > 0).map((doc) => ({ doc, terms: [form] }));
+    const texts = this.texts(), form = String(name).toLowerCase(), one = oneWord(name);
+    return docs.filter((d) => this.phraseIn(d, pattern, one, texts)).map((doc) => ({ doc, terms: [form] }));
+  }
+
+  /**
+   * Whether a name is written in one document, as `exactMatches` reads it: what the reader's 용어 tab asks of the
+   * document open, without finding the name's documents across the folder.
+   * @param {string} name
+   * @param {number} d
+   */
+  exactIn(name, d) {
+    if (!this.index || !this.docs[d]) return false;
+    const words = termsOf(name);
+    if (!words.length) return false;
+    if (!this.termSets) this.termSets = new Map();
+    let set = this.termSets.get(d);
+    if (!set) { set = new Set(this.terms[d]); this.termSets.set(d, set); }
+    if (!words.every((w) => set.has(w))) return false;
+    const pattern = phrasePattern(name);
+    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts());
+  }
+
+  /* the text decides, but for a name of one word in a document that is not a query: the index holding the word is
+     enough there (the text is read only to tell a query's ORDER BY from a name), and the text is not read at all */
+  phraseIn(d, pattern, one, texts) {
+    if (one && this.docs[d].family !== "sql") return true;
+    return phraseCount(texts[d], pattern, 1) > 0;
   }
 
   /**
