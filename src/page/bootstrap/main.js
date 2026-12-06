@@ -55,6 +55,8 @@ const settings = {
   /* the graph's shape and what it groups by, as left */
   shape: remembered("shape", "network"),
   groups: remembered("groups", "topics"),
+  /* the network in 2D or 3D, as left */
+  dims: remembered("dims", "2d"),
 };
 const root = document.documentElement;
 const applyLook = () => {

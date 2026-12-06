@@ -803,6 +803,15 @@ table.docs td .why{color:var(--warn)}
 #termsview .spword .spbar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
 #termsview .spword .spbar i{display:block;height:100%;background:var(--accent)}
 #termsview .spword .spcos{font:11px var(--mono);color:var(--dim);text-align:right}
+/* the dictionary's map of meaning, drawn as a term's map: above it, the trail of words looked at and a box to find a
+   word; and the graph's 2D/3D switch, which is the toolbar's own segmented control */
+#termsview .tmap .mmbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+#termsview .mmtrail{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--faint)}
+#termsview .mmtrail button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font:inherit;color:var(--dim);cursor:pointer}
+#termsview .mmtrail button[aria-current="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+#termsview .mmfind input{width:180px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
+#termsview .mmsay{min-height:1.4em;margin:0 0 4px}
+.gbar .gdims button{min-width:34px;font-weight:600}
 #termsview .spcalc{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 #termsview .spvec td,#termsview .spvec th{font:11.5px var(--mono);text-align:right;white-space:nowrap}
 #termsview .spvec tbody th{text-align:left;font-family:var(--sans)}
@@ -1153,6 +1162,10 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
           <button type="button" data-shape="network" aria-pressed="true" data-t="graph.shape.network">Network</button>
           <button type="button" data-shape="tree" aria-pressed="false" data-t="graph.shape.tree">Tree</button>
           <button type="button" data-shape="radial" aria-pressed="false" data-t="graph.shape.radial">Radial</button>
+        </div>
+        <div class="gseg gdims" id="gdims" role="group" data-t-label="graph.dims">
+          <button type="button" data-dims="2d" aria-pressed="true" data-t-title="graph.dims.2d">2D</button>
+          <button type="button" data-dims="3d" aria-pressed="false" data-t-title="graph.dims.3d">3D</button>
         </div>
         <span class="gsep" aria-hidden="true"></span>
         <span class="glbl" id="ggroupslbl" data-t="graph.groups">Groups</span>
@@ -9533,6 +9546,7 @@ const EN = Object.freeze({
   "settings.related": "Related documents", "settings.min": "How alike", "settings.min.why": "Two documents are linked when their words are at least this alike, from 0 to 1. Higher shows fewer, closer links.",
   "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
+  "graph.dims": "2D or 3D", "graph.dims.2d": "The network on a plane", "graph.dims.3d": "The network in 3D: drag to turn it, right-drag or Shift-drag to move it, the wheel or a pinch to zoom", "graph.tree.noTerm": "(no term)", "dict.tab.map": "Map of meaning", "map.find": "Find a word", "map.hint": "Drag to turn. A word clicked becomes the middle, with its own nearest words round it; the trail above goes back (Esc, one step). A term double-clicked opens.", "map.none": "Open a folder to see its space of meaning.", "map.notFound": "\u201c{word}\u201d is not in the folder's space of meaning.", "map.trail": "The words looked at",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
   "table.find": "Find in {n} rows", "table.shown": "{n} of {total} rows", "table.noMatch": "No row matches.", "table.sortWhy": "Sort by this column: descending, then ascending, then as it was", "table.filterOf": "Filter {col}", "table.filterOn": "Filter {col} (on)", "table.contains": "Text it holds", "table.every": "All", "table.nothing": "None", "table.blank": "(blank)", "table.clear": "Clear", "table.close": "Close", "table.clearAll": "Clear filters", "more.more": "Show more ({n})", "more.less": "Show less",
   "gov.rel.from": "Table", "gov.rel.to": "Joined to", "gov.rel.toCols": "Its column", "gov.rel.how": "Found by", "gov.rel.confirmed": "Queries", "gov.server": "Server", "gov.meta.usedIn": "Where it is used", "gov.exposed.out": "Put out as", "gov.exposed.from": "Read from", "terms.c.times": "×{n}", "reader.sql.target": "Into", "reader.sql.from": "From",
@@ -9588,6 +9602,7 @@ const KO = Object.freeze({
   "settings.related": "관련 문서", "settings.min": "비슷한 정도", "settings.min.why": "두 문서의 단어가 이 값 이상 비슷하면 연결합니다(0부터 1). 높을수록 더 가까운 연결만 적게 보입니다.",
   "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
+  "graph.dims": "2D 또는 3D", "graph.dims.2d": "네트워크를 평면에", "graph.dims.3d": "네트워크를 3D로: 끌어서 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠이나 핀치로 확대합니다", "graph.tree.noTerm": "(용어 없음)", "dict.tab.map": "의미 지도", "map.find": "단어 찾기", "map.hint": "끌어서 돌립니다. 단어를 누르면 그 단어가 가운데가 되고 가장 가까운 단어들이 둘레에 놓입니다. 위의 경로로 돌아갑니다 (Esc는 한 단계). 용어를 두 번 누르면 열립니다.", "map.none": "폴더를 열면 그 폴더의 의미 공간이 보입니다.", "map.notFound": "\u201c{word}\u201d는 이 폴더의 의미 공간에 없습니다.", "map.trail": "본 단어들",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
   "table.find": "행 {n}개에서 찾기", "table.shown": "행 {total}개 중 {n}개", "table.noMatch": "맞는 행이 없습니다.", "table.sortWhy": "이 열로 정렬합니다: 내림차순, 오름차순, 원래 순서", "table.filterOf": "{col} 필터", "table.filterOn": "{col} 필터 (켜짐)", "table.contains": "들어 있는 글자", "table.every": "모두", "table.nothing": "없음", "table.blank": "(빈 값)", "table.clear": "지우기", "table.close": "닫기", "table.clearAll": "필터 모두 지우기", "more.more": "더 보기 ({n})", "more.less": "접기",
   "gov.rel.from": "테이블", "gov.rel.to": "조인 대상", "gov.rel.toCols": "대상 컬럼", "gov.rel.how": "찾은 방식", "gov.rel.confirmed": "확인한 쿼리", "gov.server": "서버", "gov.meta.usedIn": "쓰이는 곳", "gov.exposed.out": "내보내는 컬럼", "gov.exposed.from": "원천 컬럼", "terms.c.times": "×{n}", "reader.sql.target": "대상", "reader.sql.from": "원천",
@@ -11114,6 +11129,92 @@ function communities(n, edges, rounds = 30) {
   return out;
 }
 
+// The graph's third dimension: each document's depth, its place on the plane (the force layout's) kept, so that seen
+// from the front the graph in 3D is the graph in 2D. Depth starts from a seed (a main direction of the space of
+// meaning, so that what is about the same lies at about the same depth), scaled to a share of the layout's radius,
+// then relaxes: each node is drawn toward the mean depth of its links' other ends, weighed by how alike they are (a
+// mean, so that a document of hundreds of links is not pulled flat); nodes that sit near each other on the plane are
+// pushed apart in depth until they are as far apart as they are wide (a grid finds them, so a pass costs about n);
+// and a pull back to the seed keeps the whole from smoothing flat. At the end the depths are stretched so that all but
+// the farthest twentieth lie within the reach asked for.
+
+/**
+ * @param {ArrayLike<number>} x
+ * @param {ArrayLike<number>} y
+ * @param {{ a: number, b: number, weight: number }[]} links
+ * @param {ArrayLike<number> | null} seed any number a node (its scale does not matter), or null for none
+ * @param {{ spread?: number, gap?: number, passes?: number }} [o] spread: the depth's reach as a share of the radius;
+ *   gap: how far apart (in the layout's units) two nodes near on the plane are kept in depth
+ * @returns {Float64Array}
+ */
+function layoutDepth(x, y, links, seed, o = {}) {
+  const n = x.length, z = new Float64Array(n);
+  if (!n) return z;
+  let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { mx += x[i]; my += y[i]; }
+  mx /= n; my /= n;
+  let R = 1;
+  for (let i = 0; i < n; i++) R = Math.max(R, Math.hypot(x[i] - mx, y[i] - my));
+  const reach = (o.spread ?? 0.5) * R, gap = o.gap ?? Math.max(8, R * 0.05);
+  /* the seed scaled to its spread (outliers held at 2.5 of it), or, with none, a spiral of the nodes' order */
+  const z0 = new Float64Array(n);
+  if (seed) {
+    let m = 0, v = 0;
+    for (let i = 0; i < n; i++) m += seed[i] / n;
+    for (let i = 0; i < n; i++) v += (seed[i] - m) ** 2 / n;
+    const sd = Math.sqrt(v) || 1;
+    for (let i = 0; i < n; i++) z0[i] = Math.max(-2.5, Math.min(2.5, (seed[i] - m) / sd)) * reach * 0.4;
+  } else for (let i = 0; i < n; i++) z0[i] = Math.sin(i * 2.399963) * reach * 0.5;
+  z.set(z0);
+  const force = new Float64Array(n), cell = gap * 1.5, wsum = new Float64Array(n);
+  for (const e of links) { wsum[e.a] += 0.3 + e.weight; wsum[e.b] += 0.3 + e.weight; }
+  const passes = o.passes ?? 90;
+  for (let pass = 0; pass < passes; pass++) {
+    force.fill(0);
+    for (const e of links) {
+      const d = (z[e.b] - z[e.a]) * 0.3 * (0.3 + e.weight);
+      force[e.a] += d / wsum[e.a];
+      force[e.b] -= d / wsum[e.b];
+    }
+    /* nodes near on the plane: a grid of cells a little wider than the gap, each node against its own cell and the
+       next ones */
+    const grid = new Map();
+    for (let i = 0; i < n; i++) {
+      const key = Math.floor(x[i] / cell) * 73856093 ^ Math.floor(y[i] / cell) * 19349663;
+      let list = grid.get(key);
+      if (!list) { list = []; grid.set(key, list); }
+      list.push(i);
+    }
+    for (let i = 0; i < n; i++) {
+      const gx = Math.floor(x[i] / cell), gy = Math.floor(y[i] / cell);
+      for (let ax = -1; ax <= 1; ax++) for (let ay = -1; ay <= 1; ay++) {
+        const list = grid.get(((gx + ax) * 73856093) ^ ((gy + ay) * 19349663));
+        if (!list) continue;
+        for (const j of list) {
+          if (j <= i) continue;
+          const plane = Math.hypot(x[i] - x[j], y[i] - y[j]);
+          if (plane >= gap) continue;
+          const dz = z[j] - z[i], want = Math.sqrt(gap * gap - plane * plane), over = want - Math.abs(dz);
+          if (over <= 0) continue;
+          const dir = dz > 0 ? 1 : dz < 0 ? -1 : (i + j) % 2 ? 1 : -1, push = over * 0.25;
+          force[i] -= dir * push;
+          force[j] += dir * push;
+        }
+      }
+    }
+    for (let i = 0; i < n; i++) force[i] += (z0[i] - z[i]) * 0.1;
+    const step = 1 - (pass / passes) * 0.6;
+    for (let i = 0; i < n; i++) z[i] += force[i] * step;
+  }
+  /* centred, and stretched or shrunk to its reach: all but the farthest twentieth within it, those held at it */
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += z[i] / n;
+  for (let i = 0; i < n; i++) z[i] -= mean;
+  const far = Array.from(z, Math.abs).sort((a, b) => a - b)[Math.min(n - 1, Math.floor(n * 0.95))];
+  if (far > 1e-9) for (let i = 0; i < n; i++) z[i] = Math.max(-reach, Math.min(reach, (z[i] * reach) / far));
+  return z;
+}
+
 // The convex hull (Andrew's monotone chain) of a group's node centres, and the outline drawn behind the group: that hull
 // widened by a margin, the set of points within the margin of the hull. Its boundary is each side of the hull moved
 // out by the margin, joined at each corner by an arc of the margin's radius around it, so it has no corner; it is
@@ -11490,6 +11591,152 @@ function layoutReheat(L, alpha = 0.3) {
   L.alpha = Math.max(L.alpha, alpha);
 }
 
+// Points in three dimensions seen on a screen, shared by the graph in 3D, a term's map of its words and the dictionary's
+// map of meaning. A camera turns round a point it looks at (yaw about the vertical, then pitch about the horizontal),
+// sees in perspective from ORBIT_EYE radii of the scene away, and is zoomed (pixels a unit) and moved across the
+// screen. Many points are projected at once into typed arrays, so a frame of a thousand costs no allocation. y is up;
+// a turned z grows away from the viewer, so a point with a smaller z is nearer and drawn larger.
+
+/** How far the eye is, in radii of the scene: a point a radius nearer is drawn half as large again. */
+const ORBIT_EYE = 3;
+/** How far the camera tips up or down: short of straight above or below, where yaw would lose its sense. */
+const PITCH_MAX = 1.45;
+
+/**
+ * A point turned as the camera sees it: by `yaw` about the vertical, then by `pitch` about the horizontal.
+ * @returns {[number, number, number]}
+ */
+function orbitTurn(x, y, z, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
+}
+
+/** How much larger a point at turned depth `z` (in radii of the scene) is drawn: 1 at the depth looked at. */
+function perspective(z) {
+  return ORBIT_EYE / Math.max(0.25, ORBIT_EYE + z);
+}
+
+/**
+ * A camera: its turn, its zoom (pixels a unit of the scene), how far the picture is moved on the screen, and the point
+ * it turns round (tx, ty, tz).
+ * @typedef {{ yaw: number, pitch: number, zoom: number, panX: number, panY: number, tx: number, ty: number, tz: number }} Camera
+ * @returns {Camera}
+ */
+function createCamera(o = {}) {
+  return { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, tx: 0, ty: 0, tz: 0, ...o };
+}
+
+/**
+ * Projects `n` points into `out`'s typed arrays: each one's place on the screen, its turned depth in radii (smaller
+ * nearer) and how much larger it is drawn. The screen's centre is (cx, cy); `radius` is the scene's, in its units.
+ * @param {Camera} cam
+ * @param {{ cx: number, cy: number, radius: number }} view
+ * @param {ArrayLike<number>} X
+ * @param {ArrayLike<number>} Y
+ * @param {ArrayLike<number>} Z
+ * @param {number} n
+ * @param {{ sx: Float32Array, sy: Float32Array, z: Float32Array, f: Float32Array }} out
+ */
+function projectPoints(cam, view, X, Y, Z, n, out) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const inv = 1 / Math.max(1e-9, view.radius), ox = view.cx + cam.panX, oy = view.cy + cam.panY;
+  for (let i = 0; i < n; i++) {
+    const x = X[i] - cam.tx, y = Y[i] - cam.ty, z = Z[i] - cam.tz;
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const y1 = y * cp - z1 * sp, z2 = (y * sp + z1 * cp) * inv;
+    const f = ORBIT_EYE / Math.max(0.25, ORBIT_EYE + z2), k = cam.zoom * f;
+    out.sx[i] = ox + x1 * k;
+    out.sy[i] = oy - y1 * k;
+    out.z[i] = z2;
+    out.f[i] = f;
+  }
+  return out;
+}
+
+/** Room for `n` projected points. */
+function projection(n) {
+  return { sx: new Float32Array(n), sy: new Float32Array(n), z: new Float32Array(n), f: new Float32Array(n) };
+}
+
+/** The camera turned by a drag of (dx, dy) pixels; it tips no further than PITCH_MAX. */
+function orbitBy(cam, dx, dy, speed = 0.01) {
+  cam.yaw += dx * speed;
+  cam.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, cam.pitch + dy * speed));
+  return cam;
+}
+
+/** The camera zoomed by `by` about the screen point (sx, sy), which stays where it is; the zoom kept in [min, max]. */
+function zoomAbout(cam, view, sx, sy, by, min = 0.01, max = 50) {
+  const zoom = Math.max(min, Math.min(max, cam.zoom * by)), r = zoom / cam.zoom;
+  const ax = sx - view.cx, ay = sy - view.cy;
+  cam.panX = ax - (ax - cam.panX) * r;
+  cam.panY = ay - (ay - cam.panY) * r;
+  cam.zoom = zoom;
+  return cam;
+}
+
+/** The shortest turn from angle a to angle b. */
+function angleDelta(a, b) {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+}
+
+/** A camera between two, at `u` from 0 to 1: the yaw the short way round, the zoom evenly in scale. */
+function lerpCamera(a, b, u) {
+  const mix = (p, q) => p + (q - p) * u;
+  return { yaw: a.yaw + angleDelta(a.yaw, b.yaw) * u, pitch: mix(a.pitch, b.pitch), zoom: a.zoom * Math.pow(b.zoom / a.zoom, u), panX: mix(a.panX, b.panX), panY: mix(a.panY, b.panY), tx: mix(a.tx, b.tx), ty: mix(a.ty, b.ty), tz: mix(a.tz, b.tz) };
+}
+
+/**
+ * The view's corner x, y, z: each axis's two ends turned with the camera, as offsets on the screen (y down) of `len`
+ * pixels, the farthest first so that the nearest is drawn last.
+ * @returns {{ name: string, pos: boolean, x: number, y: number, z: number }[]}
+ */
+function gizmoEnds(yaw, pitch, len = 1) {
+  const out = [];
+  for (const [name, d] of [["x", [1, 0, 0]], ["y", [0, 1, 0]], ["z", [0, 0, 1]]]) {
+    for (const sign of [1, -1]) {
+      const [x, y, z] = orbitTurn(d[0] * sign, d[1] * sign, d[2] * sign, yaw, pitch);
+      out.push({ name, pos: sign > 0, x: x * len, y: -y * len, z });
+    }
+  }
+  return out.sort((p, q) => q.z - p.z);
+}
+
+/**
+ * The yaw and pitch that turn a direction nearest to `toward` (by default toward the viewer, a little right of the
+ * middle and above it), found over a grid of turns.
+ * @param {[number, number, number]} dir
+ * @returns {{ yaw: number, pitch: number }}
+ */
+function facingTurn(dir, toward = [0.45, 0.25, -1]) {
+  const tl = Math.hypot(toward[0], toward[1], toward[2]) || 1, t = toward.map((c) => c / tl);
+  let best = null;
+  for (let a = 0; a < 144; a++) for (let b = 0; b <= 58; b++) {
+    const yaw = (a / 144) * Math.PI * 2, pitch = -PITCH_MAX + (b / 58) * PITCH_MAX * 2;
+    const [x, y, z] = orbitTurn(dir[0], dir[1], dir[2], yaw, pitch);
+    const d = (x - t[0]) ** 2 + (y - t[1]) ** 2 + (z - t[2]) ** 2;
+    if (!best || d < best.d) best = { d, yaw, pitch };
+  }
+  return { yaw: best.yaw, pitch: best.pitch };
+}
+
+/**
+ * The centre and radius of the points shown: their mean, and the distance from it that holds all but the farthest
+ * twentieth (so one far point does not shrink the rest).
+ * @returns {{ x: number, y: number, z: number, r: number }}
+ */
+function sceneBounds(X, Y, Z, n, shown = () => true) {
+  let cx = 0, cy = 0, cz = 0, m = 0;
+  for (let i = 0; i < n; i++) if (shown(i)) { cx += X[i]; cy += Y[i]; cz += Z[i]; m++; }
+  if (!m) return { x: 0, y: 0, z: 0, r: 1 };
+  cx /= m; cy /= m; cz /= m;
+  const d = [];
+  for (let i = 0; i < n; i++) if (shown(i)) d.push(Math.hypot(X[i] - cx, Y[i] - cy, Z[i] - cz));
+  d.sort((a, b) => a - b);
+  return { x: cx, y: cy, z: cz, r: Math.max(1, d[Math.min(d.length - 1, Math.floor(d.length * 0.95))]) };
+}
+
 // The Radial shape of the graph (after D3's hierarchical edge bundling, Holten 2006): the files on a circle, grouped
 // with a gap between groups, the groups inside at a radius by their depth, each at the middle of its files' angles. A
 // file's groups are a path: its folders by default, or its topic, or its topic and then its folders. A relation is drawn
@@ -11609,6 +11856,8 @@ function basisPath(p) {
 // The Tree shape of the graph (after D3's indented tree and its arc diagram): every folder and file a row, down the
 // page, indented by depth; folders first, then files, each by name. A folder can be folded: its files then sit at its
 // row, hidden, and their relations are drawn to that row. Relations are arcs along a rail on the left of the rows.
+// The levels are a document's folders by default; any other levels can be given (a document's business term under its
+// subject area and subject), joined into a row's path by their own separator.
 
 /** A row's height and a level's indent, in the graph's units. */
 const TREE_ROW = 26, TREE_INDENT = 18, TREE_RAIL = 0, TREE_LEFT = 30;
@@ -11622,17 +11871,21 @@ const TREE_ROW = 26, TREE_INDENT = 18, TREE_RAIL = 0, TREE_LEFT = 30;
  * @param {{ path: string, name: string }[]} docs
  * @param {Set<string>} folded folder paths shown folded
  * @param {(d: number) => boolean} [shown] whether a document is shown at all (the filters)
+ * @param {{ partsOf?: (d: number) => string[], sep?: string, last?: string }} [o] a document's levels, outermost first
+ *   (its folders by default); what joins them into a row's path ("/" by default); a name whose rows come after the
+ *   others at its level (the documents of no term)
  * @returns {{ rows: TreeRow[], x: Float64Array, y: Float64Array, hidden: Uint8Array, rowOf: Int32Array }}
  */
-function treeLayout(docs, folded, shown = () => true) {
+function treeLayout(docs, folded, shown = () => true, o = {}) {
+  const partsOf = o.partsOf || ((i) => docs[i].path.split("/").slice(0, -1)), sep = o.sep ?? "/";
   const root = { name: "", path: "", folders: new Map(), files: [], count: 0 };
-  docs.forEach((d, i) => {
+  docs.forEach((_d, i) => {
     if (!shown(i)) return;
     let at = root;
     at.count++;
-    const parts = d.path.split("/").slice(0, -1);
+    const parts = partsOf(i);
     parts.forEach((p, k) => {
-      if (!at.folders.has(p)) at.folders.set(p, { name: p, path: parts.slice(0, k + 1).join("/"), folders: new Map(), files: [], count: 0 });
+      if (!at.folders.has(p)) at.folders.set(p, { name: p, path: parts.slice(0, k + 1).join(sep), folders: new Map(), files: [], count: 0 });
       at = at.folders.get(p);
       at.count++;
     });
@@ -11642,7 +11895,7 @@ function treeLayout(docs, folded, shown = () => true) {
   const x = new Float64Array(docs.length), y = new Float64Array(docs.length), hidden = new Uint8Array(docs.length).fill(1), rowOf = new Int32Array(docs.length).fill(-1);
   const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const place = (node, depth, foldedAt) => {
-    const folders = [...node.folders.values()].sort((a, b) => byName(a.name, b.name));
+    const folders = [...node.folders.values()].sort((a, b) => (a.name === o.last ? 1 : 0) - (b.name === o.last ? 1 : 0) || byName(a.name, b.name));
     const files = [...node.files].sort((a, b) => byName(docs[a].name, docs[b].name));
     for (const f of folders) {
       const isFolded = folded.has(f.path);
@@ -11682,7 +11935,623 @@ function railArc(ya, yb) {
   return [TREE_RAIL, ya, TREE_RAIL - bulge, ya, TREE_RAIL - bulge, yb, TREE_RAIL, yb];
 }
 
-// Where each document sits in the graph. Other modules import from here only.
+// Where each document sits in the graph, and how points in three dimensions are seen. Other modules import from here only.
+
+// Looking round a scene in three dimensions with a pointer, for the graph in 3D: a drag turns the camera round the
+// point it looks at, a right drag or a drag with Shift moves the picture, the wheel (or a pinch, on a touchpad as on a
+// screen) zooms about the pointer, and a press that does not move is a click. Between moves nothing runs: whoever
+// binds it draws a frame when told the camera changed. The view's corner shows the camera's angle as a small x, y, z
+// (domain/graph's gizmoEnds, which a term's map of its words draws too), on the scene's own canvas.
+
+
+/** How far a press moves before it is a drag, in pixels. */
+const DRAG_SLOP = 3;
+/** The axes' colours: x red, y green, z blue, as in modelling tools. */
+const AXIS_COLOURS = { x: "#e5534b", y: "#46a758", z: "#3e7ee8" };
+
+/**
+ * Binds the pointer on `el` to a camera.
+ * @param {HTMLElement} el
+ * @param {{ enabled?: () => boolean, camera: () => import("../../domain/graph/orbit.js").Camera,
+ *   view: () => { cx: number, cy: number }, changed: (kind: "orbit" | "pan" | "zoom") => void,
+ *   tap?: (sx: number, sy: number, e: PointerEvent) => void, hover?: (sx: number, sy: number, e: PointerEvent) => void,
+ *   double?: (sx: number, sy: number, e: MouseEvent) => void, grabbed?: (on: boolean) => void,
+ *   zoomMin?: number, zoomMax?: number }} o
+ */
+function bindOrbit(el, o) {
+  const on = () => (o.enabled ? o.enabled() : true);
+  const local = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const zoomMin = o.zoomMin ?? 0.01, zoomMax = o.zoomMax ?? 50;
+  /* the pointers down, by id, each where it was last; with two, a pinch */
+  const down = new Map();
+  let press = null, pinch = 0;
+  el.addEventListener("pointerdown", (e) => {
+    if (!on()) return;
+    el.setPointerCapture(e.pointerId);
+    const [sx, sy] = local(e);
+    down.set(e.pointerId, [sx, sy]);
+    if (down.size === 2) {
+      const [a, b] = [...down.values()];
+      pinch = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      press = press ? { ...press, moved: true } : null;
+      return;
+    }
+    press = { sx, sy, x: sx, y: sy, moved: false, pan: e.button === 2 || e.shiftKey || e.button === 1 };
+    if (o.grabbed) o.grabbed(true);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!on()) return;
+    const [sx, sy] = local(e);
+    if (!down.has(e.pointerId)) { if (o.hover) o.hover(sx, sy, e); return; }
+    down.set(e.pointerId, [sx, sy]);
+    const cam = o.camera();
+    if (down.size >= 2) {
+      const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch > 0 && d > 0) zoomAbout(cam, o.view(), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch, zoomMin, zoomMax);
+      pinch = d;
+      o.changed("zoom");
+      return;
+    }
+    if (!press) return;
+    if (!press.moved && Math.abs(sx - press.sx) + Math.abs(sy - press.sy) > DRAG_SLOP) press.moved = true;
+    if (!press.moved) return;
+    const dx = sx - press.x, dy = sy - press.y;
+    press.x = sx;
+    press.y = sy;
+    if (press.pan) { cam.panX += dx; cam.panY += dy; o.changed("pan"); }
+    else { orbitBy(cam, dx, dy); o.changed("orbit"); }
+  });
+  const up = (e, cancelled) => {
+    if (!down.has(e.pointerId)) return;
+    down.delete(e.pointerId);
+    if (down.size) return;
+    const p = press;
+    press = null;
+    pinch = 0;
+    if (o.grabbed) o.grabbed(false);
+    if (!cancelled && p && !p.moved && o.tap) { const [sx, sy] = local(e); o.tap(sx, sy, e); }
+  };
+  el.addEventListener("pointerup", (e) => up(e, false));
+  el.addEventListener("pointercancel", (e) => up(e, true));
+  el.addEventListener("contextmenu", (e) => { if (on()) e.preventDefault(); });
+  el.addEventListener("dblclick", (e) => { if (on() && o.double) { const [sx, sy] = local(e); o.double(sx, sy, e); } });
+  el.addEventListener("wheel", (e) => {
+    if (!on()) return;
+    e.preventDefault();
+    const [sx, sy] = local(e);
+    zoomAbout(o.camera(), o.view(), sx, sy, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.01 : 0.0015)), zoomMin, zoomMax);
+    o.changed("zoom");
+  }, { passive: false });
+}
+
+/**
+ * The camera's angle as a small x, y, z at (x, y) on `ctx`: each axis's positive end a dot with its letter, its negative
+ * end a faint dot, the far ones dimmer, the nearest drawn last.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ yaw: number, pitch: number }} cam
+ * @param {{ ink: string, panel: string }} c the colours of the letters and of the disc behind
+ */
+function drawGizmo(ctx, x, y, len, cam, c) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, len + 10, 0, Math.PI * 2);
+  ctx.fillStyle = c.panel;
+  ctx.globalAlpha = 0.72;
+  ctx.fill();
+  ctx.font = `600 9px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = "round";
+  for (const g of gizmoEnds(cam.yaw, cam.pitch, len)) {
+    const colour = AXIS_COLOURS[g.name], far = g.z > 0 ? 0.45 : 1;
+    ctx.fillStyle = ctx.strokeStyle = colour;
+    if (!g.pos) {
+      ctx.globalAlpha = 0.25 * far;
+      ctx.beginPath();
+      ctx.arc(x + g.x, y + g.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    ctx.globalAlpha = far;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + g.x, y + g.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + g.x, y + g.y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillText(g.name, x + g.x, y + g.y + 0.5);
+  }
+  ctx.restore();
+}
+
+/** Whether the person asked for less motion: then a camera jumps where it would fly. */
+function lessMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+// Looking round a scene in three dimensions: the pointer bound to a camera, the corner's axes. Other modules import
+// from here only.
+
+// The network in 3D: each document where the force layout put it on the plane, and at a depth (domain/graph's
+// layoutDepth) seeded by the first main direction of the space of meaning, so that documents about the same lie at
+// about the same depth. Seen from the front the 3D graph is the 2D one: switching turns the camera from the front and
+// lifts the depths out of the plane over TURN_MS, and back.
+//
+// A frame projects every node at once into typed arrays (domain/graph's projectPoints), then draws far to near in
+// BANDS slices of depth, each slice's nodes gathered by colour and fade into one path, filled once and outlined once:
+// a few dozen calls a frame, not a few thousand. Links are straight, gathered the same way by their colours and their
+// fade with depth. Nearer is larger and stronger; farther smaller and fainter. While the view moves (a drag, the
+// wheel, a flight) only each document's strongest link is drawn and no name but the selection's; IDLE_MS after it
+// stops the whole frame is drawn once, with the names of the nearest and most related documents and the topics'.
+// Nothing is drawn when nothing moves.
+
+
+const TURN_MS = 650, FLY3_MS = 450, DEPTH_MS = 420, IDLE_MS = 140;
+const BANDS = 8;
+/* links behind the lit ones, at rest and while moving: the most drawn, and the most a document keeps */
+const BACK3_IDLE = 3000, BACK3_MOVING = 900, PER3_IDLE = 3, PER3_MOVING = 1;
+const LIT3_MANY = 240, LIT3_ALL = 900, OWN3 = 12, LABEL3_TOP = 30;
+/** Where the camera rests in 3D: turned a little left, tipped a little down. */
+const REST3 = { yaw: -0.5, pitch: 0.36 };
+const ease3 = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const rgba3 = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/**
+ * The 3D graph, drawn on the graph's canvas with the graph's state (`h`, read through its getters).
+ * @param {any} h
+ */
+function createGraph3d(h) {
+  const { app, canvas, ctx } = h;
+  let cam = createCamera(), mode = "2d", turn = null, flight = null, lastMove = 0, grabbed = false, idleTimer = 0;
+  /* how far the depths are out of the plane, 0 (flat, 2D) to 1 */
+  let lift = 0;
+  /* the depths: made for a layout once it has settled (and before, for the place it had then), eased when made again */
+  let depth = null, depthFrom = null, depthT0 = 0;
+  let P = projection(0), Z = new Float64Array(0), Y = new Float64Array(0), sceneR = 1;
+  let drawn = [];
+  const size = () => h.size();
+  const view = () => ({ cx: size().w / 2, cy: size().h / 2, radius: sceneR });
+  const request = () => h.request();
+
+  /* the seed of the depths: each document's place along the first main direction of the space of meaning (power
+     iteration over the documents' vectors, centred), kept for the space it was made from */
+  let seedOf = null;
+  const seed = () => {
+    const c = app.corpus, lsa = c && c.lsa;
+    if (!lsa) return null;
+    if (seedOf && seedOf.lsa === lsa) return seedOf.v;
+    const k = lsa.k, n = lsa.docs.length / k, mean = new Float64Array(k);
+    for (let d = 0; d < n; d++) for (let c2 = 0; c2 < k; c2++) mean[c2] += lsa.docs[d * k + c2] / n;
+    let w = Float64Array.from({ length: k }, (_x, c2) => Math.sin(c2 * 12.9898) + 0.5);
+    const s = new Float64Array(n);
+    for (let it = 0; it < 30; it++) {
+      for (let d = 0; d < n; d++) { let t = 0; for (let c2 = 0; c2 < k; c2++) t += (lsa.docs[d * k + c2] - mean[c2]) * w[c2]; s[d] = t; }
+      const next = new Float64Array(k);
+      for (let d = 0; d < n; d++) for (let c2 = 0; c2 < k; c2++) next[c2] += (lsa.docs[d * k + c2] - mean[c2]) * s[d];
+      const l = Math.hypot(...next) || 1;
+      w = next.map((x) => x / l);
+    }
+    seedOf = { lsa, v: s };
+    return s;
+  };
+  const makeDepth = () => {
+    const L = h.L();
+    if (!L) return;
+    const settled = L.alpha < 0.01, sd = seed();
+    if (depth && depth.L === L && (depth.settled || !settled) && depth.n === L.n) return;
+    const next = layoutDepth(L.x, L.y, app.corpus.edges, sd && sd.length === L.n ? sd : null);
+    if (depth && depth.n === L.n && Z.length === L.n && !lessMotion()) { depthFrom = Float64Array.from(Z.subarray(0, L.n)); depthT0 = performance.now(); }
+    else depthFrom = null;
+    depth = { L, settled, n: L.n, z: next };
+  };
+
+  /* the camera that shows the 2D view as it is: from the front, the point at the canvas's centre looked at */
+  const fromFlat = (v) => {
+    const { w, h: hh } = size();
+    return createCamera({ zoom: v.k, tx: (w / 2 - v.tx) / v.k, ty: (v.ty - hh / 2) / v.k, tz: 0 });
+  };
+  /** The 2D view this camera shows when seen from the front with the depths flat. */
+  const toFlat = (c) => {
+    const { w, h: hh } = size();
+    return { k: c.zoom, tx: w / 2 + c.panX - c.tx * c.zoom, ty: hh / 2 + c.panY + c.ty * c.zoom };
+  };
+
+  /** Turns to 3D from the 2D view `v`. */
+  const enter = (v) => {
+    makeDepth();
+    cam = fromFlat(v);
+    mode = "3d";
+    const to = { ...cam, ...REST3, zoom: cam.zoom * 0.92 };
+    if (lessMotion()) { cam = to; lift = 1; turn = null; }
+    else turn = { from: { ...cam }, to, lift0: lift, lift1: 1, t0: performance.now(), done: null };
+    request();
+  };
+  /** Turns back to 2D; `done` is told the 2D view to take up once the camera faces front and the depths are flat. */
+  const leave = (done) => {
+    const to = { ...cam, yaw: 0, pitch: 0, tz: 0 };
+    const finish = () => { mode = "2d"; lift = 0; turn = null; done(toFlat(cam)); };
+    if (lessMotion()) { cam = to; finish(); return; }
+    turn = { from: { ...cam }, to, lift0: lift, lift1: 0, t0: performance.now(), done: finish };
+    request();
+  };
+  const fly = (to, animate = true) => {
+    if (!animate || lessMotion()) { cam = to; flight = null; request(); return; }
+    flight = { from: { ...cam }, to, t0: performance.now() };
+    request();
+  };
+  const moved = () => {
+    lastMove = performance.now();
+    flight = null;
+    h.unfollow();
+    request();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(request, IDLE_MS + 20);
+  };
+
+  /** Advances the turn, a flight and the depths' easing; true while any goes on. */
+  const step = (now) => {
+    let busy = false;
+    if (turn) {
+      const u = Math.min(1, (now - turn.t0) / TURN_MS), e = ease3(u);
+      /* a drag during the turn takes the camera; the depths still lift */
+      if (!turn.free) cam = lerpCamera(turn.from, turn.to, e);
+      lift = turn.lift0 + (turn.lift1 - turn.lift0) * e;
+      if (u >= 1) { const t = turn; turn = null; if (t.done) t.done(); }
+      else busy = true;
+    }
+    if (flight) {
+      const u = Math.min(1, (now - flight.t0) / FLY3_MS);
+      cam = lerpCamera(flight.from, flight.to, 1 - Math.pow(1 - u, 3));
+      if (u >= 1) flight = null;
+      else busy = true;
+    }
+    if (depthFrom && now - depthT0 < DEPTH_MS) busy = true;
+    return busy;
+  };
+  const moving = () => grabbed || !!turn || !!flight || performance.now() - lastMove < IDLE_MS;
+
+  /* every node projected: x and y the layout's (y up), z its depth lifted out of the plane */
+  const project = () => {
+    const L = h.L(), px = h.px(), py = h.py(), n = L.n;
+    makeDepth();
+    if (P.sx.length !== n) { P = projection(n); Z = new Float64Array(n); Y = new Float64Array(n); }
+    const z = depth.z, now = performance.now();
+    const u = depthFrom ? Math.min(1, (now - depthT0) / DEPTH_MS) : 1, e = ease3(u);
+    for (let i = 0; i < n; i++) { Y[i] = -py[i]; Z[i] = (depthFrom ? depthFrom[i] + (z[i] - depthFrom[i]) * e : z[i]) * lift; }
+    if (u >= 1) depthFrom = null;
+    sceneR = Math.max(1, sceneBounds(px, Y, depth.z, n, h.shown).r);
+    projectPoints(cam, view(), px, Y, Z, n, P);
+  };
+
+  /** The camera that frames what is shown (or `ids`), looking at its middle. */
+  const frameOf = (ids) => {
+    const L = h.L();
+    if (!L) return null;
+    const px = h.px(), set = ids ? new Set(ids) : null;
+    const b = sceneBounds(px, Y.length === L.n ? Y : Float64Array.from(h.py(), (v) => -v), Z.length === L.n ? Z : new Float64Array(L.n), L.n, (i) => h.shown(i) && (!set || set.has(i)));
+    const { w, h: hh } = size(), room = Math.max(120, Math.min(w - (ids ? h.coveredRight() : 0), hh) * 0.4);
+    const zoom = Math.min(ids ? Math.max(cam.zoom, 0.5) : 4, room / (b.r * perspective(-1)));
+    return { ...cam, tx: b.x, ty: b.y, tz: b.z, zoom, panX: ids ? -Math.min(h.coveredRight() / 2, w * 0.2) : 0, panY: 0 };
+  };
+  const fit = (animate = true) => {
+    const to = frameOf(null);
+    if (!to) return false;
+    /* framed while turning in: where the turn ends moves, not the camera */
+    if (turn && !turn.free && !turn.done) { Object.assign(turn.to, { tx: to.tx, ty: to.ty, tz: to.tz, zoom: to.zoom * 0.92, panX: 0, panY: 0 }); return true; }
+    fly(to, animate);
+    return true;
+  };
+
+  const nodeR = (i) => Math.max(2, h.radius()[i] * Math.min(1.7, Math.max(0.6, Math.sqrt(cam.zoom))) * P.f[i] * h.grow(i));
+  const nodeAt = (sx, sy) => {
+    const L = h.L();
+    if (!L || P.sx.length !== L.n) return -1;
+    let best = -1, bestZ = Infinity;
+    for (let i = 0; i < L.n; i++) {
+      if (!h.shown(i)) continue;
+      const r = nodeR(i) + 3, dx = P.sx[i] - sx, dy = P.sy[i] - sy;
+      if (dx * dx + dy * dy <= r * r && P.z[i] < bestZ) { best = i; bestZ = P.z[i]; }
+    }
+    return best;
+  };
+  const edgeAt = (sx, sy) => {
+    let best = null, bestD = 36;
+    const active = h.active();
+    for (const [e, ax, ay, bx, by] of drawn) {
+      if (active && !(active.has(e.a) && active.has(e.b)) && app.state.link !== e) continue;
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / l2));
+      const d = (ax + t * dx - sx) ** 2 + (ay + t * dy - sy) ** 2;
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  };
+
+  /* the depth of a node as a fade: 1 at the nearest shown, down to 0.3 at the farthest, eased in with the lift */
+  let fmin = 1, frange = 0;
+  const depthFade = (f) => (frange < 1e-4 ? 1 : 1 - (1 - (f - fmin) / frange) * 0.7 * lift);
+  const bandOf = (f) => (frange < 1e-4 ? BANDS - 1 : Math.min(BANDS - 1, Math.floor(((f - fmin) / frange) * BANDS)));
+
+  function drawBack(motion, n, vis) {
+    const colours = h.rgb(), dark = h.dark(), alpha = h.alpha(), { w, h: hh } = size();
+    const per = motion ? PER3_MOVING : PER3_IDLE, budget = motion ? BACK3_MOVING : BACK3_IDLE, at = new Uint8Array(n), buckets = new Map();
+    let count = 0;
+    for (const e of h.edgeOrder()) {
+      if (!vis[e.a] || !vis[e.b] || h.isLit(e)) continue;
+      if (at[e.a] >= per && at[e.b] >= per) continue;
+      const ax = P.sx[e.a], ay = P.sy[e.a], bx = P.sx[e.b], by = P.sy[e.b];
+      if ((ax < 0 && bx < 0) || (ax > w && bx > w) || (ay < 0 && by < 0) || (ay > hh && by > hh)) continue;
+      const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(h.grow(e.a), h.grow(e.b)) * depthFade((P.f[e.a] + P.f[e.b]) / 2);
+      const a = (0.07 + 0.33 * e.weight) * fade * (dark ? 0.7 : 1);
+      if (a < 0.02) continue;
+      at[e.a]++;
+      at[e.b]++;
+      drawn.push([e, ax, ay, bx, by]);
+      const fa = h.familyOf(e.a), fb = h.familyOf(e.b), qa = Math.max(1, Math.round(a * 20)), qw = Math.round(e.weight * 3);
+      const key = (fa < fb ? fa + fb : fb + fa) + qa + "|" + qw + (e.kind === "same" ? "d" : "");
+      let bk = buckets.get(key);
+      if (!bk) {
+        const ca = colours[fa] || colours.edge, cb = colours[fb] || colours.edge;
+        bk = { path: new Path2D(), colour: rgba3([(ca[0] + cb[0]) >> 1, (ca[1] + cb[1]) >> 1, (ca[2] + cb[2]) >> 1], qa / 20), width: 0.5 + qw * 0.3, dash: e.kind === "same" };
+        buckets.set(key, bk);
+      }
+      bk.path.moveTo(ax, ay);
+      bk.path.lineTo(bx, by);
+      if (++count >= budget) break;
+    }
+    for (const bk of buckets.values()) {
+      ctx.strokeStyle = bk.colour;
+      ctx.lineWidth = bk.width;
+      ctx.setLineDash(bk.dash ? [5, 4] : []);
+      ctx.stroke(bk.path);
+    }
+    ctx.setLineDash([]);
+  }
+
+  function drawLit(vis, pills, motion) {
+    const active = h.active(), hoverEdge = h.hoverEdge();
+    if (!active && !hoverEdge && !app.state.link) return;
+    const colours = h.rgb(), alpha = h.alpha(), sel = app.state.selected;
+    const many = !!active && !app.state.link && (!!app.state.matches || !!app.state.group);
+    const budget = many ? LIT3_MANY : LIT3_ALL, litAt = new Uint8Array(vis.length);
+    let count = 0, own = 0;
+    for (const e of h.edgeOrder()) {
+      if (!h.isLit(e) || !vis[e.a] || !vis[e.b]) continue;
+      if (many && hoverEdge !== e) {
+        if (sel >= 0 && (e.a === sel || e.b === sel)) { if (own >= OWN3) continue; own++; }
+        else if (litAt[e.a] >= 3 || litAt[e.b] >= 3) continue;
+        litAt[e.a]++;
+        litAt[e.b]++;
+      }
+      const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(h.grow(e.a), h.grow(e.b));
+      const a = 0.85 * fade * (0.55 + 0.45 * depthFade((P.f[e.a] + P.f[e.b]) / 2));
+      if (a < 0.02) continue;
+      const ax = P.sx[e.a], ay = P.sy[e.a], bx = P.sx[e.b], by = P.sy[e.b];
+      drawn.push([e, ax, ay, bx, by]);
+      const ca = colours[h.familyOf(e.a)] || colours.edge, cb = colours[h.familyOf(e.b)] || colours.edge;
+      const grad = ctx.createLinearGradient(ax, ay, bx, by);
+      grad.addColorStop(0, rgba3(ca, a));
+      grad.addColorStop(1, rgba3(cb, a));
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = (0.6 + 1.2 * e.weight) * 1.15 * (hoverEdge === e || app.state.link === e ? 1.5 : 1) * Math.sqrt((P.f[e.a] + P.f[e.b]) / 2);
+      ctx.setLineDash(e.kind === "same" ? [5, 4] : []);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      if (!motion && pills && (e.why.length || e.kind === "link")) pills.push({ text: e.kind === "link" && !e.why.length ? "↔ link" : e.why[0], x: (ax + bx) / 2, y: (ay + by) / 2, pill: true, priority: 2.5, alpha: fade, weight: e.kind === "link" ? 2 : e.weight });
+      if (++count >= budget) break;
+    }
+    ctx.setLineDash([]);
+  }
+
+  function drawNodes(order, motion) {
+    const colours = h.colours(), rgb = h.rgb(), alpha = h.alpha(), docs = app.corpus.docs, dark = h.dark(), { w, h: hh } = size();
+    const sel = app.state.selected, hov = h.hover(), marks = app.state.matches && !h.active() ? app.state.matches : null;
+    /* each band of depth, far first: its nodes gathered by colour and fade */
+    const bands = Array.from({ length: BANDS }, () => new Map());
+    const letters = [];
+    for (const i of order) {
+      if (i === sel || i === hov) continue;
+      const x = P.sx[i], y = P.sy[i], r = nodeR(i);
+      if (r <= 0.3 || x < -r - 20 || y < -r - 20 || x > w + r + 20 || y > hh + r + 20) continue;
+      const unreadable = !!docs[i].unreadable, a = Math.round(alpha[i] * depthFade(P.f[i]) * 10) / 10;
+      if (a <= 0) continue;
+      const key = (unreadable ? "none" : docs[i].family) + "|" + a, band = bands[bandOf(P.f[i])];
+      let bk = band.get(key);
+      if (!bk) { bk = { path: new Path2D(), fam: unreadable ? "none" : docs[i].family, unreadable, a, marks: null }; band.set(key, bk); }
+      bk.path.moveTo(x + r, y);
+      bk.path.arc(x, y, r, 0, Math.PI * 2);
+      if (marks && marks.has(i)) { if (!bk.marks) bk.marks = []; bk.marks.push([x, y, r]); }
+      if (!motion && r >= 8.5 && !unreadable) letters.push([i, x, y, r, a]);
+    }
+    ctx.lineWidth = 1.2;
+    for (const band of bands) {
+      for (const bk of band.values()) {
+        ctx.globalAlpha = bk.a;
+        if (bk.marks) {
+          ctx.fillStyle = rgba3(rgb.mark, dark ? 0.55 : 0.9);
+          ctx.beginPath();
+          for (const [x, y, r] of bk.marks) { ctx.moveTo(x + r + 5, y); ctx.arc(x, y, r + 5, 0, Math.PI * 2); }
+          ctx.fill();
+        }
+        if (bk.unreadable) {
+          ctx.fillStyle = colours.panel;
+          ctx.fill(bk.path);
+          ctx.setLineDash([3, 2]);
+          ctx.strokeStyle = colours.none;
+          ctx.stroke(bk.path);
+          ctx.setLineDash([]);
+          continue;
+        }
+        ctx.fillStyle = colours[bk.fam];
+        ctx.fill(bk.path);
+        ctx.strokeStyle = colours.bg;
+        ctx.stroke(bk.path);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (letters.length) {
+      ctx.fillStyle = dark ? "rgba(10,12,16,.82)" : "rgba(255,255,255,.95)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const [i, x, y, r, a] of letters) {
+        ctx.globalAlpha = a;
+        ctx.font = `700 ${Math.round(r * 0.95)}px ${h.sans}`;
+        ctx.fillText(h.glyph[docs[i].family] || "", x, y + 0.5);
+      }
+      ctx.textAlign = "start";
+      ctx.globalAlpha = 1;
+    }
+    /* the hovered and the selected, last, on top, as in 2D */
+    for (const i of hov === sel ? [sel] : [hov, sel]) {
+      if (i < 0 || !h.shown(i)) continue;
+      const x = P.sx[i], y = P.sy[i], r = nodeR(i), doc = docs[i], c = rgb[doc.family] || rgb.none;
+      ctx.globalAlpha = Math.max(0.4, alpha[i]);
+      ctx.shadowColor = rgba3(c, 0.85);
+      ctx.shadowBlur = i === sel ? 18 : 10;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = doc.unreadable ? colours.panel : colours[doc.family];
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = i === sel ? 2.5 : 1.5;
+      ctx.strokeStyle = i === sel ? colours.ink : colours.bg;
+      ctx.stroke();
+      if (r >= 8.5 && !doc.unreadable) {
+        ctx.fillStyle = dark ? "rgba(10,12,16,.82)" : "rgba(255,255,255,.95)";
+        ctx.font = `700 ${Math.round(r * 0.95)}px ${h.sans}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(h.glyph[doc.family] || "", x, y + 0.5);
+        ctx.textAlign = "start";
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* names: the selection's and the hovered always; at rest, what is lit, the most related of the nearer half, one a
+     patch of the screen when zoomed in, and the topics at their members' middle */
+  function labelsOf(order, motion, labels) {
+    const sel = app.state.selected, hov = h.hover(), active = h.active(), docs = app.corpus.docs, alpha = h.alpha(), { w, h: hh } = size();
+    const name = (i, must) => labels.push({ text: docs[i].name, x: P.sx[i] + nodeR(i) + 5, y: P.sy[i], bold: i === sel, must, priority: must ? 4 : active && active.has(i) ? 2 : 1 + h.importance()[i] / 1e6, alpha: Math.max(alpha[i], 0.2) * depthFade(P.f[i]) });
+    for (const i of [sel, hov]) if (i >= 0 && h.shown(i)) name(i, true);
+    if (motion || !h.showLabels()) return;
+    const near = fmin + frange * 0.45, top = new Set();
+    for (const i of h.rank()) { if (top.size >= LABEL3_TOP) break; if (h.shown(i) && P.f[i] >= near) top.add(i); }
+    const cell = new Map();
+    if (cam.zoom >= 0.6) for (const i of order) {
+      if (P.f[i] < near || P.sx[i] < 0 || P.sy[i] < 0 || P.sx[i] > w || P.sy[i] > hh) continue;
+      const key = Math.floor(P.sx[i] / 180) + "," + Math.floor(P.sy[i] / 70), j = cell.get(key);
+      if (j === undefined || P.f[i] > P.f[j]) cell.set(key, i);
+    }
+    const spread = new Set(cell.values());
+    for (const i of order) {
+      if (i === sel || i === hov) continue;
+      if (active && !active.has(i)) continue;
+      if (!(active && active.has(i)) && !top.has(i) && !spread.has(i)) continue;
+      name(i, false);
+    }
+    const g = h.groupsOf();
+    if (!g || active) return;
+    const sums = new Map();
+    for (const i of order) {
+      const k = g.of[i];
+      if (k < 0) continue;
+      const s = sums.get(k) || { x: 0, y: 0, top: Infinity, n: 0, f: 0 };
+      s.x += P.sx[i]; s.f += P.f[i]; s.n++; s.top = Math.min(s.top, P.sy[i]);
+      sums.set(k, s);
+    }
+    for (const [k, s] of sums) if (s.n >= 3 && g.names[k]) labels.push({ text: g.names[k], x: s.x / s.n, y: s.top - 16, group: true, priority: 3, alpha: depthFade(s.f / s.n) });
+  }
+
+  /** Draws the frame; the 2D grid fades out as the depths lift. */
+  const draw = () => {
+    const L = h.L(), { w, h: hh } = size();
+    drawn = [];
+    if (!L || !app.corpus) return;
+    project();
+    const n = L.n, vis = h.vis(), motion = moving();
+    let lo = Infinity, hi = -Infinity;
+    const order = [];
+    for (let i = 0; i < n; i++) if (h.shown(i)) { order.push(i); lo = Math.min(lo, P.f[i]); hi = Math.max(hi, P.f[i]); }
+    fmin = Number.isFinite(lo) ? lo : 1;
+    frange = Number.isFinite(hi) ? hi - lo : 0;
+    if (lift < 1) h.drawGrid(toFlat(cam), 1 - lift);
+    drawBack(motion, n, vis);
+    const labels = [], pills = [];
+    drawLit(vis, pills, motion);
+    order.sort((a, b) => P.f[a] - P.f[b]);
+    drawNodes(order, motion);
+    const pulse = h.pulse();
+    if (pulse && pulse.i === app.state.selected && h.shown(pulse.i)) {
+      const f = (performance.now() - pulse.t0) / h.pulseMs;
+      if (f < 1) {
+        ctx.beginPath();
+        ctx.arc(P.sx[pulse.i], P.sy[pulse.i], nodeR(pulse.i) + 4 + f * 26, 0, Math.PI * 2);
+        ctx.strokeStyle = rgba3(h.rgb().accent || [200, 30, 50], 0.85 * (1 - f));
+        ctx.lineWidth = 3 * (1 - f) + 1;
+        ctx.stroke();
+      }
+    }
+    labelsOf(order, motion, labels);
+    pills.sort((a, b) => b.weight - a.weight);
+    h.drawLabels([...labels, ...pills.slice(0, 12)]);
+    if (lift > 0.02) {
+      ctx.globalAlpha = Math.min(1, lift * 1.5);
+      drawGizmo(ctx, w - 46, hh - 46, 22, cam, { ink: h.colours().ink, panel: h.colours().panel });
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  /** Brings documents into view: the camera flies to look at their middle, near enough to tell them apart. */
+  const reveal = (ids) => {
+    if (!ids.length || P.sx.length !== h.L().n) return;
+    const { w, h: hh } = size(), right = w - Math.max(200, h.coveredRight());
+    if (ids.every((j) => P.sx[j] > 40 && P.sy[j] > 40 && P.sx[j] < right && P.sy[j] < hh - 40)) return;
+    const to = frameOf(ids);
+    if (to) fly(to, true);
+  };
+
+  bindOrbit(canvas, {
+    enabled: () => h.is3d() && !(turn && turn.done),
+    camera: () => { if (turn) turn.free = true; return cam; },
+    view,
+    changed: moved,
+    grabbed: (on) => { grabbed = on; canvas.classList.toggle("dragging", on); if (!on) moved(); },
+    tap: (sx, sy) => h.tap(nodeAt(sx, sy), nodeAt(sx, sy) < 0 ? edgeAt(sx, sy) : null),
+    hover: (sx, sy) => { const i = nodeAt(sx, sy); h.hoverAt(sx, sy, i, i < 0 ? edgeAt(sx, sy) : null); },
+    zoomMin: 0.02,
+    zoomMax: 12,
+  });
+
+  return {
+    enter,
+    leave,
+    step,
+    draw,
+    fit,
+    reveal,
+    nodeAt,
+    edgeAt,
+    /** Whether the graph is in 3D or turning to or from it. */
+    on: () => mode === "3d",
+    busy: () => !!turn || !!flight || !!depthFrom,
+    turning: () => !!turn,
+    zoomBy: (by) => { const v = view(); zoomAbout(cam, v, v.cx, v.cy, by, 0.02, 12); moved(); },
+    screenOf: (i) => (P.sx.length > i ? [P.sx[i], P.sy[i]] : null),
+    camera: () => ({ ...cam }),
+    /** Each document's depth (before the lift), for the tests. */
+    depths: () => (depth ? Array.from(depth.z) : []),
+    /** The depths made again (the layout or the links changed). */
+    forget: () => { depth = null; depthFrom = null; },
+    /** The camera from the 2D view, at once (a folder read while in 3D). */
+    reset: (v) => { cam = { ...fromFlat(v), ...REST3 }; lift = 1; turn = null; },
+  };
+}
 
 // A group's outline: the convex hull of its nodes' centres widened by a margin (domain/graph/hull.js: its sides moved
 // out, an arc at each corner, so it has no corner). It is one path, filled once at a low opacity and its rim stroked
@@ -11725,7 +12594,8 @@ function drawRoundHull(ctx, points, margin, o) {
 // minimap; under it, how alike two documents must be and how many links each keeps. Dragging empty space pans, the
 // wheel zooms (scrolls, in the tree, which moves only up and down). Nothing is dragged about but the view.
 // With the graph focused, the arrow keys go from the selected document to its neighbours, Esc clears, + and - zoom, 0
-// fits.
+// fits. The network can be seen in 3D (graph3d.js), turned by a drag. The tree's levels are the folders, or, while the
+// side panel shows the business terms, each document's strongest term under its subject area and subject.
 
 
 const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", sql: "--doc-sql", chat: "--doc-chat", image: "--doc-image", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
@@ -11777,7 +12647,7 @@ function mountGraph(app, values) {
   const mctx = mini.getContext("2d");
   const tip = document.getElementById("gtip"), note = document.getElementById("gnote"), empty = document.getElementById("gempty");
   const legend = document.getElementById("glegend"), clearBtn = document.getElementById("gclear");
-  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape");
+  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape"), dimsSeg = document.getElementById("gdims");
   const live = document.createElement("div");
   live.className = "sr";
   live.setAttribute("aria-live", "polite");
@@ -11795,7 +12665,12 @@ function mountGraph(app, values) {
   const groupBy = { topics: groupsKept.includes("topics"), folders: groupsKept.includes("folders") };
   let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true, compact = false;
   let shape = ["network", "tree", "radial"].includes(values.shape) ? values.shape : "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
-  const folded = new Set();
+  /* the tree's folded rows, by what its levels are: the folders, or the business terms (while the side panel shows them) */
+  const foldedBy = { folders: new Set(), terms: new Set() };
+  let treeBy = "folders", folded = foldedBy.folders, termTree = null;
+  /* the network in 2D or 3D, remembered */
+  let dims = values.dims === "3d" ? "3d" : "2d", g3 = null;
+  const is3d = () => shape === "network" && !!g3 && g3.on();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const readColours = () => {
@@ -11912,6 +12787,7 @@ function mountGraph(app, values) {
     return bottom >= top ? top : Math.min(top, Math.max(bottom, ty));
   };
   function fit(animate = true) {
+    if (is3d()) return g3.fit(animate);
     const to = frameOf(null);
     if (!to) return false;
     fly(to, animate);
@@ -11961,7 +12837,11 @@ function mountGraph(app, values) {
       while (moving && performance.now() - t0 < FRAME_BUDGET);
     }
     placeNodes();
-    if (follow && moving) { const to = frameOf(null); if (to) view = to; }
+    if (follow && moving) {
+      if (is3d()) g3.fit(false);
+      else { const to = frameOf(null); if (to) view = to; }
+    }
+    const busy3 = is3d() && g3.step(performance.now());
     const dt = lastT ? Math.min(64, t - lastT) : 16;
     lastT = t;
     let easing = false;
@@ -11979,16 +12859,18 @@ function mountGraph(app, values) {
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
-    if (moving || easing || flight || tween || growing || (pulse && performance.now() - pulse.t0 < PULSE_MS)) request();
+    if (moving || easing || flight || tween || growing || busy3 || (pulse && performance.now() - pulse.t0 < PULSE_MS)) request();
     else lastT = 0;
   }
 
-  function drawGrid() {
-    let gap = 24 * view.k;
+  function drawGrid(v = view, a = 1) {
+    let gap = 24 * v.k;
     while (gap < 14) gap *= 2;
     ctx.fillStyle = colours.grid;
-    const ox = ((view.tx % gap) + gap) % gap, oy = ((view.ty % gap) + gap) % gap;
+    ctx.globalAlpha = a;
+    const ox = ((v.tx % gap) + gap) % gap, oy = ((v.ty % gap) + gap) % gap;
     for (let x = ox; x < size.w; x += gap) for (let y = oy; y < size.h; y += gap) ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8);
+    ctx.globalAlpha = 1;
   }
 
   /* Network: the groups as rounded outlines: topics (named by their heaviest words) or folders filled; with both,
@@ -12341,7 +13223,7 @@ function mountGraph(app, values) {
     const rowPx = TREE_ROW * k, line = fs + 3, named = new Set();
     if (rowPx < line) {
       const sel = app.state.selected, own = new Set();
-      if (sel >= 0) { const parts = app.corpus.docs[sel].path.split("/").slice(0, -1); for (let n = 1; n <= parts.length; n++) own.add(parts.slice(0, n).join("/")); }
+      if (sel >= 0) { const parts = treeParts(sel); for (let n = 1; n <= parts.length; n++) own.add(parts.slice(0, n).join(treeSep())); }
       const taken = new Set();
       const free = (y) => { const b = Math.floor(y / line); return !taken.has(b) && !taken.has(b - 1) && !taken.has(b + 1); };
       const cands = tree.rows.filter((r) => r.kind === "folder" && r.y >= top && r.y <= bottom);
@@ -12530,6 +13412,7 @@ function mountGraph(app, values) {
     if (!ctx) return;
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
+    if (is3d() && L && app.corpus) { mini.hidden = true; g3.draw(); return; }
     drawGrid();
     if (!L || !app.corpus) { drawMini(); return; }
     const labels = [], pills = [];
@@ -12662,11 +13545,42 @@ function mountGraph(app, values) {
     if (groupBy.folders) out.push(...app.corpus.docs[i].path.split("/").slice(0, -1));
     return out;
   };
+  /* the tree's levels for a document: its folders; or, by the terms, its strongest term (the one whose names weigh most
+     in it, by the index's TF-IDF of their words) under that term's subject area and subject, a document of no term
+     under one row of its own */
+  const treeSep = () => (treeBy === "terms" ? "\u001f" : "/");
+  const termPartsOf = (i) => {
+    const by = termDocs(app), c = app.corpus, none = app.t("graph.tree.noTerm");
+    if (!by || !c) return [none];
+    if (!termTree || termTree.by !== by) {
+      const best = new Map();
+      for (const t of app.state.glossary.terms) {
+        const docs = by.get(t.id);
+        if (!docs) continue;
+        for (const [d, forms] of docs) {
+          const v = c.index && c.index.vectors[d];
+          let score = 0;
+          for (const f of forms) {
+            const words = termsOf(f);
+            let sum = 0;
+            for (const w of words) sum += (v && v.get(w)) || 0;
+            score = Math.max(score, sum / Math.max(1, words.length));
+          }
+          const cur = best.get(d);
+          if (!cur || score > cur[0]) best.set(d, [score, t]);
+        }
+      }
+      termTree = { by, parts: new Map([...best].map(([d, [, t]]) => [d, [...t.path.filter(Boolean), t.name]])) };
+    }
+    return termTree.parts.get(i) || [none];
+  };
+  const treeParts = (i) => (treeBy === "terms" ? termPartsOf(i) : app.corpus.docs[i].path.split("/").slice(0, -1));
+  const makeTree = () => treeLayout(app.corpus.docs, folded, (k) => app.visible(k), { partsOf: treeParts, sep: treeSep(), last: app.t("graph.tree.noTerm") });
   /* the tree's and the circle's places, made again when the filters, the folded folders or the groups change */
   const reshapes = () => {
     if (!app.corpus) return;
     const docs = app.corpus.docs;
-    tree = treeLayout(docs, folded, (i) => app.visible(i));
+    tree = makeTree();
     radial = radialLayout(docs, (i) => app.visible(i), groupKeyOf);
     bundles = new Map();
   };
@@ -12700,13 +13614,18 @@ function mountGraph(app, values) {
     if (compact) setCompact(L, vis.slice());
     if (reduced() && shape === "network") layoutRun(L, 400);
     reshape(!!old);
+    if (g3) g3.forget();
     if (follow) fit(false);
+    /* 3D as left: the camera turns from the 2D view as the folder grows in */
+    if (dims === "3d" && shape === "network" && g3 && !g3.on()) g3.enter(view);
     request();
   };
   const renderChrome = () => {
     const c = app.corpus;
     for (const b of groupsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(!!groupBy[b.dataset.groups]));
     for (const b of shapeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
+    for (const b of dimsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.dims === dims));
+    dimsSeg.hidden = shape !== "network";
     groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
@@ -12834,14 +13753,14 @@ function mountGraph(app, values) {
   /* a drag moves the view (in the tree, only up and down); a click picks what is under it */
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     canvas.setPointerCapture(e.pointerId);
     const [sx, sy] = local(e);
     drag = { picked: nodeAt(sx, sy), sx, sy, tx: view.tx, ty: view.ty, moved: false };
     canvas.classList.add("dragging");
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     const [sx, sy] = local(e);
     if (drag) {
       if (!drag.moved && Math.abs(sx - drag.sx) + Math.abs(sy - drag.sy) > 3) {
@@ -12866,7 +13785,7 @@ function mountGraph(app, values) {
     else tip.hidden = true;
   });
   const endDrag = (e) => {
-    if (!drag) return;
+    if (!drag || is3d()) return;
     const d = drag;
     drag = null;
     canvas.classList.remove("dragging");
@@ -12877,7 +13796,7 @@ function mountGraph(app, values) {
       if (folded.has(row.path)) folded.delete(row.path);
       else folded.add(row.path);
       /* at once: the rows below move up or down together, nothing else stirs */
-      tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+      tree = makeTree();
       reshape(false);
       return;
     }
@@ -12901,7 +13820,7 @@ function mountGraph(app, values) {
   canvas.addEventListener("pointerleave", () => {
  if (hover >= 0) { hover = -1; request(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
   canvas.addEventListener("wheel", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     e.preventDefault();
     follow = false;
     flight = null;
@@ -12918,8 +13837,8 @@ function mountGraph(app, values) {
     if (!L) return;
     const sel = app.state.selected;
     if (e.key === "Escape") { if (sel >= 0 || app.state.link) { e.preventDefault(); app.select(-1); } return; }
-    if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); return; }
-    if (e.key === "-") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); return; }
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomCentre(1.3); return; }
+    if (e.key === "-") { e.preventDefault(); follow = false; zoomCentre(1 / 1.3); return; }
     if (e.key === "0") { e.preventDefault(); follow = true; fit(); return; }
     if (!e.key.startsWith("Arrow")) return;
     e.preventDefault();
@@ -12954,8 +13873,8 @@ function mountGraph(app, values) {
   /* a link found again is a new object: the one picked is dropped when the links change */
   app.on("edges", () => { if (app.state.link) app.select(-1); });
   document.getElementById("gfit").addEventListener("click", () => { follow = true; fit(); });
-  document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); });
-  document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); });
+  document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomCentre(1.3); });
+  document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomCentre(1 / 1.3); });
   groupsSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-groups]");
     if (!b) return;
@@ -13001,9 +13920,31 @@ function mountGraph(app, values) {
     renderChrome();
     reshape(true);
     follow = true;
+    if (shape === "network" && dims === "3d" && g3) {
+      if (!g3.on()) g3.enter(view);
+      g3.fit(true);
+      return;
+    }
     const frameTo = frameOf(null);
     if (frameTo) fly(frameTo, true);
   };
+  /** Switches the network between 2D and 3D: the camera turns from the front and the depths lift, or the reverse. */
+  function setDims(to) {
+    if (to === dims || (to !== "2d" && to !== "3d")) return;
+    dims = to;
+    values.dims = to;
+    app.actions.set("dims", to);
+    renderChrome();
+    if (!L || shape !== "network" || !g3) return;
+    tip.hidden = true;
+    if (to === "3d") { if (!g3.on()) g3.enter(view); return; }
+    if (g3.on()) g3.leave((v) => { view = v; follow = false; request(); });
+  }
+  dimsSeg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-dims]");
+    if (b) setDims(b.dataset.dims);
+  });
+  const zoomCentre = (by) => (is3d() ? g3.zoomBy(by) : zoomAt(size.w / 2, size.h / 2, by));
   shapeSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-shape]");
     if (b) setShape(b.dataset.shape);
@@ -13026,10 +13967,12 @@ function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
+    if (is3d()) { g3.reveal([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc)].filter((j) => app.visible(j))); return; }
     revealIds([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc).filter((j) => !hidden[j])]);
   };
   const revealIds = (ids) => {
     if (!L) return;
+    if (is3d()) { g3.reveal(ids); return; }
     /* the tree is not zoomed out to its far rows: the first is scrolled to the middle, at the size it is read at,
        unless it is near the middle already */
     if (shape === "tree" && tree) {
@@ -13051,20 +13994,64 @@ function mountGraph(app, values) {
     if (!L || !m || !m.size) return;
     const ids = [...m].filter((i) => app.visible(i) && !hidden[i]);
     if (!ids.length) return;
+    if (is3d()) { g3.reveal(ids); return; }
     if (shape === "tree") { ids.sort((a, b) => py[a] - py[b]); revealIds(ids); return; }
     const right = size.w - coveredRight();
     if (ids.every((j) => { const [x, y] = toScreen(j); return x > 30 && y > 30 && x < right - 30 && y < size.h - 30; })) return;
     const to = frameOf(ids, Math.max(1, Math.min(2.2, view.k)));
     if (to) { follow = false; fly(to, true); }
   };
+  /* the tree by the folders or by the business terms, as the side panel shows them */
+  app.on("side", (to) => {
+    const by = to === "terms" ? "terms" : "folders";
+    if (by === treeBy) return;
+    treeBy = by;
+    folded = foldedBy[by];
+    if (!app.corpus) return;
+    tree = makeTree();
+    if (shape !== "tree") return;
+    reshape(true);
+    follow = true;
+    fit();
+  });
+  app.on("glossary", () => {
+    termTree = null;
+    if (treeBy !== "terms" || !app.corpus) return;
+    tree = makeTree();
+    if (shape === "tree") reshape(false);
+  });
+
+  /* the hovered and the clicked in 3D, told as in 2D */
+  const hoverAt = (sx, sy, i, edge) => {
+    canvas.classList.toggle("over", i >= 0 || !!edge);
+    if (i !== hover) { hover = i; request(); }
+    if (edge !== hoverEdge) { hoverEdge = edge; request(); }
+    if (i >= 0) showTip(i, sx, sy);
+    else if (edge) showEdgeTip(edge, sx, sy);
+    else tip.hidden = true;
+  };
+  g3 = createGraph3d({
+    app, canvas, ctx, sans: SANS, glyph: GLYPH, pulseMs: PULSE_MS,
+    size: () => size, L: () => L, px: () => px, py: () => py, radius: () => radius, alpha: () => alpha, importance: () => importance, rank: () => rank, vis: () => vis,
+    colours: () => colours, rgb: () => rgb, dark: () => dark, active: () => active, hover: () => hover, hoverEdge: () => hoverEdge, edgeOrder: () => edgeOrder, pulse: () => pulse,
+    showLabels: () => showLabels, groupsOf: () => (shape === "network" ? primary() : null),
+    shown, isLit, familyOf, grow, drawLabels, drawGrid, coveredRight, request, is3d,
+    unfollow: () => { follow = false; tip.hidden = true; },
+    hoverAt,
+    tap: (i, edge) => {
+      if (app.state.matches) app.setQuery("", null);
+      if (i < 0 && edge) { app.selectLink(edge); return; }
+      app.select(i);
+    },
+  });
   app.on("select", (i) => {
     /* a document selected anywhere (the search, the side tree, a card) is shown in the Tree: its folders opened */
     if (i >= 0 && app.corpus) {
-      const parts = app.corpus.docs[i].path.split("/").slice(0, -1);
+      const parts = treeParts(i);
       let opened = false;
-      for (let n = 1; n <= parts.length; n++) if (folded.delete(parts.slice(0, n).join("/"))) opened = true;
+      for (let n = 1; n <= parts.length; n++) if (folded.delete(parts.slice(0, n).join(treeSep()))) opened = true;
       if (opened) {
-        tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+        tree = makeTree();
         if (shape === "tree") reshape(false);
       }
     }
@@ -13103,12 +14090,12 @@ function mountGraph(app, values) {
     if (!app.corpus) return;
     folded.clear();
     if (how === "collapse") {
-      for (const d of app.corpus.docs) {
-        const parts = d.path.split("/").slice(0, -1);
-        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join("/"));
+      for (let i = 0; i < app.corpus.docs.length; i++) {
+        const parts = treeParts(i);
+        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join(treeSep()));
       }
     }
-    tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+    tree = makeTree();
     if (shape !== "tree") return;
     reshape(false);
     follow = true;
@@ -13129,7 +14116,16 @@ function mountGraph(app, values) {
     layout: () => L,
     view: () => view,
     shape: () => shape,
-    screenOf: (i) => (L ? toScreen(i) : null),
+    screenOf: (i) => (L ? (is3d() ? g3.screenOf(i) : toScreen(i)) : null),
+    /** 2D or 3D, and switching between them; the 3D camera. */
+    dims: () => dims,
+    setDims,
+    is3d,
+    camera: () => (g3 ? g3.camera() : null),
+    depths: () => (g3 ? g3.depths() : []),
+    /** What the tree's levels are: "folders" or "terms"; and its rows. */
+    treeBy: () => treeBy,
+    treeRows: () => (tree ? tree.rows.map((r) => ({ kind: r.kind, name: r.name, depth: r.depth, doc: r.doc, path: r.path })) : []),
     isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
@@ -13139,7 +14135,7 @@ function mountGraph(app, values) {
     /** The lit links the last frame drew, as their ends. */
     litDrawn: () => litDrawn.map((e) => [e.a, e.b]),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
-    settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
+    settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)) && !(is3d() && g3.busy()),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
     radial: () => radial,
   };
@@ -16952,6 +17948,306 @@ function markdownHtml(text) {
   return out.join("");
 }
 
+// A term in the folder's space of meaning (LSA), shown with its numbers: the words nearest it, in 3D round it (each in
+// its direction along the vectors' main directions, domain/relevance's projectAxes; nearer the more alike), turned by
+// a drag; one more direction as each word's colour (blue −, red +); each with its cosine; for the word picked, the two
+// vectors and the cosine worked out (the products, their sum, the lengths).
+
+
+const SP_SHOWN = 8;
+/* the map's size: drawn at the width its column has (one unit a pixel, so its text and dots keep their size), its
+   height following, between 360 and 640 */
+const sp = { w: 620, h: 400 };
+let SP_W = sp.w, SP_H = sp.h;
+/** The map drawn at this width from now on; true when that changes it. */
+function spaceSize(width) {
+  const w = Math.max(320, Math.round(width)), h = Math.max(360, Math.min(640, Math.round(w * 0.62)));
+  if (Math.abs(w - SP_W) < 4 && h === SP_H) return false;
+  SP_W = w;
+  SP_H = h;
+  return true;
+}
+const f3 = (x) => (Math.abs(x) < 0.0005 ? "0.000" : x.toFixed(3));
+/* one more direction as a colour: blue for its negative side, red for its positive, grey near nothing */
+const spColour = (t) => (t < 0 ? `hsl(214 ${Math.round(-t * 72)}% ${Math.round(58 - -t * 8)}%)` : `hsl(4 ${Math.round(t * 72)}% ${Math.round(58 - t * 8)}%)`);
+const textW = (t) => [...t].reduce((w, ch) => w + (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(ch) ? 12 : 6.6), 0);
+
+/**
+ * The words' places round the term: four main directions of their differences from it; the colour direction scaled
+ * to −1…1.
+ */
+function spaceLayout(ex) {
+  /* the words seen from the term: each one's difference from the term's vector, along the main directions of those
+     differences (centred, so that they spread all round the term, not off to one side of it) */
+  const rel = projectAxes(ex.near.map((x) => Array.from(x.vec, (v, i) => v - ex.base.vec[i])), 4);
+  const scale = (i) => Math.max(1e-9, ...rel.map((p) => Math.abs(p[i])));
+  /* the 3D directions spread over the sphere as the 2D angles are round the circle: any two closer than a share of it
+     pushed apart along it, a few passes */
+  const dirs = rel.map((p) => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; });
+  const minDot = Math.cos(Math.min(1.1, Math.sqrt((4 * Math.PI) / Math.max(1, dirs.length)) * 0.75));
+  for (let pass = 0; pass < 60; pass++) {
+    for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {
+      const a = dirs[i], b = dirs[j], d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      if (d <= minDot) continue;
+      const push = (d - minDot) * 0.5;
+      for (let c = 0; c < 3; c++) { const diff = a[c] - b[c]; a[c] += diff * push; b[c] -= diff * push; }
+      for (const v of [a, b]) { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; }
+    }
+  }
+  return { rel, dirs, colour3: rel.map((p) => p[3] / scale(3)) };
+}
+
+/**
+ * The turn that brings a word to the front: the yaw and pitch that put its direction nearest one toward the viewer, a
+ * little to the right of the term and above it (so it does not hide behind it), found over a grid of turns.
+ * @returns {{ yaw: number, pitch: number } | null}
+ */
+function spaceFacing(ex, layout, name) {
+  const i = ex.near.findIndex((x) => x.name === name);
+  return i < 0 ? null : facingTurn(layout.dirs[i]);
+}
+
+/* labels on each side (left, right) stacked top to bottom 23px apart at least, kept inside the view */
+function stackLabels(items) {
+  for (const side of [true, false]) {
+    const list = items.filter((n) => n.right === side).sort((p, q) => p.ly - q.ly);
+    for (let i = 1; i < list.length; i++) if (list[i].ly < list[i - 1].ly + 23) list[i].ly = list[i - 1].ly + 23;
+    const over = list.length ? list[list.length - 1].ly + 20 - (SP_H - 6) : 0;
+    if (over > 0) for (const n of list) n.ly -= over;
+    for (let i = list.length - 2; i >= 0; i--) if (list[i].ly > list[i + 1].ly - 23) list[i].ly = list[i + 1].ly - 23;
+  }
+}
+
+/**
+ * Each word in its direction along the three, at a distance by its cosine (nearer the more alike, from 0.38 to 1 of the
+ * radius): one far word does not crowd the rest into the middle.
+ * @returns {[number, number, number][]}
+ */
+function spacePlaces(ex, layout) {
+  const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
+  return layout.dirs.map((u, i) => { const r = 0.38 + ((hi - ex.near[i].cos) / (hi - lo || 1)) * 0.62; return [u[0] * r, u[1] * r, u[2] * r]; });
+}
+
+/**
+ * The 3D view's inside, turned by `rot` (yaw and pitch): the term at the middle, the words at their places along the
+ * three main directions, nearer ones in front (larger, darker), each in the colour of the fourth.
+ * @param {any} ex
+ * @param {any} pick
+ * @param {{ yaw: number, pitch: number }} rot
+ * @param {string} [attr] the attribute that names each word (the dictionary's map of meaning has its own)
+ */
+function space3dInner(ex, pick, rot, layout = spaceLayout(ex), attr = "data-space-pick") {
+  const placed = spacePlaces(ex, layout);
+  const cx = SP_W / 2, cy = SP_H / 2, S = Math.min(SP_W / 2 - 130, SP_H / 2 - 30);
+  const turn = ([x, y, z]) => {
+    const [x1, y1, z2] = orbitTurn(x, y, z, rot.yaw, rot.pitch), f = perspective(z2);
+    return { sx: cx + x1 * S * f, sy: cy - y1 * S * f, z: z2, f };
+  };
+  /* the angle looked at: a small x, y, z (the first three main directions; y up, as the view draws it) in the bottom-left
+     corner, turned with the view, the one nearest the viewer drawn last */
+  const gx = 40, gy = SP_H - 40, gaxes = gizmoEnds(rot.yaw, rot.pitch, 20).map((g) => ({ ...g, x: gx + g.x, y: gy + g.y }));
+  /* each positive end a dot with its letter, each negative end a faint dot; the far ones dimmer */
+  let out = `<g class="spgizmo" aria-hidden="true">` + gaxes.map((g) => {
+    const dim = g.z > 0 ? " far" : "";
+    return g.pos
+      ? `<line class="g${g.name}${dim}" x1="${gx}" y1="${gy}" x2="${g.x.toFixed(1)}" y2="${g.y.toFixed(1)}"/><circle class="g${g.name}${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="6.5"/><text x="${g.x.toFixed(1)}" y="${(g.y + 3).toFixed(1)}" text-anchor="middle" class="${dim}">${g.name}</text>`
+      : `<circle class="g${g.name} neg${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="4"/>`;
+  }).join("") + "</g>";
+  const pts = ex.near.map((x, i) => ({ x, ...turn(placed[i]), c: layout.colour3[i] })).sort((p, q) => q.z - p.z);
+  const depth = (p) => Math.max(0.35, Math.min(1, 0.65 + (p.f - 1) * 3));
+  for (const p of pts) out += `<line class="spline3" x1="${cx}" y1="${cy}" x2="${p.sx.toFixed(1)}" y2="${p.sy.toFixed(1)}" style="opacity:${(depth(p) * 0.7).toFixed(2)};stroke-width:${((0.6 + 1.2 * p.x.cos) * 1.15 * (p.x === pick ? 1.5 : 1)).toFixed(2)}"/>`;
+  out += `<circle cx="${cx}" cy="${cy}" r="9" class="spbase3"/><text class="spbaselab" x="${cx}" y="${cy + 24}" text-anchor="middle">${esc(ex.base.name)}</text>`;
+  /* every word named on a pill beside its point, outward; on each side stacked so no two meet, a leader where one
+     moved; those behind fainter */
+  const items = pts.map((p) => ({ p, px: p.sx, py: p.sy, right: p.sx >= cx, w: textW(p.x.name) + 6.6 * 4 + 22, ly: p.sy - 10 }));
+  stackLabels(items);
+  for (const it of items) {
+    const p = it.p, lx = it.right ? it.px + 12 : it.px - 12 - it.w, mid = it.ly + 10;
+    const lead = Math.abs(mid - it.py) > 4 ? `<line class="splead" x1="${it.px.toFixed(1)}" y1="${it.py.toFixed(1)}" x2="${(it.right ? lx : lx + it.w).toFixed(1)}" y2="${mid.toFixed(1)}"/>` : "";
+    out += `<g class="sppt${p.x === pick ? " on" : ""}" ${attr}="${esc(p.x.name)}" tabindex="0" role="button" style="opacity:${depth(p).toFixed(2)}"><title>${esc(p.x.name)}: cos ${f3(p.x.cos)}</title>${lead}` +
+      `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${((4 + p.x.cos * 3) * p.f).toFixed(1)}" style="fill:${spColour(p.c)}"/>` +
+      `<rect class="sppill" x="${lx.toFixed(1)}" y="${it.ly.toFixed(1)}" width="${it.w.toFixed(1)}" height="20" rx="10"/>` +
+      `<text x="${(lx + 9).toFixed(1)}" y="${(it.ly + 14).toFixed(1)}">${esc(p.x.name)} <tspan class="spcos">${p.x.cos.toFixed(2)}</tspan></text></g>`;
+  }
+  return out;
+}
+
+/* MathML, written small: an identifier, a number, an operator, a row, a fraction, a sub- or superscript */
+const mi = (x) => `<mi>${esc(x)}</mi>`, mn = (x) => `<mn>${esc(String(x))}</mn>`, mo = (x) => `<mo>${esc(x)}</mo>`;
+const mrow = (...xs) => `<mrow>${xs.join("")}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`;
+const sub = (a, b) => `<msub>${a}${b}</msub>`, frow = (...xs) => `<mrow>${xs.join("")}</mrow>`;
+const math = (...xs) => `<math display="block">${mrow(...xs)}</math>`;
+
+/**
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {any} ex the corpus's explainNear(…)
+ * @param {string} picked the word whose cosine is worked out (the nearest, by default)
+ */
+function spaceHtml(app, ex, picked, o = {}) {
+  if (!ex || !ex.near.length) return "";
+  const pick = ex.near.find((x) => x.name === picked) || ex.near[0], layout = spaceLayout(ex);
+  const list = `<div class="splist">${ex.near.map((x) => `<button type="button" class="spword${x === pick ? " on" : ""}" data-space-pick="${esc(x.name)}"><span class="spname">${esc(x.name)}</span><span class="spbar"><i style="width:${Math.max(2, Math.round(x.cos * 100))}%"></i></span><span class="spcos">${x.cos.toFixed(2)}</span></button>`).join("")}</div>`;
+  const svg = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
+  return `<div class="spgrid">${svg}${list}</div>${calcHtml(app, ex, pick)}`;
+}
+
+/** The cosine worked out for the word picked: the two vectors' first numbers, their products, the sum over all k. */
+function calcHtml(app, ex, pick) {
+  const a = ex.base.vec, b = pick.vec, n = Math.min(SP_SHOWN, ex.k);
+  const cells = (v) => Array.from({ length: n }, (_x, i) => `<td>${f3(v[i])}</td>`).join("") + (ex.k > n ? "<td>…</td>" : "");
+  return `<div class="spcalc"><p class="tsub">${esc(app.t("space.calc", { a: ex.base.name, b: pick.name, k: ex.k, n }))}</p>` +
+    `<div class="ttable"><table class="spvec"><thead><tr><th></th>${Array.from({ length: n }, (_x, i) => `<th>${i + 1}</th>`).join("")}${ex.k > n ? `<th>…${ex.k}</th>` : ""}</tr></thead><tbody>` +
+    `<tr><th>a · ${esc(ex.base.name)}</th>${cells(a)}</tr><tr><th>b · ${esc(pick.name)}</th>${cells(b)}</tr>` +
+    `<tr class="spprod"><th>aᵢ × bᵢ</th>${cells(Array.from(a, (x, i) => x * b[i]))}</tr></tbody></table></div>` +
+    math(mi("cos"), mo("("), mi("a"), mo(","), mi("b"), mo(")"), mo("="), frac(mrow(mo("∑"), sub(mi("a"), mi("i")), sub(mi("b"), mi("i"))), mrow(mo("‖"), mi("a"), mo("‖"), mo("‖"), mi("b"), mo("‖"))), mo("="), frac(mn(f3(pick.dot)), mrow(mn(f3(ex.base.norm)), mo("×"), mn(f3(pick.norm)))), mo("="), `<mn class="spres">${f3(pick.cos)}</mn>`) + howHtml(app, ex, pick) + "</div>";
+
+}
+
+/**
+ * Where the numbers come from, folded: four steps in plain words, this folder's own counts in them, and the two formulas
+ * that do the work (a word's weight in a passage, a word's vector).
+ */
+function howHtml(app, ex, pick) {
+  const num = (n) => Number(n).toLocaleString(app.lang);
+  const v = { rows: num(ex.rows), terms: num(ex.terms), k: ex.k, s1: ex.sigma[0].toFixed(2), s2: (ex.sigma[1] ?? 0).toFixed(2), a: ex.base.name, b: pick.name };
+  const step = (i, formula = "") => `<h4>${esc(app.t(`space.how${i}.h`, v))}</h4>${app.t(`space.how${i}`, v).split("\n").map((t) => `<p>${esc(t)}</p>`).join("")}${formula}`;
+  const weight = math(sub(mi("w"), frow(mi("t"), mo(","), mi("p"))), mo("="), mo("("), mn(1), mo("+"), mi("ln"), '<mspace width="0.2em"/>', sub(mi("tf"), frow(mi("t"), mo(","), mi("p"))), mo(")"), mo("·"), mo("("), mi("ln"), '<mspace width="0.2em"/>', frac(frow(mn(v.rows), mo("+"), mn(1)), frow(sub(mi("df"), mi("t")), mo("+"), mn(1))), mo("+"), mn(1), mo(")"));
+  const vector = math(sub(mi("v"), mi("t")), mo("="), sub(frow(mo("("), sub(mi("V"), mn(v.k)), sub(mi("Σ"), mn(v.k)), mo(")")), mi("t")));
+  const f = (m) => `<div class="spf">${m}</div>`;
+  return `<details class="sphow"><summary>${esc(app.t("space.how"))}</summary>${step(1, f(weight))}${step(2)}${step(3, f(vector))}${step(4)}</details>`;
+}
+
+// The dictionary's map of meaning: the folder's space of meaning (LSA) walked a word at a time, drawn as a term's own
+// map of its words (./space.js: the word at the middle, its nearest round it in 3D with their cosines, the corner's
+// x, y, z, turned by a drag). It starts at the dictionary's strongest concept in the space. A word clicked becomes the
+// middle, with its own nearest round it; the words looked at stay as a trail to go back by (Esc goes back one); a word
+// typed is jumped to; a term double-clicked opens its page. A word is found by its key in the space, so a concept (a
+// term's names folded into one) is the term however many words its name has.
+
+
+const MAP_NEAR = 15, CONCEPT = "∷";
+/* a word worth showing: not a code, not a number, more than a letter (as the corpus's explainNear keeps) */
+const mapWordKept = (t) => t.startsWith(CONCEPT) || (!/\d{3,}/.test(t) && !/^[\d.,e+-]+$/i.test(t) && t.length > 1);
+/* the words looked at and the turn, kept while the page is drawn again, for the same space */
+let mapKept = null;
+
+/**
+ * A word of the space explained by its key, as the corpus's explainNear explains a word: its nearest words with their
+ * vectors and cosines, each named (a concept by its term's name) and keyed.
+ * @returns {any | null}
+ */
+function explainKey(c, key, limit = MAP_NEAR) {
+  const ex = c && c.lsa ? lsaExplain(c.lsa, key, limit, mapWordKept) : null;
+  if (!ex || !ex.near.length) return null;
+  const nameOf = (t) => c.conceptNames.get(t) || t;
+  return { ...ex, base: { ...ex.base, name: nameOf(ex.base.term) }, near: ex.near.map((x) => ({ ...x, name: nameOf(x.term) })) };
+}
+
+/** Where the walk starts: the dictionary's concept with the longest vector in the space, else the folder's word. */
+function mapStart(c) {
+  const lsa = c.lsa, k = lsa.k;
+  let best = null, bestLen = -1;
+  for (const want of [true, false]) {
+    for (const [key, j] of lsa.terms) {
+      if (key.startsWith(CONCEPT) !== want || !mapWordKept(key)) continue;
+      let s = 0;
+      for (let x = 0; x < k; x++) s += (lsa.termVecs[j * k + x] * lsa.sigma[x]) ** 2;
+      if (s > bestLen) { bestLen = s; best = key; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/**
+ * Mounts the map in `host`.
+ * @param {HTMLElement} host
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {{ open: (id: number) => void }} o a term's page opened
+ */
+function mountMeaningMap(host, app, o) {
+  const c = app.corpus, first = c && c.lsa ? mapStart(c) : null;
+  if (!first) { host.innerHTML = `<p class="thint">${esc(app.t("map.none"))}</p>`; return; }
+  host.innerHTML = `<div class="tmap"><div class="mmbar"><nav class="mmtrail" aria-label="${esc(app.t("map.trail"))}"></nav><span class="grow"></span>` +
+    `<form class="mmfind"><input type="search" placeholder="${esc(app.t("map.find"))}" aria-label="${esc(app.t("map.find"))}"></form></div>` +
+    `<p class="thint mmsay" aria-live="polite"></p><div class="mmbody"></div><p class="thint">${esc(app.t("map.hint"))}</p></div>`;
+  const body = host.querySelector(".mmbody"), trailEl = host.querySelector(".mmtrail"), say = host.querySelector(".mmsay");
+  const kept = mapKept && mapKept.lsa === c.lsa ? mapKept : null;
+  const rot = kept ? { ...kept.rot } : { yaw: 0.6, pitch: -0.35 };
+  /* the words looked at, by key, the last the middle; the middle explained, and laid out */
+  let trail = kept ? kept.trail.slice() : [first], ex = null, layout = null;
+
+  const draw = () => {
+    const svg = body.querySelector("svg[data-mm-3d]");
+    if (svg) svg.innerHTML = space3dInner(ex, null, rot, layout, "data-mm-pick");
+  };
+  const show = () => {
+    ex = explainKey(c, trail[trail.length - 1]);
+    if (!ex) { trail = [first]; ex = explainKey(c, first); }
+    layout = spaceLayout(ex);
+    const w = Math.max(320, Math.round(body.clientWidth || 620)), h = Math.max(360, Math.min(640, Math.round(w * 0.62)));
+    spaceSize(w);
+    body.innerHTML = `<svg class="spmap spmap3d" data-mm-3d tabindex="0" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}"></svg>`;
+    draw();
+    const nameOf = (key) => c.conceptNames.get(key) || key;
+    trailEl.innerHTML = trail.map((key, i) => `${i ? '<span aria-hidden="true">›</span>' : ""}<button type="button" data-mm-trail="${i}" aria-current="${i === trail.length - 1}">${esc(nameOf(key))}</button>`).join("");
+    mapKept = { lsa: c.lsa, trail: trail.slice(), rot };
+  };
+  /** A word made the middle; the trail keeps the way there. */
+  const go = (key) => {
+    if (!key || key === trail[trail.length - 1] || !explainKey(c, key, 1)) return;
+    trail.push(key);
+    say.textContent = "";
+    show();
+  };
+  const termOf = (key) => (key && key.startsWith(CONCEPT) && app.state.glossary ? app.state.glossary.terms[Number(key.slice(1))] : null);
+  const keyOfPick = (el) => { const x = ex.near.find((n) => n.name === el.dataset.mmPick); return x ? x.term : null; };
+
+  body.addEventListener("click", (e) => { const el = e.target.closest("[data-mm-pick]"); if (el) go(keyOfPick(el)); });
+  /* a term double-clicked: its page (the second click's word is the middle by then) */
+  body.addEventListener("dblclick", (e) => { if (e.target.closest("[data-mm-pick]") || e.target.closest(".spbase3, .spbaselab")) { const t = termOf(trail[trail.length - 1]); if (t) o.open(t.id); } });
+  body.addEventListener("keydown", (e) => {
+    const el = e.target.closest && e.target.closest("[data-mm-pick]");
+    if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(keyOfPick(el)); }
+  });
+  host.addEventListener("keydown", (e) => { if (e.key === "Escape" && trail.length > 1 && !e.target.closest("input")) { e.preventDefault(); trail.pop(); show(); } });
+  trailEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mm-trail]");
+    if (!b) return;
+    trail = trail.slice(0, Number(b.dataset.mmTrail) + 1);
+    show();
+  });
+  /* the map turned by a drag, as a term's map is */
+  body.addEventListener("pointerdown", (e) => {
+    const svg = e.target.closest && e.target.closest("svg[data-mm-3d]");
+    if (!svg || e.target.closest("[data-mm-pick], .spbase3, .spbaselab")) return;
+    e.preventDefault();
+    svg.setPointerCapture(e.pointerId);
+    let x0 = e.clientX, y0 = e.clientY;
+    const move = (m) => {
+      rot.yaw += (m.clientX - x0) * 0.01;
+      rot.pitch = Math.max(-1.45, Math.min(1.45, rot.pitch + (m.clientY - y0) * 0.01));
+      x0 = m.clientX;
+      y0 = m.clientY;
+      draw();
+    };
+    const up = () => { svg.removeEventListener("pointermove", move); svg.removeEventListener("pointerup", up); };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerup", up);
+  });
+  host.querySelector(".mmfind").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = /** @type {HTMLInputElement} */ (host.querySelector(".mmfind input")), word = input.value.trim();
+    if (!word) return;
+    /* a term by its name, else the word as the corpus reads it */
+    const low = word.toLowerCase(), g = app.state.glossary, t = g && g.terms.find((x) => x.name.toLowerCase() === low || (x.korean || "").toLowerCase() === low);
+    const found = t && c.lsa.terms.has(CONCEPT + t.id) ? CONCEPT + t.id : (c.explainNear(word, 1) || { base: {} }).base.term;
+    if (found && explainKey(c, found, 1)) { input.value = ""; say.textContent = ""; if (found !== trail[trail.length - 1]) { trail.push(found); show(); } return; }
+    say.textContent = app.t("map.notFound", { word });
+  });
+  show();
+}
+
 // Terms put into a dictionary, by hand, helped by the folder:
 // - **The form:** the term's place at each layer (each with the groups already there to pick from, and the group's own
 //   attributes once it is named), its name, and its fields, each by its type: text, a number, a date, yes or no, a
@@ -17463,185 +18759,6 @@ function mountShapeEditor(host, app, start, o) {
   return { shape: () => output(), refresh: refreshPreview };
 }
 
-// A term in the folder's space of meaning (LSA), shown with its numbers: the words nearest it, in 3D round it (each in
-// its direction along the vectors' main directions, domain/relevance's projectAxes; nearer the more alike), turned by
-// a drag; one more direction as each word's colour (blue −, red +); each with its cosine; for the word picked, the two
-// vectors and the cosine worked out (the products, their sum, the lengths).
-
-
-const SP_SHOWN = 8;
-/* the map's size: drawn at the width its column has (one unit a pixel, so its text and dots keep their size), its
-   height following, between 360 and 640 */
-const sp = { w: 620, h: 400 };
-let SP_W = sp.w, SP_H = sp.h;
-/** The map drawn at this width from now on; true when that changes it. */
-function spaceSize(width) {
-  const w = Math.max(320, Math.round(width)), h = Math.max(360, Math.min(640, Math.round(w * 0.62)));
-  if (Math.abs(w - SP_W) < 4 && h === SP_H) return false;
-  SP_W = w;
-  SP_H = h;
-  return true;
-}
-const f3 = (x) => (Math.abs(x) < 0.0005 ? "0.000" : x.toFixed(3));
-/* one more direction as a colour: blue for its negative side, red for its positive, grey near nothing */
-const spColour = (t) => (t < 0 ? `hsl(214 ${Math.round(-t * 72)}% ${Math.round(58 - -t * 8)}%)` : `hsl(4 ${Math.round(t * 72)}% ${Math.round(58 - t * 8)}%)`);
-const textW = (t) => [...t].reduce((w, ch) => w + (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(ch) ? 12 : 6.6), 0);
-
-/**
- * The words' places round the term: four main directions of their differences from it; the colour direction scaled
- * to −1…1.
- */
-function spaceLayout(ex) {
-  /* the words seen from the term: each one's difference from the term's vector, along the main directions of those
-     differences (centred, so that they spread all round the term, not off to one side of it) */
-  const rel = projectAxes(ex.near.map((x) => Array.from(x.vec, (v, i) => v - ex.base.vec[i])), 4);
-  const scale = (i) => Math.max(1e-9, ...rel.map((p) => Math.abs(p[i])));
-  /* the 3D directions spread over the sphere as the 2D angles are round the circle: any two closer than a share of it
-     pushed apart along it, a few passes */
-  const dirs = rel.map((p) => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; });
-  const minDot = Math.cos(Math.min(1.1, Math.sqrt((4 * Math.PI) / Math.max(1, dirs.length)) * 0.75));
-  for (let pass = 0; pass < 60; pass++) {
-    for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {
-      const a = dirs[i], b = dirs[j], d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-      if (d <= minDot) continue;
-      const push = (d - minDot) * 0.5;
-      for (let c = 0; c < 3; c++) { const diff = a[c] - b[c]; a[c] += diff * push; b[c] -= diff * push; }
-      for (const v of [a, b]) { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; }
-    }
-  }
-  return { rel, dirs, colour3: rel.map((p) => p[3] / scale(3)) };
-}
-
-/**
- * The turn that brings a word to the front: the yaw and pitch that put its direction nearest one toward the viewer, a
- * little to the right of the term and above it (so it does not hide behind it), found over a grid of turns.
- * @returns {{ yaw: number, pitch: number } | null}
- */
-function spaceFacing(ex, layout, name) {
-  const i = ex.near.findIndex((x) => x.name === name);
-  if (i < 0) return null;
-  const [x, y, z] = layout.dirs[i], tl = Math.hypot(0.45, 0.25, 1), t = [0.45 / tl, 0.25 / tl, -1 / tl];
-  let best = null;
-  for (let a = 0; a < 144; a++) for (let b = 0; b <= 58; b++) {
-    const yaw = (a / 144) * Math.PI * 2, pitch = -1.45 + (b / 58) * 2.9;
-    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
-    const d = (x1 - t[0]) ** 2 + (y1 - t[1]) ** 2 + (z2 - t[2]) ** 2;
-    if (!best || d < best.d) best = { d, yaw, pitch };
-  }
-  return { yaw: best.yaw, pitch: best.pitch };
-}
-
-/* labels on each side (left, right) stacked top to bottom 23px apart at least, kept inside the view */
-function stackLabels(items) {
-  for (const side of [true, false]) {
-    const list = items.filter((n) => n.right === side).sort((p, q) => p.ly - q.ly);
-    for (let i = 1; i < list.length; i++) if (list[i].ly < list[i - 1].ly + 23) list[i].ly = list[i - 1].ly + 23;
-    const over = list.length ? list[list.length - 1].ly + 20 - (SP_H - 6) : 0;
-    if (over > 0) for (const n of list) n.ly -= over;
-    for (let i = list.length - 2; i >= 0; i--) if (list[i].ly > list[i + 1].ly - 23) list[i].ly = list[i + 1].ly - 23;
-  }
-}
-
-/**
- * The 3D view's inside, turned by `rot` (yaw and pitch): the term at the middle, the words at their places along the
- * three main directions, nearer ones in front (larger, darker), each in the colour of the fourth.
- * @param {any} ex
- * @param {any} pick
- * @param {{ yaw: number, pitch: number }} rot
- */
-function space3dInner(ex, pick, rot, layout = spaceLayout(ex)) {
-  /* each word in its direction along the three, at a distance by its cosine (nearer the more alike), as in 2D: one
-     far word does not crowd the rest into the middle */
-  const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
-  const placed = layout.dirs.map((u, i) => { const r = 0.38 + ((hi - ex.near[i].cos) / (hi - lo || 1)) * 0.62; return [u[0] * r, u[1] * r, u[2] * r]; });
-  const cx = SP_W / 2, cy = SP_H / 2, S = Math.min(SP_W / 2 - 130, SP_H / 2 - 30);
-  const turn = ([x, y, z]) => {
-    const x1 = x * Math.cos(rot.yaw) + z * Math.sin(rot.yaw), z1 = -x * Math.sin(rot.yaw) + z * Math.cos(rot.yaw);
-    const y1 = y * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = y * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
-    const f = 3 / (3 + z2);
-    return { sx: cx + x1 * S * f, sy: cy - y1 * S * f, z: z2, f };
-  };
-  /* the angle looked at: a small x, y, z (the first three main directions; y up, as the view draws it) in the bottom-left
-     corner, turned with the view, the one nearest the viewer drawn last */
-  const gx = 40, gy = SP_H - 40, gl = 20;
-  const gaxes = [["x", [1, 0, 0]], ["y", [0, 1, 0]], ["z", [0, 0, 1]]].flatMap(([name, d]) => [1, -1].map((sign) => {
-    const v = d.map((c) => c * sign);
-    const x1 = v[0] * Math.cos(rot.yaw) + v[2] * Math.sin(rot.yaw), z1 = -v[0] * Math.sin(rot.yaw) + v[2] * Math.cos(rot.yaw);
-    const y1 = v[1] * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = v[1] * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
-    return { name, pos: sign > 0, x: gx + x1 * gl, y: gy - y1 * gl, z: z2 };
-  })).sort((p, q) => q.z - p.z);
-  /* each positive end a dot with its letter, each negative end a faint dot; the far ones dimmer */
-  let out = `<g class="spgizmo" aria-hidden="true">` + gaxes.map((g) => {
-    const dim = g.z > 0 ? " far" : "";
-    return g.pos
-      ? `<line class="g${g.name}${dim}" x1="${gx}" y1="${gy}" x2="${g.x.toFixed(1)}" y2="${g.y.toFixed(1)}"/><circle class="g${g.name}${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="6.5"/><text x="${g.x.toFixed(1)}" y="${(g.y + 3).toFixed(1)}" text-anchor="middle" class="${dim}">${g.name}</text>`
-      : `<circle class="g${g.name} neg${dim}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="4"/>`;
-  }).join("") + "</g>";
-  const pts = ex.near.map((x, i) => ({ x, ...turn(placed[i]), c: layout.colour3[i] })).sort((p, q) => q.z - p.z);
-  const depth = (p) => Math.max(0.35, Math.min(1, 0.65 + (p.f - 1) * 3));
-  for (const p of pts) out += `<line class="spline3" x1="${cx}" y1="${cy}" x2="${p.sx.toFixed(1)}" y2="${p.sy.toFixed(1)}" style="opacity:${(depth(p) * 0.7).toFixed(2)};stroke-width:${((0.6 + 1.2 * p.x.cos) * 1.15 * (p.x === pick ? 1.5 : 1)).toFixed(2)}"/>`;
-  out += `<circle cx="${cx}" cy="${cy}" r="9" class="spbase3"/><text class="spbaselab" x="${cx}" y="${cy + 24}" text-anchor="middle">${esc(ex.base.name)}</text>`;
-  /* every word named on a pill beside its point, outward; on each side stacked so no two meet, a leader where one
-     moved; those behind fainter */
-  const items = pts.map((p) => ({ p, px: p.sx, py: p.sy, right: p.sx >= cx, w: textW(p.x.name) + 6.6 * 4 + 22, ly: p.sy - 10 }));
-  stackLabels(items);
-  for (const it of items) {
-    const p = it.p, lx = it.right ? it.px + 12 : it.px - 12 - it.w, mid = it.ly + 10;
-    const lead = Math.abs(mid - it.py) > 4 ? `<line class="splead" x1="${it.px.toFixed(1)}" y1="${it.py.toFixed(1)}" x2="${(it.right ? lx : lx + it.w).toFixed(1)}" y2="${mid.toFixed(1)}"/>` : "";
-    out += `<g class="sppt${p.x === pick ? " on" : ""}" data-space-pick="${esc(p.x.name)}" tabindex="0" role="button" style="opacity:${depth(p).toFixed(2)}"><title>${esc(p.x.name)}: cos ${f3(p.x.cos)}</title>${lead}` +
-      `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${((4 + p.x.cos * 3) * p.f).toFixed(1)}" style="fill:${spColour(p.c)}"/>` +
-      `<rect class="sppill" x="${lx.toFixed(1)}" y="${it.ly.toFixed(1)}" width="${it.w.toFixed(1)}" height="20" rx="10"/>` +
-      `<text x="${(lx + 9).toFixed(1)}" y="${(it.ly + 14).toFixed(1)}">${esc(p.x.name)} <tspan class="spcos">${p.x.cos.toFixed(2)}</tspan></text></g>`;
-  }
-  return out;
-}
-
-/* MathML, written small: an identifier, a number, an operator, a row, a fraction, a sub- or superscript */
-const mi = (x) => `<mi>${esc(x)}</mi>`, mn = (x) => `<mn>${esc(String(x))}</mn>`, mo = (x) => `<mo>${esc(x)}</mo>`;
-const mrow = (...xs) => `<mrow>${xs.join("")}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`;
-const sub = (a, b) => `<msub>${a}${b}</msub>`, frow = (...xs) => `<mrow>${xs.join("")}</mrow>`;
-const math = (...xs) => `<math display="block">${mrow(...xs)}</math>`;
-
-/**
- * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {any} ex the corpus's explainNear(…)
- * @param {string} picked the word whose cosine is worked out (the nearest, by default)
- */
-function spaceHtml(app, ex, picked, o = {}) {
-  if (!ex || !ex.near.length) return "";
-  const pick = ex.near.find((x) => x.name === picked) || ex.near[0], layout = spaceLayout(ex);
-  const list = `<div class="splist">${ex.near.map((x) => `<button type="button" class="spword${x === pick ? " on" : ""}" data-space-pick="${esc(x.name)}"><span class="spname">${esc(x.name)}</span><span class="spbar"><i style="width:${Math.max(2, Math.round(x.cos * 100))}%"></i></span><span class="spcos">${x.cos.toFixed(2)}</span></button>`).join("")}</div>`;
-  const svg = `<svg class="spmap spmap3d" data-space-3d viewBox="0 0 ${SP_W} ${SP_H}" role="img" aria-label="${esc(app.t("space.map3", { term: ex.base.name }))}">${space3dInner(ex, pick, o.rot || { yaw: 0.6, pitch: -0.35 }, layout)}</svg>`;
-  return `<div class="spgrid">${svg}${list}</div>${calcHtml(app, ex, pick)}`;
-}
-
-/** The cosine worked out for the word picked: the two vectors' first numbers, their products, the sum over all k. */
-function calcHtml(app, ex, pick) {
-  const a = ex.base.vec, b = pick.vec, n = Math.min(SP_SHOWN, ex.k);
-  const cells = (v) => Array.from({ length: n }, (_x, i) => `<td>${f3(v[i])}</td>`).join("") + (ex.k > n ? "<td>…</td>" : "");
-  return `<div class="spcalc"><p class="tsub">${esc(app.t("space.calc", { a: ex.base.name, b: pick.name, k: ex.k, n }))}</p>` +
-    `<div class="ttable"><table class="spvec"><thead><tr><th></th>${Array.from({ length: n }, (_x, i) => `<th>${i + 1}</th>`).join("")}${ex.k > n ? `<th>…${ex.k}</th>` : ""}</tr></thead><tbody>` +
-    `<tr><th>a · ${esc(ex.base.name)}</th>${cells(a)}</tr><tr><th>b · ${esc(pick.name)}</th>${cells(b)}</tr>` +
-    `<tr class="spprod"><th>aᵢ × bᵢ</th>${cells(Array.from(a, (x, i) => x * b[i]))}</tr></tbody></table></div>` +
-    math(mi("cos"), mo("("), mi("a"), mo(","), mi("b"), mo(")"), mo("="), frac(mrow(mo("∑"), sub(mi("a"), mi("i")), sub(mi("b"), mi("i"))), mrow(mo("‖"), mi("a"), mo("‖"), mo("‖"), mi("b"), mo("‖"))), mo("="), frac(mn(f3(pick.dot)), mrow(mn(f3(ex.base.norm)), mo("×"), mn(f3(pick.norm)))), mo("="), `<mn class="spres">${f3(pick.cos)}</mn>`) + howHtml(app, ex, pick) + "</div>";
-
-}
-
-/**
- * Where the numbers come from, folded: four steps in plain words, this folder's own counts in them, and the two formulas
- * that do the work (a word's weight in a passage, a word's vector).
- */
-function howHtml(app, ex, pick) {
-  const num = (n) => Number(n).toLocaleString(app.lang);
-  const v = { rows: num(ex.rows), terms: num(ex.terms), k: ex.k, s1: ex.sigma[0].toFixed(2), s2: (ex.sigma[1] ?? 0).toFixed(2), a: ex.base.name, b: pick.name };
-  const step = (i, formula = "") => `<h4>${esc(app.t(`space.how${i}.h`, v))}</h4>${app.t(`space.how${i}`, v).split("\n").map((t) => `<p>${esc(t)}</p>`).join("")}${formula}`;
-  const weight = math(sub(mi("w"), frow(mi("t"), mo(","), mi("p"))), mo("="), mo("("), mn(1), mo("+"), mi("ln"), '<mspace width="0.2em"/>', sub(mi("tf"), frow(mi("t"), mo(","), mi("p"))), mo(")"), mo("·"), mo("("), mi("ln"), '<mspace width="0.2em"/>', frac(frow(mn(v.rows), mo("+"), mn(1)), frow(sub(mi("df"), mi("t")), mo("+"), mn(1))), mo("+"), mn(1), mo(")"));
-  const vector = math(sub(mi("v"), mi("t")), mo("="), sub(frow(mo("("), sub(mi("V"), mn(v.k)), sub(mi("Σ"), mn(v.k)), mo(")")), mi("t")));
-  const f = (m) => `<div class="spf">${m}</div>`;
-  return `<details class="sphow"><summary>${esc(app.t("space.how"))}</summary>${step(1, f(weight))}${step(2)}${step(3, f(vector))}${step(4)}</details>`;
-}
-
 // 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
 // Three columns: the menus, the picked dictionary's index, and the page. The first two are sized by their grips and
@@ -17656,6 +18773,8 @@ function howHtml(app, ex, pick) {
 // - Right, a dictionary picked, on toggles:
 //   - **README:** where the dictionary came from and how it is written, Markdown kept with it (and in its JSON), drawn
 //     here and edited in place. The built-in one's is written for it (./enterprise.js).
+//   - **Map of meaning:** the folder's space of meaning in 3D, the dictionary's terms and the folder's strongest words,
+//     a word clicked made the centre (./meaningmap.js).
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
 //     and its use.
@@ -17994,7 +19113,7 @@ function mountTerms(app, store, dicts) {
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "map", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
     if (tab === "readme") {
       const md = readmeOf(d);
@@ -18002,6 +19121,11 @@ function mountTerms(app, store, dicts) {
         ? `<div class="treadme-edit"><div class="tbar2"><span class="thint">${esc(app.t("readme.markdown"))}</span><span class="grow"></span><button type="button" data-act="readme-cancel">${esc(app.t("shape.cancel"))}</button><button type="button" class="primary" data-act="readme-save">${esc(app.t("dict.save"))}</button></div><textarea class="treadme-in" spellcheck="false" aria-label="README">${esc(md)}</textarea></div>`
         : md ? `<article class="treadme"><button type="button" class="treadme-editbtn" data-act="readme-edit">${esc(app.t("readme.edit"))}</button>${markdownHtml(md)}</article>`
         : `<div class="treadme-none"><p class="thint">${esc(app.t("readme.none"))}</p><button type="button" class="primary" data-act="readme-edit">${esc(app.t("readme.write"))}</button></div>`);
+      return;
+    }
+    if (tab === "map") {
+      main.innerHTML = bar + '<div class="tmap-host"></div>';
+      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; render(); main.scrollTop = 0; } });
       return;
     }
     if (tab === "entry") {
@@ -19141,7 +20265,7 @@ function mountShell(app) {
     if (sideShows === "terms") termSide.render();
   };
   $("sidetermtools").addEventListener("click", (e) => { const b = e.target.closest("button[data-terms-all]"); if (b) termSide.all(b.dataset.termsAll === "open"); });
-  $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); });
+  $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); app.emit("side", sideShows); });
   app.on("glossary", () => { termSide.forget(); if (sideShows === "terms") renderSide(); });
 
   /* the panels' widths, by dragging their grips or with the arrow keys; remembered */
@@ -19252,6 +20376,8 @@ const settings = {
   /* the graph's shape and what it groups by, as left */
   shape: remembered("shape", "network"),
   groups: remembered("groups", "topics"),
+  /* the network in 2D or 3D, as left */
+  dims: remembered("dims", "2d"),
 };
 const root = document.documentElement;
 const applyLook = () => {

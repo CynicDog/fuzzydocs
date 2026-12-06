@@ -15,11 +15,14 @@
 // minimap; under it, how alike two documents must be and how many links each keeps. Dragging empty space pans, the
 // wheel zooms (scrolls, in the tree, which moves only up and down). Nothing is dragged about but the view.
 // With the graph focused, the arrow keys go from the selected document to its neighbours, Esc clears, + and - zoom, 0
-// fits.
+// fits. The network can be seen in 3D (graph3d.js), turned by a drag. The tree's levels are the folders, or, while the
+// side panel shows the business terms, each document's strongest term under its subject area and subject.
 
 import { basisPath, bundlePoints, communities, createLayout, groupCircles, layoutReheat, layoutRun, layoutStep, radialLayout, railArc, setCompact, setGroups, TREE_INDENT, TREE_LEFT, TREE_RAIL, TREE_ROW, treeLayout } from "../../domain/graph/index.js";
+import { termsOf } from "../../domain/text/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
-import { esc, familyClass, folderOf } from "../app/index.js";
+import { esc, familyClass, folderOf, termDocs } from "../app/index.js";
+import { createGraph3d } from "./graph3d.js";
 import { drawRoundHull } from "./hulls.js";
 
 const FAMILY_VAR = { word: "--doc-word", excel: "--doc-excel", powerpoint: "--doc-ppt", pdf: "--doc-pdf", sql: "--doc-sql", chat: "--doc-chat", image: "--doc-image", text: "--doc-text", data: "--doc-data", none: "--doc-none" };
@@ -71,7 +74,7 @@ export function mountGraph(app, values) {
   const mctx = mini.getContext("2d");
   const tip = document.getElementById("gtip"), note = document.getElementById("gnote"), empty = document.getElementById("gempty");
   const legend = document.getElementById("glegend"), clearBtn = document.getElementById("gclear");
-  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape");
+  const groupsSeg = document.getElementById("ggroups"), groupsLabel = document.getElementById("ggroupslbl"), tune = document.getElementById("gtune"), labelsBtn = document.getElementById("glabels"), compactBtn = document.getElementById("gcompact"), shapeSeg = document.getElementById("gshape"), dimsSeg = document.getElementById("gdims");
   const live = document.createElement("div");
   live.className = "sr";
   live.setAttribute("aria-live", "polite");
@@ -89,7 +92,12 @@ export function mountGraph(app, values) {
   const groupBy = { topics: groupsKept.includes("topics"), folders: groupsKept.includes("folders") };
   let topicOf = new Int32Array(0), topicNames = [], dirOf = new Int32Array(0), dirNames = [], showLabels = true, compact = false;
   let shape = ["network", "tree", "radial"].includes(values.shape) ? values.shape : "network", tree = null, radial = null, bundles = new Map(), tween = null, born = 0;
-  const folded = new Set();
+  /* the tree's folded rows, by what its levels are: the folders, or the business terms (while the side panel shows them) */
+  const foldedBy = { folders: new Set(), terms: new Set() };
+  let treeBy = "folders", folded = foldedBy.folders, termTree = null;
+  /* the network in 2D or 3D, remembered */
+  let dims = values.dims === "3d" ? "3d" : "2d", g3 = null;
+  const is3d = () => shape === "network" && !!g3 && g3.on();
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const readColours = () => {
@@ -206,6 +214,7 @@ export function mountGraph(app, values) {
     return bottom >= top ? top : Math.min(top, Math.max(bottom, ty));
   };
   function fit(animate = true) {
+    if (is3d()) return g3.fit(animate);
     const to = frameOf(null);
     if (!to) return false;
     fly(to, animate);
@@ -255,7 +264,11 @@ export function mountGraph(app, values) {
       while (moving && performance.now() - t0 < FRAME_BUDGET);
     }
     placeNodes();
-    if (follow && moving) { const to = frameOf(null); if (to) view = to; }
+    if (follow && moving) {
+      if (is3d()) g3.fit(false);
+      else { const to = frameOf(null); if (to) view = to; }
+    }
+    const busy3 = is3d() && g3.step(performance.now());
     const dt = lastT ? Math.min(64, t - lastT) : 16;
     lastT = t;
     let easing = false;
@@ -273,16 +286,18 @@ export function mountGraph(app, values) {
     const growing = born && performance.now() - born < BORN_MS + 650;
     if (born && !growing) born = 0;
     draw();
-    if (moving || easing || flight || tween || growing || (pulse && performance.now() - pulse.t0 < PULSE_MS)) request();
+    if (moving || easing || flight || tween || growing || busy3 || (pulse && performance.now() - pulse.t0 < PULSE_MS)) request();
     else lastT = 0;
   }
 
-  function drawGrid() {
-    let gap = 24 * view.k;
+  function drawGrid(v = view, a = 1) {
+    let gap = 24 * v.k;
     while (gap < 14) gap *= 2;
     ctx.fillStyle = colours.grid;
-    const ox = ((view.tx % gap) + gap) % gap, oy = ((view.ty % gap) + gap) % gap;
+    ctx.globalAlpha = a;
+    const ox = ((v.tx % gap) + gap) % gap, oy = ((v.ty % gap) + gap) % gap;
     for (let x = ox; x < size.w; x += gap) for (let y = oy; y < size.h; y += gap) ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8);
+    ctx.globalAlpha = 1;
   }
 
   /* Network: the groups as rounded outlines: topics (named by their heaviest words) or folders filled; with both,
@@ -635,7 +650,7 @@ export function mountGraph(app, values) {
     const rowPx = TREE_ROW * k, line = fs + 3, named = new Set();
     if (rowPx < line) {
       const sel = app.state.selected, own = new Set();
-      if (sel >= 0) { const parts = app.corpus.docs[sel].path.split("/").slice(0, -1); for (let n = 1; n <= parts.length; n++) own.add(parts.slice(0, n).join("/")); }
+      if (sel >= 0) { const parts = treeParts(sel); for (let n = 1; n <= parts.length; n++) own.add(parts.slice(0, n).join(treeSep())); }
       const taken = new Set();
       const free = (y) => { const b = Math.floor(y / line); return !taken.has(b) && !taken.has(b - 1) && !taken.has(b + 1); };
       const cands = tree.rows.filter((r) => r.kind === "folder" && r.y >= top && r.y <= bottom);
@@ -824,6 +839,7 @@ export function mountGraph(app, values) {
     if (!ctx) return;
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
+    if (is3d() && L && app.corpus) { mini.hidden = true; g3.draw(); return; }
     drawGrid();
     if (!L || !app.corpus) { drawMini(); return; }
     const labels = [], pills = [];
@@ -956,11 +972,42 @@ export function mountGraph(app, values) {
     if (groupBy.folders) out.push(...app.corpus.docs[i].path.split("/").slice(0, -1));
     return out;
   };
+  /* the tree's levels for a document: its folders; or, by the terms, its strongest term (the one whose names weigh most
+     in it, by the index's TF-IDF of their words) under that term's subject area and subject, a document of no term
+     under one row of its own */
+  const treeSep = () => (treeBy === "terms" ? "\u001f" : "/");
+  const termPartsOf = (i) => {
+    const by = termDocs(app), c = app.corpus, none = app.t("graph.tree.noTerm");
+    if (!by || !c) return [none];
+    if (!termTree || termTree.by !== by) {
+      const best = new Map();
+      for (const t of app.state.glossary.terms) {
+        const docs = by.get(t.id);
+        if (!docs) continue;
+        for (const [d, forms] of docs) {
+          const v = c.index && c.index.vectors[d];
+          let score = 0;
+          for (const f of forms) {
+            const words = termsOf(f);
+            let sum = 0;
+            for (const w of words) sum += (v && v.get(w)) || 0;
+            score = Math.max(score, sum / Math.max(1, words.length));
+          }
+          const cur = best.get(d);
+          if (!cur || score > cur[0]) best.set(d, [score, t]);
+        }
+      }
+      termTree = { by, parts: new Map([...best].map(([d, [, t]]) => [d, [...t.path.filter(Boolean), t.name]])) };
+    }
+    return termTree.parts.get(i) || [none];
+  };
+  const treeParts = (i) => (treeBy === "terms" ? termPartsOf(i) : app.corpus.docs[i].path.split("/").slice(0, -1));
+  const makeTree = () => treeLayout(app.corpus.docs, folded, (k) => app.visible(k), { partsOf: treeParts, sep: treeSep(), last: app.t("graph.tree.noTerm") });
   /* the tree's and the circle's places, made again when the filters, the folded folders or the groups change */
   const reshapes = () => {
     if (!app.corpus) return;
     const docs = app.corpus.docs;
-    tree = treeLayout(docs, folded, (i) => app.visible(i));
+    tree = makeTree();
     radial = radialLayout(docs, (i) => app.visible(i), groupKeyOf);
     bundles = new Map();
   };
@@ -994,13 +1041,18 @@ export function mountGraph(app, values) {
     if (compact) setCompact(L, vis.slice());
     if (reduced() && shape === "network") layoutRun(L, 400);
     reshape(!!old);
+    if (g3) g3.forget();
     if (follow) fit(false);
+    /* 3D as left: the camera turns from the 2D view as the folder grows in */
+    if (dims === "3d" && shape === "network" && g3 && !g3.on()) g3.enter(view);
     request();
   };
   const renderChrome = () => {
     const c = app.corpus;
     for (const b of groupsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(!!groupBy[b.dataset.groups]));
     for (const b of shapeSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.shape === shape));
+    for (const b of dimsSeg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.dims === dims));
+    dimsSeg.hidden = shape !== "network";
     groupsSeg.hidden = groupsLabel.hidden = shape === "tree";
     renderTune();
     labelsBtn.setAttribute("aria-pressed", String(showLabels));
@@ -1128,14 +1180,14 @@ export function mountGraph(app, values) {
   /* a drag moves the view (in the tree, only up and down); a click picks what is under it */
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     canvas.setPointerCapture(e.pointerId);
     const [sx, sy] = local(e);
     drag = { picked: nodeAt(sx, sy), sx, sy, tx: view.tx, ty: view.ty, moved: false };
     canvas.classList.add("dragging");
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     const [sx, sy] = local(e);
     if (drag) {
       if (!drag.moved && Math.abs(sx - drag.sx) + Math.abs(sy - drag.sy) > 3) {
@@ -1160,7 +1212,7 @@ export function mountGraph(app, values) {
     else tip.hidden = true;
   });
   const endDrag = (e) => {
-    if (!drag) return;
+    if (!drag || is3d()) return;
     const d = drag;
     drag = null;
     canvas.classList.remove("dragging");
@@ -1171,7 +1223,7 @@ export function mountGraph(app, values) {
       if (folded.has(row.path)) folded.delete(row.path);
       else folded.add(row.path);
       /* at once: the rows below move up or down together, nothing else stirs */
-      tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+      tree = makeTree();
       reshape(false);
       return;
     }
@@ -1195,7 +1247,7 @@ export function mountGraph(app, values) {
   canvas.addEventListener("pointerleave", () => {
  if (hover >= 0) { hover = -1; request(); } if (hoverEdge) { hoverEdge = null; request(); } tip.hidden = true; });
   canvas.addEventListener("wheel", (e) => {
-    if (!L) return;
+    if (!L || is3d()) return;
     e.preventDefault();
     follow = false;
     flight = null;
@@ -1212,8 +1264,8 @@ export function mountGraph(app, values) {
     if (!L) return;
     const sel = app.state.selected;
     if (e.key === "Escape") { if (sel >= 0 || app.state.link) { e.preventDefault(); app.select(-1); } return; }
-    if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); return; }
-    if (e.key === "-") { e.preventDefault(); follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); return; }
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); follow = false; zoomCentre(1.3); return; }
+    if (e.key === "-") { e.preventDefault(); follow = false; zoomCentre(1 / 1.3); return; }
     if (e.key === "0") { e.preventDefault(); follow = true; fit(); return; }
     if (!e.key.startsWith("Arrow")) return;
     e.preventDefault();
@@ -1248,8 +1300,8 @@ export function mountGraph(app, values) {
   /* a link found again is a new object: the one picked is dropped when the links change */
   app.on("edges", () => { if (app.state.link) app.select(-1); });
   document.getElementById("gfit").addEventListener("click", () => { follow = true; fit(); });
-  document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1.3); });
-  document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomAt(size.w / 2, size.h / 2, 1 / 1.3); });
+  document.getElementById("gzoomin").addEventListener("click", () => { follow = false; zoomCentre(1.3); });
+  document.getElementById("gzoomout").addEventListener("click", () => { follow = false; zoomCentre(1 / 1.3); });
   groupsSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-groups]");
     if (!b) return;
@@ -1295,9 +1347,31 @@ export function mountGraph(app, values) {
     renderChrome();
     reshape(true);
     follow = true;
+    if (shape === "network" && dims === "3d" && g3) {
+      if (!g3.on()) g3.enter(view);
+      g3.fit(true);
+      return;
+    }
     const frameTo = frameOf(null);
     if (frameTo) fly(frameTo, true);
   };
+  /** Switches the network between 2D and 3D: the camera turns from the front and the depths lift, or the reverse. */
+  function setDims(to) {
+    if (to === dims || (to !== "2d" && to !== "3d")) return;
+    dims = to;
+    values.dims = to;
+    app.actions.set("dims", to);
+    renderChrome();
+    if (!L || shape !== "network" || !g3) return;
+    tip.hidden = true;
+    if (to === "3d") { if (!g3.on()) g3.enter(view); return; }
+    if (g3.on()) g3.leave((v) => { view = v; follow = false; request(); });
+  }
+  dimsSeg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-dims]");
+    if (b) setDims(b.dataset.dims);
+  });
+  const zoomCentre = (by) => (is3d() ? g3.zoomBy(by) : zoomAt(size.w / 2, size.h / 2, by));
   shapeSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-shape]");
     if (b) setShape(b.dataset.shape);
@@ -1320,10 +1394,12 @@ export function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
+    if (is3d()) { g3.reveal([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc)].filter((j) => app.visible(j))); return; }
     revealIds([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc).filter((j) => !hidden[j])]);
   };
   const revealIds = (ids) => {
     if (!L) return;
+    if (is3d()) { g3.reveal(ids); return; }
     /* the tree is not zoomed out to its far rows: the first is scrolled to the middle, at the size it is read at,
        unless it is near the middle already */
     if (shape === "tree" && tree) {
@@ -1345,20 +1421,64 @@ export function mountGraph(app, values) {
     if (!L || !m || !m.size) return;
     const ids = [...m].filter((i) => app.visible(i) && !hidden[i]);
     if (!ids.length) return;
+    if (is3d()) { g3.reveal(ids); return; }
     if (shape === "tree") { ids.sort((a, b) => py[a] - py[b]); revealIds(ids); return; }
     const right = size.w - coveredRight();
     if (ids.every((j) => { const [x, y] = toScreen(j); return x > 30 && y > 30 && x < right - 30 && y < size.h - 30; })) return;
     const to = frameOf(ids, Math.max(1, Math.min(2.2, view.k)));
     if (to) { follow = false; fly(to, true); }
   };
+  /* the tree by the folders or by the business terms, as the side panel shows them */
+  app.on("side", (to) => {
+    const by = to === "terms" ? "terms" : "folders";
+    if (by === treeBy) return;
+    treeBy = by;
+    folded = foldedBy[by];
+    if (!app.corpus) return;
+    tree = makeTree();
+    if (shape !== "tree") return;
+    reshape(true);
+    follow = true;
+    fit();
+  });
+  app.on("glossary", () => {
+    termTree = null;
+    if (treeBy !== "terms" || !app.corpus) return;
+    tree = makeTree();
+    if (shape === "tree") reshape(false);
+  });
+
+  /* the hovered and the clicked in 3D, told as in 2D */
+  const hoverAt = (sx, sy, i, edge) => {
+    canvas.classList.toggle("over", i >= 0 || !!edge);
+    if (i !== hover) { hover = i; request(); }
+    if (edge !== hoverEdge) { hoverEdge = edge; request(); }
+    if (i >= 0) showTip(i, sx, sy);
+    else if (edge) showEdgeTip(edge, sx, sy);
+    else tip.hidden = true;
+  };
+  g3 = createGraph3d({
+    app, canvas, ctx, sans: SANS, glyph: GLYPH, pulseMs: PULSE_MS,
+    size: () => size, L: () => L, px: () => px, py: () => py, radius: () => radius, alpha: () => alpha, importance: () => importance, rank: () => rank, vis: () => vis,
+    colours: () => colours, rgb: () => rgb, dark: () => dark, active: () => active, hover: () => hover, hoverEdge: () => hoverEdge, edgeOrder: () => edgeOrder, pulse: () => pulse,
+    showLabels: () => showLabels, groupsOf: () => (shape === "network" ? primary() : null),
+    shown, isLit, familyOf, grow, drawLabels, drawGrid, coveredRight, request, is3d,
+    unfollow: () => { follow = false; tip.hidden = true; },
+    hoverAt,
+    tap: (i, edge) => {
+      if (app.state.matches) app.setQuery("", null);
+      if (i < 0 && edge) { app.selectLink(edge); return; }
+      app.select(i);
+    },
+  });
   app.on("select", (i) => {
     /* a document selected anywhere (the search, the side tree, a card) is shown in the Tree: its folders opened */
     if (i >= 0 && app.corpus) {
-      const parts = app.corpus.docs[i].path.split("/").slice(0, -1);
+      const parts = treeParts(i);
       let opened = false;
-      for (let n = 1; n <= parts.length; n++) if (folded.delete(parts.slice(0, n).join("/"))) opened = true;
+      for (let n = 1; n <= parts.length; n++) if (folded.delete(parts.slice(0, n).join(treeSep()))) opened = true;
       if (opened) {
-        tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+        tree = makeTree();
         if (shape === "tree") reshape(false);
       }
     }
@@ -1397,12 +1517,12 @@ export function mountGraph(app, values) {
     if (!app.corpus) return;
     folded.clear();
     if (how === "collapse") {
-      for (const d of app.corpus.docs) {
-        const parts = d.path.split("/").slice(0, -1);
-        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join("/"));
+      for (let i = 0; i < app.corpus.docs.length; i++) {
+        const parts = treeParts(i);
+        for (let n = 1; n <= parts.length; n++) folded.add(parts.slice(0, n).join(treeSep()));
       }
     }
-    tree = treeLayout(app.corpus.docs, folded, (k) => app.visible(k));
+    tree = makeTree();
     if (shape !== "tree") return;
     reshape(false);
     follow = true;
@@ -1423,7 +1543,16 @@ export function mountGraph(app, values) {
     layout: () => L,
     view: () => view,
     shape: () => shape,
-    screenOf: (i) => (L ? toScreen(i) : null),
+    screenOf: (i) => (L ? (is3d() ? g3.screenOf(i) : toScreen(i)) : null),
+    /** 2D or 3D, and switching between them; the 3D camera. */
+    dims: () => dims,
+    setDims,
+    is3d,
+    camera: () => (g3 ? g3.camera() : null),
+    depths: () => (g3 ? g3.depths() : []),
+    /** What the tree's levels are: "folders" or "terms"; and its rows. */
+    treeBy: () => treeBy,
+    treeRows: () => (tree ? tree.rows.map((r) => ({ kind: r.kind, name: r.name, depth: r.depth, doc: r.doc, path: r.path })) : []),
     isHidden: (i) => !!hidden[i],
     /** Draws one frame now and says how long it took, in ms (for the benchmarks). */
     drawTimed: () => { const t0 = performance.now(); draw(); return performance.now() - t0; },
@@ -1433,7 +1562,7 @@ export function mountGraph(app, values) {
     /** The lit links the last frame drew, as their ends. */
     litDrawn: () => litDrawn.map((e) => [e.a, e.b]),
     edgeMid: (e) => { const g = L ? edgeGeometry(e) : null; return g ? g.mid : null; },
-    settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)),
+    settled: () => !tween && !flight && !born && (shape !== "network" || (L && L.alpha < 0.01)) && !(is3d() && g3.busy()),
     groups: () => ({ by: { ...groupBy }, of: primary() ? primary().of : null, names: primary() ? primary().names : [], circles: () => (L ? [...groupCircles(L, shown).values()] : []) }),
     radial: () => radial,
   };

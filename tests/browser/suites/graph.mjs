@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // The graph: every document drawn inside the canvas once it settles; clicking a document selects it and its
-// neighbours; the arrow keys go to its neighbours; Esc and empty space clear; a search marks what it matches.
+// neighbours; the arrow keys go to its neighbours; Esc and empty space clear; a search marks what it matches. The network
+// in 3D, and the Tree by the business terms.
 import assert from "node:assert/strict";
+import path from "node:path";
 import { openPage, openSample } from "../launcher.mjs";
+
+const SAMPLE_GLOSSARY = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
 
 async function settled(page) {
   await openSample(page);
@@ -435,6 +439,121 @@ export const tests = [
     /* on the name: the file */
     await page.mouse.click(box.x + at.xy[0] + 40, box.y + at.xy[1]);
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), at.i);
+    await context.close();
+  }],
+  ["2D and 3D: the switch is Network's alone and remembered; in 3D a drag turns, the wheel zooms, Shift moves, a click selects; back in 2D the view is as it was", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await settled(page);
+    const box = await page.locator("#graph").boundingBox();
+    const k2 = await page.evaluate(() => FUZZYDOCS.graph.view().k);
+    assert.equal(await page.getAttribute('#gdims button[data-dims="2d"]', "aria-pressed"), "true", "2D by default");
+    await page.click('#gdims button[data-dims="3d"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.is3d() && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    assert.equal(await page.getAttribute('#gdims button[data-dims="3d"]', "aria-pressed"), "true");
+    assert.equal(await page.evaluate(() => localStorage.getItem("fuzzydocs-dims")), "3d", "remembered");
+    assert.ok(await page.isHidden("#gmini"), "no minimap in 3D; the corner's axes instead");
+    const points = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((_d, i) => FUZZYDOCS.graph.screenOf(i)));
+    for (const [x, y] of points) assert.ok(x > 0 && y > 0 && x < box.width && y < box.height, `${x},${y} in ${box.width}x${box.height}`);
+    /* the documents have depth: they do not all lie on one plane */
+    const cam = () => page.evaluate(() => FUZZYDOCS.graph.camera());
+    const c0 = await cam();
+    assert.ok(Math.abs(c0.yaw) > 0.2 && Math.abs(c0.pitch) > 0.2, "turned from the front");
+    await page.mouse.move(box.x + 30, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 150, box.y + box.height / 2 + 20, { steps: 6 });
+    await page.mouse.up();
+    const c1 = await cam();
+    assert.ok(Math.abs(c1.yaw - c0.yaw) > 0.5, "a drag turns the camera");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(100);
+    assert.ok((await cam()).zoom > c1.zoom * 1.2, "the wheel zooms");
+    await page.keyboard.down("Shift");
+    await page.mouse.move(box.x + 40, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 100, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    const c2 = await cam();
+    assert.ok(Math.abs(c2.yaw - c1.yaw) < 1e-9 && Math.abs(c2.panX - c1.panX) > 40, "Shift and a drag move, not turn");
+    await page.click("#gfit");
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const i = await indexOf(page, "candidates.tsv");
+    await clickNode(page, i);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.selected), i, "a click selects in 3D");
+    assert.ok(await page.isVisible("#reader"), "and the reader opens");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => FUZZYDOCS.app.select(-1));
+    /* the Tree has no 3D: the switch is hidden there, and back in Network the graph is in 3D again */
+    await page.click('#gshape button[data-shape="tree"]');
+    assert.ok(await page.isHidden("#gdims"));
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.is3d()), false);
+    await page.click('#gshape button[data-shape="network"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.is3d()), true);
+    /* back to 2D: the camera turns to the front and the depths flatten; the view is the camera's */
+    await page.click('#gdims button[data-dims="2d"]');
+    await page.waitForFunction(() => !FUZZYDOCS.graph.is3d() && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const k = await page.evaluate(() => FUZZYDOCS.graph.view().k);
+    assert.ok(k > k2 * 0.3 && k < k2 * 3, `a 2D view near the one left: ${k2} -> ${k}`);
+    assert.ok(await page.isVisible("#gmini"));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["3D as left: a page opened again shows the network in 3D", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.evaluate(() => localStorage.setItem("fuzzydocs-dims", "3d"));
+    await page.reload();
+    await settled(page);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.dims()), "3d");
+    assert.equal(await page.evaluate(() => FUZZYDOCS.graph.is3d()), true);
+    const box = await page.locator("#graph").boundingBox();
+    const points = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.map((_d, i) => FUZZYDOCS.graph.screenOf(i)));
+    for (const [x, y] of points) assert.ok(x > 0 && y > 0 && x < box.width && y < box.height, `${x},${y} in ${box.width}x${box.height}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["the Tree by the business terms while the side panel shows them: subject area, subject, term, documents; by the folders again on 폴더", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE_GLOSSARY);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#navbar button[data-view="graph"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    await page.click('#gshape button[data-shape="tree"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const tops = () => page.evaluate(() => FUZZYDOCS.graph.treeRows().filter((r) => r.depth === 0).map((r) => r.name));
+    assert.deepEqual(await tops(), ["고객", "보관", "재무", "채용"], "the folders first");
+    await page.click('#sideseg button[data-side="terms"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "terms" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    const check = await page.evaluate(() => {
+      const g = FUZZYDOCS.app.state.glossary, rows = FUZZYDOCS.graph.treeRows(), areas = new Set(g.terms.map((t) => t.path[0]).filter(Boolean));
+      const out = { tops: rows.filter((r) => r.depth === 0).map((r) => r.name), wrong: [], files: 0 };
+      /* each document under a term whose names it holds, the term under its own subject area and subject */
+      const parents = [];
+      for (const r of rows) {
+        parents[r.depth] = r;
+        if (r.kind !== "file") continue;
+        out.files++;
+        const chain = parents.slice(0, r.depth).map((p) => p.name);
+        if (chain[0] === "(no term)") continue;
+        const t = g.terms.find((x) => x.name === chain[chain.length - 1] && x.path.join("/") === chain.slice(0, -1).join("/"));
+        if (!t) out.wrong.push(chain.join(" › ") + ": no such term");
+      }
+      out.areas = out.tops.every((n) => areas.has(n) || n === "(no term)");
+      return out;
+    });
+    assert.ok(check.areas, check.tops.join(", "));
+    assert.deepEqual(check.wrong, []);
+    assert.equal(check.files, await page.evaluate(() => FUZZYDOCS.app.corpus.docs.length), "each document once");
+    assert.equal(check.tops[check.tops.length - 1], "(no term)", "the documents of no term last");
+    await page.click('#sideseg button[data-side="folders"]');
+    await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "folders" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
+    assert.deepEqual(await tops(), ["고객", "보관", "재무", "채용"]);
+    assert.deepEqual(errors, []);
     await context.close();
   }],
 ];
