@@ -7,12 +7,18 @@ Semantic Versioning.
 
 ### Removed
 
+- The example dictionary of 18 Korean terms, as a start for a new dictionary (it stays as a test fixture).
 - A term's map in 2D: the map is 3D only, with no switch.
 - 표준 단어 and its file: the IT meta's standards take the business terms, with no list of words beside them.
 - The permission file and the employee id: the page reads the sensitive file and the schema (with the IT meta) only.
 
 ### Changed
 
+- A new dictionary can start from the enterprise standard: an English business dictionary of 289 terms in 11 subject
+  areas (after Silverston's universal data models, the Enterprise Ontology, REA and TOVE), with definitions written to
+  ISO/IEC 11179-4 and ISO 704, synonyms and column abbreviations, Korean names, 48 metric formulas (CFA Institute,
+  OpenStax, SHRM and BLS, PMI) and the standards each term agrees with.
+- A term's page shows its dictionary's own fields (such as the enterprise dictionary's Reference) under its definition.
 - 스키마 › 개인정보 현황: the columns found as a pivot (유형 › 컬럼 down, 폴더 › 파일 across, opened and folded, a count
   listing its files) above their table, sorted by several columns one after another, filtered by each, a page at a
   time. The Terms page's long tables share one pager.

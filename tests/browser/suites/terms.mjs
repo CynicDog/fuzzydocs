@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
+import { ENTERPRISE_COUNT } from "../../../src/page/interface/terms/enterprise.js";
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
@@ -197,9 +198,18 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a": {"b": 1}}') });
     await page.waitForSelector("#termsview .problem");
     assert.match(await page.textContent("#termsview .problem"), /No term was found/);
-    await page.click('#termsview button[data-start="sample"]');
-    await page.click('#termsview button[data-act="sample"]');
-    assert.equal(await page.textContent("#termsview .tcount"), "18 terms");
+    /* the built-in dictionary: the enterprise standard, its terms under subject areas, each with its definition */
+    await page.click('#termsview button[data-start="standard"]');
+    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in 11 subject areas`));
+    await page.click('#termsview button[data-act="standard"]');
+    assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
+    assert.equal(await page.textContent("#termsview .tbar1 h2"), "Enterprise Business Dictionary");
+    const gm = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "Gross Margin"));
+    assert.deepEqual(gm.path, ["Finance and accounting", "Income statement"]);
+    assert.equal(gm.formula, "[Gross Profit] ÷ [Net Revenue] × 100");
+    assert.match(gm.about, /^Gross profit as a percentage of net revenue\.$/);
+    await page.click(`#termsview .ttree [data-term="${gm.id}"]`);
+    assert.match(await page.textContent("#termsview .tdef"), /ReferenceCFA Institute/, "the dictionary's own field on the term page");
     await page.click('#termsview button[data-act="delete"]');
     assert.match(await page.textContent('#termsview button[data-act="delete"]'), /sure/);
     await page.click('#termsview button[data-act="delete"]');
@@ -297,9 +307,7 @@ export const tests = [
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
-    await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="sample"]');
-    await page.click('#termsview button[data-act="sample"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
     await page.waitForSelector("#termsview .pvt");
     const rows = () => page.$$eval("#termsview .pvt tbody th .pvname", (els) => els.map((e) => e.textContent));
     const top = await rows();

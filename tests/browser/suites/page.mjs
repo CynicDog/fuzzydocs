@@ -8,6 +8,8 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { openPage, openSample } from "../launcher.mjs";
 
+const SAMPLE_DICT = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+
 /** How many documents the filters leave shown. */
 const shownCount = (page) => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((_d, i) => FUZZYDOCS.app.visible(i)).length);
 
@@ -193,9 +195,8 @@ export const tests = [
     await page.keyboard.press("Escape");
     /* with the dictionary: 매출액 is a synonym of 매출, and the question finds the documents holding 매출 */
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
-    await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="sample"]');
-    await page.click('#termsview button[data-act="sample"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE_DICT);
+    await page.waitForSelector("#termsview .tcount");
     await page.evaluate(() => FUZZYDOCS.app.setView("home"));
     a = await ask("3분기 매출액 목표는 어디 있어?");
     assert.match(await a.textContent(), /2026 예산 계획/);
@@ -220,8 +221,8 @@ export const tests = [
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size), 0);
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
     await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="sample"]');
-    await page.click('#termsview button[data-act="sample"]');
+    await page.click('#termsview button[data-start="standard"]');
+    await page.click('#termsview button[data-act="standard"]');
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.fold.size > 0), "the dictionary folded in");
     assert.ok(await page.evaluate(() => Array.isArray(FUZZYDOCS.app.corpus.searchFused("interview", 10))));
     await page.click('#termsview button[data-act="delete"]');

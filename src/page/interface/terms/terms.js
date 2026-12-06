@@ -21,11 +21,11 @@ import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
+import { ENTERPRISE_COUNT, enterpriseDictionary } from "./enterprise.js";
 import { governanceView } from "./governance.js";
 import { pagerClick, pagerHtml } from "./pager.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
-import { SAMPLE_GLOSSARY } from "./sample.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
 import { space3dInner, spaceFacing, spaceHtml, spaceLayout, spaceSize } from "./space.js";
@@ -245,7 +245,10 @@ export function mountTerms(app, store, dicts) {
       `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
       `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
-      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") + termSensitiveRow(app, sem, t) + "</dl>";
+      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") +
+      /* the dictionary's own fields (a reference, an owner's note...), as written */
+      Object.entries(t.extra || {}).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && typeof v !== "object")).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : String(v))}</dd>`).join("") +
+      termSensitiveRow(app, sem, t) + "</dl>";
     html += termStandardHtml(app, sem, t);
     const ix = cols();
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
@@ -306,8 +309,8 @@ export function mountTerms(app, store, dicts) {
     /* 만들기 and 취소 at the top, beside the title, for a shape being drawn */
     const acts = start === "default" || start === "empty" ? `<span class="grow"></span><button type="button" class="primary" data-act="new-create">${esc(app.t("dict.create"))}</button><button type="button" data-act="new-cancel">${esc(app.t("shape.cancel"))}</button>` : "";
     main.innerHTML = `<div class="tnew"><div class="tbar1"><h2>${esc(app.t("dict.new"))}</h2>${acts}</div><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
-      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "sample"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
-      `<p class="thint">${esc(app.t("dict.start." + start + ".why"))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
+      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "standard"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
+      `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: ENTERPRISE_COUNT }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
       const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
@@ -315,7 +318,7 @@ export function mountTerms(app, store, dicts) {
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
     } else {
-      shapeHost.innerHTML = `<button type="button" class="primary" data-act="sample">${esc(app.t("dict.start.sample"))}</button>`;
+      shapeHost.innerHTML = `<button type="button" class="primary" data-act="standard">${esc(app.t("dict.standard.add"))}</button>`;
     }
   };
 
@@ -460,7 +463,7 @@ export function mountTerms(app, store, dicts) {
       if (a.dataset.act === "shape-save" || a.dataset.act === "new-create") { main.querySelector(".tshape-host [data-save]")?.click(); return; }
       if (a.dataset.act === "new-cancel") { main.querySelector(".tshape-host [data-cancel]")?.click(); return; }
       if (a.dataset.act === "open") file.click();
-      else if (a.dataset.act === "sample") await add(dictionaryFromTerms(app.t("dict.sampleName"), parseGlossary(SAMPLE_GLOSSARY).terms));
+      else if (a.dataset.act === "standard") await add(enterpriseDictionary(main.querySelector(".tname-in")?.value.trim() || app.t("dict.standardName")));
       else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
       else if (a.dataset.act === "rename" && d) {
         const h = main.querySelector(".tbar1 h2");
