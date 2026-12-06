@@ -14,6 +14,8 @@ Semantic Versioning.
 
 ### Added
 
+- The Terms page's two left panels (the menus and the dictionary's index) sized by dragging their grips (or the
+  arrow keys) and folded to a rail by « or a double click on the grip, opened again by the rail; each remembered.
 - `docs/dictionary-lessons.md`: lessons from building the enterprise dictionary about organizing meaning so it scales,
   from terminology, library science and data modelling.
 - A dictionary's README: Markdown kept with the dictionary (and in its JSON), shown first among its views (README |

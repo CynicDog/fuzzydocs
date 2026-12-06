@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
-// Three columns: the menus, the picked dictionary's index, and the page.
+// Three columns: the menus, the picked dictionary's index, and the page. The first two are sized by their grips and
+// folded to a rail, each remembered (./blades.js).
 // - Left: two menus, each with its items under it:
 //   - **스키마** (./governance.js): the IT meta, the catalog, personal data, and their files; the semantic model (Ossie)
 //     is read from them;
@@ -24,6 +25,7 @@ import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, 
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
+import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
@@ -45,7 +47,13 @@ const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
  */
 export function mountTerms(app, store, dicts) {
   const host = document.getElementById("termsview");
-  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2></div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside><nav class="tindex" hidden><div class="thead"><b class="tiname"></b><span class="tcount"></span></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></nav><section class="tmain" tabindex="-1"></section>';
+  /* each left panel: a rail it folds to, its fold button in its head, and a grip at its right edge that sizes it */
+  const rail = (k) => `<button type="button" class="trail" data-fold="${k}"><span aria-hidden="true">»</span><span class="trail-name"></span></button>`;
+  const fold = (k) => `<button type="button" class="tfold" data-fold="${k}">«</button>`;
+  const grip = '<div class="grip tgrip" role="separator" aria-orientation="vertical" tabindex="0"></div>';
+  host.innerHTML = `<aside class="tside">${rail("side")}<div class="thead"><h2></h2><span class="grow"></span>${fold("side")}</div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside>${grip}` +
+    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
+  const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /** @type {any[]} */
   let list = [];
@@ -390,6 +398,8 @@ export function mountTerms(app, store, dicts) {
     const d = dictOf(current);
     indexEl.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
     indexEl.querySelector(".tiname").textContent = d ? d.name : "";
+    blades.label("side", app.t("dict.title"));
+    if (d) blades.label("index", d.name);
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
@@ -413,6 +423,7 @@ export function mountTerms(app, store, dicts) {
 
   /* the menus and the index, one handler: a menu's buttons are only in the one, the tree's rows only in the other */
   const onNav = (e) => {
+    if (blades.click(e)) return;
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
     if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d) use(d); render(); return; }
