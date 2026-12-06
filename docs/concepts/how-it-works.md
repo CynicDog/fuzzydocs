@@ -101,6 +101,12 @@ compared by `normalName`: lower case, without spaces, `_`, `-`, `.`, brackets an
   when one is near.
 - **Not used**: terms naming no column (the first 40).
 
+**Putting a term in** (용어 입력; `src/page/application/glossary/suggestions.js`): the panel beside the form suggests
+the group the term goes in, by the dictionary's own words, the Korean names, the space of meaning and the schema's
+tables, each chip with a calibrated likelihood; its synonyms, by the columns that abbreviate or are described by it;
+and the columns no term names. [suggestions.md](suggestions.md) has how each was measured, held out across the three
+built-in dictionaries, and the numbers before and after.
+
 The number beside each term in the index is its columns. The pivot counts documents, columns or mentions by the
 dictionary's levels against the folder's folders, kinds or years.
 

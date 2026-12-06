@@ -6,4 +6,5 @@ export { toYaml } from "./ossie.js";
 export { columnPath, pivotCell, pivotTable, termUses } from "./pivot.js";
 export { placeOfTable, queryExposures, sensitiveOf, staleEntries, suspectEntries } from "./sensitive.js";
 export { abbreviationsOf, nameParts, readableName, suggestTerm } from "./suggest.js";
+export { abbreviationOf, confidenceOf, fuseGroups, GROUP_CALIBRATION, GROUP_OPTIONS, GROUP_SHOW, GROUP_WEIGHTS, groupKey, groupModel, groupModelOf, groupSignals, isNoiseHeader, meaningVector, placeChips, rankSynonyms, SYNONYM_WEIGHTS, suggestGroups, suggestSynonyms, suggestUnknownColumns, synonymCandidates, UNKNOWN_WEIGHTS, withoutUnit } from "./suggestions.js";
 export { columnIndex, columnsOf, nearColumnsOf, nearestTerm, unknownColumns, usageOf } from "./usage.js";

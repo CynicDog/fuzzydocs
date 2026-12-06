@@ -104,6 +104,20 @@ Semantic Versioning.
   last; by the folders again on 폴더.
 - `node tests/browser/run.mjs graph` runs one browser suite.
 
+- The help for putting a term in (용어 입력), measured and improved (`node tools/eval/suggest.mjs`,
+  docs/concepts/suggestions.md), each term of the three built-in dictionaries held out, the weights fitted on two
+  dictionaries and tested on the third:
+  - **Its group**: the dictionary's own words (TF-IDF, class words such as Code and Date weighing less), the Korean
+    names, the space of meaning and the schema's tables fused, with a calibrated likelihood on each chip and a filled
+    dot when sure; the subject area alone first when only it is sure. A column name dropped on the form takes its place
+    from the same fusion, and only when sure. Held out, from the name only: top-1 0.46 → 0.62, MRR 0.60 → 0.73; with
+    the definition and Korean name: top-1 0.76; the first chip is the right place for 60% of names typed (46% before),
+    and a chip marked sure is right 77–83% of the time.
+  - **Its synonyms**: the schema's column it describes (BR_CD for Branch Code), the columns and words that abbreviate it,
+    and none of the proper names, places and rare words the space of meaning gave: recall in ten 0.04 → 0.56, a word
+    shown right 63% of the time (0.5% before), unrecognised words 82% → 11%.
+  - **The columns no term names**: months, ordinals, unnamed columns, columns of notes and a term's name with a unit
+    after it left out, the schema's columns first: 50–64% → 64–93% real by the proxy.
 - The insurer corpus grown to a committed shared drive of 522 files (`fixtures/insurer/drive`): 125 SQL files (102 of
   them queries that join by the estate's 86 declared relationships, held to them by the checker), 89 written documents
   (committees, minutes, audits, emails, reports), and records made from each record's own data (monthly packs, broker
