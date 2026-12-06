@@ -6,13 +6,12 @@
 //   policy_number, policy no), none a name of another term;
 // - its definition, from the logical name's explanation (Policy: the policy period…) or the standard's description;
 // - its Korean name, from the IT meta, or put together from the dictionary's terms' Korean names word by word;
-// - its place: the group whose terms it sits nearest, by the space of meaning, by the words their names share, and by
-//   the terms of the columns it sits beside in the schema's tables.
+// - its place: the group suggestions.js's fusion puts it in (its words, Korean name, meaning and the columns beside it
+//   in the schema's tables), when sure.
 
 import { normalName, termNames } from "../../domain/glossary/index.js";
+import { fuseGroups, groupModelOf, groupSignals, placeChips } from "./suggestions.js";
 
-/* words every kind of thing is named with: they say nothing of where a term belongs */
-const GENERIC = new Set(["number", "code", "date", "name", "identifier", "id", "type", "status", "amount", "count", "flag", "key", "value", "no", "cd", "dt", "nm", "amt", "of", "the", "and"]);
 const HANGUL = /[가-힣]/;
 
 /** A column name cut into its words: at "_", "-", ".", "/", spaces and a change from lower case to upper case. */
@@ -58,7 +57,9 @@ export function abbreviationsOf(pairs, words = []) {
  * What a term drafted from a column name is helped by.
  * @typedef {{ terms: { id: number, name: string, korean?: string, synonyms: string[], path: string[], standard?: string[] }[],
  *   pairs?: [string, string][], words?: { word: string, abbr: string }[], about?: (physical: string) => string,
- *   tables?: { columns: { name: string }[] }[], headers?: string[], closeness?: ((name: string, names: string[]) => number) | null }} SuggestContext
+ *   tables?: { columns: { name: string, remarks?: string }[] }[], headers?: string[], corpus?: any, schema?: { tables: any[] } | null,
+ *   docs?: any[] | null }} SuggestContext `corpus`: the folder's, for the space of meaning; `schema` (or `tables`) and
+ *   `docs`: the tables whose columns sit beside it
  */
 
 /**
@@ -124,45 +125,18 @@ export function suggestTerm(header, ctx) {
     const ws = nameParts(name).map((w) => w.toLowerCase()), got = ws.map((w) => ko.get(w));
     if (ws.length && got.every(Boolean)) korean = got.join(" ");
   }
-  return { name, synonyms, about, korean, path: placeOf(header, name, ctx) };
+  return { name, synonyms, about, korean, path: placeOf({ name, korean, about, synonyms }, ctx) };
 }
 
-/* the group a new term belongs in: the one whose terms it sits nearest in meaning, shares the most words with, and
-   whose terms name the columns beside it in the schema's tables */
-function placeOf(header, name, ctx) {
-  const terms = ctx.terms || [], groups = new Map();
-  for (const t of terms) {
-    const key = t.path.filter(Boolean).join("\u0000");
-    if (!key) continue;
-    if (!groups.has(key)) groups.set(key, { path: t.path, names: [], words: new Set(), mates: 0 });
-    const g = groups.get(key);
-    g.names.push(t.name);
-    for (const n of [t.name, ...(t.synonyms || [])]) for (const w of nameParts(n)) g.words.add(w.toLowerCase());
-  }
-  if (!groups.size) return null;
-  const words = nameParts(name).map((w) => w.toLowerCase()).filter((w) => !GENERIC.has(w));
-  /* the columns beside it: their terms' groups */
-  const byName = new Map();
-  for (const t of terms) for (const n of termNames(t)) byName.set(normalName(n), t);
-  const k = normalName(header);
-  let mates = 0;
-  for (const tb of ctx.tables || []) {
-    if (!tb.columns.some((c) => normalName(c.name) === k)) continue;
-    for (const c of tb.columns) {
-      const t = byName.get(normalName(c.name));
-      if (!t) continue;
-      const g = groups.get(t.path.filter(Boolean).join("\u0000"));
-      if (g) { g.mates++; mates = Math.max(mates, g.mates); }
-    }
-  }
-  /* by meaning, the words that say what it is (Policy, not Number) */
-  const said = words.length ? words.join(" ") : name;
-  let best = null, bestScore = 0;
-  for (const g of groups.values()) {
-    const meaning = ctx.closeness ? Math.max(0, ctx.closeness(said, g.names)) : 0;
-    const shared = words.length ? words.filter((w) => g.words.has(w)).length / words.length : 0;
-    const score = meaning + 0.6 * shared + (mates ? 0.5 * (g.mates / mates) : 0);
-    if (score > bestScore) { best = g; bestScore = score; }
-  }
-  return best && bestScore >= 0.3 ? best.path : null;
+/* the group a new term belongs in: suggestions.js's group fusion (the dictionary's words, the Korean names, the space
+   of meaning and the schema's tables, measured held out in docs/concepts/suggestions.md), taken only when sure: the
+   subject when its confidence reaches the sure threshold, else its subject area alone when that is sure, else none,
+   so a place filled in is right about five times in six */
+function placeOf(draft, ctx) {
+  const terms = ctx.terms || [];
+  if (!terms.some((t) => t.path && t.path.some(Boolean))) return null;
+  const schema = ctx.schema || (ctx.tables ? { tables: ctx.tables } : null);
+  const model = groupModelOf(terms, { corpus: ctx.corpus || null, schema, docs: ctx.docs || null });
+  const first = placeChips(fuseGroups(model, groupSignals(model, draft)))[0];
+  return first && first.sure ? first.path : null;
 }

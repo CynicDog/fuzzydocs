@@ -586,6 +586,14 @@ export const tests = [
     assert.match(await page.textContent("#termsview .ensaid"), /Revenue/);
     assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업", "the place kept for the next");
     assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 1);
+    /* the next term's group suggested by the dictionary's words, with how likely it is */
+    await page.fill("#termsview [data-name]", "Revenue Growth");
+    await page.waitForTimeout(400);
+    const place = page.locator("#termsview .enhelp button[data-place]");
+    assert.ok((await place.count()) >= 1, "a group suggested");
+    assert.equal(await place.first().locator(".tdot").count(), 1);
+    assert.match(await place.first().getAttribute("title"), /\d+%/);
+    await page.fill("#termsview [data-name]", "");
     /* 초기화 at the row's end, after the message: empties the form and its place */
     const reset = await page.locator("#termsview [data-reset-rec]").boundingBox(), add = await page.locator("#termsview [data-save-rec]").boundingBox(), form = await page.locator("#termsview .enform").boundingBox();
     assert.ok(add.x + add.width > form.x + form.width - 40 && reset.x < add.x, "the buttons at the end");

@@ -9,17 +9,19 @@
 //     POL_NO as Policy Number, its other spellings as synonyms, its place, definition and Korean name where found);
 //     nothing is kept until 추가. A name taken (in the form, or added as a term's name or synonym) stays in the list,
 //     greyed, saying the term it is; the list is not shown while a term is edited;
-//   - for the name being typed:
-//     - synonyms: words near it in the folder's space of meaning (LSA, the dictionary folded in), and column names a
-//       few letters from it;
+//     (months, unnamed columns and notes left out, the schema's first);
+//   - for the name being typed (and its Korean name and definition, once given):
+//     - synonyms: words near it in the folder's space of meaning (LSA, the dictionary folded in), and column names that
+//       abbreviate it or are a few letters from it;
 //     - the data type its columns hold;
-//     - the groups whose terms it sits nearest in the space of meaning;
+//     - the groups it most likely goes in, by the dictionary's words, meaning and tables, each with how likely;
 //     - values from its columns.
+//   What is suggested, and how it was measured, is application/glossary's suggestions (docs/concepts/suggestions.md).
 // - **The terms:** a table (../table) with a column for each layer, newest first, paged, sorted and filtered, kept on
 //   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.
 
-import { columnsOf, nearColumnsOf, suggestTerm, unknownColumns } from "../../application/glossary/index.js";
+import { columnsOf, groupModelOf, suggestGroups, suggestSynonyms, suggestTerm, suggestUnknownColumns } from "../../application/glossary/index.js";
 import { groupValues, normalName, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
@@ -61,7 +63,7 @@ export function mountRecords(host, app, o) {
     const terms = o.terms, ix = o.index;
     pool = [];
     if (ix && st.editing < 0) {
-      const unknown = unknownColumns(terms, ix, 14);
+      const unknown = suggestUnknownColumns(terms, ix, { corpus: app.corpus, meta: app.meta, schema: app.schema }, 14);
       pool = unknown;
       /* greyed: a name the form is taking (its name, a synonym, a name dropped), or one a term added took */
       const synF = roleField("synonyms");
@@ -77,10 +79,13 @@ export function mountRecords(host, app, o) {
     const name = draft.name.trim();
     if (name && app.corpus) {
       const t = { name, korean: "", synonyms: Array.isArray(draft.values[(roleField("synonyms") || {}).key]) ? draft.values[roleField("synonyms").key] : [] };
-      const have = new Set([name, ...t.synonyms].map((s) => s.toLowerCase()));
-      /* synonyms: near in meaning, and spelled near */
-      const near = (app.corpus.nearWords ? app.corpus.nearWords(name, 20) : []).filter(([w, s]) => s > 0.25 && w.length > 1 && !have.has(w.toLowerCase())).slice(0, 10);
-      const spelled = ix ? [...new Set(nearColumnsOf(t, ix).map((c) => c.header))].filter((h) => !have.has(h.toLowerCase())).slice(0, 8) : [];
+      const said = (role) => { const f = roleField(role); return f && typeof draft.values[f.key] === "string" ? draft.values[f.key] : ""; };
+      const typed = { ...t, korean: said("korean"), about: said("about") };
+      /* synonyms (application/glossary's suggestions): near in meaning; and columns abbreviating it or spelled near it */
+      const syn = suggestSynonyms(typed, { corpus: app.corpus, index: ix, meta: app.meta, schema: app.schema, terms }, 12);
+      const written = (s) => s.why.some((w) => w === "abbreviation" || w === "spelled" || w === "standard");
+      const near = syn.filter((s) => !written(s)).map((s) => [s.word, s.score]);
+      const spelled = syn.filter(written).map((s) => s.word);
       if (roleField("synonyms") && (near.length || spelled.length)) {
         out.push(`<section><h4>${esc(app.t("entry.help.synonyms", { name }))}</h4>` +
           (near.length ? `<p class="thint">${esc(app.t("entry.help.near"))}</p><div class="tchips">${near.map(([w, s]) => `<button type="button" class="tchip" data-syn="${esc(w)}" title="${s.toFixed(2)}">+ ${esc(w)}</button>`).join("")}</div>` : "") +
@@ -94,11 +99,12 @@ export function mountRecords(host, app, o) {
           (samples.length ? `<div class="tsamples">${samples.map((v) => `<span>${esc(v.length > 24 ? v.slice(0, 23) + "…" : v)}</span>`).join("")}</div>` : "") + "</section>");
       }
       /* the groups it sits nearest, by meaning */
-      if (app.corpus.closeness && layers.length) {
-        const groups = new Map();
-        for (const r of d.records) { const key = r.path.filter(Boolean).join("\u0000"); if (!key) continue; if (!groups.has(key)) groups.set(key, { path: r.path, names: [] }); groups.get(key).names.push(r.name); }
-        const ranked = [...groups.values()].map((g) => [g, app.corpus.closeness(name, g.names)]).filter(([, s]) => s > 0.2).sort((a, b) => b[1] - a[1]).slice(0, 4);
-        if (ranked.length) out.push(`<section><h4>${esc(app.t("entry.help.groups"))}</h4><div class="tchips">${ranked.map(([g, s]) => `<button type="button" class="tchip" data-place="${esc(JSON.stringify(g.path))}" title="${s.toFixed(2)}">${esc(g.path.filter(Boolean).join(" › "))}</button>`).join("")}</div></section>`);
+      if (layers.length) {
+        /* by the dictionary's words, the Korean names, the meaning and the tables (application/glossary's suggestions),
+           each chip with how likely it is, a filled dot when sure */
+        const chips = suggestGroups(groupModelOf(terms, { corpus: app.corpus, schema: app.schema, docs: app.corpus.docs }, st.editing), typed);
+        const why = (c) => app.t(c.level === "area" ? "entry.help.areaOnly" : c.sure ? "entry.help.sure" : "entry.help.confidence", { p: Math.round(c.confidence * 100) });
+        if (chips.length) out.push(`<section><h4>${esc(app.t("entry.help.groups"))}</h4><div class="tchips">${chips.map((c) => `<button type="button" class="tchip" data-place="${esc(JSON.stringify(c.path))}" title="${esc(why(c))}"><span class="tdot${c.sure ? " sure" : ""}" aria-hidden="true"></span>${esc(c.path.filter(Boolean).join(" › "))}</button>`).join("")}</div></section>`);
       }
     }
     return out.join("") || `<p class="thint">${esc(app.t(app.corpus ? "entry.help.type" : "terms.openFolder"))}</p>`;
@@ -192,8 +198,7 @@ export function mountRecords(host, app, o) {
       terms: o.terms, pairs, words: app.meta ? app.meta.words : [],
       headers: o.index ? [...o.index.values()].map((uses) => uses[0].header) : [],
       about: (h) => { const c = app.meta && app.meta.physical(h); return c ? c.about : ""; },
-      tables: app.schema ? app.schema.tables : [],
-      closeness: app.corpus && app.corpus.closeness ? (name, names) => app.corpus.closeness(name, names) : null,
+      tables: app.schema ? app.schema.tables : [], schema: app.schema, corpus: app.corpus, docs: app.corpus ? app.corpus.docs : null,
     });
   };
   const fillFrom = (header, toSynonyms) => {
