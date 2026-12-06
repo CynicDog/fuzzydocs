@@ -207,7 +207,34 @@ export const tests = [
     /* its index in a panel of its own, between the menus and the page */
     assert.equal(await page.textContent("#termsview .tindex .tiname"), "Enterprise Business Dictionary");
     const cols = await page.$$eval("#termsview > *", (els) => els.filter((e) => !e.hidden && e.offsetWidth).map((e) => e.className));
-    assert.deepEqual(cols, ["tside", "tindex", "tmain"]);
+    assert.deepEqual(cols, ["tside", "grip tgrip", "tindex", "grip tgrip", "tmain"]);
+    /* each sized by its grip and folded to a rail, both remembered */
+    const width = (sel) => page.$eval(sel, (e) => Math.round(e.getBoundingClientRect().width));
+    const g = await page.$("#termsview .tindex + .tgrip"), gb = await g.boundingBox(), w0 = await width("#termsview .tindex");
+    await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gb.x + gb.width / 2 + 80, gb.y + gb.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(Math.abs((await width("#termsview .tindex")) - (w0 + 80)) <= 2, "dragged 80px wider");
+    await page.focus("#termsview .tside + .tgrip");
+    const s0 = await width("#termsview .tside");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await width("#termsview .tside"), s0 - 24);
+    await page.click('#termsview .tside .tfold');
+    assert.equal(await width("#termsview .tside"), 34);
+    assert.equal(await page.textContent("#termsview .tside .trail-name"), "Dictionaries");
+    await page.click('#termsview .tindex .tfold');
+    assert.equal(await page.textContent("#termsview .tindex .trail-name"), "Enterprise Business Dictionary");
+    assert.equal(await page.$eval("#termsview .tindex + .tgrip", (e) => e.offsetWidth), 0, "a folded panel has no grip");
+    await page.click('#termsview .tindex .trail');
+    assert.equal(await width("#termsview .tindex"), w0 + 80, "opened at the width it had");
+    await page.reload();
+    await page.click('#navbar button[data-view="terms"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    assert.equal(await width("#termsview .tside"), 34, "still folded after a reload");
+    assert.equal(await width("#termsview .tindex"), w0 + 80, "and the index as wide");
+    await page.click('#termsview .tside .trail');
+    assert.equal(await width("#termsview .tside"), s0 - 24);
     /* its README first among its views: where it came from, drawn from Markdown; edited and kept */
     assert.deepEqual(await page.$$eval("#termsview .tseg [data-tab]", (els) => els.map((e) => e.dataset.tab)), ["readme", "overview", "entry", "json"]);
     await page.click('#termsview .tseg [data-tab="readme"]');

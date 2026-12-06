@@ -158,15 +158,27 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .askdoc .f,.askdoc .s{grid-column:2;font-size:11.5px;color:var(--dim)}
 .askdoc .s mark{background:var(--mark);color:inherit;border-radius:2px}
 .asklink{border:0;background:none;color:var(--accent);padding:2px 0;font:600 12px inherit;cursor:pointer}
-#termsview .tside{flex:none;width:260px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .tside{flex:none;width:var(--tsidew,260px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
 #termsview .thead{display:flex;align-items:baseline;gap:8px;padding:14px 14px 6px}
 #termsview .thead h2{margin:0;font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tcount{font:11px var(--mono);color:var(--faint)}
 /* the dictionaries: Ossie first, the person's, + add */
 #termsview .tdicts{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding:4px 10px 10px;overflow:auto}
 /* the picked dictionary's index: a column of its own, at the page's full height */
-#termsview .tindex{flex:none;width:clamp(280px,24vw,400px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#termsview .tindex{flex:none;width:var(--tindexw,clamp(280px,24vw,400px));display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
 #termsview .tindex[hidden]{display:none}
+/* the two panels' grips, folds and rails */
+#termsview .tgrip{align-self:stretch;margin:0 -3px 0 -4px}
+#termsview .tindex[hidden]+.tgrip,#termsview .folded+.tgrip{display:none}
+#termsview.sizing{cursor:col-resize;user-select:none}
+#termsview .tfold{flex:none;border:0;background:none;color:var(--faint);width:24px;height:24px;border-radius:6px;cursor:pointer;font:14px/1 inherit;align-self:center}
+#termsview .tfold:hover,#termsview .tfold:focus-visible{background:var(--line2);color:var(--accent)}
+#termsview .trail{display:none}
+#termsview .folded{width:34px}
+#termsview .folded>:not(.trail){display:none}
+#termsview .folded>.trail{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;width:100%;padding:12px 0;border:0;background:none;color:var(--dim);cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#termsview .folded>.trail:hover,#termsview .folded>.trail:focus-visible{background:var(--line2);color:var(--accent)}
+#termsview .trail-name{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:70vh}
 #termsview .tindex .thead{padding-bottom:0}
 #termsview .tiname{flex:1;margin:0;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tindex .tcount{flex:none}
@@ -419,7 +431,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tempty{max-width:640px;margin:8vh auto 0}
 #termsview .tempty h2{font:700 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tshape{font:12px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside,#termsview .tindex{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:800px){#termsview{flex-direction:column}#termsview .tside,#termsview .tindex{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}#termsview .tgrip{display:none}#termsview .folded{width:auto;max-height:none}#termsview .folded>.trail{flex-direction:row;padding:8px 12px}#termsview .trail-name{writing-mode:horizontal-tb}}
 @media (max-width:900px){
   #side{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(86vw,300px);box-shadow:0 0 18px rgba(0,0,0,.35)}
   #side.closed{display:none}
