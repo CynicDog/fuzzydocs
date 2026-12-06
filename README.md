@@ -56,7 +56,8 @@ npm run test:browser   # the page in Chromium and WebKit
 npm run lint
 ```
 
-How relevance and tables work: `docs/concepts/`.
+How relevance and tables work: `docs/concepts/`. Start with `docs/concepts/how-it-works.md`: a folder opened, a
+dictionary chosen and a schema loaded, step by step, down to how each standard column finds its business term.
 
 ## License
 

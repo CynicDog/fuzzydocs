@@ -30,7 +30,7 @@ matching the sample folder, used by the tests.
 
 Beside it, **Insurance (non-life)** (`src/page/interface/terms/insurance.js`, 191 terms) extends it for an insurer:
 policy and cover, underwriting, claims, reserving, reinsurance, IFRS 17, Solvency II, distribution and conduct,
-catastrophe exposure. It repeats no enterprise term; the two are added together. Its terms are the business terms the
+catastrophe exposure. It repeats no enterprise term. One dictionary is in use at a time, so choose the one that fits the folder. Its terms are the business terms the
 insurer corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Privacy › Built-in example loads
 those databases' schema and personal data columns, so that a column, its standard, its business term and the documents
 that use it connect from the start.
