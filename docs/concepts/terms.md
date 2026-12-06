@@ -26,7 +26,7 @@ matching the sample folder, used by the tests.
 
 ## The built-in dictionary
 
-`docs/dictionary-lessons.md` has what building it taught about organizing a dictionary that scales.
+`docs/concepts/dictionary.md` has what building it taught about organizing a dictionary that scales.
 
 A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
 business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
@@ -42,10 +42,14 @@ definitions are written for this page, under its licence, and each term names th
   [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time [2], REA's resources, events and
   agents [3], and TOVE [4].
 - **Definitions.** By ISO/IEC 11179-4 [5]: stated in the singular, as a descriptive phrase saying what the concept is,
-  precise, concise, able to stand alone, without rationale, use or procedure, and not circular. By ISO 704 [6], each
-  starts from the broader concept and adds what sets this one apart ("Invoice: a commercial document that states...").
-  The tests hold every definition to one sentence that does not use its own term.
-- **Fields.** Definition, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8] and
+  precise, concise, able to stand alone, without rationale, use or procedure, and not circular. By ISO 704:2000 [6], each
+  is an intensional definition: it starts from the broader concept and adds what sets this one apart ("Invoice: a
+  commercial document that states...") (6.2.1). It holds no examples, open-ended lists or hidden definitions (6.3.3,
+  6.4.2), and it is negative only where an absence is essential (6.4.3). The tests hold every definition to one sentence
+  that does not use its own term and has no "such as", "etc.", parentheses or trailing contrast.
+- **Notes.** What ISO 704 keeps out of a definition goes in the Note field (6.5): typical members, common scales, and the
+  convention other sources use where it differs.
+- **Fields.** Definition, note, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8] and
   SKOS [9] give a glossary entry (preferred name, definition, synonyms, source), with the formula the page runs for a
   metric. No data type and no personal-data flag: those are the IT meta's (스키마), as for any dictionary.
 - **Names.** A data element's name ends in its CCTS / ISO/IEC 11179 representation term [10] where one fits: Customer
@@ -71,7 +75,7 @@ its counts taken from its terms; a copy added before dictionaries kept a README 
 3. W. E. McCarthy, "The REA Accounting Model," *The Accounting Review* 57(3), 1982; ISO/IEC 15944-4.
 4. M. S. Fox, M. Grüninger, "Enterprise Modeling," *AI Magazine* 19(3), 1998.
 5. ISO/IEC 11179-4, *Formulation of data definitions*.
-6. ISO 704:2022, *Terminology work: principles and methods*.
+6. ISO 704:2000, *Terminology work: principles and methods*, 2nd ed. (the edition checked; 2009 and 2022 not read).
 7. DAMA International, *DAMA-DMBOK*, 2nd ed., 2017.
 8. OMG, *Semantics of Business Vocabulary and Business Rules (SBVR)* 1.5, 2019.
 9. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.

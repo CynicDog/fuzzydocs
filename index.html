@@ -14752,8 +14752,9 @@ function codeBlock(app, o) {
 //   budgeting, human resources), Uschold et al.'s Enterprise Ontology (activity, organisation, strategy, marketing,
 //   time), REA (resources, events, agents) and TOVE.
 // - Definitions are written for this page, under its licence, by ISO/IEC 11179-4 (singular, a descriptive phrase that
-//   says what the concept is, precise, concise, standing alone, no rationale or procedure, not circular) and ISO 704
-//   (the broader concept first, then what sets this one apart).
+//   says what the concept is, precise, concise, standing alone, no rationale or procedure, not circular) and ISO
+//   704:2000 (the broader concept first, then what sets this one apart; no examples, open lists or hidden definitions,
+//   which go in the note; negative only where an absence is essential).
 // - No data type: a column's type and whether it is personal data are the IT meta's (스키마), not the dictionary's.
 // - Synonyms are other names and the abbreviations columns are written with (cust_id, qty, amt).
 // - Formulas, for metrics, use the dictionary's own terms; the convention used is said in the definition where
@@ -14772,6 +14773,7 @@ const ENTERPRISE_SHAPE = {
   termLabel: "Term",
   fields: [
     { key: "about", name: "Definition", type: "string", role: "about" },
+    { key: "note", name: "Note", type: "string", role: "" },
     { key: "synonyms", name: "Synonyms", type: "array", role: "synonyms" },
     { key: "formula", name: "Formula", type: "string", role: "formula" },
     { key: "korean", name: "Korean name", type: "string", role: "korean" },
@@ -14781,13 +14783,14 @@ const ENTERPRISE_SHAPE = {
 
 /*
  * Subject area › subject › terms. A term is [name, Korean name, synonyms ("; " between), definition, formula,
- * reference].
+ * reference, note]. The note holds what ISO 704:2000 (6.5) keeps out of a definition: examples, typical members, and
+ * remarks such as the convention other sources use.
  */
 const ENTERPRISE_TERMS = [
   ["Party", [
     ["Party and role", [
       ["Party", "당사자", "counterparty; party_id", "A person or organization of interest to the enterprise.", "", "Silverston (2001) Party; REA Agent; FIBO Party"],
-      ["Party Role", "당사자 역할", "role; party role type; role_cd", "A capacity in which a party relates to the enterprise, such as customer, supplier, employee or partner.", "", "Silverston (2001) Party Role"],
+      ["Party Role", "당사자 역할", "role; party role type; role_cd", "A capacity in which a party relates to the enterprise.", "", "Silverston (2001) Party Role", "Customer, supplier, employee and partner are common party roles."],
       ["Customer", "고객", "client; buyer; cust; clnt; purchaser", "A party that buys, or may buy, the enterprise's products or services.", "", "Silverston (2001) Customer; Microsoft CDM Account"],
       ["Customer Identifier", "고객 번호", "customer id; customer number; cust_id; cust_no; custno; client id; client_no", "An identifier that distinguishes one customer from all others in the enterprise.", "", "ISO/IEC 11179-5 naming"],
       ["Customer Name", "고객명", "cust_nm; client name; customer_name; buyer name", "The name of a customer as the enterprise records it.", "", ""],
@@ -14809,14 +14812,14 @@ const ENTERPRISE_TERMS = [
     ]],
     ["Organization", [
       ["Organization", "조직", "company; firm; enterprise; corporation; org", "A group of people organized for a purpose and recognized as a party in its own right.", "", "Silverston (2001) Organization; schema.org Organization; W3C ORG FormalOrganization"],
-      ["Legal Entity", "법인", "legal person; incorporated entity; corp", "An organization with legal rights and obligations of its own, such as a company registered under law.", "", "FIBO LegalEntity"],
+      ["Legal Entity", "법인", "legal person; incorporated entity; corp", "An organization with legal rights and obligations of its own.", "", "FIBO LegalEntity", "A company registered under law is a typical legal entity."],
       ["Legal Entity Identifier", "LEI", "lei; lei_cd; lei code", "A 20-character code that identifies a legal entity taking part in financial transactions.", "", "ISO 17442"],
       ["Business Registration Number", "사업자등록번호", "business number; tax id; tax identification number; brn; biz_no; ein; vat number; tin", "An identifier a tax authority assigns to an organization that conducts business.", "", ""],
       ["Organization Name", "회사명", "company name; corporate name; org_nm; corp_nm; firm name; legal name", "The name under which an organization is registered or known.", "", "schema.org legalName"],
-      ["Industry Code", "업종 코드", "industry; sector; isic; naics; sic; ind_cd; industry classification", "A code, from a classification such as ISIC or NAICS, for the economic activity an organization mainly carries out.", "", "UN ISIC Rev. 4; NAICS"],
+      ["Industry Code", "업종 코드", "industry; sector; isic; naics; sic; ind_cd; industry classification", "A code, from an industry classification, for the economic activity an organization mainly carries out.", "", "UN ISIC Rev. 4; NAICS", "ISIC and NAICS are such classifications."],
     ]],
     ["Organizational unit", [
-      ["Organizational Unit", "조직 단위", "org unit; org_unit; organisational unit", "A part of an organization that has its own purpose and is managed as a whole, such as a division, department or team.", "", "W3C ORG OrganizationalUnit; Enterprise Ontology Organisational Unit"],
+      ["Organizational Unit", "조직 단위", "org unit; org_unit; organisational unit", "A part of an organization that has its own purpose and is managed as a whole.", "", "W3C ORG OrganizationalUnit; Enterprise Ontology Organisational Unit", "Divisions, departments and teams are organizational units."],
       ["Department", "부서", "dept; department name; dept_nm; team; division name", "An organizational unit responsible for one function of the enterprise.", "", "schema.org department"],
       ["Department Code", "부서 코드", "dept_cd; dept_id; department id; department number; dept_no", "A code that identifies a department within the enterprise.", "", ""],
       ["Business Unit", "사업부", "bu; business segment; line of business; lob", "An organizational unit that runs a line of business and answers for its own revenue and cost.", "", "Microsoft CDM BusinessUnit"],
@@ -14835,7 +14838,7 @@ const ENTERPRISE_TERMS = [
       ["Product", "제품", "item; goods; merchandise; article; prod; prd", "A good or service that the enterprise offers, or has offered, for sale.", "", "Silverston (2001) Product; schema.org Product; GS1 Web Vocabulary Product"],
       ["Product Identifier", "제품 코드", "product code; product id; prod_cd; prod_id; item code; item_cd; material number; part number", "An identifier that distinguishes one product from all others in the enterprise's catalog.", "", "schema.org productID"],
       ["Stock Keeping Unit", "SKU", "sku; sku_cd; item number; item_no", "An identifier for one variant of a product that is stocked and counted on its own.", "", "schema.org sku"],
-      ["Global Trade Item Number", "GTIN", "gtin; ean; upc; barcode; jan; ean13", "A GS1 identifier of up to 14 digits for a trade item, carried in barcodes such as EAN-13 and UPC-A.", "", "GS1 General Specifications"],
+      ["Global Trade Item Number", "GTIN", "gtin; ean; upc; barcode; jan; ean13", "A GS1 identifier of up to 14 digits for a trade item.", "", "GS1 General Specifications", "Carried in barcodes such as EAN-13 and UPC-A."],
       ["Product Name", "제품명", "item name; prod_nm; product title; goods name; item description", "The name under which a product is offered.", "", ""],
       ["Service", "서비스", "service offering; svc", "A product that consists of work done for a customer rather than goods handed over.", "", "schema.org Service"],
       ["Brand", "브랜드", "brand name; trademark; brand_nm", "A name or symbol under which products are marketed to show where they come from.", "", "schema.org Brand"],
@@ -14867,7 +14870,7 @@ const ENTERPRISE_TERMS = [
     ]],
     ["Market", [
       ["Market Segment", "시장 세그먼트", "segment; customer segment; seg_cd", "A group of customers that share characteristics and are addressed by one marketing approach.", "", "Enterprise Ontology Market Segment"],
-      ["Sales Channel", "판매 채널", "channel; distribution channel; route to market; chnl_cd", "The means by which products reach customers, such as direct, retail, online or partner.", "", ""],
+      ["Sales Channel", "판매 채널", "channel; distribution channel; route to market; chnl_cd", "The means by which products reach customers.", "", "", "Direct, retail, online and partner are common sales channels."],
       ["Market Size", "시장 규모", "total addressable market; tam; market value", "The total revenue of all sellers in a market over a period.", "", ""],
       ["Market Share", "시장 점유율", "share; share of market; mkt_share", "The enterprise's revenue in a market as a percentage of the market size.", "[Net Revenue] ÷ [Market Size] × 100", "Farris et al. (2010)"],
       ["Campaign", "캠페인", "marketing campaign; promotion; promo; campaign_nm", "A coordinated set of marketing activities run over a period toward a stated objective.", "", ""],
@@ -14879,11 +14882,11 @@ const ENTERPRISE_TERMS = [
       ["Conversion Rate", "전환율", "conversion; conv_rt; lead conversion rate", "The percentage of leads in a period that become customers.", "[New Customers] ÷ [Lead Count] × 100", ""],
       ["Customers at Start", "기초 고객 수", "opening customers; customers at beginning; start_cust_cnt", "The number of customers at the start of a period.", "", ""],
       ["Customers Lost", "이탈 고객 수", "churned customers; lost customers; churn count", "The number of customers at the start of a period who stopped being customers during it.", "", ""],
-      ["Customer Churn Rate", "고객 이탈률", "churn rate; churn; customer attrition; churn_rt", "The percentage of customers at the start of a period who stopped being customers during it; measured against the customers at the start, not the average.", "[Customers Lost] ÷ [Customers at Start] × 100", "Farris et al. (2010)"],
+      ["Customer Churn Rate", "고객 이탈률", "churn rate; churn; customer attrition; churn_rt", "The percentage of customers at the start of a period who stopped being customers during it.", "[Customers Lost] ÷ [Customers at Start] × 100", "Farris et al. (2010)", "Measured against the customers at the start of the period; some sources use the average number of customers instead."],
       ["Customer Retention Rate", "고객 유지율", "retention rate; retention; retention_rt", "The percentage of customers at the start of a period who are still customers at its end.", "100 - [Customer Churn Rate]", "Farris et al. (2010)"],
       ["Average Order Value", "평균 주문 금액", "aov; average basket; avg order value", "The average net revenue of an order in a period.", "[Net Revenue] ÷ [Order Count]", ""],
       ["Customer Lifetime Value", "고객 생애 가치", "clv; ltv; cltv; lifetime value", "The present value of the margin a customer is expected to bring over the whole relationship.", "", "Farris et al. (2010)"],
-      ["Net Promoter Score", "순추천지수", "nps; promoter score", "The percentage of promoters (who answer 9 or 10) less the percentage of detractors (0 to 6) among respondents to the 0 to 10 question of how likely they are to recommend the enterprise.", "", "Reichheld (2003)"],
+      ["Net Promoter Score", "순추천지수", "nps; promoter score", "The percentage of promoters less the percentage of detractors among respondents asked, on a scale of 0 to 10, how likely they are to recommend the enterprise.", "", "Reichheld (2003)", "Promoters answer 9 or 10; detractors answer 0 to 6."],
     ]],
   ]],
   ["Agreements and orders", [
@@ -14893,8 +14896,8 @@ const ENTERPRISE_TERMS = [
       ["Contract Start Date", "계약 시작일", "contract start; contract_start_dt; commencement date", "The date from which a contract is in force.", "", ""],
       ["Contract End Date", "계약 종료일", "contract end; contract expiry; contract_end_dt; term end", "The date after which a contract is no longer in force.", "", ""],
       ["Contract Value", "계약 금액", "contract amount; total contract value; tcv; cntr_amt", "The total amount payable under a contract over its term.", "", ""],
-      ["Payment Terms", "지급 조건", "terms of payment; payment term; pay_terms; net terms", "The conditions under which a payment falls due, such as the number of days after the invoice date.", "", ""],
-      ["Incoterms Code", "인코텀즈", "incoterm; incoterms; trade terms; delivery terms", "A three-letter code, under the ICC Incoterms rules, for which party bears the cost and risk of delivering goods, such as FOB or DAP.", "", "ICC Incoterms 2020"],
+      ["Payment Terms", "지급 조건", "terms of payment; payment term; pay_terms; net terms", "The conditions under which a payment falls due.", "", "", "Usually stated as a number of days after the invoice date."],
+      ["Incoterms Code", "인코텀즈", "incoterm; incoterms; trade terms; delivery terms", "A three-letter code, under the ICC Incoterms rules, for which party bears the cost and risk of delivering goods.", "", "ICC Incoterms 2020", "FOB and DAP are Incoterms codes."],
     ]],
     ["Quotation", [
       ["Quotation", "견적", "quote; estimate; price quote; proposal", "An offer to supply products or services at stated prices and terms, valid for a period.", "", "Microsoft CDM Quote; schema.org Offer"],
@@ -14906,10 +14909,10 @@ const ENTERPRISE_TERMS = [
       ["Order Number", "주문 번호", "order id; order_no; ord_no; order_id; so number; po number; po_no", "An identifier that distinguishes one order from all others in the enterprise.", "", "schema.org orderNumber"],
       ["Order Date", "주문일", "ord_dt; order_dt; booking date; date ordered", "The date on which an order was placed.", "", "schema.org orderDate"],
       ["Order Line", "주문 항목", "order item; line item; order line item; ord_ln", "One product or service, with its quantity and price, within an order.", "", "schema.org OrderItem"],
-      ["Line Number", "항목 번호", "line no; line_no; ln_no; item line; seq; sequence number", "A number that orders the lines within a document such as an order or invoice.", "", ""],
+      ["Line Number", "항목 번호", "line no; line_no; ln_no; item line; seq; sequence number", "A number that orders the lines within a document.", "", "", "Orders and invoices are documents with numbered lines."],
       ["Order Quantity", "주문 수량", "ordered quantity; ord_qty; order_qty; quantity ordered", "The number of units of a product requested in an order line.", "", "schema.org orderQuantity"],
       ["Line Amount", "항목 금액", "line total; extended amount; ext_amt; line_amt; extended price", "The amount of an order line: its unit price times its quantity, less its discount.", "[Unit Price] × [Order Quantity] - [Discount Amount]", ""],
-      ["Order Status", "주문 상태", "ord_stat; order state; order_status", "A code for the stage an order has reached, such as open, shipped, invoiced or cancelled.", "", "schema.org OrderStatus"],
+      ["Order Status", "주문 상태", "ord_stat; order state; order_status", "A code for the stage an order has reached.", "", "schema.org OrderStatus", "Open, shipped, invoiced and cancelled are common order statuses."],
       ["Requested Delivery Date", "납기 요청일", "requested date; need-by date; req_dt; required date; promised date", "The date by which the buyer asks for an order to be delivered.", "", ""],
       ["Order Count", "주문 건수", "number of orders; orders; ord_cnt", "The number of orders placed in a period.", "COUNT([Order Number])", ""],
       ["Order Backlog", "수주 잔고", "backlog; open orders; unfilled orders", "The value of orders accepted but not yet delivered.", "", ""],
@@ -14917,7 +14920,7 @@ const ENTERPRISE_TERMS = [
   ]],
   ["Logistics and inventory", [
     ["Facility", [
-      ["Facility", "시설", "site; premises; facility_cd", "A physical place where the enterprise carries out operations, such as a plant, warehouse or office.", "", "Silverston (2001) Facility; W3C ORG Site"],
+      ["Facility", "시설", "site; premises; facility_cd", "A physical place where the enterprise carries out operations.", "", "Silverston (2001) Facility; W3C ORG Site", "Plants, warehouses and offices are facilities."],
       ["Warehouse", "창고", "wh; whse; wh_cd; depot; storage location; distribution center; dc", "A facility where goods are received, stored and dispatched.", "", ""],
       ["Plant", "공장", "factory; plant_cd; manufacturing site; mill", "A facility where products are made.", "", ""],
     ]],
@@ -14953,7 +14956,7 @@ const ENTERPRISE_TERMS = [
       ["Project", "프로젝트", "program; initiative; job; proj", "A temporary endeavor with a defined objective, schedule and budget.", "", "PMI PMBOK Guide; schema.org Project"],
       ["Project Code", "프로젝트 코드", "project id; project number; proj_cd; proj_no; wbs code; job number", "A code that identifies a project within the enterprise.", "", ""],
       ["Project Manager", "프로젝트 관리자", "pm; project lead; proj_mgr", "The person responsible for delivering a project's objective.", "", "PMI PMBOK Guide"],
-      ["Milestone", "마일스톤", "checkpoint; gate; stage gate", "A significant point or event in a project, such as the completion of a deliverable.", "", "PMI PMBOK Guide"],
+      ["Milestone", "마일스톤", "checkpoint; gate; stage gate", "A significant point or event in a project.", "", "PMI PMBOK Guide", "The completion of a deliverable is a common milestone."],
       ["Percent Complete", "진척률", "progress; completion rate; pct_complete; % complete", "The share of a task's or project's work that has been done, in percent.", "", ""],
     ]],
     ["Work effort", [
@@ -14973,7 +14976,7 @@ const ENTERPRISE_TERMS = [
     ]],
     ["Asset", [
       ["Asset", "자산", "resource; asset item", "A resource the enterprise controls as a result of past events and from which it expects economic benefit.", "", "IASB Conceptual Framework (2018)"],
-      ["Fixed Asset", "유형자산", "tangible asset; property plant and equipment; ppe; capital asset; fa", "A tangible asset held for use in operations for more than one year, such as land, buildings or equipment.", "", "IAS 16"],
+      ["Fixed Asset", "유형자산", "tangible asset; property plant and equipment; ppe; capital asset; fa", "A tangible asset held for use in operations for more than one year.", "", "IAS 16", "Land, buildings and equipment are fixed assets."],
       ["Asset Number", "자산 번호", "asset id; asset tag; asset_no; tag number", "An identifier that distinguishes one asset from all others in the enterprise's register.", "", ""],
       ["Acquisition Cost", "취득가액", "purchase cost; historical cost; acq_cost; original cost", "The amount paid to acquire an asset and bring it into use.", "", "IAS 16"],
       ["Useful Life", "내용연수", "life; useful life years; service life", "The period, in years, over which an asset is expected to be used.", "", "IAS 16"],
@@ -14996,7 +14999,7 @@ const ENTERPRISE_TERMS = [
       ["Payment", "지급", "remittance; settlement; pmt; pymt", "A transfer of money from one party to another that settles an obligation.", "", "REA economic event"],
       ["Payment Date", "지급일", "paid date; pmt_dt; settlement date; value date", "The date on which a payment is made.", "", ""],
       ["Payment Amount", "지급 금액", "paid amount; pmt_amt; amount paid", "The amount of money transferred in a payment.", "", ""],
-      ["Payment Method", "결제 수단", "payment type; pay method; tender type; pay_mthd", "The means by which a payment is made, such as bank transfer, card, cash or cheque.", "", "schema.org PaymentMethod"],
+      ["Payment Method", "결제 수단", "payment type; pay method; tender type; pay_mthd", "The means by which a payment is made.", "", "schema.org PaymentMethod", "Bank transfer, card, cash and cheque are payment methods."],
       ["Bank Account Number", "계좌 번호", "account number; bank account; acct_no; bank_acct", "An identifier a bank assigns to an account it holds for a customer.", "", "schema.org BankAccount"],
       ["IBAN", "국제 계좌 번호", "international bank account number; iban_no", "An internationally agreed code of up to 34 characters that identifies a bank account across borders.", "", "ISO 13616"],
       ["BIC", "BIC", "swift code; swift; bic code; swift_bic", "A code of 8 or 11 characters that identifies a bank or other financial institution.", "", "ISO 9362"],
@@ -15005,8 +15008,8 @@ const ENTERPRISE_TERMS = [
       ["Accounts Receivable", "매출채권", "receivables; ar; trade receivables; debtors; ar_amt", "Amounts that customers owe the enterprise for products or services delivered on credit.", "", ""],
       ["Accounts Payable", "매입채무", "payables; ap; trade payables; creditors; ap_amt", "Amounts the enterprise owes suppliers for products or services received on credit.", "", ""],
       ["Days Past Due", "연체 일수", "days overdue; overdue days; dpd", "The number of days by which an unpaid amount is past its payment due date.", "", ""],
-      ["Aging Bucket", "연령 구간", "aging; ageing; aging band; overdue band", "A range of days past due into which open receivables or payables are grouped, such as 0–30 or 31–60 days.", "", ""],
-      ["Days Sales Outstanding", "매출채권 회수 기간", "dso; average collection period; days receivable; collection period", "The average number of days customers take to pay; here measured with receivables at the end of the period, not their average.", "[Accounts Receivable] ÷ [Net Revenue] × [Days in Period]", "CFA Institute; OpenStax Principles of Finance 2e §6.2"],
+      ["Aging Bucket", "연령 구간", "aging; ageing; aging band; overdue band", "A range of days past due into which open receivables or payables are grouped.", "", "", "0–30 and 31–60 days are common aging buckets."],
+      ["Days Sales Outstanding", "매출채권 회수 기간", "dso; average collection period; days receivable; collection period", "The average number of days customers take to pay, measured with receivables at the end of the period.", "[Accounts Receivable] ÷ [Net Revenue] × [Days in Period]", "CFA Institute; OpenStax Principles of Finance 2e §6.2", "Some sources use average receivables instead."],
       ["Days Payable Outstanding", "매입채무 지급 기간", "dpo; days payable; payables period", "The average number of days the enterprise takes to pay suppliers; here measured against cost of goods sold, a common stand-in for purchases.", "[Accounts Payable] ÷ [Cost of Goods Sold] × [Days in Period]", "CFA Institute"],
       ["Cash Conversion Cycle", "현금 전환 주기", "ccc; cash cycle; cash-to-cash cycle", "The number of days between paying for inventory and collecting cash from its sale.", "[Days Inventory Outstanding] + [Days Sales Outstanding] - [Days Payable Outstanding]", "CFA Institute"],
     ]],
@@ -15021,10 +15024,10 @@ const ENTERPRISE_TERMS = [
       ["Debit Amount", "차변 금액", "debit; dr; dr_amt", "An amount entered on the left side of an account, increasing an asset or expense or decreasing a liability, equity or revenue.", "", ""],
       ["Credit Amount", "대변 금액", "credit; cr; cr_amt", "An amount entered on the right side of an account, increasing a liability, equity or revenue or decreasing an asset or expense.", "", ""],
       ["Fiscal Year", "회계연도", "fy; fiscal_yr; financial year; fyear", "The twelve-month period for which the enterprise prepares its annual financial statements.", "", ""],
-      ["Fiscal Period", "회계 기간", "accounting period; posting period; fiscal month; fp; period", "A part of a fiscal year, such as a month or quarter, for which the books are closed.", "", ""],
+      ["Fiscal Period", "회계 기간", "accounting period; posting period; fiscal month; fp; period", "A part of a fiscal year for which the books are closed.", "", "", "Usually a month or a quarter."],
     ]],
     ["Income statement", [
-      ["Revenue", "매출", "sales; turnover; gross revenue; gross sales; rev; sales amount; sales_amt", "Income arising from the enterprise's ordinary activities, such as the sale of goods and services.", "", "IFRS 15; ASC 606"],
+      ["Revenue", "매출", "sales; turnover; gross revenue; gross sales; rev; sales amount; sales_amt", "Income arising from the enterprise's ordinary activities.", "", "IFRS 15; ASC 606", "Chiefly the sale of goods and services."],
       ["Sales Deductions", "매출 차감", "returns and allowances; sales returns; sales discounts", "Returns, allowances and discounts deducted from revenue.", "", ""],
       ["Net Revenue", "순매출", "net sales; net turnover; net_rev; net_sales", "Revenue less returns, allowances and discounts.", "[Revenue] - [Sales Deductions]", ""],
       ["Prior Period Revenue", "전기 매출", "prior year revenue; last year sales; ly sales; py revenue; previous period revenue", "Revenue of the period just before the one being measured.", "", ""],
@@ -15032,7 +15035,7 @@ const ENTERPRISE_TERMS = [
       ["Cost of Goods Sold", "매출원가", "cogs; cost of sales; cos; cost of revenue", "The cost of the goods or services sold in a period.", "", "IAS 2"],
       ["Gross Profit", "매출총이익", "gross margin amount; gp", "Net revenue less cost of goods sold.", "[Net Revenue] - [Cost of Goods Sold]", "CFA Institute"],
       ["Gross Margin", "매출총이익률", "gross margin %; gross profit margin; gm; gm_pct", "Gross profit as a percentage of net revenue.", "[Gross Profit] ÷ [Net Revenue] × 100", "CFA Institute"],
-      ["Operating Expense", "판매비와관리비", "opex; sg&a; sga; operating expenses; selling general and administrative", "The costs of running the enterprise that are not part of cost of goods sold, such as selling and administration.", "", ""],
+      ["Operating Expense", "판매비와관리비", "opex; sg&a; sga; operating expenses; selling general and administrative", "The costs of running the enterprise that are not part of cost of goods sold.", "", "", "Selling and administrative costs are operating expenses."],
       ["Operating Income", "영업이익", "operating profit; op income; oi", "Gross profit less operating expenses.", "[Gross Profit] - [Operating Expense]", "CFA Institute"],
       ["Operating Margin", "영업이익률", "operating profit margin; op margin; opm", "Operating income as a percentage of net revenue.", "[Operating Income] ÷ [Net Revenue] × 100", "CFA Institute"],
       ["EBITDA", "EBITDA", "ebitda; earnings before interest taxes depreciation and amortization", "Operating income with depreciation and amortization added back.", "[Operating Income] + [Depreciation] + [Amortization]", "CFA Institute"],
@@ -15048,8 +15051,8 @@ const ENTERPRISE_TERMS = [
       ["Shareholders' Equity", "자본 총계", "equity; stockholders' equity; net assets; book equity; total equity", "Total assets less total liabilities: the owners' residual interest in the enterprise.", "[Total Assets] - [Total Liabilities]", ""],
       ["Current Ratio", "유동비율", "liquidity ratio; working capital ratio", "Current assets divided by current liabilities.", "[Current Assets] ÷ [Current Liabilities]", "OpenStax Principles of Finance 2e §6.3"],
       ["Debt-to-Equity Ratio", "부채비율", "debt to equity; d/e; de ratio; leverage ratio", "Total liabilities divided by shareholders' equity.", "[Total Liabilities] ÷ [Shareholders' Equity]", "CFA Institute"],
-      ["Return on Assets", "총자산이익률", "roa", "Net income as a percentage of total assets; here measured with assets at the end of the period, not their average.", "[Net Income] ÷ [Total Assets] × 100", "CFA Institute"],
-      ["Return on Equity", "자기자본이익률", "roe", "Net income as a percentage of shareholders' equity; here measured with equity at the end of the period, not its average.", "[Net Income] ÷ [Shareholders' Equity] × 100", "CFA Institute"],
+      ["Return on Assets", "총자산이익률", "roa", "Net income as a percentage of total assets at the end of the period.", "[Net Income] ÷ [Total Assets] × 100", "CFA Institute", "Some sources use average total assets instead."],
+      ["Return on Equity", "자기자본이익률", "roe", "Net income as a percentage of shareholders' equity at the end of the period.", "[Net Income] ÷ [Shareholders' Equity] × 100", "CFA Institute", "Some sources use average equity instead."],
     ]],
     ["Cash flow", [
       ["Operating Cash Flow", "영업활동 현금흐름", "cash from operations; cfo; ocf; operating cash", "The cash that the enterprise's ordinary activities brought in, less what they paid out, in a period.", "", "IAS 7"],
@@ -15069,12 +15072,12 @@ const ENTERPRISE_TERMS = [
       ["Contribution Margin", "공헌이익", "contribution; cm", "Net revenue less variable costs: what is left to cover fixed costs and profit.", "[Net Revenue] - [Variable Cost]", ""],
     ]],
     ["Tax and currency", [
-      ["Amount Excluding Tax", "공급가액", "net amount; amount before tax; taxable amount; supply value; excl. tax", "An amount before taxes such as value-added tax are added.", "", ""],
+      ["Amount Excluding Tax", "공급가액", "net amount; amount before tax; taxable amount; supply value; excl. tax", "An amount before taxes are added.", "", "", "Value-added tax is the tax most often excluded."],
       ["Tax Amount", "세액", "tax; vat; vat amount; sales tax; gst; tax_amt", "The amount of tax charged on a transaction.", "", ""],
       ["Amount Including Tax", "합계 금액", "gross amount; total including tax; incl. tax; total_amt", "An amount with taxes added.", "[Amount Excluding Tax] + [Tax Amount]", ""],
       ["Tax Rate", "세율", "vat rate; tax_rt; tax percent", "The percentage of a taxable amount charged as tax.", "", ""],
       ["Transaction Amount", "거래 금액", "amount; amt; txn_amt; trx_amt; transaction value", "The money amount of a business transaction, in the currency in which it took place.", "", "schema.org MonetaryAmount"],
-      ["Currency Code", "통화 코드", "currency; ccy; cur; curr; currency_cd", "A three-letter code, from ISO 4217, for a currency, such as USD, EUR or KRW.", "", "ISO 4217"],
+      ["Currency Code", "통화 코드", "currency; ccy; cur; curr; currency_cd", "A three-letter code, from ISO 4217, for a currency.", "", "ISO 4217", "USD, EUR and KRW are currency codes."],
       ["Exchange Rate", "환율", "fx rate; fx; xrate; exch_rt; currency rate", "The number of units of one currency given for one unit of another at a stated time.", "", ""],
       ["Reporting Currency Amount", "보고통화 금액", "converted amount; group currency amount; reporting amount; functional currency amount", "A transaction amount converted into the currency in which the enterprise reports.", "[Transaction Amount] × [Exchange Rate]", "IAS 21"],
     ]],
@@ -15086,11 +15089,11 @@ const ENTERPRISE_TERMS = [
       ["Employee Name", "직원명", "emp_nm; staff name; employee_name", "The name of an employee as the enterprise records it.", "", ""],
       ["Hire Date", "입사일", "date of joining; join date; hire_dt; join_dt; doj; employment start date", "The date on which an employee's employment began.", "", ""],
       ["Termination Date", "퇴사일", "separation date; leaving date; exit date; term_dt; last working day", "The date on which an employee's employment ended.", "", ""],
-      ["Employment Type", "고용 형태", "employee type; worker type; emp_type; employment category", "A code for the basis on which a person is employed, such as full-time, part-time, fixed-term or contractor.", "", ""],
+      ["Employment Type", "고용 형태", "employee type; worker type; emp_type; employment category", "A code for the basis on which a person is employed.", "", "", "Full-time, part-time, fixed-term and contractor are common employment types."],
       ["Employment Status", "재직 상태", "emp_status; employee status; active status", "A code for whether an employee is active, on leave or separated.", "", ""],
     ]],
     ["Position", [
-      ["Position", "직책", "post; seat; position_id; pos_cd", "A post in an organizational unit that one employee fills at a time, whether or not it is filled now.", "", "W3C ORG Post"],
+      ["Position", "직책", "post; seat; position_id; pos_cd", "A post in an organizational unit that one employee fills at a time.", "", "W3C ORG Post", "A position exists whether or not anyone fills it now."],
       ["Job Title", "직위", "title; designation; position title; job name", "The name of the job an employee holds.", "", "schema.org jobTitle"],
       ["Job Grade", "직급", "grade; band; pay grade; job level; rank", "A level in the enterprise's job structure that groups jobs of similar value for pay and progression.", "", ""],
       ["Reports To", "상사", "manager id; supervisor id; mgr_id; reporting line; line manager", "The employee to whom another employee reports.", "", "W3C ORG reportsTo"],
@@ -15098,9 +15101,9 @@ const ENTERPRISE_TERMS = [
     ["Compensation", [
       ["Base Salary", "기본급", "salary; base pay; basic pay; sal; annual salary", "The fixed pay for a job, before bonuses, allowances and benefits.", "", "schema.org baseSalary"],
       ["Bonus", "상여금", "incentive; variable pay; bonus_amt", "Pay given in addition to base salary, usually for performance.", "", ""],
-      ["Benefits Cost", "복리후생비", "benefits; employee benefits; fringe benefits", "The cost to the enterprise of non-wage benefits such as insurance and pensions.", "", ""],
+      ["Benefits Cost", "복리후생비", "benefits; employee benefits; fringe benefits", "The cost to the enterprise of non-wage benefits.", "", "", "Insurance and pensions are typical non-wage benefits."],
       ["Total Compensation", "총보상", "total pay; total rewards; total_comp", "Base salary, bonus and benefits cost together.", "[Base Salary] + [Bonus] + [Benefits Cost]", ""],
-      ["Payroll Cost", "인건비", "labor cost; labour cost; personnel expense; payroll; staff costs", "The total cost of employing staff in a period, including pay, taxes and benefits.", "", ""],
+      ["Payroll Cost", "인건비", "labor cost; labour cost; personnel expense; payroll; staff costs", "The total cost of employing staff in a period, made up of pay, taxes and benefits.", "", ""],
     ]],
     ["Time and absence", [
       ["Scheduled Work Days", "소정 근로일수", "scheduled days; working days; work days", "The number of days employees were scheduled to work in a period.", "", ""],
@@ -15133,8 +15136,8 @@ const ENTERPRISE_TERMS = [
     ]],
     ["Risk", [
       ["Risk", "리스크", "risk item; risk description; threat", "An uncertain event or condition that, if it occurs, affects an objective.", "", "ISO 31000"],
-      ["Likelihood", "발생 가능성", "probability score; likelihood score", "A score, such as 1 to 5, for how probable a risk is.", "", "ISO 31000"],
-      ["Impact", "영향도", "severity; consequence; impact score", "A score, such as 1 to 5, for how much a risk would affect an objective if it occurred.", "", "ISO 31000"],
+      ["Likelihood", "발생 가능성", "probability score; likelihood score", "A score for how probable a risk is.", "", "ISO 31000", "Often on a scale of 1 to 5."],
+      ["Impact", "영향도", "severity; consequence; impact score", "A score for how much a risk would affect an objective if it occurred.", "", "ISO 31000", "Often on a scale of 1 to 5."],
       ["Risk Score", "리스크 점수", "risk rating; risk level; inherent risk", "A risk's likelihood score times its impact score.", "[Likelihood] × [Impact]", ""],
       ["Control", "통제", "mitigation; safeguard; control activity", "A measure that keeps a risk within the level the enterprise accepts.", "", "ISO 31000"],
     ]],
@@ -15147,29 +15150,29 @@ const ENTERPRISE_TERMS = [
       ["Quarter", "분기", "qtr; quarter of year; fiscal quarter", "One of the four three-month parts of a year.", "", ""],
       ["Month", "월", "mth; mon; yyyymm; year month", "One of the twelve parts into which a year is divided.", "", "ISO 8601"],
       ["Week", "주", "wk; week number; iso week", "A period of seven days, numbered within the year from Monday.", "", "ISO 8601"],
-      ["Days in Period", "기간 일수", "number of days; days_in_period; period days", "The number of calendar days in the period being measured, such as 365 for a year.", "", ""],
+      ["Days in Period", "기간 일수", "number of days; days_in_period; period days", "The number of calendar days in the period being measured.", "", "", "365 for a year."],
       ["Effective Date", "적용 시작일", "valid from; effective from; eff_dt; from date; start_dt", "The date from which a record or rule applies.", "", ""],
       ["Expiration Date", "적용 종료일", "valid to; effective to; exp_dt; to date; end_dt", "The date after which a record or rule no longer applies.", "", ""],
     ]],
     ["Location", [
-      ["Country Code", "국가 코드", "country; ctry; cntry; country_cd; nation", "A two-letter code, from ISO 3166-1, for a country, such as US or KR.", "", "ISO 3166-1 alpha-2"],
-      ["Region", "지역", "area; state; province; prefecture; region_nm", "A part of a country, such as a state or province, or a group of countries treated as one area.", "", "ISO 3166-2"],
+      ["Country Code", "국가 코드", "country; ctry; cntry; country_cd; nation", "A two-letter code, from ISO 3166-1, for a country.", "", "ISO 3166-1 alpha-2", "US and KR are country codes."],
+      ["Region", "지역", "area; state; province; prefecture; region_nm", "A part of a country, or a group of countries, treated as one area.", "", "ISO 3166-2", "States and provinces are regions within a country."],
       ["City", "도시", "town; municipality; city_nm", "The town or other municipality in which an address or facility lies.", "", "schema.org addressLocality"],
-      ["Location Code", "위치 코드", "location; loc; loc_cd; site code; unlocode", "A code that identifies a place used in trade and transport, such as a port or an inland location.", "", "UN/LOCODE"],
-      ["Latitude", "위도", "lat", "The angle, in degrees, of a place north (positive) or south (negative) of the equator.", "", "WGS 84"],
-      ["Longitude", "경도", "lng; lon; long", "The angle, in degrees, of a place east (positive) or west (negative) of the prime meridian.", "", "WGS 84"],
+      ["Location Code", "위치 코드", "location; loc; loc_cd; site code; unlocode", "A code that identifies a place used in trade and transport.", "", "UN/LOCODE", "Ports and inland locations are such places."],
+      ["Latitude", "위도", "lat", "The angle, in degrees, of a place north or south of the equator.", "", "WGS 84", "Positive north of the equator, negative south of it."],
+      ["Longitude", "경도", "lng; lon; long", "The angle, in degrees, of a place east or west of the prime meridian.", "", "WGS 84", "Positive east of the prime meridian, negative west of it."],
     ]],
     ["Measure", [
       ["Quantity", "수량", "qty; qnty; units; volume", "A number of units of something, counted or measured in a unit of measure.", "", "UN/CEFACT CCTS Quantity"],
-      ["Unit of Measure", "단위", "uom; unit; unit_cd; uom_cd; measure unit", "A code for the unit in which a quantity is expressed, such as EA, KGM or MTR.", "", "UN/CEFACT Recommendation 20"],
+      ["Unit of Measure", "단위", "uom; unit; unit_cd; uom_cd; measure unit", "A code for the unit in which a quantity is expressed.", "", "UN/CEFACT Recommendation 20", "EA, KGM and MTR are unit of measure codes."],
       ["Weight", "중량", "wt; gross weight; net weight; weight_kg", "The mass of an item or shipment, in a stated unit of measure.", "", ""],
     ]],
     ["Identifier and status", [
       ["Identifier", "식별자", "id; key; uuid; guid", "A character string that distinguishes one thing from all others within a stated scope.", "", "UN/CEFACT CCTS Identifier"],
-      ["Code", "코드", "cd; type code", "A character string, drawn from a defined list, that stands for a value such as a category or status.", "", "UN/CEFACT CCTS Code"],
+      ["Code", "코드", "cd; type code", "A character string, drawn from a defined list, that stands for a value.", "", "UN/CEFACT CCTS Code", "Categories and statuses are often recorded as codes."],
       ["Name", "명칭", "nm; label", "A word or phrase by which something is known.", "", "UN/CEFACT CCTS Text (Name)"],
       ["Description", "설명", "desc; descr; remarks; notes; comment; memo", "Free text that tells what something is or what it is like.", "", "UN/CEFACT CCTS Text"],
-      ["Status", "상태", "stat; sts; status_cd", "A code for the stage something has reached in its life, such as draft, active or closed.", "", ""],
+      ["Status", "상태", "stat; sts; status_cd", "A code for the stage something has reached in its life.", "", "", "Draft, active and closed are common statuses."],
       ["Indicator", "여부", "flag; flg; yn; y/n; boolean", "A value, true or false, that states whether a condition holds.", "", "UN/CEFACT CCTS Indicator"],
     ]],
     ["Document", [
@@ -15195,10 +15198,11 @@ function enterpriseDictionary(name, now = Date.now()) {
   const records = [];
   for (const [area, subjects] of ENTERPRISE_TERMS) {
     for (const [subject, terms] of subjects) {
-      for (const [term, korean, synonyms, about, formula, reference] of terms) {
+      for (const [term, korean, synonyms, about, formula, reference, note] of terms) {
         const values = { about, synonyms: synonyms ? synonyms.split("; ") : [], korean };
         if (formula) values.formula = formula;
         if (reference) values.reference = reference;
+        if (note) values.note = note;
         records.push({ path: [area, subject], name: term, values });
       }
     }
@@ -15248,7 +15252,8 @@ ${areaRows()}
 
 ## How each term is written
 
-- **Definition.** One sentence, by ISO/IEC 11179-4 [5]: in the singular, a descriptive phrase that says what the concept is, precise, concise, able to stand alone, without rationale or procedure, and not circular. By ISO 704 [6], it starts from the broader concept and adds what sets this one apart (*Invoice: a commercial document that states...*).
+- **Definition.** One sentence, by ISO/IEC 11179-4 [5]: in the singular, a descriptive phrase that says what the concept is, precise, concise, able to stand alone, without rationale or procedure, and not circular. By ISO 704:2000 [6], it is an *intensional definition*: it starts from the broader concept and adds the characteristics that set this one apart (*Invoice: a commercial document that states...*) (6.2.1). It holds no examples, open-ended lists or hidden definitions of other concepts (6.3.3, 6.4.2), and it says what the concept is rather than what it is not, unless an absence is essential, as for *Lead* and *Order Backlog* (6.4.3).
+- **Note.** What ISO 704 keeps out of a definition goes here (6.5): typical members (*USD, EUR and KRW are currency codes*), scales and ranges in common use, and the convention other sources use where they differ from the definition's.
 - **Name.** A data element's name ends in its ISO/IEC 11179 and CCTS representation term [10] where one fits: Customer Identifier, Order Date, Unit Price, Currency Code, Order Quantity.
 - **Synonyms.** Other names, and the abbreviations columns are written with: \`cust_id\`, \`qty\`, \`amt\`, \`po_no\`. Matching column names by such lists, and by splitting and expanding abbreviations, is the basic technique of schema matching [11, 12]. No synonym belongs to two terms.
 - **Korean name.** Each term has one (Revenue 매출, Unit Price 단가), so Korean column headers match too.
@@ -15264,7 +15269,7 @@ These are the attributes DAMA-DMBOK [7], SBVR [8] and SKOS [9] give a glossary e
 
 ## How it is checked
 
-The tests hold every term to: a name and synonyms no other term has, a definition of one sentence that does not use its own term, and a formula that names only terms in the dictionary.
+The tests hold every term to: a name and synonyms no other term has; a definition of one sentence that does not use its own term (ISO 704 6.4.1), with no examples, open-ended lists or parentheses (6.3.3, 6.4.2); and a formula that names only terms in the dictionary.
 
 ## References
 
@@ -15273,7 +15278,7 @@ The tests hold every term to: a name and synonyms no other term has, a definitio
 3. W. E. McCarthy, "The REA Accounting Model," *The Accounting Review* 57(3), 1982; ISO/IEC 15944-4.
 4. M. S. Fox, M. Grüninger, "Enterprise Modeling," *AI Magazine* 19(3), 1998.
 5. ISO/IEC 11179-4, *Formulation of data definitions*.
-6. ISO 704:2022, *Terminology work: principles and methods*.
+6. ISO 704:2000, *Terminology work: principles and methods*, 2nd ed. Checked against this edition; later editions (2009, 2022) were not read.
 7. DAMA International, *DAMA-DMBOK*, 2nd ed., 2017.
 8. OMG, *Semantics of Business Vocabulary and Business Rules (SBVR)* 1.5, 2019.
 9. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.
@@ -15288,7 +15293,7 @@ The tests hold every term to: a name and synonyms no other term has, a definitio
  * README tab shows this README until the person writes their own.
  * @param {any} d
  */
-const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && d.fields.map((f) => f.key).join() === ENTERPRISE_SHAPE.fields.map((f) => f.key).join();
+const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && d.fields.map((f) => f.key).filter((k) => k !== "note").join() === ENTERPRISE_SHAPE.fields.map((f) => f.key).filter((k) => k !== "note").join();
 
 // The semantic bridge (#136): each business term linked to the standard columns (IT meta) it is. A link is proposed
 // by signals, each from 0 to 1, fused as independent evidence (1 − Π(1 − s)), and explained by the signals that made it:

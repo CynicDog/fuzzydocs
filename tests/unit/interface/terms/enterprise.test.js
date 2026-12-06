@@ -49,3 +49,17 @@ test("each formula parses and names only terms of the dictionary", () => {
     for (const n of formulaColumns(parseFormula(t.formula))) assert.ok(names.has(normalName(n)), `${t.name}: ${n}`);
   }
 });
+
+/* ISO 704:2000: examples, typical members and remarks go in a note (6.3.3, 6.5); an open-ended list is not a
+   definition (6.4.2); nothing in parentheses hides a definition of another concept (6.3.3) */
+test("a definition keeps to ISO 704: no examples, open lists or hidden definitions; those are notes", () => {
+  for (const t of terms) {
+    assert.doesNotMatch(t.about, /\b(such as|e\.g\.|etc\b|for example|for instance|including)\b/i, `${t.name}: "${t.about}"`);
+    assert.doesNotMatch(t.about, /[()]/, `${t.name}: "${t.about}"`);
+    assert.doesNotMatch(t.about, /, not (the|their|its) /, `${t.name}: a contrast belongs in the note`);
+  }
+  const currency = terms.find((t) => t.name === "Currency Code");
+  assert.equal(currency.about, "A three-letter code, from ISO 4217, for a currency.");
+  assert.equal(currency.extra.Note, "USD, EUR and KRW are currency codes.");
+});
+

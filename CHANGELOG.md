@@ -16,14 +16,17 @@ Semantic Versioning.
 
 - The Terms page's two left panels (the menus and the dictionary's index) sized by dragging their grips (or the
   arrow keys) and folded to a rail by « or a double click on the grip, opened again by the rail; each remembered.
-- `docs/dictionary-lessons.md`: lessons from building the enterprise dictionary about organizing meaning so it scales,
-  from terminology, library science and data modelling.
+- `docs/concepts/dictionary.md`: lessons from building the enterprise dictionary about organizing meaning so it scales,
+  from terminology (ISO 704:2000, read in full), library science and data modelling.
 - A dictionary's README: Markdown kept with the dictionary (and in its JSON), shown first among its views (README |
   개요 | 용어 입력 | JSON) and edited in place. The enterprise standard's says where it came from: why it is written
   rather than copied, the models its subject areas follow, how each term is written, and its references.
 
 ### Changed
 
+- The enterprise standard checked against ISO 704:2000: 40 definitions rewritten so that examples, open-ended lists,
+  hidden definitions in parentheses and non-essential contrasts move to a new Note field (6.3.3, 6.4.2, 6.4.3, 6.5), with
+  a test that keeps them out. Its README and docs cite ISO 704:2000, the edition read, instead of 2022.
 - The Terms page in three columns: the menus, then the picked dictionary's index (its tree and find box) in a tall
   panel of its own, then the page. The index no longer shares the menus' column.
 - A new dictionary can start from the enterprise standard: an English business dictionary of 289 terms in 11 subject
