@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The suggestion signals of every term of the three built-in dictionaries, each term held out: what the evaluation
+// The suggestion signals of every term of the built-in dictionary, each term held out: what the evaluation
 // (tools/eval/suggest.mjs) scores. The space of meaning is made again without a tenth of the dictionary at a time (ten
 // folds), so a held-out term's names are never folded into it, as a term not yet put in is not; the groups, the words
 // and the tables are made without the one term held out (leave one out).
@@ -46,7 +46,7 @@ export function goldSynonyms(t, corpus, index, meta, schema) {
 }
 
 /**
- * @param {{ key: string, terms: any[] }} dict
+ * @param {{ key: string, terms: any[], foldOf?: (t: any) => string }} dict the dictionary, and the fold each term is in
  * @param {{ corpus: any, index: Map<string, any[]>, meta: any, schema: any, log: (s: string) => void }} ctx
  */
 export function signalsOf(dict, ctx) {
@@ -64,7 +64,7 @@ export function signalsOf(dict, ctx) {
     for (const t of held) {
       const at = terms.indexOf(t), rest = terms.filter((x) => x !== t);
       const gold = groupKey(t.path), goldArea = t.path[0];
-      const rec = { dict: dict.key, name: t.name, gold, goldArea, groupExists: rest.some((x) => groupKey(x.path) === gold), sizes: {}, cold: {}, warm: {} };
+      const rec = { dict: dict.foldOf ? dict.foldOf(t) : dict.key, name: t.name, gold, goldArea, groupExists: rest.some((x) => groupKey(x.path) === gold), sizes: {}, cold: {}, warm: {} };
       for (const x of rest) rec.sizes[groupKey(x.path)] = (rec.sizes[groupKey(x.path)] || 0) + 1;
       const groups = new Map();
       for (const x of rest) { const k = groupKey(x.path); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x.name); }

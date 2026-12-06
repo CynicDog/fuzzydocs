@@ -70,11 +70,12 @@ The reads are kept in this browser ([keeping.md](keeping.md)).
 
 ## 2. Choosing a dictionary
 
-**Terms › + 사전 추가** adds a dictionary: the enterprise standard (`src/page/interface/terms/enterprise.js`, 289
-terms), the insurance dictionary (`insurance.js`, 191 terms), a JSON file in any shape [terms.md](terms.md) lists, or
-a shape drawn by hand, kept in IndexedDB (`src/page/infrastructure/store/dictionaries.js`). **One dictionary is in
-use at a time**: the one last picked (`use` in `src/page/interface/terms/terms.js`). The enterprise and insurance
-dictionaries are not merged.
+**Terms › + 사전 추가** adds a dictionary: the built-in Enterprise Business Dictionary
+(`src/page/interface/terms/enterprise.js` and its areas under `enterprise/`, 699 terms: a company's business, its
+finance and risk, and a non-life insurer's business in one taxonomy), a JSON file in any shape [terms.md](terms.md)
+lists, or a shape drawn by hand, kept in IndexedDB (`src/page/infrastructure/store/dictionaries.js`). **One dictionary
+is in use at a time**: the one last picked (`use` in `src/page/interface/terms/terms.js`). The built-in one covers the
+general and the insurance business together, so an insurer's folder needs no second dictionary.
 
 Putting a dictionary in use does three things. The corpus folds each term's single-word names into one concept and
 makes the space of meaning again (`Corpus.setDictionary`). OCR is corrected again. Personal data is worked out again
@@ -222,7 +223,7 @@ words. It was run in Node with the page's own functions (`readSchema`, `deriveMe
    `VARCHAR(20)`. The standard is `CHAR(18)`, logical name "Claim Number", domain 번호, not personal data.
    `conformance` marks the mart's column as deviating in type and length.
 2. Role: key (`_NO`).
-3. With the insurance dictionary in use, the term **Claim Number** (사고접수번호; synonyms `clm_no`, `claim no`, …)
+3. With the built-in dictionary in use, the term **Claim Number** (사고접수번호; synonyms `clm_no`, `claim no`, …)
    has the name "Claim Number". `normalName` gives `claimnumber` on both sides: **name**, 1. No word is learned for
    `CLM`, so words does not fire.
 4. Score 1. No other term proposes `CLM_NO`, so it is **sure**: `CLM_NO` → Claim Number.
@@ -230,14 +231,16 @@ words. It was run in Node with the page's own functions (`readSchema`, `deriveMe
    score stays 1. Context is 100% because the synonym `clm_no` heads the same columns as the physical name.
 
 **`PAS.CUSTOMER.BRTH_DT`, REMARKS "Birth Date".** The standard is `DATE`, domain 일자, role value. The sensitive file
-lists it, so it is personal data, `DOB`, rule `BACK4`. Birth Date is in the enterprise dictionary, not the insurance
-one. With the enterprise dictionary in use, its name equals the logical name: name 1, sure. Birth Date then becomes
-personal data under `DOB`, `BACK4`: a column headed by any of its names (생년월일, `dob`, `birth_dt`…) is masked.
-With the insurance dictionary in use, no term proposes `BRTH_DT`.
+lists it, so it is personal data, `DOB`, rule `BACK4`. Birth Date is the built-in dictionary's (Party › Person): its
+name equals the logical name, name 1, sure. Birth Date then becomes personal data under `DOB`, `BACK4`: a column headed
+by any of its names (생년월일, `dob`, `birth_dt`…) is masked. When the built-in dictionary was three, the insurance one
+in use proposed nothing for `BRTH_DT`, and the enterprise one nothing for `CLM_NO`: of the 275 standards, 119 had a
+sure term with the insurance dictionary, 63 with the enterprise one and 5 with the finance and actuarial one; with the
+one dictionary, 187 do (in Node, without a folder).
 
 **`PAS.CUSTOMER.CUST_NO`, REMARKS "Customer Identifier", is not a standard.** `CUSTOMER_ID` carries the same REMARKS
 in 4 tables, `CUST_NO` in 3. `CUSTOMER_ID` stands and `CUST_NO` is near it: the catalog shows it as non-standard,
-described as `CUSTOMER_ID`. With the enterprise dictionary in use, `CUSTOMER_ID` → Customer Identifier by name.
+described as `CUSTOMER_ID`. With the built-in dictionary in use, `CUSTOMER_ID` → Customer Identifier by name.
 
 **The same column without REMARKS.** When `CLM_NO`'s REMARKS are removed, it has no logical name, and no signal fires,
 although `clm_no` is a synonym of Claim Number. It has no term. Given a folder with a column headed `CLM_NO` and
@@ -284,8 +287,10 @@ name.** The other signals add evidence or raise a question.
   still counts `ORDER BY`. A two-letter synonym such as `so` is a needle too. The graph's side panel and the reader's
   용어 tab count differently: a name written as a phrase (`phrasePattern`, `src/page/domain/text/phrase.js`), so
   "border" and `ORDER BY` are not "Order".
-- **A synonym is matched wherever it is written, whatever it means there.** The enterprise term Customer Retention Rate
-  has the synonym "retention", which an insurer writes for the part of a risk it keeps from reinsurance.
+- **A synonym is matched wherever it is written, whatever it means there.** So the built-in dictionary admits no
+  synonym that names another of its concepts: "retention" is reinsurance's Net Retention, not Customer Retention
+  Rate's, and `lic_balance.discount_rate` is the Valuation Discount Rate, not a price discount. A company's own
+  dictionary can still have such a synonym.
 - **A term proposes at most three standards.** A standard that is a term's fourth best is no candidate of it.
 - **The begun rule fits Korean.** It allows two more letters, a 코드 or 번호: "Claim" does not begin "Claim Number".
 - **Relationships stay on one server**, and need a home table whose primary key is the standard alone. A composite

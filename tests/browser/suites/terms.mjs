@@ -3,7 +3,8 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
-import { ENTERPRISE_COUNT } from "../../../src/page/interface/terms/enterprise.js";
+import { dictionaryJson } from "../../../src/page/domain/glossary/index.js";
+import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary } from "../../../src/page/interface/terms/enterprise.js";
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
@@ -359,9 +360,9 @@ export const tests = [
     await page.setInputFiles('#termsview input[type="file"]', { name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"a": {"b": 1}}') });
     await page.waitForSelector("#termsview .problem");
     assert.match(await page.textContent("#termsview .problem"), /No term was found/);
-    /* the built-in dictionary: the enterprise standard, its terms under subject areas, each with its definition */
+    /* the built-in dictionary: the Enterprise Business Dictionary, its terms under subject areas, each with its definition */
     await page.click('#termsview button[data-start="standard"]');
-    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in 11 subject areas`));
+    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in ${ENTERPRISE_TERMS.length} subject areas`));
     await page.click('#termsview button[data-act="standard"]');
     assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
     assert.equal(await page.textContent("#termsview .tbar1 h2"), "Enterprise Business Dictionary");
@@ -401,7 +402,7 @@ export const tests = [
     await page.click('#termsview .tseg [data-tab="readme"]');
     assert.equal(await page.textContent("#termsview .treadme h1"), "Enterprise Business Dictionary");
     assert.match(await page.textContent("#termsview .treadme"), /UN\/CEFACT Web Vocabulary[\s\S]*Silverston/);
-    assert.equal(await page.$$eval("#termsview .treadme .mdtable tbody tr", (els) => els.length), 6 + 11);
+    assert.equal(await page.$$eval("#termsview .treadme .mdtable tbody tr", (els) => els.length), 6 + ENTERPRISE_TERMS.length);
     await page.click('#termsview [data-act="readme-edit"]');
     await page.fill("#termsview .treadme-in", "# Ours\n\nKept by **data governance**.");
     await page.click('#termsview [data-act="readme-save"]');
@@ -412,6 +413,8 @@ export const tests = [
     assert.deepEqual(gm.path, ["Finance and accounting", "Income statement"]);
     assert.equal(gm.formula, "[Gross Profit] ÷ [Net Revenue] × 100");
     assert.match(gm.about, /^Gross profit as a percentage of net revenue\.$/);
+    /* a dictionary of 700 terms opens at its subjects: a subject's terms shown on asking */
+    await page.click('#termsview .ttree .tcat:has-text("Income statement") .tchev');
     await page.click(`#termsview .ttree [data-term="${gm.id}"]`);
     assert.match(await page.textContent("#termsview .tdef"), /ReferenceCFA Institute/, "the dictionary's own field on the term page");
     await page.click('#termsview button[data-act="delete"]');
@@ -733,19 +736,25 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: the insurance dictionary added beside the enterprise standard; its README; with the built-in registry, the insurer's columns take its terms", async ({ browser }) => {
-    const { INSURANCE_COUNT } = await import("../../../src/page/interface/terms/insurance.js");
+  ["Terms: one built-in dictionary offered; its README's tree; the insurer's columns take its terms; a Korean name finds its term; an earlier built-in dictionary kept as it is", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="insurance"]');
-    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${INSURANCE_COUNT} terms in 9 subject areas`));
-    await page.click('#termsview button[data-act="insurance"]');
-    assert.equal(await page.textContent("#termsview .tcount"), `${INSURANCE_COUNT} terms`);
-    const cr = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "Case Reserve"));
-    assert.equal(cr.path[0], "Claims");
+    /* + 사전 추가: the usual or an empty shape, a file, or the Enterprise Business Dictionary; no other built-in one */
+    assert.deepEqual(await page.$$eval("#termsview .tstarts button", (bs) => bs.map((b) => b.dataset.start)), ["default", "empty", "file", "standard"]);
+    await page.click('#termsview button[data-start="standard"]');
+    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in ${ENTERPRISE_TERMS.length} subject areas`));
+    await page.click('#termsview button[data-act="standard"]');
+    assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
+    const pathOf = (pick) => page.evaluate((p) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === p || t.korean === p).path, pick);
+    assert.deepEqual(await pathOf("Customer Identifier"), ["Party", "Party and role"]);
+    assert.deepEqual(await pathOf("Case Reserve"), ["Claims", "Claim financials"]);
+    assert.deepEqual(await pathOf("보험계약마진"), ["Finance and accounting", "IFRS 17 liabilities"]);
+    assert.deepEqual(await pathOf("Chain Ladder"), ["Actuarial", "Reserving methods"]);
     await page.click('#termsview .tseg [data-tab="readme"]');
-    assert.match(await page.textContent("#termsview .treadme"), /extends the enterprise/i);
+    const readme = await page.textContent("#termsview .treadme");
+    for (const part of ["Business", "Finance and risk", "Insurance"]) assert.match(readme, new RegExp(`${part}: \\d+ terms in \\d+ subject areas`), part);
+    assert.match(readme, /Reserving methods \(7\)/);
     /* the registry's columns named by its terms: the insurer's claims table's CLM_NO is a Claim Number */
     await page.click("#setbtn");
     await page.click('#setbody button[data-reg-builtin="schema"]');
@@ -754,23 +763,12 @@ export const tests = [
     const claimNo = await page.evaluate(() => FUZZYDOCS.app.schema.tables.find((t) => t.table === "CLAIM").columns.find((c) => c.name === "CLM_NO").remarks);
     assert.equal(claimNo, "Claim Number");
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.some((t) => t.name === "Claim Number")));
-    assert.deepEqual(errors, []);
-    await context.close();
-  }],
-  ["Terms: the finance and actuarial dictionary added beside the other two; its README; its Korean name finds its term", async ({ browser }) => {
-    const { ACTUARIAL_COUNT } = await import("../../../src/page/interface/terms/actuarial.js");
-    const { page, context, errors } = await openPage(browser);
-    await page.click('#navbar button[data-view="terms"]');
-    await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="actuarial"]');
-    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ACTUARIAL_COUNT} terms in 4 subject areas`));
-    await page.click('#termsview button[data-act="actuarial"]');
-    assert.equal(await page.textContent("#termsview .tcount"), `${ACTUARIAL_COUNT} terms`);
-    const csm = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.korean === "보험계약마진"));
-    assert.equal(csm.name, "Contractual Service Margin");
-    assert.deepEqual(csm.path, ["Financial reporting", "IFRS 17 measurement"]);
+    /* a dictionary added from an earlier built-in one, as the page kept it, keeps its own terms and README */
+    const old = { ...enterpriseDictionary("Insurance Business Dictionary", 1), readme: "# Insurance Business Dictionary\n\nAn English non-life insurance dictionary." };
+    await page.setInputFiles('#termsview input[type="file"]', { name: "insurance.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(old))) });
+    await page.waitForFunction(() => document.querySelector("#termsview .tbar1 h2")?.textContent === "Insurance Business Dictionary");
     await page.click('#termsview .tseg [data-tab="readme"]');
-    assert.match(await page.textContent("#termsview .treadme"), /extends the enterprise and insurance dictionaries/i);
+    assert.match(await page.textContent("#termsview .treadme"), /An English non-life insurance dictionary\./);
     assert.deepEqual(errors, []);
     await context.close();
   }],

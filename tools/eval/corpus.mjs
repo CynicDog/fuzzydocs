@@ -22,9 +22,10 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** The files of the insurer folder as the page would be given them, images left out (OCR is not run here). */
+/** The files of the insurer folder as the page would be given them, images left out (OCR is not run here), and the
+ * test drive and the tests' glossary left out too: they are the browser tests' fixtures, not the insurer's corpus. */
 function filesOf() {
-  return walk(FOLDER).filter((p) => !/\.(png|jpe?g)$/i.test(p) && !/\/world\//.test(p)).sort();
+  return walk(FOLDER).filter((p) => !/\.(png|jpe?g)$/i.test(p) && !/\/(world|testdrive)\//.test(p) && !/\/glossary\.test\.json$/.test(p)).sort();
 }
 
 /** Typed arrays and Maps do not survive JSON: what the readers give is plain, but kept safe. */

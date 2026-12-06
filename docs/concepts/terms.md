@@ -28,66 +28,87 @@ example matching the test drive (`fixtures/insurer/testdrive`), used by the test
 
 `docs/concepts/dictionary.md` has what building it taught about organizing a dictionary that scales.
 
-Beside it, **Insurance (non-life)** (`src/page/interface/terms/insurance.js`, 191 terms) extends it for an insurer:
-policy and cover, underwriting, claims, reserving, reinsurance, IFRS 17, Solvency II, distribution and conduct,
-catastrophe exposure. It repeats no enterprise term. One dictionary is in use at a time, so choose the one that fits the folder. Its terms are the business terms the
-insurer corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Privacy › Built-in example loads
-those databases' schema and personal data columns, so that a column, its standard, its business term and the documents
-that use it connect from the start.
+A new dictionary can start from **the Enterprise Business Dictionary**, the one built-in dictionary: an English
+business dictionary of 699 terms in 20 subject areas and 99 subjects, for a company's corpus before it has a dictionary
+of its own. It was three dictionaries (the enterprise standard, the non-life insurance dictionary, and the finance and
+actuarial one, 재무·계리), made into one taxonomy in three parts:
 
-**Finance and actuarial** (`src/page/interface/terms/actuarial.js`, 218 terms, 재무·계리) extends both for a finance,
-actuarial or risk team: IFRS 9 classification, impairment and hedge accounting; IFRS 17 measurement beyond the insurance
-dictionary's (contractual service margin, coverage units, the general model and variable fee approach, discount rates,
-transition); IFRS 13 fair value; the IAS 1 and IAS 7 statements and the ledger; Solvency II own funds, risk modules and
-discounting, K-ICS and Basel III; reserving, ratemaking, credibility, reinsurance pricing, life contingencies, financial
-mathematics, risk measures and catastrophe modelling; treasury and investments. No name, Korean name or synonym is also
-the enterprise or insurance dictionary's, and its formulas may name the terms of all three. Each reference cites the
-paragraph, article or chapter read for it (IFRS Standards as endorsed in Regulation (EU) 2023/1803; Directive
-2009/138/EC as amended by Directive (EU) 2025/2; Delegated Regulations (EU) 2015/35 and 2026/269; 보험업감독규정; the
-Basel Framework; Friedland, Werner and Modlin, Mack, Bühlmann), and its Korean names follow the K-IFRS texts and the
-Korean regulations.
+- **Business** (221 terms): Party; Product and service; Sales and marketing; Agreements and orders; Logistics and
+  inventory; Work and projects; Billing and payment; Human resources; Strategy and performance; Reference.
+- **Finance and risk** (255 terms): Finance and accounting (the ledger and the statements, budget, tax and fixed assets,
+  IFRS 9, fair value, IFRS 17); Treasury and investments; Risk and capital (risk management and measures, risk
+  categories, credit risk, Solvency II, K-ICS, Basel III).
+- **Insurance** (223 terms): Policy and cover; Underwriting; Claims; Distribution and conduct; Reinsurance; Catastrophe;
+  Actuarial (reserving, ratemaking, credibility, life contingencies, financial mathematics).
 
-A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
-business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
-published vocabulary. The open ones that cover a company's everyday concepts either forbid redistribution or derivative
-work (the UN/CEFACT vocabulary's terms of use, the IFRS Taxonomy, APQC's framework), allow only verbatim copies (the US
-GAAP Taxonomy, the W3C ORG document licence), or make what is copied share-alike (schema.org, CC BY-SA 3.0). So its
-definitions are written for this page, under its licence, and each term names the standards it agrees with.
+The README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
+corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Privacy › Built-in example loads those
+databases' schema and personal data columns, so that a column, its standard, its business term and the documents that
+use it connect from the start.
 
-- **Subject areas.** Eleven areas, two levels: Party; Product and service; Sales and marketing; Agreements and orders;
-  Logistics and inventory; Work and projects; Billing and payment; Finance and accounting; Human resources; Strategy
-  and performance; Reference. They follow the enterprise models that agree on a core: Silverston's universal data
-  models (parties, products, orders, shipments, work efforts, invoicing, accounting and budgeting, human resources)
-  [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time [2], REA's resources, events and
-  agents [3], and TOVE [4].
+**The data.** Each subject area is a file of its own under `src/page/interface/terms/enterprise/` (`party.js`,
+`claims.js`, `finance.js`...): the area's name, its subjects in order and their terms, one line each. The taxonomy is
+defined there once; `src/page/interface/terms/enterprise.js` orders the areas into the three parts
+(`ENTERPRISE_PARTS`), makes the dictionary and writes its README. A term is moved by moving its line; a subject is
+renamed in one place.
+
+**One concept, one term, one name.** No two terms are the same concept, and no name, Korean name or synonym belongs to
+two terms. A synonym that names another term's concept is not admitted: *retention* is reinsurance's Net Retention, not
+Customer Retention Rate's; *severity* is Claim Severity, not a risk's Impact; *discount rate* is the Valuation Discount
+Rate of IFRS 17 (the registry's `lic_balance.discount_rate`), while a price reduction is Price Discount Rate; *line of
+business* and *lob* are the class of insurance (Line of Business Code), not a Business Unit; *share* is a Reinsurer
+Share. Words that name different concepts in different parts of the business and none in particular (*estimate*,
+*outstanding*, *turnover*, *model*, *to date*, *tier 1*, *cat*) are no term's synonym.
+
+It is not taken from one published vocabulary. The open ones that cover a company's everyday concepts either forbid
+redistribution or derivative work (the UN/CEFACT vocabulary's terms of use, the IFRS Taxonomy, APQC's framework), allow
+only verbatim copies (the US GAAP Taxonomy, the W3C ORG document licence), or make what is copied share-alike
+(schema.org, CC BY-SA 3.0). So its definitions are written for this page, under its licence, and each term names the
+standards, laws and texts it agrees with: by paragraph, article or chapter for IFRS Standards as endorsed in Regulation
+(EU) 2023/1803, Directive 2009/138/EC as amended by Directive (EU) 2025/2, Delegated Regulations (EU) 2015/35 and
+2026/269, 보험업감독규정, the Basel Framework, and Friedland, Werner and Modlin, Mack and Bühlmann.
+
+- **Subject areas.** Two levels, subject area › subject. The business areas follow the enterprise models that agree on
+  a core: Silverston's universal data models (parties, products, orders, shipments, work efforts, invoicing, accounting
+  and budgeting, human resources) [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time
+  [2], REA's resources, events and agents [3], and TOVE [4]. Areas that are one domain are one area: Finance and
+  accounting holds the ledger with IFRS 9 and IFRS 17; Risk and capital every capital regime; Actuarial the reserves,
+  development and methods together. Every subject has three terms or more.
 - **Definitions.** By ISO/IEC 11179-4 [5]: stated in the singular, as a descriptive phrase saying what the concept is,
   precise, concise, able to stand alone, without rationale, use or procedure, and not circular. By ISO 704:2000 [6], each
   is an intensional definition: it starts from the broader concept and adds what sets this one apart ("Invoice: a
   commercial document that states...") (6.2.1). It holds no examples, open-ended lists or hidden definitions (6.3.3,
   6.4.2), and it is negative only where an absence is essential (6.4.3). The tests hold every definition to one sentence
   that does not use its own term and has no "such as", "etc.", parentheses or trailing contrast.
-- **Notes.** What ISO 704 keeps out of a definition goes in the Note field (6.5): typical members, common scales, and the
-  convention other sources use where it differs.
+- **Notes.** What ISO 704 keeps out of a definition goes in the Note field (6.5): typical members, common scales, values
+  in force, the convention other sources use where it differs, and the broader or neighbouring term a concept is told
+  apart from.
 - **Fields.** Definition, note, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8] and
   SKOS [9] give a glossary entry (preferred name, definition, synonyms, source), with the formula the page runs for a
   metric. No data type and no personal-data flag: those are the IT meta's (스키마), as for any dictionary.
 - **Names.** A data element's name ends in its CCTS / ISO/IEC 11179 representation term [10] where one fits: Customer
-  Identifier, Order Date, Unit Price, Currency Code, Tax Rate, Order Quantity.
-- **Synonyms.** Other names, and the abbreviations columns are written with: `cust_id`, `qty`, `amt`, `po_no`. Matching
-  names by such tables, and by splitting and expanding abbreviations, is the basic technique of schema matching [11,
-  12]. No synonym belongs to two terms.
-- **Formulas.** 48 metrics are formulas over the dictionary's own terms, as published by the CFA Institute and OpenStax
-  (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI (earned value) and Farris et
-  al. (churn, market share). Where sources differ, the definition says which convention is used: DSO with receivables
-  at the end of the period, DPO against cost of goods sold, churn against customers at the start.
+  Identifier, Order Date, Unit Price, Currency Code, Claim Number, Line of Business Code.
+- **Synonyms.** Other names, and the abbreviations columns are written with: `cust_id`, `qty`, `po_no`, `clm_no`, `ibnr`.
+  Matching names by such tables, and by splitting and expanding abbreviations, is the basic technique of schema
+  matching [11, 12].
+- **Korean names.** One style: a compound noun is joined, as Korean data standards and the IT meta's logical names write
+  a term (고객번호, 계약상태코드); a phrase with a particle or a verb form keeps its spaces as K-IFRS writes it (신용이
+  손상된 금융자산); a space beside Latin letters or digits stays (K-ICS 비율).
+- **Formulas.** 90 metrics are formulas over the dictionary's own terms, as published by the CFA Institute and OpenStax
+  (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI (earned value), Farris et al.
+  (churn, market share), and for the insurance and finance terms the loss, expense and combined ratios, rate on line,
+  the solvency, CET1 and liquidity ratios and the loss ratio method's indicated rate change. Where sources differ, the
+  definition or the note says which convention is used.
 - **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms 2020,
-  UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IAS and IFRS standards); no text is
-  copied from them.
+  UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IFRS and IAS paragraphs, EU and Korean
+  regulations by article); no text is copied from them.
 
 Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted. Its **README** tab
 says all of this on the page: a dictionary keeps a README in Markdown (`readme` in its JSON), drawn by
-`src/page/interface/terms/markdown.js` and edited in place. The enterprise standard's is written by `enterpriseReadme()`,
-its counts taken from its terms; a copy added before dictionaries kept a README shows it too, until one is written.
+`src/page/interface/terms/markdown.js` and edited in place. The built-in one's is written by `enterpriseReadme()`, its
+counts taken from its terms; a copy added before dictionaries kept a README shows it too, until one is written. A
+dictionary added from one of the earlier built-in dictionaries (the insurance or the finance and actuarial one) is kept
+in the browser as it was, with its own terms and README: only the offer of + 사전 추가 changed.
 
 1. L. Silverston, *The Data Model Resource Book, Vol. 1*, rev. ed. Wiley, 2001.
 2. M. Uschold, M. King, S. Moralee, Y. Zorgios, "The Enterprise Ontology," *Knowledge Engineering Review* 13(1), 1998.
