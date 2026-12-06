@@ -299,15 +299,26 @@ export function mountTerms(app, store, dicts) {
     }
     return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
   };
+  /* the definition and its note in the page's language first, the other language's beneath: in Korean the Korean
+     definition and note, then the English; otherwise the English, then the Korean */
+  const definitionRows = (t) => {
+    const row = (label, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${esc(v)}</dd>` : "");
+    const ko = app.lang === "ko", both = !!(t.aboutKo || t.noteKo);
+    const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", t.note);
+    const korean = row("terms.f.aboutKo", t.aboutKo) + row("terms.f.noteKo", t.noteKo);
+    return ko ? korean + english : english + korean;
+  };
   const renderTerm = (t) => {
     const kind = typeKind(t.type);
     let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
       `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
       `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
-      (t.about ? `<dt>${esc(app.t("terms.f.about"))}</dt><dd>${esc(t.about)}</dd>` : "") +
+      definitionRows(t) +
       /* the dictionary's own fields (a reference, an owner's note...), as written */
       Object.entries(t.extra || {}).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && typeof v !== "object")).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : String(v))}</dd>`).join("") +
+      (t.sourcesKo && t.sourcesKo.length ? `<dt>${esc(app.t("terms.f.sourcesKo"))}</dt><dd><ul class="tsources">${t.sourcesKo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></dd>` : "") +
+      (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       termSensitiveRow(app, sem, t) + "</dl>";
     html += termStandardHtml(app, sem, t);
     const ix = cols();

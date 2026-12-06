@@ -111,7 +111,7 @@ export function mountShapeEditor(host, app, start, o) {
   const render = () => {
     host.innerHTML = `<div class="shape">` +
       `<div class="shcol"><h3>${esc(app.t("shape.library"))}</h3><p class="thint">${esc(app.t("shape.library.why"))}</p>` +
-      `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", term.name || app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.filter((r) => r !== "type" && r !== "sensitive").map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
+      `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", term.name || app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.filter((r) => r !== "type" && r !== "sensitive" && ROLE_TYPE[r] !== "object").map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
       `<span class="shsub">${esc(app.t("shape.library.own"))}</span><ul class="shlibs">${own.map((d, i) => libCard("c:" + i, d.name, d.type, "")).join("")}</ul>` +
       `<button type="button" class="shadd" data-add="custom">+ ${esc(app.t("shape.addCustom"))}</button></div>` +
       `<div class="shcol"><h3>${esc(app.t("shape.layers"))}</h3><p class="thint">${esc(app.t("shape.layers.why"))}</p>` +

@@ -402,7 +402,9 @@ export const tests = [
     await page.click('#termsview .tseg [data-tab="readme"]');
     assert.equal(await page.textContent("#termsview .treadme h1"), "Enterprise Business Dictionary");
     assert.match(await page.textContent("#termsview .treadme"), /UN\/CEFACT Web Vocabulary[\s\S]*Silverston/);
-    assert.equal(await page.$$eval("#termsview .treadme .mdtable tbody tr", (els) => els.length), 6 + ENTERPRISE_TERMS.length);
+    /* the English sources' table, the Korean sources' table, and a row for each subject area */
+    assert.equal(await page.$$eval("#termsview .treadme .mdtable tbody tr", (els) => els.length), 6 + 6 + ENTERPRISE_TERMS.length);
+    assert.match(await page.textContent("#termsview .treadme"), /한국어로 읽기/);
     await page.click('#termsview [data-act="readme-edit"]');
     await page.fill("#termsview .treadme-in", "# Ours\n\nKept by **data governance**.");
     await page.click('#termsview [data-act="readme-save"]');
@@ -771,6 +773,39 @@ export const tests = [
     assert.match(await page.textContent("#termsview .treadme"), /An English non-life insurance dictionary\./);
     assert.deepEqual(errors, []);
     await context.close();
+  }],
+  ["Terms: a built-in term's page in Korean shows the Korean definition and note first, the English beneath, its sources and 공통표준; in English the reverse", async ({ browser }) => {
+    const addAndOpen = async (page, name) => {
+      await page.click('#navbar button[data-view="terms"]');
+      if (!(await page.evaluate(() => !!FUZZYDOCS.app.state.glossary))) {
+        await page.click('#termsview button[data-act="new"]');
+        await page.click('#termsview button[data-start="standard"]');
+        await page.click('#termsview button[data-act="standard"]');
+      }
+      await page.evaluate((n) => FUZZYDOCS.app.actions.openTerm(FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === n).id), name);
+      await page.waitForSelector("#termsview .tdef");
+      return page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent));
+    };
+    const ko = await openPage(browser, { locale: "ko-KR" });
+    const labels = await addAndOpen(ko.page, "Customer Identifier");
+    assert.ok(labels.indexOf("정의") >= 0 && labels.indexOf("정의") < labels.indexOf("영문 정의"), labels.join(" | "));
+    assert.ok(labels.indexOf("주석") < 0 || labels.indexOf("주석") < labels.indexOf("영문 정의"), labels.join(" | "));
+    const def = await ko.page.textContent("#termsview .tdef");
+    assert.match(def, /정의\s*기업 안에서 한 고객을 다른 모든 고객과 구별하는 식별자/);
+    assert.match(def, /공통표준\s*CUST_NO 고객번호 · 번호V10\s*등록된 표준용어/);
+    assert.match(def, /출처\s*공통표준용어\(8차\) 「고객번호」/);
+    /* the K-ICS ratio by its legal name, its earlier name a synonym */
+    await addAndOpen(ko.page, "K-ICS Ratio");
+    assert.match(await ko.page.textContent("#termsview .tname1"), /지급여력비율/);
+    assert.match(await ko.page.textContent("#termsview .tdef"), /K-ICS 비율[\s\S]*정의\s*지급여력금액을 지급여력기준금액으로 나눈 비율[\s\S]*주석\s*보험회사는[\s\S]*영문 정의\s*The available capital/);
+    assert.deepEqual(ko.errors, []);
+    await ko.context.close();
+    const en = await openPage(browser);
+    const enLabels = await addAndOpen(en.page, "Customer Identifier");
+    assert.ok(enLabels.indexOf("Definition") < enLabels.indexOf("Korean definition"), enLabels.join(" | "));
+    assert.ok(enLabels.includes("Public data standard"), enLabels.join(" | "));
+    assert.deepEqual(en.errors, []);
+    await en.context.close();
   }],
   ["Settings: the built-in example registry (Kestrelmoor Insurance's databases and personal data columns) loaded by a button each, kept, and cleared", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);

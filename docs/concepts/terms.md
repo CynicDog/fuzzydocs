@@ -29,16 +29,16 @@ example matching the test drive (`fixtures/insurer/testdrive`), used by the test
 `docs/concepts/dictionary.md` has what building it taught about organizing a dictionary that scales.
 
 A new dictionary can start from **the Enterprise Business Dictionary**, the one built-in dictionary: an English
-business dictionary of 699 terms in 20 subject areas and 99 subjects, for a company's corpus before it has a dictionary
-of its own. It was three dictionaries (the enterprise standard, the non-life insurance dictionary, and the finance and
+business dictionary of 758 terms in 20 subject areas and 101 subjects, each in Korean too, for a company's corpus before it
+has a dictionary of its own. It was three dictionaries (the enterprise standard, the non-life insurance dictionary, and the finance and
 actuarial one, 재무·계리), made into one taxonomy in three parts:
 
-- **Business** (221 terms): Party; Product and service; Sales and marketing; Agreements and orders; Logistics and
+- **Business** (244 terms): Party; Product and service; Sales and marketing; Agreements and orders; Logistics and
   inventory; Work and projects; Billing and payment; Human resources; Strategy and performance; Reference.
-- **Finance and risk** (255 terms): Finance and accounting (the ledger and the statements, budget, tax and fixed assets,
+- **Finance and risk** (275 terms): Finance and accounting (the ledger and the statements, budget, tax and fixed assets,
   IFRS 9, fair value, IFRS 17); Treasury and investments; Risk and capital (risk management and measures, risk
   categories, credit risk, Solvency II, K-ICS, Basel III).
-- **Insurance** (223 terms): Policy and cover; Underwriting; Claims; Distribution and conduct; Reinsurance; Catastrophe;
+- **Insurance** (239 terms): Policy and cover; Underwriting; Claims; Distribution and conduct; Reinsurance; Catastrophe;
   Actuarial (reserving, ratemaking, credibility, life contingencies, financial mathematics).
 
 The README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
@@ -51,6 +51,14 @@ use it connect from the start.
 defined there once; `src/page/interface/terms/enterprise.js` orders the areas into the three parts
 (`ENTERPRISE_PARTS`), makes the dictionary and writes its README. A term is moved by moving its line; a subject is
 renamed in one place.
+
+**In Korean.** Each term's line ends with its Korean content: `{ about, note, sources, std }`, the Korean definition
+(one noun phrase, by KS X ISO 704), the Korean note, the Korean sources by article, paragraph or entry, and the
+공공데이터 공통표준 mapping (`{ term, abbr, domain, basis }`, `registered` or `composed`). The dictionary keeps them in
+fields of their own roles (Korean definition, Korean note, Korean sources, 공통표준), which a term's page shows, the
+Korean definition and note first when the page speaks Korean, and which the JSON export keeps. The Korean name is the
+official one where a law, K-IFRS or the 공통표준용어 has one; the earlier or practice name is a synonym. The README tab
+lists the Korean sources and the decisions, and has a section in Korean.
 
 **One concept, one term, one name.** No two terms are the same concept, and no name, Korean name or synonym belongs to
 two terms. A synonym that names another term's concept is not admitted: *retention* is reinsurance's Net Retention, not

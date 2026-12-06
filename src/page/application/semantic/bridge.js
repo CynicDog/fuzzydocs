@@ -12,13 +12,18 @@
 //   open (0.5 at most);
 // - context: the values of a folder's column the term names, found in a column the standard names (0.8 at most).
 // Links under MIN_LINK are left out; a term keeps its three best. A link is sure when it is at SURE_LINK or more and
-// the next is well below it.
+// the next is well below it, or when it alone names the standard exactly: 부서명 is the standard 부서명, while 부서,
+// which only begins it, is its neighbour (in Korean a compound begun by another term's name is the rule, not a doubt).
 
 import { normalName, termNames } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { jamoDistance, jamoOf } from "../../domain/search/index.js";
 
 const MIN_LINK = 0.5, SURE_LINK = 0.9;
+/* a link whose term names the standard's logical name exactly */
+const exact = (l) => !!l && l.signals.some((s) => s.name === "name" && s.score === 1);
+/* sure: at SURE_LINK or more, and the next well below it or not an exact name when this one is */
+const sureOver = (top, next, gap) => !!top && top.score >= SURE_LINK && (!next || next.score < top.score - gap || (exact(top) && !exact(next)));
 
 /* the parts a name is cut into, by the standard words, longest first; a part no word is stays a part of its own */
 export function cutWords(name, words) {
@@ -103,7 +108,7 @@ export function proposeBridge(terms, meta, ctx = {}) {
     }
     links.sort((a, b) => b.score - a.score || (a.column.physical < b.column.physical ? -1 : 1));
     const top = links.slice(0, 3);
-    return { term, links: top, sure: !!top[0] && top[0].score >= SURE_LINK && (!top[1] || top[1].score < top[0].score - 0.2) };
+    return { term, links: top, sure: sureOver(top[0], top[1], 0.2) };
   });
 }
 
@@ -124,7 +129,8 @@ export function roleOf(c) {
  * The IT meta as the source of truth, the business terms left-joined to it: every standard column, with at most one
  * term. A term may be several standards (its key and its label). Each standard's candidates are the terms that proposed
  * it (proposeBridge), best first; its term is the person's choice (kept by the standard's physical name: a term's key,
- * or "" for none), else the best candidate where it is sure (SURE_LINK or more, the next well below), else none: to be
+ * or "" for none), else the best candidate where it is sure (SURE_LINK or more, the next well below or, the best naming
+ * the standard exactly, the next not), else none: to be
  * chosen when it has candidates.
  * @param {ReturnType<typeof proposeBridge>} bridge
  * @param {import("../../domain/meta/meta.js").StandardColumn[]} columns
@@ -148,7 +154,7 @@ export function assignStandards(bridge, columns, choices = {}, keyOf = (t) => St
       if (t) return { column, term: t, how: "chosen", link: c || null, candidates, role };
     }
     const [top, next] = candidates;
-    if (top && top.score >= SURE_LINK && (!next || next.score < top.score - 0.15)) return { column, term: top.term, how: "sure", link: top, candidates, role };
+    if (sureOver(top, next, 0.15)) return { column, term: top.term, how: "sure", link: top, candidates, role };
     return { column, term: null, how: candidates.length ? "ask" : "none", candidates, role };
   });
 }

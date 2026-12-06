@@ -1,7 +1,7 @@
 # Organizing meaning: lessons from building a dictionary
 
-These notes come from building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary (699 terms, 20
-subject areas, 99 subjects, 90 formulas), first as three dictionaries (enterprise, insurance, finance and actuarial)
+These notes come from building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary (758 terms, 20
+subject areas, 101 subjects, 90 formulas, each term in Korean too), first as three dictionaries (enterprise, insurance, finance and actuarial)
 and then merged into one. The work was about a company's data, but most of what it taught is older than computers and wider
 than IT. Librarians, terminologists, lexicographers and data modellers have each solved parts of the same problem: how
 to give a growing body of knowledge names that many people can find, agree on and keep using for years. The lessons
