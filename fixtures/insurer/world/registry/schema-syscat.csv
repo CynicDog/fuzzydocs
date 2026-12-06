@@ -385,6 +385,100 @@ KMDW01,silver,claim,cause,STRING,,,Cause of Loss Code,
 KMDW01,silver,claim,event_code,STRING,,,Catastrophe Event Code,
 KMDW01,silver,claim,county,STRING,,,County,
 KMDW01,silver,claim,branch,STRING,,,Branch Code,
+KMDW01,silver,claim,claims_team,STRING,,,Claims Team,
+KMDW01,silver,claim,handler_id,STRING,,,Employee Identifier,
+KMDW01,silver,claim,term_seq,INT,,,Policy Term Sequence,
+KMDW01,silver,customer,customer_id,STRING,,,Customer Identifier,1
+KMDW01,silver,customer,source_system,STRING,,,Source System,
+KMDW01,silver,customer,party_type,STRING,,,Party Type Code,
+KMDW01,silver,customer,county,STRING,,,County,
+KMDW01,silver,customer,country_code,STRING,,,Country Code,
+KMDW01,silver,customer,birth_year,INT,,,Birth Year,
+KMDW01,silver,customer,customer_since,DATE,,,Customer Since Date,
+KMDW01,silver,customer,vulnerable_flag,BOOLEAN,,,Vulnerable Customer Indicator,
+KMDW01,silver,customer,marketing_consent,BOOLEAN,,,Marketing Consent Indicator,
+KMDW01,silver,broker,broker_code,STRING,,,Broker Identifier,1
+KMDW01,silver,broker,broker_name,STRING,,,Broker Name,
+KMDW01,silver,broker,country_code,STRING,,,Country Code,
+KMDW01,silver,broker,regulator_ref,STRING,,,Regulator Reference Number,
+KMDW01,silver,broker,agreement_start,DATE,,,Agreement Start Date,
+KMDW01,silver,broker,status,STRING,,,Status,
+KMDW01,silver,policy_coverage,policy_number,STRING,,,Policy Number,1
+KMDW01,silver,policy_coverage,term_seq,INT,,,Policy Term Sequence,2
+KMDW01,silver,policy_coverage,cover_code,STRING,,,Cover Code,3
+KMDW01,silver,policy_coverage,sum_insured,DECIMAL,15,2,Sum Insured,
+KMDW01,silver,policy_coverage,excess,DECIMAL,11,2,Excess,
+KMDW01,silver,policy_coverage,limit_of_indemnity,DECIMAL,15,2,Limit of Indemnity,
+KMDW01,silver,policy_coverage,premium,DECIMAL,13,2,Gross Written Premium,
+KMDW01,silver,property_risk,policy_number,STRING,,,Policy Number,1
+KMDW01,silver,property_risk,term_seq,INT,,,Policy Term Sequence,2
+KMDW01,silver,property_risk,risk_seq,INT,,,Risk Sequence,3
+KMDW01,silver,property_risk,county,STRING,,,County,
+KMDW01,silver,property_risk,eircode_routing_key,STRING,,,Postal Code,
+KMDW01,silver,property_risk,nace_code,STRING,,,Industry Code,
+KMDW01,silver,property_risk,construction_class,STRING,,,Construction Class,
+KMDW01,silver,property_risk,buildings_sum_insured,DECIMAL,15,2,Buildings Sum Insured,
+KMDW01,silver,property_risk,contents_sum_insured,DECIMAL,15,2,Contents Sum Insured,
+KMDW01,silver,property_risk,flood_zone,STRING,,,Flood Zone,
+KMDW01,silver,property_risk,roof_survey_date,DATE,,,Roof Survey Date,
+KMDW01,silver,property_risk,accumulation_zone,STRING,,,Accumulation Zone,
+KMDW01,silver,vehicle,policy_number,STRING,,,Policy Number,1
+KMDW01,silver,vehicle,term_seq,INT,,,Policy Term Sequence,2
+KMDW01,silver,vehicle,vehicle_group,STRING,,,Vehicle Group,
+KMDW01,silver,vehicle,year_of_manufacture,INT,,,Year of Manufacture,
+KMDW01,silver,vehicle,make,STRING,,,Vehicle Make,
+KMDW01,silver,vehicle,cover_type,STRING,,,Motor Cover Type,
+KMDW01,silver,vehicle,ncd_years,INT,,,No Claims Discount Years,
+KMDW01,silver,vehicle,youngest_driver_age,INT,,,Driver Age,
+KMDW01,silver,premium_transaction,transaction_id,STRING,,,Premium Transaction Identifier,1
+KMDW01,silver,premium_transaction,policy_number,STRING,,,Policy Number,
+KMDW01,silver,premium_transaction,term_seq,INT,,,Policy Term Sequence,
+KMDW01,silver,premium_transaction,transaction_type,STRING,,,Transaction Type,
+KMDW01,silver,premium_transaction,transaction_date,DATE,,,Transaction Date,
+KMDW01,silver,premium_transaction,effective_date,DATE,,,Effective Date,
+KMDW01,silver,premium_transaction,gross_written_premium,DECIMAL,15,2,Gross Written Premium,
+KMDW01,silver,premium_transaction,levy,DECIMAL,13,2,Insurance Levy,
+KMDW01,silver,premium_transaction,commission,DECIMAL,13,2,Commission Amount,
+KMDW01,silver,premium_transaction,broker_code,STRING,,,Broker Identifier,
+KMDW01,silver,claim_payment,payment_id,STRING,,,Claim Payment Identifier,1
+KMDW01,silver,claim_payment,claim_number,STRING,,,Claim Number,
+KMDW01,silver,claim_payment,payment_date,DATE,,,Payment Date,
+KMDW01,silver,claim_payment,amount,DECIMAL,15,2,Claim Payment Amount,
+KMDW01,silver,claim_payment,payment_type,STRING,,,Payment Type,
+KMDW01,silver,claim_payment,payment_run_id,STRING,,,Payment Run Identifier,
+KMDW01,silver,claim_reserve_movement,claim_number,STRING,,,Claim Number,1
+KMDW01,silver,claim_reserve_movement,movement_seq,INT,,,Reserve Movement Sequence,2
+KMDW01,silver,claim_reserve_movement,movement_date,DATE,,,Transaction Date,
+KMDW01,silver,claim_reserve_movement,reserve_type,STRING,,,Reserve Type,
+KMDW01,silver,claim_reserve_movement,previous_reserve,DECIMAL,15,2,Case Reserve,
+KMDW01,silver,claim_reserve_movement,new_reserve,DECIMAL,15,2,Case Reserve,
+KMDW01,silver,claim_reserve_movement,reason_code,STRING,,,Reserve Change Reason,
+KMDW01,silver,claim_reserve_movement,authorised_by,STRING,,,Employee Identifier,
+KMDW01,silver,complaint,complaint_reference,STRING,,,Complaint Reference,1
+KMDW01,silver,complaint,received_date,DATE,,,Received Date,
+KMDW01,silver,complaint,category,STRING,,,Complaint Category,
+KMDW01,silver,complaint,line_of_business,STRING,,,Line of Business Code,
+KMDW01,silver,complaint,channel,STRING,,,Contact Channel,
+KMDW01,silver,complaint,acknowledged_date,DATE,,,Acknowledgement Date,
+KMDW01,silver,complaint,final_response_date,DATE,,,Final Response Date,
+KMDW01,silver,complaint,outcome,STRING,,,Complaint Outcome,
+KMDW01,silver,complaint,claim_number,STRING,,,Claim Number,
+KMDW01,silver,complaint,customer_id,STRING,,,Customer Identifier,
+KMDW01,silver,ri_recovery,recovery_id,STRING,,,Recovery Identifier,1
+KMDW01,silver,ri_recovery,treaty_id,STRING,,,Treaty Identifier,
+KMDW01,silver,ri_recovery,layer_no,INT,,,Layer Number,
+KMDW01,silver,ri_recovery,claim_number,STRING,,,Claim Number,
+KMDW01,silver,ri_recovery,event_code,STRING,,,Catastrophe Event Code,
+KMDW01,silver,ri_recovery,advised_date,DATE,,,Notification Date,
+KMDW01,silver,ri_recovery,recovery_eur,DECIMAL,18,2,Reinsurance Recovery,
+KMDW01,silver,ri_recovery,collected_eur,DECIMAL,18,2,Amount,
+KMDW01,silver,employee,employee_id,STRING,,,Employee Identifier,1
+KMDW01,silver,employee,business_function,STRING,,,Business Function,
+KMDW01,silver,employee,location_code,STRING,,,Location Code,
+KMDW01,silver,employee,department_code,STRING,,,Department Code,
+KMDW01,silver,employee,hire_date,DATE,,,Hire Date,
+KMDW01,silver,employee,termination_date,DATE,,,Termination Date,
+KMDW01,silver,employee,grade,STRING,,,Pay Grade,
 KMDW01,silver,claim_financial,claim_number,STRING,,,Claim Number,1
 KMDW01,silver,claim_financial,as_of_date,DATE,,,Valuation Date,2
 KMDW01,silver,claim_financial,paid_to_date,DECIMAL,15,2,Paid to Date,
@@ -413,6 +507,28 @@ KMDW01,gold,complaints_sla,received_date,DATE,,,Received Date,
 KMDW01,gold,complaints_sla,category,STRING,,,Complaint Category,
 KMDW01,gold,complaints_sla,days_to_resolve,INT,,,Days to Resolve,
 KMDW01,gold,complaints_sla,breached_40_days,BOOLEAN,,,Timeline Breach Indicator,
+KMDW01,gold,earned_exposure,policy_number,STRING,,,Policy Number,1
+KMDW01,gold,earned_exposure,term_seq,INT,,,Policy Term Sequence,2
+KMDW01,gold,earned_exposure,month,DATE,,,Fiscal Period,3
+KMDW01,gold,earned_exposure,line_of_business,STRING,,,Line of Business Code,
+KMDW01,gold,earned_exposure,county,STRING,,,County,
+KMDW01,gold,earned_exposure,earned_premium,DECIMAL,15,2,Earned Premium,
+KMDW01,gold,earned_exposure,earned_exposure_years,DECIMAL,9,6,Earned Exposure,
+KMDW01,gold,broker_performance,broker_code,STRING,,,Broker Identifier,1
+KMDW01,gold,broker_performance,year,INT,,,Fiscal Year,2
+KMDW01,gold,broker_performance,line_of_business,STRING,,,Line of Business Code,3
+KMDW01,gold,broker_performance,gross_written_premium,DECIMAL,18,2,Gross Written Premium,
+KMDW01,gold,broker_performance,earned_premium,DECIMAL,18,2,Earned Premium,
+KMDW01,gold,broker_performance,incurred,DECIMAL,18,2,Incurred Claims,
+KMDW01,gold,broker_performance,commission,DECIMAL,18,2,Commission Amount,
+KMDW01,gold,broker_performance,policies,INT,,,Policy Count,
+KMDW01,gold,customer_360,customer_id,STRING,,,Customer Identifier,1
+KMDW01,gold,customer_360,as_of_date,DATE,,,Valuation Date,2
+KMDW01,gold,customer_360,live_policies,INT,,,Policy Count,
+KMDW01,gold,customer_360,gross_written_premium,DECIMAL,15,2,Gross Written Premium,
+KMDW01,gold,customer_360,claims_5y,INT,,,Claim Count,
+KMDW01,gold,customer_360,complaints_2y,INT,,,Complaint Count,
+KMDW01,gold,customer_360,tenure_years,INT,,,Customer Tenure,
 KMDW01,gold,ifrs17_lic_input,group_id,STRING,,,Group of Contracts Identifier,1
 KMDW01,gold,ifrs17_lic_input,valuation_date,DATE,,,Valuation Date,2
 KMDW01,gold,ifrs17_lic_input,accident_year,INT,,,Accident Year,3

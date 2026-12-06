@@ -2711,6 +2711,609 @@
     "name": "branch",
     "type": "STRING",
     "remarks": "Branch Code"
+   },
+   {
+    "name": "claims_team",
+    "type": "STRING",
+    "remarks": "Claims Team"
+   },
+   {
+    "name": "handler_id",
+    "type": "STRING",
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "customer",
+  "description": "Customers conformed from the legacy system and Larch, one row a customer",
+  "columns": [
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "Customer Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "source_system",
+    "type": "STRING",
+    "remarks": "Source System"
+   },
+   {
+    "name": "party_type",
+    "type": "STRING",
+    "remarks": "Party Type Code"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County"
+   },
+   {
+    "name": "country_code",
+    "type": "STRING",
+    "remarks": "Country Code"
+   },
+   {
+    "name": "birth_year",
+    "type": "INT",
+    "remarks": "Birth Year"
+   },
+   {
+    "name": "customer_since",
+    "type": "DATE",
+    "remarks": "Customer Since Date"
+   },
+   {
+    "name": "vulnerable_flag",
+    "type": "BOOLEAN",
+    "remarks": "Vulnerable Customer Indicator"
+   },
+   {
+    "name": "marketing_consent",
+    "type": "BOOLEAN",
+    "remarks": "Marketing Consent Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "broker",
+  "description": "Brokers conformed",
+  "columns": [
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "Broker Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "broker_name",
+    "type": "STRING",
+    "remarks": "Broker Name"
+   },
+   {
+    "name": "country_code",
+    "type": "STRING",
+    "remarks": "Country Code"
+   },
+   {
+    "name": "regulator_ref",
+    "type": "STRING",
+    "remarks": "Regulator Reference Number"
+   },
+   {
+    "name": "agreement_start",
+    "type": "DATE",
+    "remarks": "Agreement Start Date"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "Status"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "policy_coverage",
+  "description": "The covers of each policy term",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "cover_code",
+    "type": "STRING",
+    "remarks": "Cover Code",
+    "keyseq": 3
+   },
+   {
+    "name": "sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Sum Insured"
+   },
+   {
+    "name": "excess",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "Excess"
+   },
+   {
+    "name": "limit_of_indemnity",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Limit of Indemnity"
+   },
+   {
+    "name": "premium",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "property_risk",
+  "description": "Insured buildings, with their location to the routing key and their construction",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "risk_seq",
+    "type": "INT",
+    "remarks": "Risk Sequence",
+    "keyseq": 3
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County"
+   },
+   {
+    "name": "eircode_routing_key",
+    "type": "STRING",
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "nace_code",
+    "type": "STRING",
+    "remarks": "Industry Code"
+   },
+   {
+    "name": "construction_class",
+    "type": "STRING",
+    "remarks": "Construction Class"
+   },
+   {
+    "name": "buildings_sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Buildings Sum Insured"
+   },
+   {
+    "name": "contents_sum_insured",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Contents Sum Insured"
+   },
+   {
+    "name": "flood_zone",
+    "type": "STRING",
+    "remarks": "Flood Zone"
+   },
+   {
+    "name": "roof_survey_date",
+    "type": "DATE",
+    "remarks": "Roof Survey Date"
+   },
+   {
+    "name": "accumulation_zone",
+    "type": "STRING",
+    "remarks": "Accumulation Zone"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "vehicle",
+  "description": "Insured vehicles, rating attributes only",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "vehicle_group",
+    "type": "STRING",
+    "remarks": "Vehicle Group"
+   },
+   {
+    "name": "year_of_manufacture",
+    "type": "INT",
+    "remarks": "Year of Manufacture"
+   },
+   {
+    "name": "make",
+    "type": "STRING",
+    "remarks": "Vehicle Make"
+   },
+   {
+    "name": "cover_type",
+    "type": "STRING",
+    "remarks": "Motor Cover Type"
+   },
+   {
+    "name": "ncd_years",
+    "type": "INT",
+    "remarks": "No Claims Discount Years"
+   },
+   {
+    "name": "youngest_driver_age",
+    "type": "INT",
+    "remarks": "Driver Age"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "premium_transaction",
+  "description": "Premium transactions conformed",
+  "columns": [
+   {
+    "name": "transaction_id",
+    "type": "STRING",
+    "remarks": "Premium Transaction Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence"
+   },
+   {
+    "name": "transaction_type",
+    "type": "STRING",
+    "remarks": "Transaction Type"
+   },
+   {
+    "name": "transaction_date",
+    "type": "DATE",
+    "remarks": "Transaction Date"
+   },
+   {
+    "name": "effective_date",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "levy",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Levy"
+   },
+   {
+    "name": "commission",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Commission Amount"
+   },
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "Broker Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_payment",
+  "description": "Claim payments conformed, without payee details",
+  "columns": [
+   {
+    "name": "payment_id",
+    "type": "STRING",
+    "remarks": "Claim Payment Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "payment_date",
+    "type": "DATE",
+    "remarks": "Payment Date"
+   },
+   {
+    "name": "amount",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Claim Payment Amount"
+   },
+   {
+    "name": "payment_type",
+    "type": "STRING",
+    "remarks": "Payment Type"
+   },
+   {
+    "name": "payment_run_id",
+    "type": "STRING",
+    "remarks": "Payment Run Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_reserve_movement",
+  "description": "Case reserve movements conformed",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "movement_seq",
+    "type": "INT",
+    "remarks": "Reserve Movement Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "movement_date",
+    "type": "DATE",
+    "remarks": "Transaction Date"
+   },
+   {
+    "name": "reserve_type",
+    "type": "STRING",
+    "remarks": "Reserve Type"
+   },
+   {
+    "name": "previous_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "new_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "reason_code",
+    "type": "STRING",
+    "remarks": "Reserve Change Reason"
+   },
+   {
+    "name": "authorised_by",
+    "type": "STRING",
+    "remarks": "Employee Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "complaint",
+  "description": "Complaints conformed",
+  "columns": [
+   {
+    "name": "complaint_reference",
+    "type": "STRING",
+    "remarks": "Complaint Reference",
+    "keyseq": 1
+   },
+   {
+    "name": "received_date",
+    "type": "DATE",
+    "remarks": "Received Date"
+   },
+   {
+    "name": "category",
+    "type": "STRING",
+    "remarks": "Complaint Category"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "channel",
+    "type": "STRING",
+    "remarks": "Contact Channel"
+   },
+   {
+    "name": "acknowledged_date",
+    "type": "DATE",
+    "remarks": "Acknowledgement Date"
+   },
+   {
+    "name": "final_response_date",
+    "type": "DATE",
+    "remarks": "Final Response Date"
+   },
+   {
+    "name": "outcome",
+    "type": "STRING",
+    "remarks": "Complaint Outcome"
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "Customer Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "ri_recovery",
+  "description": "Reinsurance recoveries conformed",
+  "columns": [
+   {
+    "name": "recovery_id",
+    "type": "STRING",
+    "remarks": "Recovery Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "treaty_id",
+    "type": "STRING",
+    "remarks": "Treaty Identifier"
+   },
+   {
+    "name": "layer_no",
+    "type": "INT",
+    "remarks": "Layer Number"
+   },
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "advised_date",
+    "type": "DATE",
+    "remarks": "Notification Date"
+   },
+   {
+    "name": "recovery_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   },
+   {
+    "name": "collected_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "employee",
+  "description": "Employees pseudonymised for analysis: function, location and team, no names",
+  "columns": [
+   {
+    "name": "employee_id",
+    "type": "STRING",
+    "remarks": "Employee Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "business_function",
+    "type": "STRING",
+    "remarks": "Business Function"
+   },
+   {
+    "name": "location_code",
+    "type": "STRING",
+    "remarks": "Location Code"
+   },
+   {
+    "name": "department_code",
+    "type": "STRING",
+    "remarks": "Department Code"
+   },
+   {
+    "name": "hire_date",
+    "type": "DATE",
+    "remarks": "Hire Date"
+   },
+   {
+    "name": "termination_date",
+    "type": "DATE",
+    "remarks": "Termination Date"
+   },
+   {
+    "name": "grade",
+    "type": "STRING",
+    "remarks": "Pay Grade"
    }
   ]
  },
@@ -2918,6 +3521,162 @@
     "name": "breached_40_days",
     "type": "BOOLEAN",
     "remarks": "Timeline Breach Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "earned_exposure",
+  "description": "Earned premium and exposure by policy term and month",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "month",
+    "type": "DATE",
+    "remarks": "Fiscal Period",
+    "keyseq": 3
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County"
+   },
+   {
+    "name": "earned_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Earned Premium"
+   },
+   {
+    "name": "earned_exposure_years",
+    "type": "DECIMAL",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Earned Exposure"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "broker_performance",
+  "description": "Each broker's year by portfolio: written, earned, incurred, commission",
+  "columns": [
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "Broker Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "year",
+    "type": "INT",
+    "remarks": "Fiscal Year",
+    "keyseq": 2
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "Line of Business Code",
+    "keyseq": 3
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "earned_premium",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Earned Premium"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Incurred Claims"
+   },
+   {
+    "name": "commission",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Commission Amount"
+   },
+   {
+    "name": "policies",
+    "type": "INT",
+    "remarks": "Policy Count"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "customer_360",
+  "description": "One row a customer: live policies, premium, claims, complaints, tenure",
+  "columns": [
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "Customer Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 2
+   },
+   {
+    "name": "live_policies",
+    "type": "INT",
+    "remarks": "Policy Count"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "claims_5y",
+    "type": "INT",
+    "remarks": "Claim Count"
+   },
+   {
+    "name": "complaints_2y",
+    "type": "INT",
+    "remarks": "Complaint Count"
+   },
+   {
+    "name": "tenure_years",
+    "type": "INT",
+    "remarks": "Customer Tenure"
    }
   ]
  },

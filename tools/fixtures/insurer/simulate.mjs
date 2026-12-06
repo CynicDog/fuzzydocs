@@ -22,7 +22,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadMart, schemaJson, sensitiveRows, serverList, syscatRows } from "./databases.mjs";
+import { loadMart, martRelations, RELATIONS, schemaJson, sensitiveRows, serverList, syscatRows } from "./databases.mjs";
 import { iban, ibanPrint, lei, rng } from "./ids.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -627,6 +627,7 @@ writeFileSync(path.join(OUT, "registry", "schema.json"), JSON.stringify(schemaJs
 writeFileSync(path.join(OUT, "registry", "sensitive.json"), JSON.stringify(sensitiveRows(), null, 1) + "\n");
 writeFileSync(path.join(OUT, "registry", "sensitive.csv"), csv([["server", "catalog", "schema", "table", "column", "enc_type", "rule"], ...sensitiveRows().map((r) => [r.server, r.catalog, r.schema, r.table, r.column, r.enc_type, r.rule])]));
 writeFileSync(path.join(OUT, "registry", "servers.json"), JSON.stringify(serverList(), null, 1) + "\n");
+writeFileSync(path.join(OUT, "registry", "relations.json"), JSON.stringify([...RELATIONS, ...martRelations], null, 1) + "\n");
 /* the page's built-in example of a registry, kept in step with the world's (written only by a run that writes the world
    in its own place, not a test's copy elsewhere) */
 if (!process.argv[2]) {
