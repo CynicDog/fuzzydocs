@@ -35,6 +35,18 @@ insurer corpus's databases name in their remarks (`fixtures/insurer`), and Setti
 those databases' schema and personal data columns, so that a column, its standard, its business term and the documents
 that use it connect from the start.
 
+**Finance and actuarial** (`src/page/interface/terms/actuarial.js`, 218 terms, 재무·계리) extends both for a finance,
+actuarial or risk team: IFRS 9 classification, impairment and hedge accounting; IFRS 17 measurement beyond the insurance
+dictionary's (contractual service margin, coverage units, the general model and variable fee approach, discount rates,
+transition); IFRS 13 fair value; the IAS 1 and IAS 7 statements and the ledger; Solvency II own funds, risk modules and
+discounting, K-ICS and Basel III; reserving, ratemaking, credibility, reinsurance pricing, life contingencies, financial
+mathematics, risk measures and catastrophe modelling; treasury and investments. No name, Korean name or synonym is also
+the enterprise or insurance dictionary's, and its formulas may name the terms of all three. Each reference cites the
+paragraph, article or chapter read for it (IFRS Standards as endorsed in Regulation (EU) 2023/1803; Directive
+2009/138/EC as amended by Directive (EU) 2025/2; Delegated Regulations (EU) 2015/35 and 2026/269; 보험업감독규정; the
+Basel Framework; Friedland, Werner and Modlin, Mack, Bühlmann), and its Korean names follow the K-IFRS texts and the
+Korean regulations.
+
 A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
 business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
 published vocabulary. The open ones that cover a company's everyday concepts either forbid redistribution or derivative

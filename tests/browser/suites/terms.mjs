@@ -638,6 +638,23 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: the finance and actuarial dictionary added beside the other two; its README; its Korean name finds its term", async ({ browser }) => {
+    const { ACTUARIAL_COUNT } = await import("../../../src/page/interface/terms/actuarial.js");
+    const { page, context, errors } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="actuarial"]');
+    assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ACTUARIAL_COUNT} terms in 4 subject areas`));
+    await page.click('#termsview button[data-act="actuarial"]');
+    assert.equal(await page.textContent("#termsview .tcount"), `${ACTUARIAL_COUNT} terms`);
+    const csm = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.korean === "보험계약마진"));
+    assert.equal(csm.name, "Contractual Service Margin");
+    assert.deepEqual(csm.path, ["Financial reporting", "IFRS 17 measurement"]);
+    await page.click('#termsview .tseg [data-tab="readme"]');
+    assert.match(await page.textContent("#termsview .treadme"), /extends the enterprise and insurance dictionaries/i);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Settings: the built-in example registry (Kestrelmoor Insurance's databases and personal data columns) loaded by a button each, kept, and cleared", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click("#setbtn");
