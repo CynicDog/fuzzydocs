@@ -970,6 +970,14 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 .kwrow[aria-pressed="true"] span:first-child{color:var(--accent);font-weight:600}
 .kwrow .bar{height:8px;border-radius:4px;background:var(--accent);opacity:.75}
 .kwrow .w{color:var(--faint);text-align:right;font-size:11px}
+/* the reader's 용어 tab: a term's row as a keyword's, and its page beside it */
+.trmrow{display:flex;align-items:center;gap:4px}
+.trmrow .kwrow{flex:1;min-width:0;margin-right:0;width:auto}
+.trmgo{flex:none;border:0;background:none;color:var(--faint);width:24px;height:22px;border-radius:5px;cursor:pointer;font:13px/1 inherit}
+.trmgo:hover,.trmgo:focus-visible{background:var(--line2);color:var(--accent)}
+/* a term's ⋯ in the side panel, shown as the file tree's is */
+.tsrow .tmore{flex:none}
+.tsrow:hover .tmore,.tsrow:focus .tmore,.tsrow:focus-within .tmore{opacity:1}
 .relrow{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:6px;cursor:pointer}
 .relrow:hover,.relrow:focus-visible{background:var(--accent-soft)}
 .relrow .dot{margin-top:4px}
@@ -1109,6 +1117,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       <div class="rtabs" role="tablist" id="rtabs">
         <button type="button" role="tab" data-tab="related" aria-selected="true" data-t="reader.related">Related</button>
         <button type="button" role="tab" data-tab="keywords" aria-selected="false" data-t="reader.keywords">Keywords</button>
+        <button type="button" role="tab" data-tab="terms" aria-selected="false" data-t="reader.terms">Terms</button>
         <button type="button" role="tab" data-tab="content" aria-selected="false" data-t="reader.content">Content</button>
         <button type="button" role="tab" data-tab="xml" aria-selected="false" data-t="reader.xml">XML</button>
       </div>

@@ -105,7 +105,7 @@ export const tests = [
     const { page, context } = await openPage(browser);
     await openSample(page);
     await pick(page, "interview-notes.txt", null);
-    assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["related", "keywords", "content", "xml"]);
+    assert.deepEqual(await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab)), ["related", "keywords", "terms", "content", "xml"]);
     assert.equal(await page.getAttribute('#rtabs button[data-tab="related"]', "aria-selected"), "true");
     /* wider by its left border */
     const b0 = await page.locator("#reader").boundingBox(), w0 = b0.width;

@@ -971,6 +971,14 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 .kwrow[aria-pressed="true"] span:first-child{color:var(--accent);font-weight:600}
 .kwrow .bar{height:8px;border-radius:4px;background:var(--accent);opacity:.75}
 .kwrow .w{color:var(--faint);text-align:right;font-size:11px}
+/* the reader's 용어 tab: a term's row as a keyword's, and its page beside it */
+.trmrow{display:flex;align-items:center;gap:4px}
+.trmrow .kwrow{flex:1;min-width:0;margin-right:0;width:auto}
+.trmgo{flex:none;border:0;background:none;color:var(--faint);width:24px;height:22px;border-radius:5px;cursor:pointer;font:13px/1 inherit}
+.trmgo:hover,.trmgo:focus-visible{background:var(--line2);color:var(--accent)}
+/* a term's ⋯ in the side panel, shown as the file tree's is */
+.tsrow .tmore{flex:none}
+.tsrow:hover .tmore,.tsrow:focus .tmore,.tsrow:focus-within .tmore{opacity:1}
 .relrow{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:6px;cursor:pointer}
 .relrow:hover,.relrow:focus-visible{background:var(--accent-soft)}
 .relrow .dot{margin-top:4px}
@@ -1110,6 +1118,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       <div class="rtabs" role="tablist" id="rtabs">
         <button type="button" role="tab" data-tab="related" aria-selected="true" data-t="reader.related">Related</button>
         <button type="button" role="tab" data-tab="keywords" aria-selected="false" data-t="reader.keywords">Keywords</button>
+        <button type="button" role="tab" data-tab="terms" aria-selected="false" data-t="reader.terms">Terms</button>
         <button type="button" role="tab" data-tab="content" aria-selected="false" data-t="reader.content">Content</button>
         <button type="button" role="tab" data-tab="xml" aria-selected="false" data-t="reader.xml">XML</button>
       </div>
@@ -9353,7 +9362,7 @@ const EN = Object.freeze({
   "graph.related": "{n} related", "graph.same": "nearly the same ({p}%)", "graph.link": "one links to the other",
   "graph.shares": "shares: {terms}", "graph.alike": "{p}% alike", "graph.matches": "{n} match the search",
   "reader.label": "Reader", "reader.empty": "Click a document in the graph or the list to read it here.",
-  "reader.content": "Content", "reader.group.topic": "Topic", "reader.group.folder": "Folder", "reader.group.unnamed": "A group", "reader.group.docs": "{n} documents", "reader.group.docsLabel": "documents", "reader.group.inside": "links within", "reader.group.out": "links out", "reader.group.size": "in all", "reader.group.when": "Changed {when}", "reader.group.kinds": "Kinds", "reader.group.words": "Its words", "reader.group.where": "Where", "reader.group.members": "Its documents", "reader.openFile": "Open file", "reader.copyPath": "Copy path", "reader.copied": "Path copied", "reader.noFile": "The file is no longer at hand; open the folder again.", "reader.group.wordsHint": "Click a word to light only the links that share it; again, the whole group.", "reader.group.links": "{n} links", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
+  "reader.terms": "Terms", "reader.termsHint": "The dictionary's terms found in this document. A term picked lights every document that has it on the graph; ↗ opens its page.", "reader.noTerms": "No term of the dictionary was found in this document.", "term.menu.page": "Go to the term's page", "term.menu.light": "Light its documents", "term.menu.unlight": "Turn the light off", "term.menu.copy": "Copy its name", "term.copied": "Copied ‘{name}’.", "reader.content": "Content", "reader.group.topic": "Topic", "reader.group.folder": "Folder", "reader.group.unnamed": "A group", "reader.group.docs": "{n} documents", "reader.group.docsLabel": "documents", "reader.group.inside": "links within", "reader.group.out": "links out", "reader.group.size": "in all", "reader.group.when": "Changed {when}", "reader.group.kinds": "Kinds", "reader.group.words": "Its words", "reader.group.where": "Where", "reader.group.members": "Its documents", "reader.openFile": "Open file", "reader.copyPath": "Copy path", "reader.copied": "Path copied", "reader.noFile": "The file is no longer at hand; open the folder again.", "reader.group.wordsHint": "Click a word to light only the links that share it; again, the whole group.", "reader.group.links": "{n} links", "reader.keywords": "Keywords", "reader.link.title": "Two related documents", "reader.link.shares": "The words they share; click one to light every document that holds it.", "reader.link.hint": "Click a card to read that document.", "reader.keywordHint": "Click a word to light, on the graph, every document that holds it.", "reader.related": "Related", "reader.xml": "XML", "reader.resize": "Resize the reader",
   "reader.slide": "Slide {n}", "reader.sheet": "Sheet {n}", "reader.hidden": "hidden", "reader.notes": "Notes",
   "reader.headers": "Headers and footers", "reader.footnotes": "Footnotes", "reader.endnotes": "Endnotes", "reader.comments": "Comments",
   "reader.rowsMore": "{n} more rows are not shown here.", "reader.noKeywords": "No keywords: the document has no words the page counts.",
@@ -9405,7 +9414,7 @@ const KO = Object.freeze({
   "graph.related": "관련 문서 {n}개", "graph.same": "거의 같은 문서 ({p}%)", "graph.link": "한 문서가 다른 문서를 링크함",
   "graph.shares": "공통 단어: {terms}", "graph.alike": "{p}% 비슷함", "graph.matches": "검색과 맞는 문서 {n}개",
   "reader.label": "읽기 창", "reader.empty": "그래프나 목록에서 문서를 누르면 여기에서 읽을 수 있습니다.",
-  "reader.content": "내용", "reader.group.topic": "주제", "reader.group.folder": "폴더", "reader.group.unnamed": "그룹", "reader.group.docs": "문서 {n}개", "reader.group.docsLabel": "문서", "reader.group.inside": "안쪽 연결", "reader.group.out": "바깥 연결", "reader.group.size": "전체 크기", "reader.group.when": "수정: {when}", "reader.group.kinds": "종류", "reader.group.words": "이 그룹의 단어", "reader.group.where": "폴더", "reader.group.members": "문서 목록", "reader.openFile": "파일 열기", "reader.copyPath": "경로 복사", "reader.copied": "경로를 복사했습니다", "reader.noFile": "파일을 다시 찾을 수 없습니다. 폴더를 다시 여세요.", "reader.group.wordsHint": "단어를 누르면 그 단어를 함께 쓰는 연결만 밝힙니다. 한 번 더 누르면 그룹 전체로 돌아갑니다.", "reader.group.links": "연결 {n}개", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
+  "reader.terms": "용어", "reader.termsHint": "사전의 용어 가운데 이 문서에 있는 것입니다. 용어를 누르면 그 용어가 있는 문서를 그래프에서 모두 밝히고, ↗는 용어 페이지를 엽니다.", "reader.noTerms": "이 문서에서 찾은 사전 용어가 없습니다.", "term.menu.page": "용어 페이지로 이동", "term.menu.light": "문서 밝히기", "term.menu.unlight": "밝힘 끄기", "term.menu.copy": "이름 복사", "term.copied": "‘{name}’을(를) 복사했습니다.", "reader.content": "내용", "reader.group.topic": "주제", "reader.group.folder": "폴더", "reader.group.unnamed": "그룹", "reader.group.docs": "문서 {n}개", "reader.group.docsLabel": "문서", "reader.group.inside": "안쪽 연결", "reader.group.out": "바깥 연결", "reader.group.size": "전체 크기", "reader.group.when": "수정: {when}", "reader.group.kinds": "종류", "reader.group.words": "이 그룹의 단어", "reader.group.where": "폴더", "reader.group.members": "문서 목록", "reader.openFile": "파일 열기", "reader.copyPath": "경로 복사", "reader.copied": "경로를 복사했습니다", "reader.noFile": "파일을 다시 찾을 수 없습니다. 폴더를 다시 여세요.", "reader.group.wordsHint": "단어를 누르면 그 단어를 함께 쓰는 연결만 밝힙니다. 한 번 더 누르면 그룹 전체로 돌아갑니다.", "reader.group.links": "연결 {n}개", "reader.keywords": "키워드", "reader.link.title": "관련된 두 문서", "reader.link.shares": "두 문서가 함께 쓰는 단어입니다. 누르면 그 단어가 있는 문서를 모두 밝힙니다.", "reader.link.hint": "카드를 누르면 그 문서를 읽습니다.", "reader.keywordHint": "단어를 누르면 그 단어가 있는 문서를 그래프에서 모두 밝힙니다.", "reader.related": "관련 문서", "reader.xml": "XML", "reader.resize": "읽기 창 크기 조절",
   "reader.slide": "슬라이드 {n}", "reader.sheet": "시트 {n}", "reader.hidden": "숨김", "reader.notes": "발표자 메모",
   "reader.headers": "머리글과 바닥글", "reader.footnotes": "각주", "reader.endnotes": "미주", "reader.comments": "메모",
   "reader.rowsMore": "행 {n}개는 여기에 표시하지 않았습니다.", "reader.noKeywords": "키워드가 없습니다: 이 페이지가 세는 단어가 문서에 없습니다.",
@@ -10370,6 +10379,39 @@ function placeText(app, place) {
 function sourceText(app, doc) {
   const m = doc.meta || {}, when = Date.parse(m.modified || "") || doc.modified || Date.parse(m.created || "");
   return [Number.isFinite(when) && when ? dateText(when, app.lang) : "", m.lastModifiedBy || m.creator || ""].filter(Boolean).join(" · ");
+}
+
+// The documents each business term of the dictionary in use is found in, by the folder's search over its names (its
+// name, its Korean name and its synonyms), with the forms the search matched in each document: made once for a folder
+// and a dictionary, and shared by the side panel's terms and the reader's 용어 tab, so that the two always agree.
+
+
+let made = null;
+
+/**
+ * @param {{ state: { glossary: { terms: any[] } | null }, corpus: any }} app
+ * @returns {Map<number, Map<number, Set<string>>> | null} term id → document → the forms matched there
+ */
+function termDocs(app) {
+  const g = app.state.glossary, c = app.corpus;
+  if (!g || !c) return null;
+  if (made && made.g === g && made.c === c) return made.by;
+  const by = new Map();
+  for (const t of g.terms) {
+    const docs = new Map();
+    for (const n of termNames(t)) for (const r of c.search(n, 1000)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+    by.set(t.id, docs);
+  }
+  made = { g, c, by };
+  return by;
+}
+
+/** How often a term's matched forms occur in a document's text. */
+function termCount(text, forms) {
+  const lc = String(text || "").toLowerCase();
+  let n = 0;
+  for (const w of forms) if (w) for (let at = lc.indexOf(w); at >= 0 && n < 100000; at = lc.indexOf(w, at + w.length)) n++;
+  return n;
 }
 
 // The page's state, its events and the helpers views share. Other modules import from here only.
@@ -13551,6 +13593,15 @@ function mountReader(app) {
       const max = kw.length ? kw[0][1] : 1;
       body.innerHTML = kw.length ? `<p class="kwhint">${esc(app.t("reader.keywordHint"))}</p>` + kw.map(([t, w]) => `<button type="button" class="kwrow" data-term="${esc(t)}" aria-pressed="${app.state.query === t}"><span>${esc(t)}</span><span class="bar" style="width:${Math.max(4, Math.round((w / max) * 100))}%"></span><span class="w">${w.toFixed(2)}</span></button>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noKeywords"))}</p>`;
+    } else if (tab === "terms") {
+      /* the dictionary's terms in this document, most often first: picked, a term lights every document that has it;
+         its ↗ opens its page in Terms */
+      const g = app.state.glossary, by = termDocs(app);
+      const found = !g || !by ? [] : g.terms.filter((t) => by.get(t.id).has(d)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, by.get(t.id).get(d))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
+      const max = found.length ? found[0].n : 1;
+      body.innerHTML = !g ? `<p class="rempty">${esc(app.t("side.noDict"))}</p>` : found.length ? `<p class="kwhint">${esc(app.t("reader.termsHint"))}</p>` +
+        found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.join(" › "))}"><span>${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" title="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}">↗</button></div>`).join("")
+        : `<p class="rempty">${esc(app.t("reader.noTerms"))}</p>`;
     } else if (tab === "related") {
       const near = app.corpus.neighbours(d);
       body.innerHTML = near.length ? near.map(({ doc: j, edge }) => {
@@ -13629,6 +13680,18 @@ function mountReader(app) {
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-read-again]")) { app.actions.readAgain(); return; }
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
+    /* a term of the 용어 tab: its page in Terms, or its documents lit on the canvas (again, let go) */
+    const tp = e.target.closest("button[data-rtermpage]");
+    if (tp) { app.setView("terms"); app.actions.openTerm(Number(tp.dataset.rtermpage)); return; }
+    const rt = e.target.closest("button[data-rterm]");
+    if (rt) {
+      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app);
+      if (!t || !by) return;
+      if (app.state.query === t.name) app.setQuery("", null);
+      else app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
+      for (const b of body.querySelectorAll("button[data-rterm]")) { const x = app.state.glossary.terms.find((y) => y.id === Number(b.dataset.rterm)); b.setAttribute("aria-pressed", String(!!x && app.state.query === x.name)); }
+      return;
+    }
     /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
     const kw = e.target.closest("button[data-term]");
     if (kw) {
@@ -17536,7 +17599,8 @@ function mountSettings(app, values) {
 
 // The business terms in the side panel, beside the folders: the dictionary in use by its groups (its levels, folding),
 // each term with how many documents hold one of its names. A term picked lights its documents on the graph; a group
-// picked lights its terms' documents together; picked again, the light goes out.
+// picked lights its terms' documents together; picked again, the light goes out. A term's ⋯ (or a right click, or the
+// context-menu key) opens its menu: its page in Terms, its documents lit, its name copied; the menu closes on a scroll.
 
 
 const SIDE_PAD = 8, SIDE_INDENT = 14;
@@ -17554,19 +17618,13 @@ function mountTermSide(host, app) {
     if (g) for (const t of g.terms) for (let d = 1; d <= t.path.length; d++) out.add(t.path.slice(0, d).join("\u001f"));
     return out;
   };
-  /* the documents each term's names are found in, made again for another folder or dictionary */
+  /* the documents each term's names are found in (interface/app/termdocs.js), as a set a term */
   const docsOf = () => {
-    const g = app.state.glossary, c = app.corpus;
-    if (!g || !c) return null;
-    if (made && made.g === g && made.c === c) return made.by;
-    const by = new Map();
-    for (const t of g.terms) {
-      const set = new Set();
-      for (const n of termNames(t)) for (const r of c.search(n, 1000)) set.add(r.doc);
-      by.set(t.id, set);
-    }
-    made = { g, c, by };
-    return by;
+    const docs = termDocs(app);
+    if (!docs) return null;
+    if (made && made.docs === docs) return made.by;
+    made = { docs, by: new Map([...docs].map(([id, m]) => [id, new Set(m.keys())])) };
+    return made.by;
   };
   /* a row's documents by their kinds of file: a thin bar of their colours, as the folder tree has */
   const famBar = (set) => {
@@ -17596,23 +17654,70 @@ function mountTermSide(host, app) {
       if (!path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u001f")))) continue;
       for (const t of terms) {
         const n = by.get(t.id).size;
-        rows.push(`<div class="tsrow tsterm${n ? "" : " none"}${lit === "t:" + t.id ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" data-tsterm="${t.id}" style="padding-left:${SIDE_PAD + path.length * SIDE_INDENT + 12}px"><span class="tsname">${esc(t.name)}</span>${t.standard && t.standard[0] ? `<span class="tsstd">${esc(t.standard[0])}</span>` : ""}${famBar(by.get(t.id))}<span class="tsn">${n}</span></div>`);
+        rows.push(`<div class="tsrow tsterm${n ? "" : " none"}${lit === "t:" + t.id ? " lit" : ""}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" data-tsterm="${t.id}" style="padding-left:${SIDE_PAD + path.length * SIDE_INDENT + 12}px"><span class="tsname">${esc(t.name)}</span>${t.standard && t.standard[0] ? `<span class="tsstd">${esc(t.standard[0])}</span>` : ""}${famBar(by.get(t.id))}<span class="tsn">${n}</span><button type="button" class="tmore" tabindex="-1" data-tsmore="${t.id}" aria-label="${esc(app.t("tree.menu", { name: t.name }))}">⋯</button></div>`);
       }
     }
     host.innerHTML = `<div class="tsscroll" role="tree" aria-label="${esc(app.t("side.terms"))}">${rows.join("")}</div>`;
   };
+  /* a term's menu: its page, its documents lit or let go, its name copied */
+  const menu = document.createElement("div");
+  menu.className = "tmenu";
+  menu.setAttribute("role", "menu");
+  menu.hidden = true;
+  document.body.appendChild(menu);
+  let menuTerm = -1;
+  const closeMenu = () => { menu.hidden = true; menuTerm = -1; };
+  const openMenu = (id, x, y) => {
+    const t = app.state.glossary && app.state.glossary.terms.find((x2) => x2.id === id);
+    if (!t) return;
+    menuTerm = id;
+    const item = (act, text) => `<button type="button" role="menuitem" data-tsmenu="${act}">${esc(text)}</button>`;
+    menu.innerHTML = `<p class="tmnote">${esc(t.name)}</p>` + item("page", app.t("term.menu.page")) + item("light", app.t(lit === "t:" + id ? "term.menu.unlight" : "term.menu.light")) + item("copy", app.t("term.menu.copy"));
+    menu.hidden = false;
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.min(x, window.innerWidth - r.width - 8) + "px";
+    menu.style.top = Math.min(y, window.innerHeight - r.height - 8) + "px";
+    menu.querySelector("button")?.focus();
+  };
+  /* a term lit, or let go: its documents on the graph */
+  const lightTerm = (t) => {
+    const by = docsOf();
+    if (lit === "t:" + t.id) { lit = ""; app.setQuery("", null); } else { lit = "t:" + t.id; app.setQuery(t.name, new Set(by.get(t.id)), { reveal: true }); }
+    render();
+  };
+  menu.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-tsmenu]");
+    if (!b) return;
+    const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === menuTerm);
+    closeMenu();
+    if (!t) return;
+    if (b.dataset.tsmenu === "page") { app.setView("terms"); app.actions.openTerm(t.id); }
+    else if (b.dataset.tsmenu === "light") lightTerm(t);
+    else { try { await navigator.clipboard.writeText(t.name); app.actions.notice(app.t("term.copied", { name: t.name })); } catch (_e) { app.actions.notice(t.name); } }
+  });
+  document.addEventListener("mousedown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (!menu.hidden && e.key === "Escape") closeMenu(); });
+  /* it floats where its row was: a scroll of the list (scroll events do not bubble: caught on the way down), the wheel
+     anywhere else, or a resize leaves it nowhere, so it closes */
+  host.addEventListener("scroll", () => { if (!menu.hidden) closeMenu(); }, { capture: true, passive: true });
+  document.addEventListener("wheel", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, { passive: true });
+  window.addEventListener("resize", () => { if (!menu.hidden) closeMenu(); });
+  host.addEventListener("contextmenu", (e) => {
+    const row = e.target.closest("[data-tsterm]");
+    if (!row) return;
+    e.preventDefault();
+    openMenu(Number(row.dataset.tsterm), e.clientX, e.clientY);
+  });
+
   host.addEventListener("click", (e) => {
+    const more = e.target.closest("[data-tsmore]");
+    if (more) { e.stopPropagation(); const r = more.getBoundingClientRect(); if (menuTerm === Number(more.dataset.tsmore) && !menu.hidden) closeMenu(); else openMenu(Number(more.dataset.tsmore), r.left, r.bottom + 4); return; }
     const fold = e.target.closest("[data-tsfold]");
     if (fold) { touched = true; const p = fold.dataset.tsfold; if (open.has(p)) open.delete(p); else open.add(p); render(); return; }
     const by = docsOf(), g = app.state.glossary;
     if (!by || !g) return;
     const tr = e.target.closest("[data-tsterm]");
-    if (tr) {
-      const t = g.terms.find((x) => x.id === Number(tr.dataset.tsterm));
-      if (lit === "t:" + t.id) { lit = ""; app.setQuery("", null); } else { lit = "t:" + t.id; app.setQuery(t.name, new Set(by.get(t.id)), { reveal: true }); }
-      render();
-      return;
-    }
+    if (tr) { lightTerm(g.terms.find((x) => x.id === Number(tr.dataset.tsterm))); return; }
     const gr = e.target.closest("[data-tsgroup]");
     if (gr) {
       const p = gr.dataset.tsgroup, prefix = p.split("\u001f");
@@ -17627,6 +17732,9 @@ function mountTermSide(host, app) {
   });
   host.addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-tsterm], [data-tsgroup]")) { e.preventDefault(); e.target.click(); }
+    /* the context-menu key (or Shift+F10) on a term: its menu */
+    const row = e.target.closest("[data-tsterm]");
+    if (row && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) { e.preventDefault(); const r = row.getBoundingClientRect(); openMenu(Number(row.dataset.tsterm), r.left + 24, r.bottom); }
   });
   app.on("query", (q) => { if (!q && lit) { lit = ""; if (!host.hidden) render(); } });
   return {
