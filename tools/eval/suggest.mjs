@@ -1,27 +1,26 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 // The evaluation of the help for putting a term in (용어 입력): its groups, its synonyms and the columns no term names,
-// against the three built-in dictionaries as gold, on the insurer corpus (fixtures/insurer) with the built-in registry.
+// against the built-in dictionary as gold, on the insurer corpus (fixtures/insurer) with the built-in registry.
 // docs/concepts/suggestions.md says what is measured and why; this writes the numbers.
 //
 //   node tools/eval/suggest.mjs                 the report, to docs/concepts/suggestions-report.md
 //   node tools/eval/suggest.mjs --out file.md   elsewhere
 //   node tools/eval/suggest.mjs --fresh         the signals measured again, not read from build/eval
 //
-// Groups: each term held out of its dictionary and its group predicted, from its name only (cold) and from its name,
-// Korean name, definition and synonyms (warm). Weights, calibration and thresholds are fitted on two dictionaries and
-// tested on the third, all three ways; the held-out numbers are the headline.
+// Groups: each term held out of the dictionary and its group predicted among all the dictionary's subjects, from its name
+// only (cold) and from its name, Korean name, definition and synonyms (warm). The folds are the dictionary's three parts,
+// groups of subject areas (business; finance and risk; insurance): weights, calibration and thresholds are fitted on the
+// terms of two parts and tested on the third's, all three ways; the held-out numbers are the headline.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { columnIndex, confidenceOf, GROUP_CALIBRATION, GROUP_OPTIONS, GROUP_SHOW, GROUP_WEIGHTS, isNoiseHeader, placeChips, rankSynonyms, SYNONYM_WEIGHTS, suggestUnknownColumns, UNKNOWN_WEIGHTS, unknownColumns, withoutUnit } from "../../src/page/application/glossary/index.js";
 import { dictionaryTerms, termNames } from "../../src/page/domain/glossary/index.js";
 import { deriveMeta, learnWords, metaIndex } from "../../src/page/domain/meta/index.js";
 import { keyOfName, readSensitive } from "../../src/page/domain/privacy/index.js";
 import { readSchema } from "../../src/page/domain/schema/index.js";
-import { actuarialDictionary } from "../../src/page/interface/terms/actuarial.js";
-import { enterpriseDictionary } from "../../src/page/interface/terms/enterprise.js";
-import { insuranceDictionary } from "../../src/page/interface/terms/insurance.js";
+import { ENTERPRISE_PARTS, enterpriseDictionary } from "../../src/page/interface/terms/enterprise.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "../../src/page/interface/terms/kestrelmoor.js";
 import { corpusOf, ROOT, readInsurer } from "./corpus.mjs";
 import { FOLDS, LEXICAL_VARIANTS, MEANING_VARIANTS, signalsOf } from "./signals.mjs";
@@ -31,11 +30,11 @@ const OUT = args.includes("--out") ? args[args.indexOf("--out") + 1] : join(ROOT
 const FRESH = args.includes("--fresh");
 const log = (s) => process.stderr.write(s + "\n");
 
-const DICTS = [
-  { key: "enterprise", label: "Enterprise", terms: dictionaryTerms(enterpriseDictionary("E", 0)) },
-  { key: "insurance", label: "Insurance", terms: dictionaryTerms(insuranceDictionary("I", 0)) },
-  { key: "actuarial", label: "Finance and actuarial", terms: dictionaryTerms(actuarialDictionary("A", 0)) },
-];
+/* the one dictionary, and its folds: its parts, each a group of subject areas, held out in turn */
+const TERMS = dictionaryTerms(enterpriseDictionary("E", 0));
+const partOf = new Map(ENTERPRISE_PARTS.flatMap(([part, areas]) => areas.map(([area]) => [area, part])));
+const foldOf = (t) => partOf.get(t.path[0]);
+const DICTS = ENTERPRISE_PARTS.map(([part]) => ({ key: part, label: part, terms: TERMS.filter((t) => foldOf(t) === part) }));
 const CONDS = ["cold", "warm"];
 const LEVELS = ["subject", "area"];
 /* the selective accuracy the shown suggestion is held to, by level */
@@ -52,7 +51,7 @@ const CONSTANTS = /^export const [A-Z_]+ = .*$/gm;
 /* the signals, measured or read from the cache */
 async function measure() {
   const read = await readInsurer({ log });
-  const files = ["src/page/application/glossary/suggestions.js", "tools/eval/signals.mjs", "src/page/interface/terms/enterprise.js", "src/page/interface/terms/insurance.js", "src/page/interface/terms/actuarial.js", "src/page/application/indexing/corpus.js"];
+  const files = ["src/page/application/glossary/suggestions.js", "tools/eval/signals.mjs", "src/page/interface/terms/enterprise.js", ...readdirSync(join(ROOT, "src/page/interface/terms/enterprise")).sort().map((f) => "src/page/interface/terms/enterprise/" + f), "src/page/application/indexing/corpus.js"];
   const key = createHash("sha1").update(read.length + ":" + read.map((r) => r.doc.path + r.doc.size).join("|")).update(files.map((f) => readFileSync(join(ROOT, f), "utf8").replace(CONSTANTS, "")).join("\u0000")).digest("hex");
   const cache = join(ROOT, "build/eval/suggest-signals.json");
   const corpus = await corpusOf(read, []);
@@ -63,7 +62,8 @@ async function measure() {
   if (!FRESH && existsSync(cache)) { const got = JSON.parse(readFileSync(cache, "utf8")); if (got.key === key) { records = got.records; log("signals: from the cache"); } }
   if (!records) {
     records = [];
-    for (const d of DICTS) { log(`signals: ${d.key}`); records.push(...signalsOf(d, { corpus, index, meta, schema, log })); }
+    log("signals: the dictionary");
+    records.push(...signalsOf({ key: "enterprise", terms: TERMS, foldOf }, { corpus, index, meta, schema, log }));
     mkdirSync(dirname(cache), { recursive: true });
     writeFileSync(cache, JSON.stringify({ key, records }));
   }
@@ -254,9 +254,9 @@ async function main() {
   say("Written by `node tools/eval/suggest.mjs`; docs/concepts/suggestions.md says what is measured and why. Do not edit by hand.");
   say();
   say(`- **Corpus:** fixtures/insurer (drive and docs), ${docs} documents read by the page's own readers (images not read: no OCR); ${index.size} column names in the folder's tables. The registry: the built-in Kestrelmoor schema, ${schema.tables.length} tables, ${meta.columns.length} standard columns.`);
-  say(`- **Gold:** the built-in dictionaries, ${DICTS.map((d) => `${d.label} ${d.terms.length} terms in ${new Set(d.terms.map((t) => t.path.join("\u0000"))).size} subjects and ${new Set(d.terms.map((t) => t.path[0])).size} subject areas`).join("; ")}.`);
-  say(`- **Protocol:** each term held out of its dictionary (leave one out); the space of meaning made again without a tenth of the dictionary at a time (${FOLDS} folds), so the held-out term's names are never folded into it. **Cold:** the name only, as the owner types it. **Warm:** name, Korean name, definition and synonyms.`);
-  say(`- **Held out:** weights, the calibration and the thresholds fitted on two dictionaries and tested on the third, all three ways; the held-out numbers, pooled over the three, are the headline. The target selective accuracy is ${TARGET.subject} for a subject and ${TARGET.area} for a subject area.`);
+  say(`- **Gold:** the built-in Enterprise Business Dictionary, ${TERMS.length} terms in ${new Set(TERMS.map((t) => t.path.join("\u0000"))).size} subjects and ${new Set(TERMS.map((t) => t.path[0])).size} subject areas, in three parts: ${DICTS.map((d) => `${d.label} ${d.terms.length} terms in ${new Set(d.terms.map((t) => t.path.join("\u0000"))).size} subjects and ${new Set(d.terms.map((t) => t.path[0])).size} subject areas`).join("; ")}. A term's subject is predicted among all ${new Set(TERMS.map((t) => t.path.join("\u0000"))).size}.`);
+  say(`- **Protocol:** each term held out of the dictionary (leave one out); the space of meaning made again without a tenth of the dictionary at a time (${FOLDS} folds), so the held-out term's names are never folded into it. **Cold:** the name only, as the owner types it. **Warm:** name, Korean name, definition and synonyms.`);
+  say(`- **Held out:** weights, the calibration and the thresholds fitted on the terms of two parts and tested on the third part's, all three ways; the held-out numbers, pooled over the three, are the headline. The target selective accuracy is ${TARGET.subject} for a subject and ${TARGET.area} for a subject area.`);
   const orphan = records.filter((r) => !r.groupExists).length;
   say(`- ${orphan} of ${records.length} terms are alone in their subject: held out, their subject is gone and cannot be found (counted as misses).`);
   say();
@@ -267,14 +267,14 @@ async function main() {
     const fit = fitFusion(train);
     return { test, fit, held };
   });
-  /* the held-out records, each ranked by the fusion fitted without its dictionary */
+  /* the held-out records, each ranked by the fusion fitted without its part */
   const heldRanked = (cond) => rotations.flatMap(({ fit, held }) => held.map((r) => ({ ...rankWith(r, cond, fit.scorer, fit.areaBy), fit, gold: r.gold })));
   const nameOnly = (r) => ({ ...r, warm: r.cold });
   const nowUi = (cond) => records.map((r) => ({ ...rankWith(cond === "warm" ? nameOnly(r) : r, cond, (c) => c.now, "max"), gold: r.gold }));
 
   say("## Groups: before and after (held out)");
   say();
-  say("**Before:** the page now, the name's LSA cosine with the mean of each group's terms' names, a chip above 0.2, four at most; it reads the name only, so warm is cold. **After:** the fusion, fitted on the other two dictionaries; the chip shown when its calibrated confidence reaches the threshold fitted on them.");
+  say("**Before:** the page now, the name's LSA cosine with the mean of each group's terms' names, a chip above 0.2, four at most; it reads the name only, so warm is cold. **After:** the fusion, fitted on the other two parts; the chip shown when its calibrated confidence reaches the threshold fitted on them.");
   say();
   const headRows = [];
   for (const level of LEVELS) for (const cond of CONDS) {
@@ -286,12 +286,12 @@ async function main() {
     headRows.push([level, cond, "before", fmt(bq.top1), fmt(bq.top3), fmt(bq.mrr), "cos > 0.2", pct(bs.coverage), pct(bs.accuracy)]);
     headRows.push([level, cond, "**after**", `**${fmt(aq.top1)}**`, `**${fmt(aq.top3)}**`, `**${fmt(aq.mrr)}**`, rotations.map((x) => fmt(x.fit.tau[level], 2)).join(" / "), `**${pct(cov)}**`, `**${pct(acc)}**`]);
   }
-  say(table(["level", "condition", "method", "top-1", "top-3", "MRR", "threshold (E / I / A held out)", "coverage", "selective accuracy"], headRows));
+  say(table(["level", "condition", "method", "top-1", "top-3", "MRR", `threshold (${DICTS.map((d) => d.label).join(" / ")} held out)`, "coverage", "selective accuracy"], headRows));
   say();
   say("A subject's coverage and accuracy are of the subject chip; a subject area's, of the best subject area (which the page shows alone when the subject is not sure enough). Before, a subject area is the first chip's.");
   say();
 
-  say("### Per dictionary, held out");
+  say("### Per part, held out");
   say();
   const perRows = [];
   for (const { test, fit, held } of rotations) for (const cond of CONDS) for (const level of LEVELS) {
@@ -312,8 +312,8 @@ async function main() {
     rotations.map(({ test, fit }) => [test.label, fit.lexVariant, fit.meanVariant, fit.kind, `${fit.w.lexical}, ${fit.w.korean}, ${fit.w.meaning}, ${fit.w.tables}`, fit.areaBy, `[${fit.cal.subject.join(", ")}]`, `[${fit.cal.area.join(", ")}]`, `${fit.tau.subject} / ${fit.tau.area}`, fmt(fit.trainMrr)])));
   say();
 
-  /* each signal alone, over all three dictionaries */
-  say("## Each signal alone (all three dictionaries, no fitting)");
+  /* each signal alone, over the whole dictionary */
+  say("## Each signal alone (the whole dictionary, no fitting)");
   say();
   say("MRR, and top-1 in brackets, at each level. The words signal's variants: class words (Code, Date, Number, Amount, Rate…) weighed 1 (base), 0.5, 0.2 or 2; definitions left out of the terms' words (noAbout); k nearest terms 1, 3, 7 or 15. The meaning signal's: a group scored by the mean of its terms' vectors (centroid), its nearest term (max) or the mean of its three nearest (top); a term by its name, all its names, or its names and definition.");
   say();
@@ -357,7 +357,7 @@ async function main() {
   /* the accuracy-coverage curve and the calibration, held out */
   say("## Accuracy and coverage by threshold (held out)");
   say();
-  say("Each held-out term's calibrated confidence for its best subject (or subject area), from the fit without its dictionary. Coverage: the share of terms shown a suggestion at that threshold; selective accuracy: the share of those whose suggestion is right.");
+  say("Each held-out term's calibrated confidence for its best subject (or subject area), from the fit without its part. Coverage: the share of terms shown a suggestion at that threshold; selective accuracy: the share of those whose suggestion is right.");
   say();
   for (const level of LEVELS) {
     const rows = [];
@@ -395,7 +395,7 @@ async function main() {
   /* utility */
   say("## Utility: placing a term");
   say();
-  say("Putting a term in its place by hand is two picks (subject area, subject). A right subject chip makes them one click; a right subject area chip fills one field. **One-click placement:** the first chip is the right subject. Before: the chips above 0.2, four at most, none marked sure. After, held out: the best subject marked sure when its confidence reaches the subject threshold; else, when its subject area's reaches the area threshold, that subject area alone first (sure), then its best subjects; else the best subjects while the first reaches the floor; three chips at most, a further one shown while its own confidence reaches the floor. The floor is the lowest (from 0.1: a chip right less than one time in ten is clutter) at which the chips shown are useful for at least half the terms shown them, on the two dictionaries fitted on.");
+  say("Putting a term in its place by hand is two picks (subject area, subject). A right subject chip makes them one click; a right subject area chip fills one field. **One-click placement:** the first chip is the right subject. Before: the chips above 0.2, four at most, none marked sure. After, held out: the best subject marked sure when its confidence reaches the subject threshold; else, when its subject area's reaches the area threshold, that subject area alone first (sure), then its best subjects; else the best subjects while the first reaches the floor; three chips at most, a further one shown while its own confidence reaches the floor. The floor is the lowest (from 0.1: a chip right less than one time in ten is clutter) at which the chips shown are useful for at least half the terms shown them, on the two parts fitted on.");
   say();
   const uRows = [];
   for (const cond of CONDS) {
@@ -415,7 +415,7 @@ async function main() {
   for (const d of DICTS) for (const t of d.terms) for (const n of termNames(t)) vocabulary.add(keyOfName(n));
   for (const k of index.keys()) vocabulary.add(keyOfName(k));
   for (const t of schema.tables) for (const c of t.columns) { vocabulary.add(keyOfName(c.name)); if (c.remarks) vocabulary.add(keyOfName(c.remarks)); }
-  say(`The ${synRecs.length} terms (of ${records.length}) with a synonym the folder has: a word in two documents or more, a column name of the folder or the schema; not the name written another way (branch_code for Branch Code), not one of its own words, not Korean. The synonyms hidden, the name typed (cold). **Unrecognised** stands in for noise: a suggestion that is no name or synonym of any term of the three dictionaries and no column name of the folder or the schema. It counts a real but unlisted word (country, clients) as noise too, so it is an upper bound.`);
+  say(`The ${synRecs.length} terms (of ${records.length}) with a synonym the folder has: a word in two documents or more, a column name of the folder or the schema; not the name written another way (branch_code for Branch Code), not one of its own words, not Korean. The synonyms hidden, the name typed (cold). **Unrecognised** stands in for noise: a suggestion that is no name or synonym of any term of the dictionary and no column name of the folder or the schema. It counts a real but unlisted word (country, clients) as noise too, so it is an upper bound.`);
   say();
   say("P@k counts an empty place as a miss (a short list is penalised); \"shown P@k\" is the precision of what is shown.");
   say();
@@ -427,9 +427,9 @@ async function main() {
     const a = synonymScores(recs, (r) => rankSynonyms(r.synonyms.cands, 10, synFits.find((f) => f.test.key === r.dict).w).map((x) => x.word), vocabulary);
     for (const [label, s] of [["before", b], ["after", a]]) synRows.push([d ? d.label : "**all**", String(s.n), label, fmt(s.p5), fmt(s.p10), fmt(s.shown5), fmt(s.shown10), fmt(s.r10), fmt(s.hit10), pct(s.noise), fmt(s.len, 1)]);
   }
-  say(table(["dictionary", "terms", "method", "P@5", "P@10", "shown P@5", "shown P@10", "R@10", "any right in 10", "unrecognised", "words shown"], synRows));
+  say(table(["part", "terms", "method", "P@5", "P@10", "shown P@5", "shown P@10", "R@10", "any right in 10", "unrecognised", "words shown"], synRows));
   say();
-  say("Weights fitted held out (on the other two dictionaries):");
+  say("Weights fitted held out (on the other two parts):");
   say();
   say(table(["held out", ...Object.keys(SYNONYM_WEIGHTS)], synFits.map((f) => [f.test.label, ...Object.keys(SYNONYM_WEIGHTS).map((k) => String(f.w[k]))])));
   say();
@@ -445,7 +445,7 @@ async function main() {
   /* columns no term names */
   say("## Columns no term names");
   say();
-  say("The 14 chips for each dictionary in use (the space folded with that dictionary). **Real** (the proxy): the column, with or without a currency or unit after it (`_eur`, `(EUR)`, `(€k)`), is a column (physical name) or a description (REMARKS) of the schema, or a name or synonym of a term of any of the three dictionaries. A column that is the dictionary in use's own term with a unit after it is not offered (it is registered). Months, weekdays, ordinals and unnamed columns (column_N) are noise whatever the proxy says. The after method prefers the IT meta's columns, which the proxy also counts as real: the second precision leaves the schema out of the proxy, so that preference earns nothing there.");
+  say("The 14 chips for each part of the dictionary in use alone (the space folded with it), and for the whole dictionary in use, as the page has it. **Real** (the proxy): the column, with or without a currency or unit after it (`_eur`, `(EUR)`, `(€k)`), is a column (physical name) or a description (REMARKS) of the schema, or a name or synonym of a term of the dictionary. A column that is a term in use with a unit after it is not offered (it is registered). Months, weekdays, ordinals and unnamed columns (column_N) are noise whatever the proxy says. The after method prefers the IT meta's columns, which the proxy also counts as real: the second precision leaves the schema out of the proxy, so that preference earns nothing there.");
   say();
   const standard = new Set();
   for (const t of schema.tables) for (const c of t.columns) { standard.add(keyOfName(c.name)); if (c.remarks) standard.add(keyOfName(c.remarks)); }
@@ -460,9 +460,11 @@ async function main() {
     ...[0.25, 0.35, 0.45, 0.55].map((m) => [`… and no column far in meaning from every term (< ${m})`, (d) => suggestUnknownColumns(d.terms, index, { schema, meta, corpus }, 14, { prose: 1, minMeaning: m })]),
   ];
   const uRows2 = [], lists = [], prec = new Map();
+  /* the parts in use one at a time, as the three dictionaries were, and the whole dictionary, as the page has it */
+  const WHOLE = { key: "whole", label: "The whole dictionary", terms: TERMS }, inUse = [...DICTS, WHOLE];
   for (const [label, run] of variants) {
     const row = [label];
-    for (const d of DICTS) {
+    for (const d of inUse) {
       corpus.setDictionary(d.terms);
       const got = run(d).map((u) => u.header), p = (s) => (got.length ? got.filter((h) => real(h, s)).length / got.length : NaN);
       prec.set(label + d.key, p(false));
@@ -471,7 +473,7 @@ async function main() {
     }
     uRows2.push(row);
   }
-  /* the variant held out: the best on two dictionaries by the proxy without the schema, measured on the third */
+  /* the variant held out: the best on two parts by the proxy without the schema, measured on the third */
   const heldRow = ["**after, held out** (the variant best on the other two)"];
   for (const d of DICTS) {
     const choice = variants.slice(1).map(([label]) => [label, mean(DICTS.filter((x) => x !== d).map((x) => prec.get(label + x.key)))]).sort((a, b) => b[1] - a[1])[0][0];
@@ -480,16 +482,17 @@ async function main() {
     heldRow.push(`${pct(p(true))} / ${pct(p(false))} / ${got.filter(isNoiseHeader).length}`);
     lists.push(`- **${d.label}, after** (${choice.replace("… and ", "")}): ${got.map((h) => (real(h) ? h : `~~${h}~~`)).join(", ")}.`);
   }
+  heldRow.push("–");
   uRows2.push(heldRow);
   const shippedRow = ["**after: shipped**"];
-  for (const d of DICTS) {
+  for (const d of inUse) {
     corpus.setDictionary(d.terms);
     const got = suggestUnknownColumns(d.terms, index, { schema, meta, corpus }).map((u) => u.header), p = (s) => (got.length ? got.filter((h) => real(h, s)).length / got.length : NaN);
     shippedRow.push(`${pct(p(true))} / ${pct(p(false))} / ${got.filter(isNoiseHeader).length}`);
     lists.push(`- **${d.label}, shipped:** ${got.map((h) => (real(h) ? h : `~~${h}~~`)).join(", ")}.`);
   }
   uRows2.push(shippedRow);
-  say(table(["chips", ...DICTS.map((d) => `${d.label} in use: precision / no schema in the proxy / sure noise`)], uRows2));
+  say(table(["chips", ...inUse.map((d) => `${d.label} in use: precision / no schema in the proxy / sure noise`)], uRows2));
   say();
   say("The chips (struck through: not real by the proxy):");
   say();
@@ -497,12 +500,12 @@ async function main() {
   say();
   say("## The shipped values");
   say();
-  say(`The module (src/page/application/glossary/suggestions.js) ships values fitted on all three dictionaries by the same steps: weights ${JSON.stringify(GROUP_WEIGHTS)}, options ${JSON.stringify(GROUP_OPTIONS)}, calibration ${JSON.stringify(GROUP_CALIBRATION)}, thresholds ${JSON.stringify(GROUP_SHOW)}; synonyms ${JSON.stringify(SYNONYM_WEIGHTS)}; columns ${JSON.stringify(UNKNOWN_WEIGHTS)}.`);
+  say(`The module (src/page/application/glossary/suggestions.js) ships values fitted by the same steps (on the three dictionaries the dictionary was made from): weights ${JSON.stringify(GROUP_WEIGHTS)}, options ${JSON.stringify(GROUP_OPTIONS)}, calibration ${JSON.stringify(GROUP_CALIBRATION)}, thresholds ${JSON.stringify(GROUP_SHOW)}; synonyms ${JSON.stringify(SYNONYM_WEIGHTS)}; columns ${JSON.stringify(UNKNOWN_WEIGHTS)}.`);
   const all = fitFusion(records), allSyn = fitSynonyms(synRecs);
   say();
-  say(`Fitted on all three now: words ${all.lexVariant} (${JSON.stringify(LEXICAL_VARIANTS[all.lexVariant])}), meaning ${all.meanVariant}, ${all.kind}, weights ${JSON.stringify(all.w)}, subject areas by ${all.areaBy}, calibration ${JSON.stringify(all.cal)}, thresholds ${JSON.stringify(all.tau)}, floor ${all.floor}; synonyms ${JSON.stringify(allSyn)}.`);
+  say(`Fitted on the whole dictionary now: words ${all.lexVariant} (${JSON.stringify(LEXICAL_VARIANTS[all.lexVariant])}), meaning ${all.meanVariant}, ${all.kind}, weights ${JSON.stringify(all.w)}, subject areas by ${all.areaBy}, calibration ${JSON.stringify(all.cal)}, thresholds ${JSON.stringify(all.tau)}, floor ${all.floor}; synonyms ${JSON.stringify(allSyn)}.`);
   const same = JSON.stringify(all.w) === JSON.stringify(GROUP_WEIGHTS) && JSON.stringify(all.cal) === JSON.stringify(GROUP_CALIBRATION) && all.tau.subject === GROUP_SHOW.subject && all.tau.area === GROUP_SHOW.area && all.floor === GROUP_SHOW.floor && JSON.stringify(allSyn) === JSON.stringify(SYNONYM_WEIGHTS);
-  log(same ? "the shipped values are the fitted ones" : "the shipped values differ from those fitted on all three: see the report's last section");
+  log(same ? "the shipped values are the fitted ones" : "the shipped values differ from those fitted on the whole dictionary: see the report's last section");
   say();
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, lines.join("\n"));

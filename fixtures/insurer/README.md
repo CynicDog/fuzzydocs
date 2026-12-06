@@ -13,8 +13,7 @@ npm run corpus:insurer        # simulate, check, render into fixtures/insurer/dr
 ```
 
 In the page, Settings › Privacy › Built-in example loads the company's schema and personal data columns, and Terms ›
-+ Add a dictionary › The enterprise standard and Insurance (non-life) add the two dictionaries its columns and
-documents are written in.
++ Add a dictionary › The Enterprise Business Dictionary adds the dictionary its columns and documents are written in.
 
 ## How it is made
 

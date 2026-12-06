@@ -7,6 +7,37 @@ Semantic Versioning.
 
 ### Changed
 
+- The built-in dictionaries are one, the **Enterprise Business Dictionary** (699 terms in 20 subject areas and 99
+  subjects, 90 formulas): the enterprise, insurance and finance and actuarial dictionaries merged into one taxonomy in
+  three parts (business; finance and risk; insurance), designed rather than put side by side. Finance and accounting
+  holds the ledger and statements with IFRS 9, fair value and IFRS 17 (four subjects made from the insurance and
+  actuarial ones); Treasury and investments is an area of its own; Risk and capital holds risk management and measures,
+  risk categories, credit risk, Solvency II, K-ICS and Basel III; Actuarial holds reserves, claims development,
+  reserving methods, ratemaking, credibility, life contingencies and financial mathematics; Reinsurance and
+  Catastrophe gather the operational and the actuarial terms of their field. Every subject has three terms or more. +
+  사전 추가 offers it alone: the insurance and finance and actuarial choices are gone. Dictionaries added from them
+  before are kept in the browser as they were, with their own terms and README.
+- No synonym of the built-in dictionary names another of its concepts. *retention* is Net Retention's (no longer
+  Customer Retention Rate's), *severity* Claim Severity's (not Impact's), *line of business* and *lob* Line of Business
+  Code's (not Business Unit's), *share* Reinsurer Share's (not Market Share's), *pv* Present Value's (not Planned
+  Value's), and *discount rate* the IFRS 17 Valuation Discount Rate's: the price discount is renamed Price Discount
+  Rate, so the registry's `lic_balance.discount_rate` takes the right term. Words that name different things in
+  different parts of the business (estimate, outstanding, turnover, model, to date, tier 1, cat, team, life, benefits,
+  band, contribution, probability, credit, line, discount, registration number, acquisitions, acquisition costs,
+  required capital, category, stage, seq) are no term's synonym. Carrying Amount is a term, no longer a synonym of Net Book Value. Notes no
+  longer name the dictionary a term came from.
+- The built-in dictionary's Korean names are written in one style: a compound noun joined, as Korean data standards and
+  the IT meta's logical names write it (고객번호, 계약상태코드); a phrase with a particle or a verb form spaced as K-IFRS
+  writes it (신용이 손상된 금융자산); a space beside Latin letters or digits kept (K-ICS 비율).
+- The built-in dictionary's data is a file per subject area (src/page/interface/terms/enterprise/), composed in one
+  place (enterprise.js) with the parts' order; its README draws the tree with each subject's count, the sources by
+  domain, and what it leaves out.
+- With the built-in registry, 187 of its 275 standard columns get a sure term from the one dictionary; the enterprise,
+  insurance and finance and actuarial dictionaries gave 63, 119 and 5.
+- The suggestion evaluation (tools/eval/suggest.mjs) holds out the dictionary's parts, groups of subject areas, in
+  place of the three dictionaries, and predicts a term's subject among all 99 rather than 22 to 43: held out, cold
+  subject top-1 is 0.534 (0.619 with three dictionaries) against 0.372 for the page as it was (0.461), so the gain
+  held; the synonyms barely moved. Its corpus leaves out the browser tests' test drive.
 - 스키마 › 표준 컬럼 is master and detail, as 카탈로그 is, in one layout they share (.gmd): one workspace as tall as the
   window with no page scroll, its filter tabs kept above it; the standards, found by a box and picked with ↑ and ↓,
   scroll on their own and keep their place when one is picked; the standard picked keeps its name at the top of its

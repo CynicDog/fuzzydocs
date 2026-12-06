@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { dictionaryJson } from "../../../src/page/domain/glossary/index.js";
+import { enterpriseDictionary } from "../../../src/page/interface/terms/enterprise.js";
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
@@ -77,10 +79,15 @@ export const tests = [
     await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
     await page.click("#setclose");
     await page.click('#navbar button[data-view="terms"]');
+    /* the built-in dictionary without its policy terms, so that POL_NO is a column no term names */
+    const d = enterpriseDictionary("Enterprise Business Dictionary", 1);
+    const noPolicy = { ...d, records: d.records.filter((r) => r.path[0] !== "Policy and cover") };
     await page.click('#termsview button[data-act="new"]');
-    await page.click('#termsview button[data-start="standard"]');
-    await page.click('#termsview button[data-act="standard"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "enterprise.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(noPolicy))) });
     await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    /* a dictionary of this size opens at its subjects: three opened, whose terms have standard columns */
+    for (const subject of ["Party and role", "Person", "Claim"]) await page.locator("#termsview .ttree .tcat").filter({ hasText: new RegExp(`^.${subject}$`) }).locator(".tchev").click();
     /* the standard columns in the index: neutral chips, one column */
     const tags = await page.$$eval("#termsview .ttree .tstdtag", (els) => els.slice(0, 30).map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: Math.round(r.left), border: s.borderTopStyle, bg: s.backgroundColor }; }));
     assert.ok(tags.length > 3, "standard columns shown");

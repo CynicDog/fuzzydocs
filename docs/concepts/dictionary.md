@@ -1,7 +1,8 @@
 # Organizing meaning: lessons from building a dictionary
 
-These notes come from building fuzzydocs' Terms page and its built-in enterprise dictionary (289 terms, 11 subject
-areas, 48 formulas). The work was about a company's data, but most of what it taught is older than computers and wider
+These notes come from building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary (699 terms, 20
+subject areas, 99 subjects, 90 formulas), first as three dictionaries (enterprise, insurance, finance and actuarial)
+and then merged into one. The work was about a company's data, but most of what it taught is older than computers and wider
 than IT. Librarians, terminologists, lexicographers and data modellers have each solved parts of the same problem: how
 to give a growing body of knowledge names that many people can find, agree on and keep using for years. The lessons
 below apply to a company glossary, a research group's shared vocabulary, a library, a product catalogue or a person's own
@@ -62,6 +63,16 @@ subject field (ISO 704 6.3.4: "⟨programming⟩ pointer" and "⟨user interface
 *In this dictionary:* every term has synonyms that include how columns are really written (`cust_id`, `qty`, `po_no`),
 because a database column is just another person who chose a different word. Fuzzy and Korean-aware matching add
 further doors that nobody had to list.
+
+Merging the three built-in dictionaries into one tested the last rule. Each was clean alone, and together they let
+one alias lead to two rooms: "retention" was a synonym of Customer Retention Rate in the enterprise dictionary, while
+an insurer writes it for the part of a risk kept from reinsurance; "discount rate" named a price discount, while the
+insurer's `lic_balance.discount_rate` is the IFRS 17 rate; "severity" was a risk's Impact and a claim's average cost;
+"line of business" a business unit and a class of insurance. An audit set every synonym against every other term's
+names, synonyms and definition words and against how the insurer's corpus uses it. Each such word now leads to the
+concept the documents mean by it (Net Retention, Valuation Discount Rate, Claim Severity, Line of Business Code), and
+the price discount was renamed Price Discount Rate. A word that means different things in different parts of the
+business and none in particular (estimate, outstanding, turnover, model, to date) is no term's synonym.
 
 ### 3. Every term must earn its place
 
@@ -151,7 +162,7 @@ formula is the only defence.
 **The principle:** for every measure, write the formula over other defined terms, and name the convention wherever
 sources differ. When the convention changes, record it as a new version rather than editing the old one in place.
 
-*In this dictionary:* 48 metrics have formulas written over the dictionary's own terms, and the page runs them on the
+*In this dictionary:* 90 metrics have formulas written over the dictionary's own terms, and the page runs them on the
 folder's tables. Where CFA Institute, OpenStax, SHRM or PMI conventions differ, the definition says which convention is
 used (DSO with receivables at the end of the period, DPO against cost of goods sold, churn against customers at the
 start).
@@ -239,8 +250,12 @@ currencies and identifiers are used everywhere and belong nowhere in particular.
 Finally, accept the **residual category**. Bowker and Star [16] show that every classification has an "other". The honest
 move is to name it, watch it, and promote whatever grows large in it into a category of its own.
 
-*In this dictionary:* 11 subject areas follow the core those enterprise models share, at two levels. "Reference"
-(time, location, measure, identifier and status, document) is the home for cross-cutting concepts.
+*In this dictionary:* the business areas follow the core those enterprise models share, at two levels. "Reference"
+(time, location, measure, identifier and status, document) is the home for cross-cutting concepts. When the three
+dictionaries were merged, areas that were one domain became one area rather than standing side by side: the ledger,
+IFRS 9 and IFRS 17 are subjects of Finance and accounting; Solvency II's provisions and requirements, K-ICS and Basel
+III of Risk and capital; an insurer's reserves and the actuary's reserving methods of Actuarial. Each of the 99 subjects
+has three terms or more, so none is a category of one.
 
 ### 9. Name things at the level people speak
 
@@ -314,8 +329,9 @@ purposes of this regulation, bodies not operating for profit" does not define 'o
 one text (6.4.2). Such restrictions are interpretations, to be written beside the definition, not new concepts with a
 smaller extension.
 
-*In this dictionary:* the enterprise standard is meant as that core, a starting backbone that a company copies and
-extends. The page already supports several dictionaries side by side. It doesn't yet support explicit mappings between
+*In this dictionary:* the built-in dictionary is meant as that core, a starting backbone that a company copies and
+extends; its three parts (business, finance and risk, insurance) share one set of names, so a column leads to one term
+whatever part its table belongs to. The page already supports several dictionaries side by side. It doesn't yet support explicit mappings between
 them.
 
 ### 13. Every entry needs an owner who can say yes

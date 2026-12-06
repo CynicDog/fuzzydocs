@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dictionaryFromJson, dictionaryJson } from "../../../../src/page/domain/glossary/index.js";
-import { ENTERPRISE_COUNT, enterpriseDictionary, isEnterprise } from "../../../../src/page/interface/terms/enterprise.js";
+import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, isEnterprise } from "../../../../src/page/interface/terms/enterprise.js";
 import { markdownHtml } from "../../../../src/page/interface/terms/markdown.js";
 
 test("headings, paragraphs, lists with lines going on, tables and code", () => {
@@ -24,13 +24,14 @@ test("nothing written becomes markup; a link goes only to the web or mail", () =
 
 test("the built-in dictionary keeps its README, counted from its own terms, through its JSON", () => {
   const d = enterpriseDictionary("Enterprise", 1);
-  assert.match(d.readme, new RegExp(`\\*\\*${ENTERPRISE_COUNT} terms\\*\\* in \\*\\*11 subject areas\\*\\*`));
+  assert.match(d.readme, new RegExp(`\\*\\*${ENTERPRISE_COUNT} terms\\*\\* in \\*\\*${ENTERPRISE_TERMS.length} subject areas\\*\\*`));
   assert.match(d.readme, /UN\/CEFACT[\s\S]*ISO\/IEC 11179-4/);
-  assert.equal((d.readme.match(/^\| (?!Subject area|Source|---)[^|]+\|[^|]+\|\s*\d+ \|\s*\d+ \|$/gm) || []).length, 11, "a row for each subject area");
+  assert.equal((d.readme.match(/^\| (?!Subject area|Source|---)[^|]+\|[^|]+\|\s*\d+ \|\s*\d+ \|$/gm) || []).length, ENTERPRISE_TERMS.length, "a row for each subject area");
   const back = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))));
   assert.equal(back.readme, d.readme);
   assert.ok(isEnterprise(back));
   const { readme: _r, ...none } = dictionaryJson(d);
   assert.equal(dictionaryFromJson(none).readme, undefined, "a dictionary written without one has none");
-  assert.equal(markdownHtml(d.readme).match(/<h2>/g).length, 6);
+  assert.equal(markdownHtml(d.readme).match(/<h2>/g).length, 7);
+  assert.equal(markdownHtml(d.readme).match(/<h3>/g).length, 3, "a heading for each part");
 });
