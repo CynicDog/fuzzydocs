@@ -108,6 +108,10 @@ function folded(v, fold) {
   return out;
 }
 
+/* the most terms the space keeps, the most frequent first: past this, rare words (a book's) cost the factorisation in
+   proportion and add almost nothing to the directions */
+const MAX_TERMS = 20000;
+
 /**
  * The latent space of a set of documents.
  * @param {{ n: number, vectors: Map<string, number>[] }} index the TF-IDF index
@@ -128,7 +132,7 @@ export function buildLsa(index, o = {}) {
   for (const v of rows) for (const t of v.keys()) df.set(t, (df.get(t) || 0) + 1);
   const minDf = o.minDf ?? 2, maxDf = Math.max(minDf, Math.floor((o.maxShare ?? 0.5) * n));
   const concepts = new Set(fold.values());
-  const kept = [...df].filter(([t, c]) => c >= minDf && (c <= maxDf || concepts.has(t))).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, o.maxTerms ?? 60000);
+  const kept = [...df].filter(([t, c]) => c >= minDf && (c <= maxDf || concepts.has(t))).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, o.maxTerms ?? MAX_TERMS);
   const terms = new Map(kept.map(([t], j) => [t, j]));
   const m = terms.size;
   if (m < 2) return null;

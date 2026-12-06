@@ -2471,19 +2471,36 @@ function hangulBigrams(word) {
 }
 
 // A name as it is written in a text: its words in order, apart, joined, or with "_", "-", "." or "/" between (Order
-// Date, order_date, ORDER-DATE, orderdate), at the start of a word, with any ending after (dates, 일자는). A word
-// followed by "by" is a query's keyword (ORDER BY, GROUP BY, PARTITION BY), not the name.
+// Date, order_date, ORDER-DATE, orderdate), a whole word at both ends:
+// - in Latin letters, only a plural or a possessive after it (dates, order's), never more letters: "ar" is not in
+//   "are", "order" is not in "border" or "ordered";
+// - a name of three letters or fewer is the word itself; one that is also a common English word (so, as, it) counts
+//   only written in capitals, as the acronym it is in the dictionary (SO, AS);
+// - in Hangul, only a particle or an ending after it (출재는, 출재를, 출재이다), never more syllables: 출재 is not in
+//   출재율.
+// A word followed by "by" is a query's keyword (ORDER BY, GROUP BY, PARTITION BY), not the name.
 
 const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/* what may follow a Korean name in a sentence: particles and the copula's endings, longest first */
+const KO_AFTER = ["으로서", "으로써", "에서는", "에게서", "이었다", "이므로", "입니다", "이라는", "에서", "에게", "에는", "에도", "으로", "로서", "로써", "까지", "부터", "이다", "였다", "이며", "이고", "이나", "이란", "과의", "와의", "보다", "처럼", "마다", "은", "는", "이", "가", "을", "를", "의", "에", "로", "와", "과", "도", "만", "나", "란", "라", "랑"];
+/* short English words a dictionary also uses as acronyms: as words they are counted only in capitals */
+const COMMON = new Set("a an and are as at be but by do for go he her him his if in is it me my no not of on or our she so the to up us we you all any can did get had has its may new now one out see two use was way who why yes".split(" "));
+
 /**
  * @param {string} name
- * @returns {RegExp | null} global, case-insensitive; null for a name of no letters or digits
+ * @returns {RegExp | null} global; null for a name of no letters or digits
  */
 function phrasePattern(name) {
-  const words = String(name || "").toLowerCase().match(/[\p{L}\p{N}]+/gu);
-  if (!words) return null;
-  return new RegExp(`(?<![\\p{L}\\p{N}])${words.map(literal).join("[\\s_\\-./]*")}(?![\\p{L}\\p{N}]*\\s+by(?![\\p{L}\\p{N}]))`, "giu");
+  const raw = String(name || "").match(/[\p{L}\p{N}]+/gu);
+  if (!raw) return null;
+  const words = raw.map((w) => w.toLowerCase()), last = words[words.length - 1];
+  const hangul = /[가-힣]$/.test(last), short = words.length === 1 && !hangul && last.length <= 3;
+  const after = hangul ? `(?:${KO_AFTER.join("|")})?(?![가-힣])` : short ? "(?![\\p{L}\\p{N}])" : "(?:'s|es|s)?(?![\\p{L}\\p{N}])";
+  const notBy = "(?!\\s+by(?![\\p{L}\\p{N}]))";
+  /* an acronym that is also a word: its capitals, as written */
+  if (short && COMMON.has(last)) return new RegExp(`(?<![\\p{L}\\p{N}])${literal(last.toUpperCase())}${after}${notBy}`, "gu");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${words.map(literal).join("[\\s_\\-./]*")}${after}${notBy}`, "giu");
 }
 
 /**
@@ -8493,6 +8510,10 @@ function folded(v, fold) {
   return out;
 }
 
+/* the most terms the space keeps, the most frequent first: past this, rare words (a book's) cost the factorisation in
+   proportion and add almost nothing to the directions */
+const MAX_TERMS = 20000;
+
 /**
  * The latent space of a set of documents.
  * @param {{ n: number, vectors: Map<string, number>[] }} index the TF-IDF index
@@ -8513,7 +8534,7 @@ function buildLsa(index, o = {}) {
   for (const v of rows) for (const t of v.keys()) df.set(t, (df.get(t) || 0) + 1);
   const minDf = o.minDf ?? 2, maxDf = Math.max(minDf, Math.floor((o.maxShare ?? 0.5) * n));
   const concepts = new Set(fold.values());
-  const kept = [...df].filter(([t, c]) => c >= minDf && (c <= maxDf || concepts.has(t))).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, o.maxTerms ?? 60000);
+  const kept = [...df].filter(([t, c]) => c >= minDf && (c <= maxDf || concepts.has(t))).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, o.maxTerms ?? MAX_TERMS);
   const terms = new Map(kept.map(([t], j) => [t, j]));
   const m = terms.size;
   if (m < 2) return null;
@@ -8877,6 +8898,9 @@ const SLICE = 150;
  * When none is left (a single letter, a stop word) the query's own words are kept, for the names.
  * @param {string} query
  */
+/** The most rows of the space of meaning one document gives (about 77,000 characters of passages, one each). */
+const ROWS_PER_DOC = 64;
+
 /** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
 const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
 
@@ -8923,6 +8947,15 @@ class Corpus {
     const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
     if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return false; }
     this.dictKey = key;
+    /* the word pairs of the dictionary's names written in Latin letters (order date: order → date): a document's are
+       found once, by one pass over its words, and a name of several words is then looked up there, not in its text */
+    this.namePairs = new Map();
+    this.pairSets = null;
+    for (const t of terms || []) for (const name of termNames(t)) {
+      if (hasHangul(name)) continue;
+      const ws = termsOf(name);
+      for (let i = 1; i < ws.length; i++) { if (!this.namePairs.has(ws[i - 1])) this.namePairs.set(ws[i - 1], new Set()); this.namePairs.get(ws[i - 1]).add(ws[i]); }
+    }
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.dictTerms = terms || [];
     this.fold = new Map();
@@ -8967,14 +9000,24 @@ class Corpus {
       for (const [t, w] of v) v.set(t, w / norm);
       return v;
     };
+    /* the documents' rows hang on the folder alone: kept from one dictionary to the next, made again by a build */
+    if (this.docRows && this.docRows.index === this.index) return [...this.docRows.rows, ...this.termRows(vectorOf)];
     const rows = [];
     this.docs.forEach((_d, i) => {
       const ps = this.passages(i), before = rows.length;
-      if (ps.length >= 2) for (const p of ps) { const v = vectorOf(termsOf(p.text)); if (v.size) rows.push({ doc: i, vector: v }); }
+      /* a long document (a book) gives at most ROWS_PER_DOC rows, each of neighbouring passages together: its passages
+         one by one would make the space thousands of rows longer for one document, and slow it for every other */
+      const per = Math.ceil(ps.length / ROWS_PER_DOC);
+      if (ps.length >= 2) for (let k = 0; k < ps.length; k += per) { const v = vectorOf(termsOf(ps.slice(k, k + per).map((p) => p.text).join("\n"))); if (v.size) rows.push({ doc: i, vector: v }); }
       if (rows.length === before) rows.push({ doc: i, vector: this.index.vectors[i] });
     });
-    for (const t of this.dictTerms || []) if (t.about) rows.push({ doc: -1, vector: vectorOf(termsOf([...ownNames(t), t.about].join(" "))) });
-    return rows;
+    this.docRows = { index: this.index, rows };
+    return [...rows, ...this.termRows(vectorOf)];
+  }
+
+  /* each dictionary term with a definition, its names and definition as a row of no document */
+  termRows(vectorOf) {
+    return (this.dictTerms || []).filter((t) => t.about).map((t) => ({ doc: -1, vector: vectorOf(termsOf([...ownNames(t), t.about].join(" "))) }));
   }
 
   /** What the space says about a query, for the console: its words, the concepts they fold into, and the nearest. */
@@ -9103,6 +9146,7 @@ class Corpus {
     this.passageCache = new Map();
     this.textCache = null;
     this.termSets = null;
+    this.pairSets = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -9183,7 +9227,7 @@ class Corpus {
       if (!docs.length) return [];
     }
     const texts = this.texts(), form = String(name).toLowerCase(), one = oneWord(name);
-    return docs.filter((d) => this.phraseIn(d, pattern, one, texts)).map((doc) => ({ doc, terms: [form] }));
+    return docs.filter((d) => this.phraseIn(d, pattern, one, texts, words, name)).map((doc) => ({ doc, terms: [form] }));
   }
 
   /**
@@ -9201,14 +9245,40 @@ class Corpus {
     if (!set) { set = new Set(this.terms[d]); this.termSets.set(d, set); }
     if (!words.every((w) => set.has(w))) return false;
     const pattern = phrasePattern(name);
-    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts());
+    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts(), words, name);
   }
 
   /* the text decides, but for a name of one word in a document that is not a query: the index holding the word is
      enough there (the text is read only to tell a query's ORDER BY from a name), and the text is not read at all */
-  phraseIn(d, pattern, one, texts) {
-    if (one && this.docs[d].family !== "sql") return true;
+  phraseIn(d, pattern, one, texts, words, name) {
+    const query = this.docs[d].family === "sql";
+    if (one && !query) return true;
+    if (!query && words && words.length > 1 && !hasHangul(name)) {
+      const pairs = this.pairsOf(d);
+      if (pairs) {
+        let known = true, all = true;
+        for (let i = 1; i < words.length && known; i++) {
+          if (!(this.namePairs.get(words[i - 1]) || new Set()).has(words[i])) known = false;
+          else if (!pairs.has(words[i - 1] + "\u0001" + words[i])) all = false;
+        }
+        if (known) return all;
+      }
+    }
     return phraseCount(texts[d], pattern, 1) > 0;
+  }
+
+  /* the dictionary's name pairs one document holds, its words next to each other: found by one pass over its words */
+  pairsOf(d) {
+    if (!this.namePairs || !this.namePairs.size || !this.terms[d]) return null;
+    if (!this.pairSets) this.pairSets = new Map();
+    let set = this.pairSets.get(d);
+    if (!set) {
+      set = new Set();
+      const ts = this.terms[d];
+      for (let i = 1; i < ts.length; i++) { const next = this.namePairs.get(ts[i - 1]); if (next && next.has(ts[i])) set.add(ts[i - 1] + "\u0001" + ts[i]); }
+      this.pairSets.set(d, set);
+    }
+    return set;
   }
 
   /**
@@ -9427,18 +9497,6 @@ function nearestTerm(header, terms) {
   return best;
 }
 
-/** How often each of `needles` (lower case) occurs in `hay` (lower case), at most `cap` each. */
-function count(hay, needle, cap = 500) {
-  let n = 0;
-  for (let at = hay.indexOf(needle); at >= 0 && n < cap; at = hay.indexOf(needle, at + needle.length)) n++;
-  return n;
-}
-
-const lowered = new WeakMap();
-const lowerOf = (doc) => {
-  if (!lowered.has(doc)) lowered.set(doc, String(doc.text || "").toLowerCase());
-  return lowered.get(doc);
-};
 const topFolder = (path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "");
 
 /**
@@ -9452,14 +9510,14 @@ function usageOf(term, corpus, index) {
   const docs = corpus.docs, names = termNames(term), declared = typeKind(term.type);
   const columns = columnsOf(term, index);
   for (const c of columns) c.agrees = !declared || c.kind === declared;
-  /* mentions: a name of two characters or more, in the text */
+  /* mentions: a name of two characters or more, written as a word in the text (phrasePattern): "ar" is not in "are" */
   const mentions = [];
-  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2);
+  const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2), patterns = needles.map(phrasePattern);
   docs.forEach((d, i) => {
     if (d.unreadable) return;
-    const hay = lowerOf(d), by = {};
+    const by = {};
     let total = 0;
-    for (const n of needles) { const k = count(hay, n); if (k) { by[n] = k; total += k; } }
+    needles.forEach((n, j) => { const k = phraseCount(d.text || "", patterns[j]); if (k) { by[n] = k; total += k; } });
     /* named only once OCR's misreads were corrected: said so */
     const ocr = !!(total && d.ocr && d.ocr.fixes && d.ocr.fixes.some((f) => needles.some((n) => f.to.toLowerCase().includes(n))));
     if (total) mentions.push({ doc: i, count: total, by, ...(ocr ? { ocr: true } : {}) });
