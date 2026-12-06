@@ -15,15 +15,53 @@ let made = null;
 export function termDocs(app) {
   const g = app.state.glossary, c = app.corpus;
   if (!g || !c) return null;
-  if (made && made.g === g && made.c === c) return made.by;
+  /* kept while the names are the same: a dictionary given its standards again is a new object with the same names */
+  const key = namesKey(g);
+  if (made && made.c === c && (made.g === g || made.key === key)) { made.g = g; return made.by; }
   const by = new Map();
   for (const t of g.terms) {
     const docs = new Map();
     for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
     by.set(t.id, docs);
   }
-  made = { g, c, by };
+  made = { g, c, key, by };
   return by;
+}
+
+const namesKey = (g) => g.terms.map((t) => `${t.id}\u0001${termNames(t).join("\u0002")}`).join("\u0003");
+
+/**
+ * The terms of one document, with the names found in it: what the reader's 용어 tab shows. From the folder's term
+ * index when it is made; otherwise from this document alone, so that opening the tab never waits for every term to be
+ * found across the folder.
+ * @param {{ state: { glossary: { terms: any[] } | null }, corpus: any }} app
+ * @param {number} d
+ * @returns {Map<number, Set<string>> | null} term id → the names found
+ */
+export function termsInDoc(app, d) {
+  const g = app.state.glossary, c = app.corpus;
+  if (!g || !c) return null;
+  const out = new Map();
+  if (made && made.c === c && (made.g === g || made.key === namesKey(g))) {
+    for (const t of g.terms) { const m = made.by.get(t.id); if (m && m.has(d)) out.set(t.id, m.get(d)); }
+    return out;
+  }
+  for (const t of g.terms) {
+    const forms = new Set();
+    for (const n of termNames(t)) if (c.exactIn(n, d)) forms.add(String(n).toLowerCase());
+    if (forms.size) out.set(t.id, forms);
+  }
+  return out;
+}
+
+/** One term's documents, with the names found in each: from the folder's term index when made, else found now. */
+export function docsOfTerm(app, t) {
+  const c = app.corpus, g = app.state.glossary;
+  if (!c) return new Map();
+  if (made && made.c === c && g && (made.g === g || made.key === namesKey(g)) && made.by.has(t.id)) return made.by.get(t.id);
+  const docs = new Map();
+  for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+  return docs;
 }
 
 /** How often a term's names (the forms found) are written in a document's text, as phrases: "order" is not counted

@@ -6,4 +6,4 @@ export { docCardHtml } from "./cards.js";
 export { choiceOf, choicesHtml } from "./choices.js";
 export { applyMessages, dateText, esc, familyClass, folderOf, marked, sizeText } from "./html.js";
 export { placeText, sourceText } from "./place.js";
-export { termCount, termDocs } from "./termdocs.js";
+export { docsOfTerm, termCount, termDocs, termsInDoc } from "./termdocs.js";

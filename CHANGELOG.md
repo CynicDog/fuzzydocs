@@ -40,6 +40,9 @@ Semantic Versioning.
 
 ### Fixed
 
+- The reader's 용어 tab no longer freezes the page the first time it opens: it finds the terms of the document open,
+  not every term's documents across the folder; the folder's term index is kept while the terms' names are the same,
+  and a one-word name outside a query is found by the index without reading the text.
 - The graph in 3D: selecting a document no longer makes the documents and links away from it vanish; they stay as a
   dim field (2D's dimming times the fade of depth had rounded to nothing).
 - The graph in 3D: a document clicked is brought forward: the camera flies to it, nearer, and the drag then turns

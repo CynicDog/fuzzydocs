@@ -8877,6 +8877,9 @@ const SLICE = 150;
  * When none is left (a single letter, a stop word) the query's own words are kept, for the names.
  * @param {string} query
  */
+/** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
+const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
+
 function queryWords(query) {
   const stems = termsOf(query);
   if (stems.length) return [...new Set(stems)];
@@ -9099,6 +9102,7 @@ class Corpus {
   async build(o = {}) {
     this.passageCache = new Map();
     this.textCache = null;
+    this.termSets = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -9178,8 +9182,33 @@ class Corpus {
       else { const set = new Set(here); docs = docs.filter((d) => set.has(d)); }
       if (!docs.length) return [];
     }
-    const texts = this.texts(), form = String(name).toLowerCase();
-    return docs.filter((d) => phraseCount(texts[d], pattern, 1) > 0).map((doc) => ({ doc, terms: [form] }));
+    const texts = this.texts(), form = String(name).toLowerCase(), one = oneWord(name);
+    return docs.filter((d) => this.phraseIn(d, pattern, one, texts)).map((doc) => ({ doc, terms: [form] }));
+  }
+
+  /**
+   * Whether a name is written in one document, as `exactMatches` reads it: what the reader's 용어 tab asks of the
+   * document open, without finding the name's documents across the folder.
+   * @param {string} name
+   * @param {number} d
+   */
+  exactIn(name, d) {
+    if (!this.index || !this.docs[d]) return false;
+    const words = termsOf(name);
+    if (!words.length) return false;
+    if (!this.termSets) this.termSets = new Map();
+    let set = this.termSets.get(d);
+    if (!set) { set = new Set(this.terms[d]); this.termSets.set(d, set); }
+    if (!words.every((w) => set.has(w))) return false;
+    const pattern = phrasePattern(name);
+    return !!pattern && this.phraseIn(d, pattern, oneWord(name), this.texts());
+  }
+
+  /* the text decides, but for a name of one word in a document that is not a query: the index holding the word is
+     enough there (the text is read only to tell a query's ORDER BY from a name), and the text is not read at all */
+  phraseIn(d, pattern, one, texts) {
+    if (one && this.docs[d].family !== "sql") return true;
+    return phraseCount(texts[d], pattern, 1) > 0;
   }
 
   /**
@@ -11398,15 +11427,53 @@ let made = null;
 function termDocs(app) {
   const g = app.state.glossary, c = app.corpus;
   if (!g || !c) return null;
-  if (made && made.g === g && made.c === c) return made.by;
+  /* kept while the names are the same: a dictionary given its standards again is a new object with the same names */
+  const key = namesKey(g);
+  if (made && made.c === c && (made.g === g || made.key === key)) { made.g = g; return made.by; }
   const by = new Map();
   for (const t of g.terms) {
     const docs = new Map();
     for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
     by.set(t.id, docs);
   }
-  made = { g, c, by };
+  made = { g, c, key, by };
   return by;
+}
+
+const namesKey = (g) => g.terms.map((t) => `${t.id}\u0001${termNames(t).join("\u0002")}`).join("\u0003");
+
+/**
+ * The terms of one document, with the names found in it: what the reader's 용어 tab shows. From the folder's term
+ * index when it is made; otherwise from this document alone, so that opening the tab never waits for every term to be
+ * found across the folder.
+ * @param {{ state: { glossary: { terms: any[] } | null }, corpus: any }} app
+ * @param {number} d
+ * @returns {Map<number, Set<string>> | null} term id → the names found
+ */
+function termsInDoc(app, d) {
+  const g = app.state.glossary, c = app.corpus;
+  if (!g || !c) return null;
+  const out = new Map();
+  if (made && made.c === c && (made.g === g || made.key === namesKey(g))) {
+    for (const t of g.terms) { const m = made.by.get(t.id); if (m && m.has(d)) out.set(t.id, m.get(d)); }
+    return out;
+  }
+  for (const t of g.terms) {
+    const forms = new Set();
+    for (const n of termNames(t)) if (c.exactIn(n, d)) forms.add(String(n).toLowerCase());
+    if (forms.size) out.set(t.id, forms);
+  }
+  return out;
+}
+
+/** One term's documents, with the names found in each: from the folder's term index when made, else found now. */
+function docsOfTerm(app, t) {
+  const c = app.corpus, g = app.state.glossary;
+  if (!c) return new Map();
+  if (made && made.c === c && g && (made.g === g || made.key === namesKey(g)) && made.by.has(t.id)) return made.by.get(t.id);
+  const docs = new Map();
+  for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+  return docs;
 }
 
 /** How often a term's names (the forms found) are written in a document's text, as phrases: "order" is not counted
@@ -16015,8 +16082,8 @@ function mountReader(app) {
     } else if (tab === "terms") {
       /* the dictionary's terms in this document, most often first: picked, a term lights every document that has it;
          its ↗ opens its page in Terms */
-      const g = app.state.glossary, by = termDocs(app);
-      const found = !g || !by ? [] : g.terms.filter((t) => by.get(t.id).has(d)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, by.get(t.id).get(d))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
+      const g = app.state.glossary, here = termsInDoc(app, d);
+      const found = !g || !here ? [] : g.terms.filter((t) => here.has(t.id)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, here.get(t.id))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
       const max = found.length ? found[0].n : 1;
       body.innerHTML = !g ? `<p class="rempty">${esc(app.t("side.noDict"))}</p>` : found.length ? `<p class="kwhint">${esc(app.t("reader.termsHint"))}</p>` +
         found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.concat(t.name).join(" › "))}"><span class="trmname">${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" data-tip="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}"><span aria-hidden="true">↗</span></button></div>`).join("")
@@ -16105,9 +16172,9 @@ function mountReader(app) {
     /* a term of the 용어 tab: its documents lit on the canvas, and this one read at its first mention */
     const rt = e.target.closest("button[data-rterm]");
     if (rt) {
-      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app), d = app.state.selected;
-      if (!t || !by) return;
-      if (app.state.query !== t.name) app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
+      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), d = app.state.selected;
+      if (!t) return;
+      if (app.state.query !== t.name) app.setQuery(t.name, new Set(docsOfTerm(app, t).keys()), { reveal: true });
       focusOn(d, t);
       tab = "content";
       renderBody(d);
