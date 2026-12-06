@@ -4,7 +4,11 @@
 //   attributes once it is named), its name, and its fields, each by its type: text, a number, a date, yes or no, a
 //   list (typed and added one by one, or comma-separated), an object (JSON).
 // - **Help, from the folder:**
-//   - column names the data uses that no term names, to take as the next term;
+//   - column names the data uses that no term names, to take as the next term: one dragged onto the form (or pressed)
+//     fills it in, each field so filled marked 추천 until the person changes it (application/glossary's suggestTerm:
+//     POL_NO as Policy Number, its other spellings as synonyms, its place, definition and Korean name where found);
+//     nothing is kept until 추가. A name taken (in the form, or added as a term's name or synonym) stays in the list,
+//     greyed, saying the term it is; the list is not shown while a term is edited;
 //   - for the name being typed:
 //     - synonyms: words near it in the folder's space of meaning (LSA, the dictionary folded in), and column names a
 //       few letters from it;
@@ -15,11 +19,13 @@
 //   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.
 
-import { columnsOf, nearColumnsOf, unknownColumns } from "../../application/glossary/index.js";
-import { groupValues, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
+import { columnsOf, nearColumnsOf, suggestTerm, unknownColumns } from "../../application/glossary/index.js";
+import { groupValues, normalName, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
 
+/* what a column name dragged from the list is carried as */
+const ENTRY_DRAG = "application/x-fuzzydocs-column";
 
 /**
  * @param {HTMLElement} host
@@ -31,11 +37,15 @@ export function mountRecords(host, app, o) {
   const d = o.dict, st = o.state, layers = termLevels(o.dict);
   if (!st.draft) st.draft = { path: layers.map(() => ""), name: "", values: {}, groups: {} };
   const draft = st.draft;
+  if (!st.taken) st.taken = [];
+  /* the column names offered last, to mark those a term added takes */
+  let pool = [];
+  const sugBadge = (k) => (draft.suggested && draft.suggested[k] ? ` <small class="ensug" title="${esc(app.t("entry.suggested.why"))}">${esc(app.t("entry.suggested"))}</small>` : "");
   const roleField = (role) => d.fields.find((f) => f.role === role);
   const groupsAt = (depth) => [...new Set(d.records.filter((r) => r.path.slice(0, depth).join("\u0000") === draft.path.slice(0, depth).join("\u0000")).map((r) => r.path[depth]).filter(Boolean))].sort();
 
   const input = (f, value, attr) => {
-    const a = `${attr}="${esc(f.key)}" aria-label="${esc(f.name)}"`;
+    const a = `${attr}="${esc(f.key)}" aria-label="${esc(f.name)}"${attr === "data-f" && draft.suggested && draft.suggested[f.key] ? ' class="sug"' : ""}`;
     if (f.type === "boolean") return `<div class="tseg" role="group" ${a}>${[true, false].map((v) => `<button type="button" ${attr}="${esc(f.key)}" data-bool="${v}" aria-pressed="${value === v}">${esc(app.t(v ? "entry.yes" : "entry.no"))}</button>`).join("")}</div>`;
     if (f.type === "array") {
       const list = Array.isArray(value) ? value : [];
@@ -49,9 +59,20 @@ export function mountRecords(host, app, o) {
   const help = () => {
     const out = [];
     const terms = o.terms, ix = o.index;
-    if (ix) {
+    pool = [];
+    if (ix && st.editing < 0) {
       const unknown = unknownColumns(terms, ix, 14);
-      if (unknown.length) out.push(`<section><h4>${esc(app.t("entry.help.unknown"))}</h4><div class="tchips">${unknown.map((u) => `<button type="button" class="tchip" data-take="${esc(u.header)}">${esc(u.header)}<span class="n">${u.columns}</span></button>`).join("")}</div></section>`);
+      pool = unknown;
+      /* greyed: a name the form is taking (its name, a synonym, a name dropped), or one a term added took */
+      const synF = roleField("synonyms");
+      const drafting = new Set([draft.name, ...(synF && Array.isArray(draft.values[synF.key]) ? draft.values[synF.key] : []), ...(draft.from || [])].map(normalName).filter(Boolean));
+      const named = new Set(terms.map((t) => t.name));
+      const taken = st.taken.filter((x) => named.has(x.term) && !unknown.some((u) => normalName(u.header) === normalName(x.header)));
+      const chips = [...unknown.map((u) => ({ header: u.header, columns: u.columns, how: drafting.has(normalName(u.header)) ? "taking" : "", term: draft.name.trim() || u.header })), ...taken.map((x) => ({ ...x, how: "taken" }))]
+        .sort((a, b) => b.columns - a.columns || (a.header < b.header ? -1 : 1));
+      if (chips.length) out.push(`<section class="enpool"><h4>${esc(app.t("entry.help.unknown"))}</h4><p class="thint">${esc(app.t("entry.help.drag"))}</p><div class="tchips">${chips.map((c) => (c.how
+        ? `<button type="button" class="tchip off" aria-disabled="true" data-taken="${esc(c.header)}" title="${esc(app.t(c.how === "taken" ? "entry.taken" : "entry.taking", { name: c.term }))}">${esc(c.header)}<span class="n">${c.columns}</span></button>`
+        : `<button type="button" class="tchip" draggable="true" data-take="${esc(c.header)}" title="${esc(app.t("entry.help.drag"))}">${esc(c.header)}<span class="n">${c.columns}</span></button>`)).join("")}</div></section>`);
     }
     const name = draft.name.trim();
     if (name && app.corpus) {
@@ -87,12 +108,12 @@ export function mountRecords(host, app, o) {
   const levelBlock = (i) => {
     const l = layers[i], groups = groupsAt(i), at = draft.path.slice(0, i + 1);
     const attrs = l.fields.length && draft.path[i] ? `<div class="enattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: draft.path[i] }))}</span>${l.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}</span>${input(f, (draft.groups[l.key + "\u0001" + at.join("\u0000")] || groupValues(d, l.key, at))[f.key], "data-g")}</label>`).join("")}</div>` : "";
-    return `<label class="enrow"><span>${esc(l.name)}</span><input type="text" data-level="${i}" value="${esc(draft.path[i])}" list="enl${i}" autocomplete="off"><datalist id="enl${i}">${groups.map((g) => `<option value="${esc(g)}"></option>`).join("")}</datalist></label>${attrs}`;
+    return `<label class="enrow"><span>${esc(l.name)}${sugBadge("path")}</span><input type="text" data-level="${i}"${draft.suggested && draft.suggested.path ? ' class="sug"' : ""} value="${esc(draft.path[i])}" list="enl${i}" autocomplete="off"><datalist id="enl${i}">${groups.map((g) => `<option value="${esc(g)}"></option>`).join("")}</datalist></label>${attrs}`;
   };
   const render = () => {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
     /* the data type and personal data are the IT meta's to define: not entered here */
-    const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
+    const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}${sugBadge(f.key)}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
     /* the terms: a column for each layer, the term, its values; the one being edited marked, and on the page shown */
     const valuesOf = (r) => d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · ");
     const list = d.records.length ? tableHtml(app, { id: "entry.list", key: d.id, rows: d.records.slice().reverse(), attrs: (r) => (r.id === st.editing ? ' class="on"' : ""),
@@ -102,8 +123,8 @@ export function mountRecords(host, app, o) {
         { key: "values", label: app.t("entry.values"), text: valuesOf, filter: false },
         { key: "", label: "", sort: false, filter: false, cls: "enacts", html: (r) => `<button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button>` },
       ] }) : "";
-    host.innerHTML = `<div class="entry"><div class="enform"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
-      `<label class="enrow enname"><span>${esc(d.termLabel)}</span><input type="text" data-name value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
+    host.innerHTML = `<div class="entry"><div class="enform" data-drop-label="${esc(app.t("entry.drop"))}"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
+      `<label class="enrow enname"><span>${esc(d.termLabel)}${sugBadge("name")}</span><input type="text" data-name${draft.suggested && draft.suggested.name ? ' class="sug"' : ""} value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
       `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
@@ -122,8 +143,17 @@ export function mountRecords(host, app, o) {
     else draft.values[key] = [...new Set([...(draft.values[key] || []), ...words])];
   };
   let helpTimer = 0;
+  /* a field changed by the person is theirs: no longer marked 추천 */
+  const unsuggest = (t) => {
+    const k = t.dataset.level !== undefined ? "path" : t.hasAttribute("data-name") ? "name" : t.dataset.f || "";
+    if (!k || !draft.suggested || !draft.suggested[k]) return;
+    delete draft.suggested[k];
+    const rows = k === "path" ? [...host.querySelectorAll(".enlevel .enrow")] : [t.closest(".enrow")];
+    for (const row of rows) if (row) { row.querySelector(".ensug")?.remove(); for (const x of row.querySelectorAll(".sug")) x.classList.remove("sug"); }
+  };
   host.addEventListener("input", (e) => {
     const t = e.target;
+    unsuggest(t);
     if (t.dataset.level !== undefined) { draft.path[Number(t.dataset.level)] = t.value; return; }
     if (t.hasAttribute("data-name")) { draft.name = t.value; clearTimeout(helpTimer); helpTimer = setTimeout(refreshHelp, 220); return; }
     if (t.hasAttribute("data-paste")) { st.pasted = t.value; return; }
@@ -152,9 +182,77 @@ export function mountRecords(host, app, o) {
       host.querySelector(`[data-list][data-f="${key}"], [data-list][data-g="${key}"]`)?.focus();
     } else if (t.hasAttribute("data-name") && e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); host.querySelector("[data-save-rec]").click(); }
   });
+  /* the form filled from a column name: what is empty, or was suggested before, takes what is found; dropped on the
+     synonyms of a term being written, the name and its spellings are added to them */
+  const suggestionFor = (header) => {
+    const pairs = [];
+    if (app.schema) for (const t of app.schema.tables) for (const c of t.columns) if (c.remarks) pairs.push([c.name, c.remarks]);
+    if (app.meta) for (const c of app.meta.columns) if (c.logical) pairs.push([c.physical, c.logical]);
+    return suggestTerm(header, {
+      terms: o.terms, pairs, words: app.meta ? app.meta.words : [],
+      headers: o.index ? [...o.index.values()].map((uses) => uses[0].header) : [],
+      about: (h) => { const c = app.meta && app.meta.physical(h); return c ? c.about : ""; },
+      tables: app.schema ? app.schema.tables : [],
+      closeness: app.corpus && app.corpus.closeness ? (name, names) => app.corpus.closeness(name, names) : null,
+    });
+  };
+  const fillFrom = (header, toSynonyms) => {
+    const s = suggestionFor(header), sug = draft.suggested || {}, synF = roleField("synonyms");
+    const empty = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+    if (toSynonyms && synF && draft.name.trim()) {
+      draft.values[synF.key] = [...new Set([...(draft.values[synF.key] || []), ...s.synonyms])];
+      sug[synF.key] = true;
+      draft.from = [...(draft.from || []), header];
+    } else {
+      const renamed = !draft.name.trim() || sug.name;
+      if (renamed) { draft.name = s.name; sug.name = true; }
+      draft.from = renamed ? [header] : [...(draft.from || []), header];
+      if (s.path && (draft.path.every((x) => !x) || sug.path)) { draft.path = layers.map((_l, i) => s.path[i] || ""); sug.path = true; }
+      for (const [role, v] of [["about", s.about], ["korean", s.korean]]) {
+        const f = roleField(role);
+        if (f && v && (empty(draft.values[f.key]) || sug[f.key])) { draft.values[f.key] = v; sug[f.key] = true; }
+      }
+      if (synF && s.synonyms.length) { draft.values[synF.key] = [...new Set([...(renamed && sug[synF.key] ? [] : draft.values[synF.key] || []), ...s.synonyms])]; sug[synF.key] = true; }
+    }
+    draft.suggested = sug;
+    st.said = app.t("entry.filled", { name: header });
+    render();
+    host.querySelector("[data-name]")?.focus();
+  };
+  host.addEventListener("dragstart", (e) => {
+    const c = e.target.closest && e.target.closest("[data-take]");
+    if (!c) return;
+    e.dataTransfer.setData(ENTRY_DRAG, c.dataset.take);
+    e.dataTransfer.setData("text/plain", c.dataset.take);
+    e.dataTransfer.effectAllowed = "copy";
+  });
+  const dropForm = (e) => (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(ENTRY_DRAG) && e.target.closest ? e.target.closest(".enform") : null);
+  const unlit = () => { for (const x of host.querySelectorAll(".dropping")) x.classList.remove("dropping"); };
+  host.addEventListener("dragover", (e) => {
+    const f = dropForm(e);
+    if (!f) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    f.classList.add("dropping");
+    const syn = e.target.closest("[data-f-chips]");
+    for (const x of host.querySelectorAll("[data-f-chips].dropping")) if (x !== syn) x.classList.remove("dropping");
+    if (syn && draft.name.trim()) syn.classList.add("dropping");
+  });
+  host.addEventListener("dragleave", (e) => { const f = dropForm(e); if (f && !f.contains(e.relatedTarget)) unlit(); });
+  host.addEventListener("dragend", unlit);
+  host.addEventListener("drop", (e) => {
+    const f = dropForm(e);
+    if (!f) return;
+    const header = e.dataTransfer.getData(ENTRY_DRAG);
+    e.preventDefault();
+    unlit();
+    if (!header) return;
+    const syn = e.target.closest("[data-f-chips]"), synF = roleField("synonyms");
+    fillFrom(header, !!(syn && synF && syn.dataset.fChips === synF.key));
+  });
   host.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
+    if (!b || b.getAttribute("aria-disabled") === "true") return;
     const key = b.dataset.f || b.dataset.g;
     if (b.dataset.bool !== undefined && key) { const v = b.dataset.bool === "true"; if (b.dataset.f) draft.values[key] = v; else setGroupValue(key, v); render(); return; }
     if (b.dataset.drop !== undefined && key) {
@@ -163,7 +261,7 @@ export function mountRecords(host, app, o) {
       render();
       return;
     }
-    if (b.dataset.take) { draft.name = b.dataset.take; render(); refreshHelp(); host.querySelector("[data-name]").focus(); return; }
+    if (b.dataset.take) { fillFrom(b.dataset.take, false); return; }
     if (b.dataset.syn) { const f = roleField("synonyms"); if (f) addToList(f.key, b.dataset.syn, false); render(); return; }
     if (b.dataset.place) { const p = JSON.parse(b.dataset.place); draft.path = layers.map((_l, i) => p[i] || ""); render(); return; }
     if (b.dataset.edit) {
@@ -191,6 +289,10 @@ export function mountRecords(host, app, o) {
       let next = putRecord(d, { id: st.editing, path: draft.path, name: draft.name, values: draft.values });
       for (const [gk, values] of Object.entries(draft.groups)) { const [lk, at] = gk.split("\u0001"); next = putGroup(next, lk, at.split("\u0000"), values); }
       st.said = app.t(st.editing >= 0 ? "entry.saved" : "entry.added", { name: draft.name.trim() });
+      /* the column names the term takes, by its name, a synonym or as dropped: greyed in the list from now on */
+      const synF = roleField("synonyms");
+      const takes = new Set([draft.name, ...(synF && Array.isArray(draft.values[synF.key]) ? draft.values[synF.key] : []), ...(draft.from || [])].map(normalName).filter(Boolean));
+      for (const u of pool) if (takes.has(normalName(u.header)) && !st.taken.some((x) => x.header === u.header)) st.taken.push({ header: u.header, columns: u.columns, term: draft.name.trim() });
       /* the place is kept, so a group's terms go in one after another */
       st.draft = { path: [...draft.path], name: "", values: {}, groups: {} };
       st.editing = -1;

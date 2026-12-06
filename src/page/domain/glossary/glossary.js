@@ -92,6 +92,11 @@ export function normalName(s) {
   return String(s).normalize("NFC").toLowerCase().replace(/[\s_\-.()[\]{}·]+/g, "");
 }
 
+/** A term's own names (its name, Korean name, synonyms), not those of the standard columns it was given (IT meta). */
+export function ownNames(term) {
+  return termNames(term.standard && term.standard.length ? { ...term, standard: [] } : term);
+}
+
 /** Every name a term is written as: its own, its Korean name, its synonyms; each once, as written. */
 export function termNames(term) {
   const out = [], seen = new Set();

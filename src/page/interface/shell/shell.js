@@ -5,6 +5,7 @@
 
 import { esc } from "../app/index.js";
 import { mountSearch } from "../search/index.js";
+import { mountProgress } from "./progress.js";
 import { mountTermSide } from "./termside.js";
 import { mountTree } from "./tree.js";
 
@@ -95,6 +96,8 @@ export function mountShell(app) {
     prog.value = b.done || 0;
     loadtext.textContent = b.text || "";
   });
+  /* and in a card, for work that takes a while */
+  mountProgress(app, loadbar);
 
   /* errors, said once, until dismissed */
   const err = $("err");

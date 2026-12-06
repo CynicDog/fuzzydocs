@@ -15,13 +15,21 @@ const ROLE_TITLE = { headers: "reader.headers", footnotes: "reader.footnotes", e
  * @param {ReturnType<import("../app/app.js").createApp>} app
  */
 export function blockRenderer(app) {
-  /** Text with every occurrence of the terms marked, matched without regard to case. */
+  /** Text with every occurrence of the terms marked, matched without regard to case; a term may be a pattern (a
+      business term's names as phrases, domain/text's phrasePattern). */
   const mark = (raw, terms) => {
     /* the sensitive values in it masked first (their length kept, so what is marked stays in place) */
     const text = app.mask(raw);
     if (!terms.length) return esc(text).replace(/\n/g, "<br>");
     const lc = String(text).toLowerCase(), ranges = [];
-    for (const t of terms) for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
+    for (const t of terms) {
+      if (t instanceof RegExp) {
+        t.lastIndex = 0;
+        for (let m = t.exec(text); m; m = t.exec(text)) { if (!m[0]) { t.lastIndex++; continue; } ranges.push([m.index, m.index + m[0].length]); }
+        continue;
+      }
+      for (let at = lc.indexOf(t); at >= 0; at = lc.indexOf(t, at + t.length)) ranges.push([at, at + t.length]);
+    }
     return marked(text, { ranges, tag: "mark" }).replace(/\n/g, "<br>");
   };
 

@@ -30,10 +30,12 @@ export function createSemantic(app, o) {
   const proposals = () => {
     const g = o.glossary(), meta = app.meta;
     if (!g || !meta) return null;
-    if (made && made.g === g && made.meta === meta && made.corpus === app.corpus) return made;
+    /* made again for another space of meaning too: its closeness is one of the proposals' grounds */
+    const lsa = app.corpus ? app.corpus.lsa : null;
+    if (made && made.g === g && made.meta === meta && made.corpus === app.corpus && made.lsa === lsa) return made;
     const meaning = app.corpus && app.corpus.closeness ? (names, logical) => app.corpus.closeness(logical, names) : null;
     const list = proposeBridge(g.terms, { columns: meta.columns, words: meta.words }, { docs: app.corpus ? app.corpus.docs : [], meaning });
-    made = { g, meta, corpus: app.corpus, list };
+    made = { g, meta, corpus: app.corpus, lsa, list };
     joined = null;
     return made;
   };

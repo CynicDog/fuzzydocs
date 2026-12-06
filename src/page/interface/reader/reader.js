@@ -3,7 +3,8 @@
 // who wrote it and when; four tabs follow.
 // - Content: the blocks in order: headings, paragraphs, lists, tables (the first row as the header, numbers to the
 //   right), a slide or a sheet as a framed section with its title, a slide's notes under it. The words the search
-//   matched are marked.
+//   matched are marked; or, a business term followed here (its page's 언급한 문서, the 용어 tab), its names, the
+//   content opened at its first mention, a bar on top stepping to the others.
 // - Keywords: the document's heaviest words, each with a bar of its weight.
 // - Related: the documents joined to it, most alike first, each with why (the words they share, nearly the same, or a
 //   link from one to the other); a click opens that one.
@@ -20,6 +21,8 @@
 // A link picked in the graph shows its two documents instead, as cards, with how alike they are and the words they
 // share: a card opens its document, a word lights every document that holds it.
 
+import { termNames } from "../../domain/glossary/index.js";
+import { phrasePattern } from "../../domain/text/index.js";
 import { dateText, docCardHtml, esc, familyClass, folderOf, sizeText, termCount, termDocs } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
 import { blockRenderer } from "./render.js";
@@ -43,6 +46,31 @@ export function mountReader(app) {
     return r ? r.terms : [];
   };
   const { blocksHtml } = blockRenderer(app);
+  /* a business term followed into the document (from its page's 언급한 문서, or this reader's 용어 tab): its names marked
+     as phrases, the content opened at its first mention, the others a step away */
+  let focus = null;
+  const focusOn = (d, t) => {
+    const patterns = [...new Set(termNames(t))].map(phrasePattern).filter(Boolean);
+    focus = patterns.length ? { doc: d, term: t, patterns, at: 0, n: 0 } : null;
+  };
+  const mentions = () => [...body.querySelectorAll(".doc mark")];
+  const goMention = (i, smooth) => {
+    const ms = mentions(), bar = body.querySelector(".rmention");
+    if (!focus || !bar) return;
+    focus.n = ms.length;
+    focus.at = ms.length ? (i + ms.length) % ms.length : 0;
+    for (const m of body.querySelectorAll(".doc mark.cur")) m.classList.remove("cur");
+    const cur = ms[focus.at];
+    bar.querySelector(".rmtext").textContent = ms.length ? app.t("reader.mention.of", { name: focus.term.name, i: focus.at + 1, n: ms.length }) : app.t("reader.mention.none", { name: focus.term.name });
+    for (const b of bar.querySelectorAll("button[data-mention]")) if (b.dataset.mention !== "0") b.disabled = ms.length < 2;
+    if (!cur) return;
+    cur.classList.add("cur");
+    cur.scrollIntoView({ block: "center", behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  };
+  const mentionBar = () => `<div class="rmention" role="group" aria-label="${esc(focus.term.name)}"><span class="rmtext" aria-live="polite"></span>` +
+    `<button type="button" data-mention="-1" title="${esc(app.t("reader.mention.prev"))}" aria-label="${esc(app.t("reader.mention.prev"))}">‹</button>` +
+    `<button type="button" data-mention="1" title="${esc(app.t("reader.mention.next"))}" aria-label="${esc(app.t("reader.mention.next"))}">›</button>` +
+    `<button type="button" data-mention="0" title="${esc(app.t("reader.mention.close"))}" aria-label="${esc(app.t("reader.mention.close"))}">×</button></div>`;
 
   const problemHtml = (doc) => {
     const list = doc.unreadable ? [doc.unreadable] : doc.problems;
@@ -132,12 +160,20 @@ export function mountReader(app) {
     }
     body.setAttribute("aria-label", app.t("reader." + tab));
     if (tab === "content") {
-      const terms = termsFor(d);
+      const fx = focus && focus.doc === d ? focus : null;
+      const terms = fx ? fx.patterns : termsFor(d);
       /* a passage further down than the blocks shown: show down to it */
       if (app.state.at && app.state.at.doc === d) blocksShown = Math.max(blocksShown, Number(app.state.at.at.split(".")[0]) + 1);
       const blocks = doc.blocks.slice(0, blocksShown);
       body.innerHTML = problemHtml(doc) + (doc.unreadable ? "" : `<div class="doc">${blocks.length ? blocksHtml(blocks, terms, 1, "", { tables: [doc.name.replace(/\.[^.]+$/, "")] }) : `<p class="rempty">${esc(app.t("reader.empty.doc"))}</p>`}</div>`) +
         (doc.blocks.length > blocksShown ? `<button type="button" class="pgmore" data-more="1">+${(doc.blocks.length - blocksShown).toLocaleString(app.lang)}</button>` : "");
+      /* a term followed: at its mention (its first, at first); the blocks not shown yet shown when none is among them */
+      if (fx) {
+        if (!body.querySelector(".doc mark") && doc.blocks.length > blocksShown) { blocksShown = doc.blocks.length; renderBody(d); return; }
+        body.insertAdjacentHTML("afterbegin", mentionBar());
+        goMention(fx.at, false);
+        return;
+      }
       /* opened at a passage (from search or Ask): that block, lit for a moment; else the first word marked */
       const at = app.state.at && app.state.at.doc === d ? body.querySelector(`[data-at="${CSS.escape(app.state.at.at)}"]`) : null;
       if (at) {
@@ -161,7 +197,7 @@ export function mountReader(app) {
       const found = !g || !by ? [] : g.terms.filter((t) => by.get(t.id).has(d)).map((t) => ({ t, n: Math.max(1, termCount(doc.text, by.get(t.id).get(d))) })).sort((a, b) => b.n - a.n || a.t.name.localeCompare(b.t.name));
       const max = found.length ? found[0].n : 1;
       body.innerHTML = !g ? `<p class="rempty">${esc(app.t("side.noDict"))}</p>` : found.length ? `<p class="kwhint">${esc(app.t("reader.termsHint"))}</p>` +
-        found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.join(" › "))}"><span>${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" title="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}">↗</button></div>`).join("")
+        found.map(({ t, n }) => `<div class="trmrow"><button type="button" class="kwrow" data-rterm="${t.id}" aria-pressed="${app.state.query === t.name}" title="${esc(t.path.concat(t.name).join(" › "))}"><span class="trmname">${esc(t.name)}</span><span class="bar" style="width:${Math.max(4, Math.round((n / max) * 100))}%"></span><span class="w">${n.toLocaleString(app.lang)}</span></button><button type="button" class="trmgo" data-rtermpage="${t.id}" data-tip="${esc(app.t("term.menu.page"))}" aria-label="${esc(app.t("term.menu.page") + ": " + t.name)}"><span aria-hidden="true">↗</span></button></div>`).join("")
         : `<p class="rempty">${esc(app.t("reader.noTerms"))}</p>`;
     } else if (tab === "related") {
       const near = app.corpus.neighbours(d);
@@ -244,13 +280,22 @@ export function mountReader(app) {
     /* a term of the 용어 tab: its page in Terms, or its documents lit on the canvas (again, let go) */
     const tp = e.target.closest("button[data-rtermpage]");
     if (tp) { app.setView("terms"); app.actions.openTerm(Number(tp.dataset.rtermpage)); return; }
+    /* a term of the 용어 tab: its documents lit on the canvas, and this one read at its first mention */
     const rt = e.target.closest("button[data-rterm]");
     if (rt) {
-      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app);
+      const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), by = termDocs(app), d = app.state.selected;
       if (!t || !by) return;
-      if (app.state.query === t.name) app.setQuery("", null);
-      else app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
-      for (const b of body.querySelectorAll("button[data-rterm]")) { const x = app.state.glossary.terms.find((y) => y.id === Number(b.dataset.rterm)); b.setAttribute("aria-pressed", String(!!x && app.state.query === x.name)); }
+      if (app.state.query !== t.name) app.setQuery(t.name, new Set(by.get(t.id).keys()), { reveal: true });
+      focusOn(d, t);
+      tab = "content";
+      renderBody(d);
+      return;
+    }
+    const mb = e.target.closest("button[data-mention]");
+    if (mb && focus) {
+      const step = Number(mb.dataset.mention);
+      if (!step) { focus = null; renderBody(app.state.selected); return; }
+      goMention(focus.at + step, true);
       return;
     }
     /* a keyword searches the canvas: the documents holding it lit, the edges among them; again, the search ends */
@@ -413,9 +458,12 @@ export function mountReader(app) {
     box.hidden = !on;
     if (!on) return;
     blocksShown = BLOCKS_SHOWN;
-    /* opened at a passage: its content, scrolled there */
+    /* opened at a passage: its content, scrolled there; opened from a term: its content, at the term's first mention */
     if (app.state.at && app.state.at.doc === d) tab = "content";
     else if (app.state.at) app.state.at = null;
+    const ta = app.state.termAt, tt = ta && ta.doc === d && app.state.glossary ? app.state.glossary.terms.find((x) => x.id === ta.term) : null;
+    app.state.termAt = null;
+    if (tt) { focusOn(d, tt); tab = "content"; } else if (focus && focus.doc !== d) focus = null;
     renderHead(d);
     body.scrollTop = 0;
     renderBody(d);

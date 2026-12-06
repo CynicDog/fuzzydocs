@@ -10,7 +10,7 @@ import { Corpus, correctOcr, passagesJsonl } from "../application/indexing/index
 import { traceFor, traceInstall, traceSet } from "../application/ports/index.js";
 import { applySchema } from "../application/schema/index.js";
 import { emptyDoc, kindOf } from "../domain/document/index.js";
-import { termNames } from "../domain/glossary/index.js";
+import { ownNames, termNames } from "../domain/glossary/index.js";
 import { pickLanguage } from "../domain/messages/index.js";
 import { deriveMeta, learnWords, metaIndex } from "../domain/meta/index.js";
 import { formMasker, maskByRule, masker, readSensitive, sensitiveIndex } from "../domain/privacy/index.js";
@@ -199,15 +199,37 @@ app.privacy.registry.strict = remembered("privacy-strict", "0") === "1";
   for (const kind of ["sensitive", "schema", "ui-sensitive"]) { try { applyRegistry(kind, await registry.get(kind)); } catch (_e) { /* a kept file no longer read */ } }
   refreshPrivacy();
 })();
-/* the images' text corrected again (a dictionary or the setting changed), and the folder indexed again */
-const recorrect = async () => {
-  const c = app.corpus;
-  if (!c || !c.docs.some((d) => d.family === "image" && d.ocr)) return;
-  correctOcr(c, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
-  await c.build({ k: settings.k, min: settings.min, pause });
-  app.emit("corpus", c);
+/* the images' text corrected again toward a dictionary's own names (or as the setting says), and whether that changed
+   their words; the same names and setting are not corrected for again */
+let ocrKey = "";
+const ocrKeyOf = (terms) => settings.ocrfix + "\u0003" + terms.map((t) => ownNames(t).join("\u0002")).join("\u0001");
+const correctAgain = (c, terms) => {
+  if (!c.docs.some((d) => d.family === "image" && d.ocr)) return false;
+  const key = ocrKeyOf(terms);
+  if (key === ocrKey) return false;
+  ocrKey = key;
+  const before = c.docs.map((d, i) => (d.family === "image" ? c.terms[i].join(" ") : ""));
+  correctOcr(c, terms, settings.ocrfix);
+  return c.docs.some((d, i) => d.family === "image" && c.terms[i].join(" ") !== before[i]);
 };
-app.on("glossary", (g) => { if (app.corpus) app.corpus.setDictionary(g ? g.terms : []); bridgeSensitive(); refreshPrivacy(); recorrect(); });
+/**
+ * A dictionary's terms made the folder's: the images' text corrected toward them and, when that changed their words,
+ * the folder indexed again (its space of meaning made with it); else only the space made again, when their names
+ * changed. Done when the folder is ready for them; `o.emit` false leaves telling the views ("corpus") to the caller.
+ */
+app.actions.useTerms = async (terms, o = {}) => {
+  const c = app.corpus;
+  if (!c) return false;
+  const changed = c.setDictionary(terms, { space: false });
+  if (correctAgain(c, terms)) {
+    await c.build({ k: settings.k, min: settings.min, pause });
+    if (o.emit !== false && app.corpus === c) app.emit("corpus", c);
+    return true;
+  }
+  if (changed) c.buildSemantic();
+  return false;
+};
+app.on("glossary", (g) => { app.actions.useTerms(g ? g.terms : []); bridgeSensitive(); refreshPrivacy(); });
 app.on("corpus", () => { layOutSchema(); refreshPrivacy(); });
 /* masking is on unless turned off, for this session only */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
@@ -242,7 +264,7 @@ async function load(list, how = "input") {
   const gen = ++generation;
   openedHow = how;
   const listing = list();
-  app.emit("busy", { text: app.t("load.listing"), done: 0, total: 1 });
+  app.emit("busy", { phase: "listing", text: app.t("load.listing"), done: 0, total: 1, first: !app.corpus });
   let folder;
   try {
     folder = await listing;
@@ -321,7 +343,9 @@ async function readRoots(roots, gen, cut = false, o = {}) {
     if (got) corpus.add(got.doc.path === x.path ? got.doc : { ...got.doc, path: x.path }, got.terms);
   }
   let next = 0, done = 0;
-  const say = () => app.emit("busy", { text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: todo.length.toLocaleString(app.lang) }), done, total: Math.max(1, todo.length) });
+  /* the kinds of file read so far, for the progress card */
+  const kinds = {};
+  const say = () => app.emit("busy", { phase: "reading", text: app.t("load.reading", { done: done.toLocaleString(app.lang), total: todo.length.toLocaleString(app.lang) }), done, total: Math.max(1, todo.length), kinds: { ...kinds }, first: !app.corpus });
   say();
   const lane = async () => {
     while (next < todo.length && gen === generation) {
@@ -338,7 +362,7 @@ async function readRoots(roots, gen, cut = false, o = {}) {
         }
       }
       if (got && got.doc.sqlSource !== undefined) await readSql(got);
-      if (got) { readCache.set(cacheKey(roots[x.root].name, x.rec), got); corpus.add(got.doc, got.terms); }
+      if (got) { readCache.set(cacheKey(roots[x.root].name, x.rec), got); corpus.add(got.doc, got.terms); kinds[got.doc.family] = (kinds[got.doc.family] || 0) + 1; }
       done++;
       if (done % 8 === 0 || done === todo.length) say();
     }
@@ -347,13 +371,14 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("read", corpus.docs.length, "documents (", todo.length, "new) in", Math.round(performance.now() - t0), "ms");
   const fixed = correctOcr(corpus, app.state.glossary ? app.state.glossary.terms : [], settings.ocrfix);
+  ocrKey = ocrKeyOf(app.state.glossary ? app.state.glossary.terms : []);
   if (fixed.docs) indexTrace.on && indexTrace.info("OCR corrected:", fixed.fixes, "words in", fixed.docs, "images");
   corpus.setDictionary(app.state.glossary ? app.state.glossary.terms : []);
   await corpus.build({
     k: settings.k,
     min: settings.min,
     pause,
-    progress: (d, n) => app.emit("busy", { text: app.t("load.relating", { done: d.toLocaleString(app.lang), total: n.toLocaleString(app.lang) }), done: d, total: n }),
+    progress: (d, n) => app.emit("busy", { phase: "relating", text: app.t("load.relating", { done: d.toLocaleString(app.lang), total: n.toLocaleString(app.lang) }), done: d, total: n, kinds: { ...kinds }, first: !app.corpus }),
   });
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
@@ -630,7 +655,7 @@ app.actions.set = async (name, value) => {
     applyLook();
     app.emit("look");
   } else if (name === "trace") traceSet(value ? "on" : "off");
-  else if (name === "ocrfix") await recorrect();
+  else if (name === "ocrfix") await app.actions.useTerms(app.state.glossary ? app.state.glossary.terms : []);
   else if ((name === "min" || name === "k") && app.corpus) {
     await app.corpus.relate({ k: settings.k, min: settings.min, pause });
     app.emit("edges");

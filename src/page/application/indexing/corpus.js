@@ -7,7 +7,7 @@
 // and the space is made again. `semantic` finds documents by meaning, `searchFused` joins that to the words' search.
 
 import { passagesOf } from "../../domain/document/index.js";
-import { termNames } from "../../domain/glossary/index.js";
+import { ownNames } from "../../domain/glossary/index.js";
 import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaExplain, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
@@ -57,14 +57,18 @@ export class Corpus {
 
   /**
    * The dictionary's terms: each term whose name or synonym is one index term is folded into its concept. The latent
-   * space is made again when there is an index.
+   * space is made again when there is an index, unless `o.space` is false (the caller makes it, or builds the whole
+   * corpus again). The space is the dictionary's own names': the standard columns a term is given (IT meta) are found
+   * from the space, so they do not make it again.
    * @param {{ id: number, name: string }[]} terms
+   * @param {{ space?: boolean }} [o]
+   * @returns {boolean} whether the space is to be made again (made, unless `o.space` is false)
    */
-  setDictionary(terms) {
+  setDictionary(terms, o = {}) {
     /* the same names and definitions make the same space: a dictionary told again (its page drawn, a term's note
-       edited) does not cost the space again */
-    const key = (terms || []).map((t) => `${t.id}\u0001${termNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
-    if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return; }
+       edited, its standards given) does not cost the space again */
+    const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
+    if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return false; }
     this.dictKey = key;
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.dictTerms = terms || [];
@@ -73,12 +77,13 @@ export class Corpus {
     for (const t of terms || []) {
       const concept = "\u2237" + t.id;
       this.conceptNames.set(concept, t.name);
-      for (const name of termNames(t)) {
+      for (const name of ownNames(t)) {
         const ws = termsOf(name);
         if (ws.length === 1 && !this.fold.has(ws[0])) this.fold.set(ws[0], concept);
       }
     }
-    if (this.index) this.buildSemantic();
+    if (this.index && o.space !== false) this.buildSemantic();
+    return true;
   }
 
   /** The latent space of the documents, the dictionary's concepts folded in; told to the console (trace "meaning"). */
@@ -115,7 +120,7 @@ export class Corpus {
       if (ps.length >= 2) for (const p of ps) { const v = vectorOf(termsOf(p.text)); if (v.size) rows.push({ doc: i, vector: v }); }
       if (rows.length === before) rows.push({ doc: i, vector: this.index.vectors[i] });
     });
-    for (const t of this.dictTerms || []) if (t.about) rows.push({ doc: -1, vector: vectorOf(termsOf([...termNames(t), t.about].join(" "))) });
+    for (const t of this.dictTerms || []) if (t.about) rows.push({ doc: -1, vector: vectorOf(termsOf([...ownNames(t), t.about].join(" "))) });
     return rows;
   }
 
