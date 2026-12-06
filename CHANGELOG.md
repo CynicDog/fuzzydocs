@@ -14,12 +14,17 @@ Semantic Versioning.
 
 ### Added
 
+- The insurer corpus grown to a committed shared drive of 522 files (`fixtures/insurer/drive`): 125 SQL files (102 of
+  them queries that join by the estate's 86 declared relationships, held to them by the checker), 89 written documents
+  (committees, minutes, audits, emails, reports), and records made from each record's own data (monthly packs, broker
+  statements, claim files with scans, policy schedules and renewal notices, bordereaux, dashboards); Office files
+  complete enough for Office to open, PDFs and images printed by Chromium.
 - An English enterprise corpus of a fictional Irish non-life insurer, Kestrelmoor Insurance DAC (`fixtures/insurer`,
   `npm run corpus:insurer`): a simulated world whose books tie (claims, reinsurance, IFRS 17, Solvency II, the ledger),
   seven databases in four dialects with their schema and personal data columns, about fifty documents written by the
   company's people and held to the facts, SQL held to the databases by metchurial-js, and records kept as data (a
   pain.001.001.09 payment file valid against the ISO 20022 schema; the Solvency II disclosure templates).
-- A built-in insurance (non-life) dictionary of 188 terms beside the enterprise standard, written to ISO 704:2000.
+- A built-in insurance (non-life) dictionary of 191 terms beside the enterprise standard, written to ISO 704:2000.
 - Settings › Privacy offers a built-in example of the schema and the sensitive file (the insurer's).
 - SQL dialects guessed from SQL Server's exporter marks (EXEC sp_…, N'…', NVARCHAR, APPLY) and db2look's CONNECT TO.
 - The Terms page's two left panels (the menus and the dictionary's index) sized by dragging their grips (or the

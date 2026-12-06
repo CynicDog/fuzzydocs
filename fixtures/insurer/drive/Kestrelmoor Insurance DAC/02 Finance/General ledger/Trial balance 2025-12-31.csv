@@ -1,0 +1,28 @@
+account,account_name,balance_eur
+1000,Cash at bank,50672778.94
+1100,Debt securities at FVOCI,456222310.94
+1150,Investment funds at FVTPL,32220756.75
+1300,Reinsurance contract assets,10958305.22
+1500,Intangible assets (software),41900000
+1600,"Property, equipment and right-of-use assets",16400000
+1800,Other assets,16800000
+2100,Insurance contract liabilities: liability for remaining coverage,-98199145.14
+2200,Insurance contract liabilities: liability for incurred claims,-190795223.41
+2600,Other liabilities,-35900000
+2700,Lease liabilities,-14200000
+3000,Share capital,-120000000
+3100,Share premium,-35000000
+3200,"Retained earnings (opening, after dividends)",-127783121.4
+3300,FVOCI reserve,-4112500
+4000,Insurance revenue,-300725132.12
+5000,Insurance service expenses: claims incurred,235319237.31
+5100,Insurance service expenses: claims handling,22620700
+5200,Insurance service expenses: attributable administration,19701900
+5300,Insurance service expenses: amortisation of acquisition cash flows,47494174.31
+5500,Allocation of reinsurance premiums,21204334.67
+5600,Amounts recovered from reinsurance,-41801401.33
+6000,Net investment income,-14130098.4
+6100,Insurance finance expenses,5485878.19
+6200,Reinsurance finance income,-74806.23
+7000,Other operating expenses (non-attributable),5837600
+8000,Income tax expense,-116548.3

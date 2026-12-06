@@ -1,0 +1,18 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-02521,Nieuwe Maas Assuradeuren B.V.,2025-06-01,INNSA,NLRTM,HS 8471,Computers and units thereof,EXW,168000,0.00181,304.08
+KM-MAR-CERT-25-02549,Delfshaven Makelaardij B.V.,2025-06-02,SGSIN,DEHAM,HS 8517,Telephone sets and network equipment,EXW,316900,0.00115,364.44
+KM-MAR-CERT-25-02535,Waalhaven Cargo Verzekeringen B.V.,2025-06-04,IEDUB,IEORK,HS 6203,Men's suits and trousers,FCA,57700,0.00112,64.62
+KM-MAR-CERT-25-02542,Waalhaven Cargo Verzekeringen B.V.,2025-06-04,USNYC,NLRTM,HS 2204,Wine of fresh grapes,FOB,108800,0.00199,216.51
+KM-MAR-CERT-25-02514,Delfshaven Makelaardij B.V.,2025-06-05,DEHAM,DEHAM,HS 9403,Furniture,CIP,51300,0.00164,84.13
+KM-MAR-CERT-25-02563,Delfshaven Makelaardij B.V.,2025-06-05,IEORK,NLRTM,HS 0803,"Bananas, fresh",CIP,368300,0.0015,552.45
+KM-MAR-CERT-25-02605,Delfshaven Makelaardij B.V.,2025-06-05,ZADUR,NLRTM,HS 8708,Parts of motor vehicles,FCA,135300,0.00166,224.6
+KM-MAR-CERT-25-02598,Waalhaven Cargo Verzekeringen B.V.,2025-06-06,IEORK,IEDUB,HS 3004,Medicaments in measured doses,FCA,84400,0.00123,103.81
+KM-MAR-CERT-25-02577,Nieuwe Maas Assuradeuren B.V.,2025-06-11,SGSIN,NLRTM,HS 6203,Men's suits and trousers,DAP,95200,0.00091,86.63
+KM-MAR-CERT-25-02570,Nieuwe Maas Assuradeuren B.V.,2025-06-16,ZADUR,NLRTM,HS 3004,Medicaments in measured doses,CIF,73800,0.00166,122.51
+KM-MAR-CERT-25-02591,Waalhaven Cargo Verzekeringen B.V.,2025-06-17,TRMER,NLRTM,HS 0803,"Bananas, fresh",DAP,124200,0.00218,270.76
+KM-MAR-CERT-25-02556,Nieuwe Maas Assuradeuren B.V.,2025-06-20,SGSIN,NLRTM,HS 3004,Medicaments in measured doses,CIF,227600,0.00128,291.33
+KM-MAR-CERT-25-02584,Delfshaven Makelaardij B.V.,2025-06-22,IEORK,NLRTM,HS 0803,"Bananas, fresh",CIP,82100,0.00138,113.3
+KM-MAR-CERT-25-02500,Nieuwe Maas Assuradeuren B.V.,2025-06-25,KRPUS,IEDUB,HS 8517,Telephone sets and network equipment,FCA,277000,0.00158,437.66
+KM-MAR-CERT-25-02528,Waalhaven Cargo Verzekeringen B.V.,2025-06-25,ZADUR,DEHAM,HS 8471,Computers and units thereof,FOB,42200,0.00116,48.95
+KM-MAR-CERT-25-02612,Delfshaven Makelaardij B.V.,2025-06-25,IEDUB,NLRTM,HS 2204,Wine of fresh grapes,FOB,69300,0.00108,74.84
+KM-MAR-CERT-25-02507,Nieuwe Maas Assuradeuren B.V.,2025-06-26,USNYC,IEORK,HS 0901,Coffee,EXW,860900,0.00093,800.64

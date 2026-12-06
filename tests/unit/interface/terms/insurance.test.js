@@ -18,7 +18,7 @@ const namesOf = (t) => [t.name, t.korean, ...t.synonyms].map(normalName);
 
 test("every term is made, under a subject area and a subject, in the enterprise dictionary's shape", () => {
   assert.equal(terms.length, INSURANCE_COUNT);
-  assert.ok(terms.length >= 150 && terms.length <= 190, `${terms.length} terms`);
+  assert.ok(terms.length >= 150 && terms.length <= 220, `${terms.length} terms`);
   assert.equal(INSURANCE_TERMS.length, 9, "nine subject areas");
   for (const t of terms) assert.equal(t.path.length, 2, t.name);
   assert.deepEqual(INSURANCE_SHAPE, ENTERPRISE_SHAPE);
@@ -101,6 +101,8 @@ const GENERAL = [
   "Title",
   /* the value of an investment holding: no longer a synonym of Market Size */
   "Market Value",
+  /* the lakehouse's customer and complaint attributes: general business terms */
+  "Birth Year", "Customer Since Date", "Complaint Count", "Customer Tenure",
 ];
 
 test("each insurance concept a column's remarks name in the insurer's registry is a term, named as the remark", () => {
