@@ -924,7 +924,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Schema › 카탈로그 on the corporate corpus, master and detail: no page scroll, the list and the table picked each scroll on their own; a table picked keeps the list where it was and opens at its top; ↑ and ↓ pick; a box finds tables; a joined table and a relationship's table open on a click, put in the list's view; 표준 컬럼's list never scrolls sideways", async ({ browser }) => {
+  ["Schema › 카탈로그 on the corporate corpus, master and detail: no page scroll, the list and the table picked each scroll on their own; a table picked keeps the list where it was and opens at its top; ↑ and ↓ pick; a box finds tables; a joined table and a relationship's table open on a click, put in the list's view; 표준 컬럼 laid out the same, its filters kept above, its list never scrolling sideways", async ({ browser }) => {
     const { execFileSync } = await import("node:child_process");
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
@@ -967,11 +967,11 @@ export const tests = [
     assert.equal(await page.evaluate(() => document.activeElement.matches(".gitem.on")), true);
     assert.equal(await body.evaluate((el) => el.scrollTop), 0, "another table opens at its top");
     /* the box finds tables as typed, the page not drawn again */
-    await page.locator("#termsview input[data-gcat-find]").pressSequentially("cust");
+    await page.locator("#termsview input[data-gmd-find]").pressSequentially("cust");
     const shown = await page.$$eval("#termsview .glist .gitem", (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.gtable));
     assert.ok(shown.length > 0 && shown.every((k) => /cust/i.test(k)), shown.join());
-    assert.equal(await page.evaluate(() => document.activeElement.matches("input[data-gcat-find]")), true);
-    await page.fill("#termsview input[data-gcat-find]", "");
+    assert.equal(await page.evaluate(() => document.activeElement.matches("input[data-gmd-find]")), true);
+    await page.fill("#termsview input[data-gmd-find]", "");
     const inView = () => page.evaluate(() => { const l = document.querySelector("#termsview .glist"), o = l.querySelector(".gitem.on"), a = l.getBoundingClientRect(), b = o.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; });
     /* a joined table opens on a click, put in the list's view */
     await page.click('#termsview button[data-gtable*="MART_CUST_MON"]');
@@ -988,8 +988,30 @@ export const tests = [
     assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="catalog"]', "aria-pressed"), "true");
     assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), relTo);
     assert.ok(await inView());
-    /* 표준 컬럼: its list wraps or cuts its words, never scrolls sideways, at any width */
+    /* 표준 컬럼, master and detail as the catalog is: no page scroll, its filters above the workspace */
     await page.click('#termsview .tdsub[data-govsub="meta"]');
+    assert.ok(await page.evaluate(() => { const m = document.querySelector("#termsview .tmain"); return m.scrollHeight <= m.clientHeight; }), "no page scroll");
+    assert.ok(await list.evaluate((el) => el.scrollHeight > el.clientHeight), "the standards scroll inside their list");
+    assert.equal(await page.locator("#termsview .gmd-pane .gpane-body").evaluate((el) => getComputedStyle(el).overflowY), "auto");
+    const filtersTop = await page.locator("#termsview .gfilter").evaluate((el) => el.getBoundingClientRect().top);
+    /* a standard picked low in the list: the list kept where it was, the filters where they were */
+    const stdTop = await list.evaluate((el) => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+    const lastStd = page.locator("#termsview .glist button[data-gstd]").last();
+    const std = await lastStd.getAttribute("data-gstd");
+    await lastStd.click();
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gstd"), std);
+    assert.equal(await list.evaluate((el) => el.scrollTop), stdTop);
+    assert.equal(await page.locator("#termsview .gfilter").evaluate((el) => el.getBoundingClientRect().top), filtersTop);
+    /* ↑ picks the one above; the box finds standards by name */
+    const stds = await page.$$eval("#termsview .glist button[data-gstd]", (bs) => bs.map((b) => b.dataset.gstd));
+    await page.focus("#termsview .glist .gitem.on");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gstd"), stds[stds.length - 2]);
+    await page.locator("#termsview input[data-gmd-find]").pressSequentially("tel");
+    const found = await page.$$eval("#termsview .glist .gitem", (bs) => bs.filter((b) => b.offsetParent).map((b) => b.textContent));
+    assert.ok(found.length > 0 && found.every((x) => /tel/i.test(x)), found.join());
+    await page.fill("#termsview input[data-gmd-find]", "");
+    /* its list wraps or cuts its words, never scrolls sideways, at any width */
     for (const width of [1280, 1000, 760, 420]) {
       await page.setViewportSize({ width, height: 700 });
       const [sw, cw] = await list.evaluate((el) => [el.scrollWidth, el.clientWidth]);
