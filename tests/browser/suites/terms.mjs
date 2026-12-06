@@ -97,6 +97,56 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Graph: a term's ⋯ in the side panel opens its menu (its page, its documents lit, its name copied), closed by a scroll; the reader's 용어 tab lists the document's terms, lights one's documents, ↗ opens its page", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#navbar button[data-view="graph"]');
+    await page.click('#sideseg button[data-side="terms"]');
+    const row = page.locator("#sideterms [data-tsterm]:not(.none)").first();
+    const id = Number(await row.getAttribute("data-tsterm")), name = await row.locator(".tsname").textContent();
+    /* its ⋯: the menu, under the button */
+    await row.hover();
+    await row.locator("button[data-tsmore]").click();
+    const menu = page.locator(".tmenu:has([data-tsmenu])");
+    assert.ok(await menu.isVisible());
+    assert.deepEqual(await menu.locator("button").evaluateAll((bs) => bs.map((b) => b.dataset.tsmenu)), ["page", "light", "copy"]);
+    /* a scroll of the list closes it */
+    await page.evaluate(() => { const el = document.querySelector("#sideterms .tsscroll"); el.scrollTop = 40; el.dispatchEvent(new Event("scroll")); });
+    await page.waitForFunction(() => document.querySelector(".tmenu:has([data-tsmenu])").hidden);
+    /* opened again by a right click: its documents lit from it, then its page */
+    await row.click({ button: "right" });
+    await menu.locator('[data-tsmenu="light"]').click();
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
+    const doc = await page.evaluate(() => [...FUZZYDOCS.app.state.matches][0]);
+    await row.click({ button: "right" });
+    await menu.locator('[data-tsmenu="page"]').click();
+    await page.waitForSelector("#termsview .tname1");
+    assert.equal((await page.textContent("#termsview .tname1")).startsWith(name), true, "the term's page");
+    /* the reader's 용어 tab, right after 키워드: the document's terms, the one lit among them */
+    await page.click('#navbar button[data-view="graph"]');
+    await page.evaluate((d) => FUZZYDOCS.app.select(d), doc);
+    const tabs = await page.$$eval("#rtabs button", (bs) => bs.map((b) => b.dataset.tab));
+    assert.equal(tabs[tabs.indexOf("keywords") + 1], "terms");
+    await page.click('#rtabs button[data-tab="terms"]');
+    assert.ok((await page.locator("#rbody button[data-rterm]").count()) > 0);
+    assert.ok((await page.locator(`#rbody button[data-rterm="${id}"]`).count()) === 1, "the term lit is one of the document's");
+    /* picked, its documents lit; again, let go */
+    await page.click(`#rbody button[data-rterm="${id}"]`);
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
+    assert.equal(await page.getAttribute(`#rbody button[data-rterm="${id}"]`, "aria-pressed"), "true");
+    await page.click(`#rbody button[data-rterm="${id}"]`);
+    await page.waitForFunction(() => !FUZZYDOCS.app.state.query);
+    await page.click(`#rbody button[data-rtermpage="${id}"]`);
+    await page.waitForSelector("#termsview .tname1");
+    assert.equal((await page.textContent("#termsview .tname1")).startsWith(name), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: 컬럼으로 사용된 문서 a page at a time: page numbers, 10 rows first, 30, 50, 100 or all from a menu", async ({ browser }) => {
     const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
