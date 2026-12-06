@@ -2327,7 +2327,7 @@ function hangulBigrams(word) {
 // Date, order_date, ORDER-DATE, orderdate), at the start of a word, with any ending after (dates, 일자는). A word
 // followed by "by" is a query's keyword (ORDER BY, GROUP BY, PARTITION BY), not the name.
 
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * @param {string} name
@@ -2336,7 +2336,7 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function phrasePattern(name) {
   const words = String(name || "").toLowerCase().match(/[\p{L}\p{N}]+/gu);
   if (!words) return null;
-  return new RegExp(`(?<![\\p{L}\\p{N}])${words.map(escape).join("[\\s_\\-./]*")}(?![\\p{L}\\p{N}]*\\s+by(?![\\p{L}\\p{N}]))`, "giu");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${words.map(literal).join("[\\s_\\-./]*")}(?![\\p{L}\\p{N}]*\\s+by(?![\\p{L}\\p{N}]))`, "giu");
 }
 
 /**
