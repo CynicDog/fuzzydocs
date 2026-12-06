@@ -8964,7 +8964,7 @@ class Corpus {
   setDictionary(terms, o = {}) {
     /* the same names and definitions make the same space: a dictionary told again (its page drawn, a term's note
        edited, its standards given) does not cost the space again */
-    const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
+    const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.about || ""}`).join("\u0003");
     if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return false; }
     this.dictKey = key;
     /* the word pairs of the dictionary's names written in Latin letters (order date: order → date): a document's are
@@ -11239,10 +11239,13 @@ function createApp() {
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
     privacy: { on: false, masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },
-    /** Text with the sensitive values in it masked, while masking is on. */
-    mask(s) {
+    /**
+     * Text with the sensitive values in it masked, while masking is on, or `always`: text that leaves the page (to an AI
+     * model or service) is masked whether or not the screen's masking is on.
+     */
+    mask(s, always = false) {
       const p = app.privacy;
-      if (!p.on) return String(s ?? "");
+      if (!p.on && !always) return String(s ?? "");
       const v = p.masker && p.masker.size ? p.masker.text(s) : String(s ?? "");
       return p.forms && p.forms.kinds.length ? p.forms.text(v) : v;
     },
@@ -11770,11 +11773,11 @@ function aiTurnsOf(app, changed) {
       const ps = c.passages(r.doc);
       const p = (r.passage && ps.find((x) => x.at === r.passage.at && x.place.kind === r.passage.place.kind)) || ps[0];
       if (!p) continue;
-      out.push({ doc: r.doc, at: p.at, file: c.docs[r.doc].path, place: placeText(app, p.place), text: app.mask(p.text.slice(0, AI_PASSAGE_CHARS)) });
+      out.push({ doc: r.doc, at: p.at, file: c.docs[r.doc].path, place: placeText(app, p.place), text: app.mask(p.text.slice(0, AI_PASSAGE_CHARS), true) });
     }
     return out;
   };
-  const prompt = (t, list) => promptFor(app.mask(t.question), list);
+  const prompt = (t, list) => promptFor(app.mask(t.question, true), list);
   const download = (text, name) => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" })), a = document.createElement("a");
     a.href = url;
@@ -11814,7 +11817,7 @@ function aiTurnsOf(app, changed) {
     try {
       let list = t.cands;
       if (p.embed && list.length > AI_ANSWER_PASSAGES) {
-        const [q] = await p.embed([app.mask(t.question)], "query"), vs = await p.embed(list.map((x) => x.text), "passage");
+        const [q] = await p.embed([app.mask(t.question, true)], "query"), vs = await p.embed(list.map((x) => x.text), "passage");
         list = blendByVectors(list, q, vs);
       }
       t.sent = list.slice(0, AI_ANSWER_PASSAGES);
@@ -22113,7 +22116,7 @@ app.actions.useTerms = async (terms, o = {}) => {
 };
 app.on("glossary", (g) => { app.actions.useTerms(g ? g.terms : []); bridgeSensitive(); refreshPrivacy(); });
 app.on("corpus", () => { layOutSchema(); refreshPrivacy(); });
-/* masking is on unless turned off, for this session only */
+/* the screen's masking, off until turned on, for this session only; text sent to an AI is masked either way */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
 
 let pool = null;

@@ -231,7 +231,7 @@ app.actions.useTerms = async (terms, o = {}) => {
 };
 app.on("glossary", (g) => { app.actions.useTerms(g ? g.terms : []); bridgeSensitive(); refreshPrivacy(); });
 app.on("corpus", () => { layOutSchema(); refreshPrivacy(); });
-/* masking is on unless turned off, for this session only */
+/* the screen's masking, off until turned on, for this session only; text sent to an AI is masked either way */
 app.actions.setMasking = (on) => { app.privacy.on = !!on; app.emit("privacy"); };
 
 let pool = null;

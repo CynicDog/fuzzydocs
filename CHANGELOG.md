@@ -134,6 +134,10 @@ Semantic Versioning.
 
 ### Fixed
 
+- Text sent to an AI model or service (the question, the passages, the texts embedded) is masked always, not only while
+  the screen's masking is on, which it is not when the page opens.
+- Editing only a term's definition now remakes the space of meaning: its cache key read `definition`, where terms keep
+  `about`.
 - A term's name is found as a whole word at both ends, in the overview's mentions as everywhere else: "ar" (Accounts
   Receivable) is no longer counted in "are" or "area", "order" in "border" or "ordered", 출재 in 출재율. Only a plural
   or possessive may follow a name in Latin letters, and only a particle or an ending a Korean one; a name of three
