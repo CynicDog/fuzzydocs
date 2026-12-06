@@ -5,7 +5,8 @@ term goes in, its synonyms, and the columns no term names; the numbers before an
 why; and what is still wrong. The numbers are written by `node tools/eval/suggest.mjs` into the [evaluation
 report](07-term-suggestions-report.md); the ones quoted here are copied from it. Where the form and the panel sit in
 the page is in [Business terms](05-business-terms.md#putting-a-term-in); the space of meaning the *meaning* signal
-reads is in [The meaning space (LSA)](04-meaning-space.md).
+reads is in [The meaning space (LSA)](04-meaning-space.md). It also covers how a term's [inferred mentions](#inferred-mentions) were
+measured: forms the dictionary does not list, put forward on a term's page.
 
 Previous: [Dictionary principles](06-dictionary-principles.md). Next: [Data governance](08-data-governance.md).
 
@@ -312,11 +313,97 @@ fitted on the other two parts helped two rotations and hurt the third (Insurance
   for it: a few tens of milliseconds on the insurer folder. The case of the folder's words is counted once per folder,
   for the proper-name test.
 
+## Inferred mentions
+
+A term's page puts forward forms of the term its dictionary does not list, where the context says they are the term
+([Business terms](05-business-terms.md#inferred-mentions)). `node tools/eval/inferred.mjs --books <folder>` measures
+them and writes the [inferred mentions report](07-term-suggestions-inferred-report.md); the numbers below are copied
+from it. The hand labels are in `tools/eval/inferred-labels.json`.
+
+### The protocol
+
+The corpus is the insurer folder (`fixtures/insurer`, English and Korean, 1,381 documents, images not read) with the
+built-in dictionary and the Kestrelmoor schema's standard words; and, as an out-of-domain sample, 40 PDF books on
+computing (ANTLR, distributed systems, Spark, Trino, asyncio, the theory of computation, database internals,
+terminology work), each five times, 27 million characters. Three runs:
+
+- **Held-out synonyms.** Each term's synonyms written like an abbreviation (one token: a code with `_` or `-`, or its
+  letters, in order, those of another of its names, from its first letter, two or more fewer, and not a word of it) or
+  like a typo (five letters or more, one or two edits from another of its names) are taken out of the dictionary, all
+  at once, and the space of meaning is made without them. The test is broader than the form rules, so the recall says
+  what the rules miss. A held-out synonym the folder writes is to come back as its term's candidate.
+- **Injected typos.** 160 terms, by a seeded draw among those whose name the folder writes, each given a one-edit typo of
+  the longest word of its name (a random edit at a random place, never a word the folder has) in one or two documents,
+  in memory; the documents are cut into words again and the corpus made again. The typo is to come back.
+- **The books**, with the whole dictionary: what is put forward in a folder that is not about its business.
+
+The weights are fitted on the labelled candidates of two parts of the dictionary (business; finance and risk;
+insurance) and tested on the third, all three ways; the threshold, the calibration and the precision are those
+out-of-fold. The shipped weights (`INFERRED_WEIGHTS`) are fitted on all of them, and the report says whether the code
+holds them.
+
+### Labelling
+
+A candidate (a term and a form with a context) is true when it is a held-out synonym or an injected typo of its term,
+and false when it is another term's held-out synonym. Every other candidate, 192 of 426, was labelled by hand from its
+place, by meaning: true when the place writes the term's concept (`'CUS' customer request` for Customer, `PERIL_CD` for
+Cause of Loss Code, "Polciy Status Code" for Insurance Contract, LDAP's `OU` for Organizational Unit), false otherwise:
+a person's initials, an alias, an acronym of something else, or a related but other concept (`RPT_DT` is the adjuster's
+report date, not the notification date; "Excgss of Loss" is excess of loss, not the excess). Each label says why. One
+person labelled them; some of the true typos are injected ones seen by another term (Ptyment in "Claim Ptyment Amount",
+for Payment).
+
+### The numbers
+
+- **Precision:** at the chosen threshold, `INFERRED_SHOW`, 0.35, the lowest whose out-of-fold shown precision is 0.9 or
+  more, 249 of 272 shown candidates are true (91.5%): 248 of 270 in the insurer folder, 1 of 2 in the books. At 0.9 it
+  is 97.4%.
+- **Held-out synonyms:** of the 222 written in the folder, 55.0% are found as a form, 38.3% with a context, 36.0% shown
+  (abbreviation-like 38.9%; typo-like 5.3%, mostly spellings a folder writes throughout, such as amortisation, which
+  the rarity rule leaves out on purpose).
+- **Injected typos:** 62.5% shown; 80.8% of those keeping the first letter and the last two (94.2% found as a form).
+
+| confidence (out-of-fold) | candidates | mean confidence | share true |
+| --- | ---: | ---: | ---: |
+| 0.0–0.2 | 135 | 0.06 | 3.7% |
+| 0.2–0.4 | 25 | 0.30 | 24.0% |
+| 0.4–0.6 | 16 | 0.49 | 68.8% |
+| 0.6–0.8 | 38 | 0.71 | 81.6% |
+| 0.8–1.0 | 212 | 0.96 | 95.8% |
+
+### Noise and its filters
+
+| noise | example | filter |
+| --- | --- | --- |
+| a prefix that is a word | cut, art, court, custom, broke, claim | the prefix and skeleton rules |
+| a query's alias or qualified column | c.clsd_dt, HD.FIRST_NAME, RR.RAISED_AMT | dotted tokens are no form; capitals before `.` are an alias |
+| a query's keyword or type | INT, SET, END | a reserved list |
+| people's initials in change logs | 2025-03-14 DL First version | capitals after a date |
+| a common word as a truncation or standard abbreviation | set, act, pre, art, GIVE | capitals only, and only as a code |
+| an acronym of something else | CDN, BAN, SFS, DES, CRL in the books | the document spells it out as other words |
+| another form of the word as a typo | complain, treats, reinsured, 사고월 | the last two letters, the last syllable |
+| a real word as a typo | spare, slate, saves, older, assumed, 실계약 | rare in the folder; the word written right in the document |
+| a typo inside another term's name | Email Addjress for Postal Address | corrected, it is the other term's longer name |
+| generic names as the subject's | Code, Date, Name near anything | names in a quarter of the documents or more do not count |
+| a term the folder never writes, near anything in meaning | Representative Name in the books | no meaning signal unless the term is written |
+
+### What is still wrong
+
+- **The term's letters, another concept.** `CLM_ID` is a claim's key, not its number; `VAL_DT` the valuation date, not
+  the payment date; two-letter initialisms that happen to fit (`LP` lapsed).
+- **Another term's synonym**, hidden by the held-out run, is counted false; in use, a form that is another term's name is
+  never put forward.
+- **Recall by design.** Two-letter pieces that are not a word's first and last consonant (`br` of branch) come only
+  through the IT meta's standard words; a word cut short in lower case in prose is never shown; spellings a folder
+  writes throughout are no typos; abbreviations written as separate words ("acct rec") are not looked for.
+- **Injected typos are non-words** by construction, easier than real slips.
+
 ## Rerunning
 
 ```
 node tools/eval/suggest.mjs            # docs/07-term-suggestions-report.md
 node tools/eval/suggest.mjs --fresh    # the signals measured again
+node tools/eval/inferred.mjs --books <folder of PDF books>    # docs/07-term-suggestions-inferred-report.md
 ```
 
 The cache keys hold the folder's files and the code that makes the signals. The shipped constants (the `export const`

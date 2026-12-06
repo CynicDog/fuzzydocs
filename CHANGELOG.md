@@ -23,6 +23,16 @@ Semantic Versioning.
   (and by hand): `tools/docs/wiki.mjs` writes each doc as a page, links to docs as wiki links with their anchors and
   links to code as github.com addresses, with Home, a sidebar in reading order and a footer saying where to edit. The
   wiki needs its first page created once in the web UI.
+- **Inferred mentions** on a term's page (추정 언급): the forms of a term its dictionary does not list, an
+  initialism (AR, IBNR), an abbreviation (cust_no, rsrv_typ_cd), a word cut short as a code (CUS, rcvbl), a standard
+  abbreviation (the 공통표준's CO_NM, the IT meta's words joined), or a typo (ordre, Polciy), put forward only where the
+  place says it is the term: the passage near the term in meaning, its name or its subject's terms nearby, a column among
+  its subject's columns. Each shows where it is written, the evidence and a calibrated confidence; **Add as synonym**
+  makes it an exact name, **Not this** dismisses it for the term, kept with the dictionary, both with an undo. They are
+  a tier apart: the exact counts, the documents lit, the bridge and the pivot are unchanged. Found from the index's
+  words and postings when a term's page opens, and kept: 5 to 40 ms of a term's page on 40 PDF books (27 million
+  characters). Measured on the insurer folder by held-out synonyms, injected typos and a hand-labelled sample, the
+  shown precision at the chosen threshold is 0.9 or more (docs/05-business-terms.md, docs/07-inferred-mentions-report.md, tools/eval/inferred.mjs).
 - The built-in **Enterprise Business Dictionary in Korean.** Every term has a Korean definition and note, written by
   KS X ISO 704 as a Korean standard writes them (one noun phrase, the broader concept last; the note in sentences), the
   Korean sources they follow (보험업법 and its 시행령, 보험업감독규정, 상법 보험편, 개인정보 보호법, the tax laws,

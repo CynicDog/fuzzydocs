@@ -203,6 +203,67 @@ counts: a search's typo tolerance would find "Order Date" in every query with `O
   documents (`docsOfTerm`, `src/page/interface/app/termdocs.js`);
 - the folder's index of terms to documents is kept while the terms' names are the same.
 
+### Inferred mentions
+
+A folder also writes terms in forms the dictionary does not list: AR in a receivables memo, `CUST_NO` and `rcvbl` in a
+schema, "Polciy Status Code" in a catalogue. A term's page shows them under **추정 언급 / Inferred mentions**, a second
+tier apart from the exact one (`src/page/domain/inferred/`, `src/page/application/glossary/inferred.js`).
+
+- **Two tiers.** The exact names above alone feed the counts, the documents a term lights, the bridge and the pivot. An
+  inferred mention changes none of them. Each inferred form shows where it is written (a document and a snippet of the
+  passage, or a column), why it is a form of the term, the evidence of each place and a confidence.
+- **Confirm or dismiss.** **Add as synonym** (유사어로 추가) puts the form in the term's synonyms in the dictionary in
+  use: it is then an exact name, counted like the others. **Not this** (아님) dismisses the form for the term, kept with
+  the dictionary (in the browser and in its JSON as `dismissed`, by record), never put forward again. Both can be undone
+  from the page.
+
+A word is put forward only when its letters could be the term (a **form**) and the place it is written says it is (a
+**context**). The forms, made from each of the term's names written as words:
+
+| kind | what | examples |
+| --- | --- | --- |
+| initialism | the first letters of the name's words, stop words aside or kept; in Hangul, the initial consonants (초성) of three syllables or more | AR, IBNR, CSM, DOB |
+| abbreviation | each word, in order, cut to a prefix of four letters at most, to its first letter and half its consonants, to a prefix and one consonant, to a convention (no, id, txn, qty) or to its initial; the pieces apart (`_`, `-`, a space) or run together when one is more than a prefix | cust_no, CUSTNO, GWP_AMT, rsrv_typ_cd |
+| truncation | a one-word name cut to three letters or more, three or more left out | rcvbl, recv, acct, CUS |
+| standard abbreviation | the term's 공통표준 abbreviation; its names cut into the IT meta's standard words, joined by their abbreviations | CO_NM, ACDNT_YR; 고객 + 번호 → CUST_NO |
+| typo | one edit from a word of a name, two from nine letters or more, the first letter kept; Hangul by its letters, the letters people mix up half | ordre, telephnoe, 메출액 |
+
+Never a form: a word the letters spell (`cut` of customer, `court` of counterparty, a two-letter piece that is not a
+word's first and last consonant, a prefix of five letters or more); a query's keyword or type (`INT`, `SET`) or a
+dotted alias (`c.clsd_dt`); another form of the word (orders, ordered, complain of complaint, treats of treaty; in
+Hangul a changed last syllable: 사고월 of 사고일); a typo in more than two documents or 0.2% of the folder, or in more
+than a fifth as many as the word it mistypes (`spare` of share); a name or synonym of any term.
+
+The context of each place, from the 600 characters around it (`WINDOW`, 300 either side):
+
+- **meaning:** the cosine of the passage with the term's names in the space of meaning, only when the folder writes the
+  term at all;
+- **near:** a name of the term in the passage (1), or within its section (0.5; `SECTION`, 3,000 characters either side);
+- **subject:** names of other terms of its subject in the passage, leaving out names whose words are in a quarter of the
+  documents (Code, Date, Name);
+- **column**, for a header: the share of its table's named columns that are of the term's subject (half for its subject
+  area), halved when its values are not of the declared kind.
+
+A place needs a context of `CONTEXT_MIN`, 0.25, and is never the term when it is a word cut short in running text (a
+truncation counts only as a code: quoted, part of a reference such as `KM-CAT-2025`, or a qualified column), an acronym
+the document spells out as other words ("augmented reality (AR)"), capitals that are an alias, a path's end or a change
+log's initials, or a typo in a document that never writes the word right or that, corrected, writes another term's
+longer name ("Email Addjress" is Email Address, not Postal Address). Initialisms, truncations and one-word standard
+abbreviations count only in capitals (AR, never "ar" or "are").
+
+A form's confidence is a logistic of its kind, whether it has two letters or fewer, its best place's signals and how
+many places it has (`INFERRED_WEIGHTS`, `src/page/domain/inferred/decide.js`); it is shown from `INFERRED_SHOW`, 0.35,
+the lowest confidence whose held-out shown precision was 0.9 or more. How it was measured is in [Term
+suggestions](07-term-suggestions.md#inferred-mentions).
+
+**Performance.** The forms come from the index, never by reading every text for every name: its words are grouped once
+by first letter (and Hangul words by last syllable), and only the group of a name's first letter is looked through. A
+form's places come from its postings, the `MAX_DOCS`, 6, documents writing it most, the first two places in each found
+with `indexOf`. A term's inferred mentions are found when its page opens, a moment after the page is drawn, and kept for
+the folder, the space of meaning and the dictionary. In Chromium they add 5 to 40 ms to a term's page the first time
+and about 2 ms after: a term's page took a median of 191 ms on the insurer folder (1,508 documents), 166 ms on its
+Korean edition and 239 ms on 40 PDF books (27 million characters), at most 321 ms.
+
 ### In the graph and the reader
 
 The graph's side panel lists the dictionary's terms by subject area and subject, each with its documents and its

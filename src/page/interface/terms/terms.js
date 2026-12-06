@@ -17,13 +17,14 @@
 //     a word clicked made the centre (./meaningmap.js).
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
-//     and its use.
+//     and its use, and its inferred mentions (application/glossary/inferred.js): forms the dictionary does not list, found after the page
+//     is drawn, each confirmed as a synonym or dismissed, with an undo.
 //   - **Shape:** its levels and fields, redrawn; the records keep their places.
 //   Its actions: export as JSON, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, formulaRuns, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
+import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -74,6 +75,8 @@ export function mountTerms(app, store, dicts) {
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
   let codeNow = null;
   let usesCache = null;
+  /* the inferred mentions' last confirm or dismiss, to undo: the dictionary before it, and what was done */
+  let inferredUndo = null, inferredJob = 0;
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
@@ -357,6 +360,8 @@ export function mountTerms(app, store, dicts) {
       ] }) + "</section>";
     }
     html += `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    /* the inferred mentions, apart from the exact ones: found once the page is drawn */
+    html += `<section class="tinferred" data-inferred-term="${t.id}"><h3>${esc(app.t("inferred.title"))}</h3><p class="thint">${esc(app.t("inferred.finding"))}</p></section>`;
     const placeText = (c) => [folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · ");
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
       { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name + " " + placeText(c), html: (c) => `${docLink(c.doc)}<div class="tsub">${esc(placeText(c))}</div>` },
@@ -374,6 +379,71 @@ export function mountTerms(app, store, dicts) {
     spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
     if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { rot: spaceRot })}</div></section>`;
     main.innerHTML = html;
+    fillInferred(t);
+  };
+
+  /* the dictionary in view's forms dismissed for a term, by its record */
+  const dismissedOf = (t) => { const d = dictOf(current); return new Set(((d && d.dismissed) || {})[t.record] || []); };
+  /* a term's inferred mentions drawn into their section, a moment after the page: found once, kept */
+  const fillInferred = (t) => {
+    const job = ++inferredJob;
+    setTimeout(() => {
+      const host = job === inferredJob && main.querySelector(`.tinferred[data-inferred-term="${t.id}"]`);
+      if (!host || !glossary || !app.corpus) return;
+      const items = inferredOf(t, app.corpus, { terms: glossary.terms, columns: cols(), words: app.meta ? app.meta.words : [], dismissed: dismissedOf(t) });
+      host.innerHTML = inferredHtml(t, items);
+    }, 0);
+  };
+  const markedHtml = (snip) => { let out = "", at = 0; for (const [a, b] of snip.marks) { out += esc(snip.text.slice(at, a)) + `<mark>${esc(snip.text.slice(a, b))}</mark>`; at = b; } return out + esc(snip.text.slice(at)); };
+  /* why a place is the term: the passage's meaning, the term's name near, its subject's terms, a column's table */
+  const evidenceHtml = (p) => [
+    p.meaning >= 0.25 ? app.t("inferred.ev.meaning", { c: p.meaning.toFixed(2) }) : "",
+    p.near === 1 ? app.t("inferred.ev.near") : p.near ? app.t("inferred.ev.section") : "",
+    p.subject ? app.t(p.subject >= 1 ? "inferred.ev.subjects" : "inferred.ev.subject") : "",
+    p.header && p.column ? app.t("inferred.ev.column", { p: Math.round(p.column * 100) }) : "",
+    p.header && p.agrees === false ? app.t("inferred.ev.kindOff") : "",
+  ].filter(Boolean).map((x) => `<span class="tinf-chip">${esc(x)}</span>`).join("");
+  /* the form as the folder writes it: at its first place, else as found */
+  const writtenOf = (m) => (m.places.find((p) => p.written) || {}).written || (m.places.find((p) => p.header) || {}).header || m.form;
+  const inferredHtml = (t, items) => {
+    const n = items.reduce((k, m) => k + m.places.length, 0), d = dictOf(current), canAdd = !!(d && d.fields.some((f) => f.role === "synonyms"));
+    const undo = inferredUndo && inferredUndo.term === t.id ? `<div class="tinf-undo" role="status"><span>${esc(inferredUndo.text)}</span><button type="button" data-inf-undo>${esc(app.t("inferred.undo"))}</button></div>` : "";
+    const forms = items.map((m) => {
+      const w = writtenOf(m), p = Math.round(m.confidence * 100);
+      const places = m.places.map((x) => `<li>${docLink(x.doc)}<span class="tinf-snip">${x.snippet ? markedHtml(x.snippet) : esc(app.t("inferred.column", { header: x.header })) + (x.where ? ` <span class="tsub">${esc(x.where)}</span>` : "")}</span><span class="tinf-ev">${evidenceHtml(x)}</span></li>`).join("");
+      return `<div class="tinf" data-inf-key="${esc(m.key)}"><div class="tinf-head"><code class="tinf-form">${esc(w)}</code><span class="tkind">${esc(app.t("inferred.kind." + m.kind))}</span>` +
+        `<span class="tinf-conf" title="${esc(app.t("inferred.confidence.why"))}"><i><b style="width:${p}%"></b></i>${esc(app.t("inferred.confidence", { p }))}</span><span class="tsub tinf-why">${esc(app.t("inferred.from", { name: m.from, why: m.why }))}</span><span class="grow"></span>` +
+        `<button type="button" class="primary" data-inf-confirm="${esc(w)}"${canAdd ? "" : " disabled"} title="${esc(app.t(canAdd ? "inferred.confirm.why" : "inferred.noSynonyms", { form: w, term: t.name }))}">${esc(app.t("inferred.confirm"))}</button>` +
+        `<button type="button" data-inf-dismiss="${esc(m.key)}" data-inf-form="${esc(w)}" title="${esc(app.t("inferred.dismiss.why", { form: w }))}">${esc(app.t("inferred.dismiss"))}</button></div>` +
+        `<ul class="tinf-places">${places}</ul>${m.docs > m.places.length ? `<p class="tsub">${esc(app.t("inferred.more", { n: m.docs }))}</p>` : ""}</div>`;
+    }).join("");
+    return `<h3>${esc(app.t("inferred.title"))} <small class="tsub">${n.toLocaleString(app.lang)}</small></h3><p class="thint">${esc(app.t("inferred.why"))}</p>${undo}` + (forms || `<p class="tnone">${esc(app.t("inferred.none"))}</p>`);
+  };
+  /* a form confirmed: added to the term's synonyms in the dictionary in view, which is put in use again, so the form
+     is an exact name from then on; a form dismissed: kept with the dictionary, never put forward for the term again */
+  const confirmInferred = (t, form) => {
+    const d = dictOf(current), f = d && d.fields.find((x) => x.role === "synonyms"), r = d && d.records.find((x) => x.id === t.record);
+    if (!f || !r) return;
+    const was = Array.isArray(r.values[f.key]) ? r.values[f.key] : [];
+    const next = putRecord(d, { ...r, values: { ...r.values, [f.key]: [...was, form] } });
+    inferredUndo = { term: t.id, prev: d, names: true, text: app.t("inferred.confirmed", { form, term: t.name }) };
+    save(next);
+    use(next);
+  };
+  const dismissInferred = (t, key, form) => {
+    const d = dictOf(current);
+    if (!d) return;
+    const dismissed = { ...(d.dismissed || {}) };
+    dismissed[t.record] = [...new Set([...(dismissed[t.record] || []), key])];
+    inferredUndo = { term: t.id, prev: d, names: false, text: app.t("inferred.dismissed", { form, term: t.name }) };
+    save({ ...d, dismissed, changed: Date.now() });
+  };
+  const undoInferred = () => {
+    const u = inferredUndo;
+    if (!u) return;
+    inferredUndo = null;
+    save(u.prev);
+    if (u.names) use(u.prev);
   };
 
 
@@ -546,6 +616,19 @@ export function mountTerms(app, store, dicts) {
   };
   for (const el of [side, indexEl]) { el.addEventListener("click", onNav); el.addEventListener("keydown", onNavKey); }
   main.addEventListener("click", async (e) => {
+    /* an inferred form confirmed, dismissed, or the last of these undone: the page drawn again where it was */
+    const inf = e.target.closest("button[data-inf-confirm], button[data-inf-dismiss], button[data-inf-undo]");
+    if (inf) {
+      const t = glossary && glossary.terms[picked];
+      if (!t) return;
+      const y = main.scrollTop;
+      if (inf.dataset.infConfirm !== undefined) confirmInferred(t, inf.dataset.infConfirm);
+      else if (inf.dataset.infDismiss !== undefined) dismissInferred(t, inf.dataset.infDismiss, inf.dataset.infForm);
+      else undoInferred();
+      render();
+      main.scrollTop = y;
+      return;
+    }
     /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
     const reg = e.target.closest("[data-register]");
     if (reg) {
