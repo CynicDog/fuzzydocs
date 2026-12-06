@@ -26,6 +26,8 @@ matching the sample folder, used by the tests.
 
 ## The built-in dictionary
 
+`docs/dictionary-lessons.md` has what building it taught about organizing a dictionary that scales.
+
 A new dictionary can start from **the enterprise standard** (`src/page/interface/terms/enterprise.js`): an English
 business dictionary of 289 terms, for a company's corpus before it has a dictionary of its own. It is not taken from one
 published vocabulary. The open ones that cover a company's everyday concepts either forbid redistribution or derivative

@@ -14,6 +14,8 @@ Semantic Versioning.
 
 ### Added
 
+- `docs/dictionary-lessons.md`: lessons from building the enterprise dictionary about organizing meaning so it scales,
+  from terminology, library science and data modelling.
 - A dictionary's README: Markdown kept with the dictionary (and in its JSON), shown first among its views (README |
   개요 | 용어 입력 | JSON) and edited in place. The enterprise standard's says where it came from: why it is written
   rather than copied, the models its subject areas follow, how each term is written, and its references.
