@@ -1,0 +1,309 @@
+# Business terms
+
+This document covers the business dictionary in the page: the shapes a dictionary is read in, the built-in
+Enterprise Business Dictionary, how a term is found in the folder (columns, mentions, near names, the pivot), what the
+Terms view shows, formulas run on the folder's tables, and putting a term in. How the dictionary was organized, and
+why, is in [Dictionary principles](06-dictionary-principles.md); how the suggestions while putting a term in were
+measured is in [Term suggestions](07-term-suggestions.md); how terms meet the company's standard columns is in [Data
+governance](08-data-governance.md).
+
+Previous: [The meaning space (LSA)](04-meaning-space.md). Next: [Dictionary principles](06-dictionary-principles.md).
+
+The code: `src/page/domain/glossary` (reading, names, types), `src/page/application/glossary` (usage, pivot, formulas,
+suggestions), `src/page/interface/terms` (the view).
+
+## A dictionary
+
+A dictionary is a tree of levels with terms at its leaves. The usual shape is 대분류 › 중분류 › 소분류 › 용어, and each
+term has 유사어 (synonyms), 계산식 (formula), 한글명 (Korean name), 데이터타입 (data type) and optionally 설명
+(definition). A dictionary is read from JSON in any of these shapes (`parseGlossary`,
+`src/page/domain/glossary/glossary.js`):
+
+```json
+{ "재무": { "실적": { "매출": { "매출": { "유사어": ["매출액", "Revenue"], "계산식": "단가 × 수량", "한글명": "매출 금액", "데이터타입": "NUMBER(18,2)" } } } } }
+```
+
+```json
+[{ "대분류": "재무", "중분류": [{ "중분류": "실적", "소분류": [{ "소분류": "매출", "용어": [{ "용어": "매출", "유사어": "매출액, Revenue" }] }] }] }]
+```
+
+```json
+[{ "대분류": "재무", "중분류": "실적", "소분류": "매출", "용어": "매출", "유사어": "매출액; Revenue", "데이터타입": "NUMBER(18,2)" }]
+```
+
+English keys are read too: `major`, `middle`, `minor`, `name`, `synonyms`, `formula`, `koreanName`, `dataType`,
+`description`. Synonyms may be a list or a string split by commas, semicolons or slashes. A `개인정보` (or `민감정보`,
+`sensitive`, `pii`) field is read and kept, but it masks nothing: personal data is the IT meta's to say ([Data
+governance](08-data-governance.md#personal-data-and-masking)).
+
+**Adding one.** **Terms › + 사전 추가** starts from the usual shape, an empty shape (drag in the fields, add the
+levels), a JSON file, or the built-in Enterprise Business Dictionary. A shape is changed in its **Shape** view; rows can
+be pasted from a sheet whose first row names the columns.
+
+**One in use.** One dictionary is in use at a time: the one last picked (`use`, `src/page/interface/terms/terms.js`).
+Putting one in use folds its names into the space of meaning and makes the space again ([The meaning
+space](04-meaning-space.md#folding-the-dictionary-leads)), corrects images' OCR toward its words again, and works out
+the standard columns' terms and personal data again. It is done a step at a time, with the progress card up first.
+
+**Kept.** Dictionaries are kept in this browser, in IndexedDB (database `fuzzydocs`, store `dictionaries`), else in
+local storage, and never sent anywhere ([Keeping](10-keeping.md)). Each keeps a **README** in Markdown (`readme` in its
+JSON), shown first among its views and edited in place (`src/page/interface/terms/markdown.js`). Its views are README,
+Overview (개요), Map of meaning (의미 지도), Add terms (용어 입력) and As JSON.
+
+`fixtures/insurer/glossary.test.json` is a small dictionary matching the test drive (`fixtures/insurer/testdrive`),
+used by the tests.
+
+## The built-in dictionary
+
+**The Enterprise Business Dictionary** is the one built-in dictionary: an English business dictionary of 758 terms in
+20 subject areas and 101 subjects, with 90 formulas, each term in Korean too, for a company's corpus before it has a
+dictionary of its own (`ENTERPRISE_COUNT` and `enterpriseReadme()` in `src/page/interface/terms/enterprise.js` count
+them). It was three dictionaries (the enterprise standard, the non-life insurance dictionary, and the finance and
+actuarial one, 재무·계리), made into one taxonomy in three parts (`ENTERPRISE_PARTS`):
+
+- **Business** (244 terms): Party; Product and service; Sales and marketing; Agreements and orders; Logistics and
+  inventory; Work and projects; Billing and payment; Human resources; Strategy and performance; Reference.
+- **Finance and risk** (275 terms): Finance and accounting (the ledger and the statements, budget, tax and fixed assets,
+  IFRS 9, fair value, IFRS 17, reporting frameworks); Treasury and investments; Risk and capital (risk management and
+  measures, risk categories, credit risk, Solvency II, K-ICS, Basel III).
+- **Insurance** (239 terms): Policy and cover; Underwriting; Claims; Distribution and conduct; Reinsurance;
+  Catastrophe; Actuarial (reserving, ratemaking, credibility, life contingencies, financial mathematics).
+
+Its README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
+corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Personal data › Built-in example loads
+those databases' schema and personal data columns, so that a column, its standard, its business term and the
+documents that use it connect from the start.
+
+**The data.** Each subject area is a file of its own under `src/page/interface/terms/enterprise/`
+(`src/page/interface/terms/enterprise/party.js`, `…/claims.js`, `…/finance.js` and the rest): the area's name, its
+subjects in order and their terms, one line each. The taxonomy is defined there once; `enterprise.js` orders the areas
+into the three parts, makes the dictionary and writes its README. A term is moved by moving its line; a subject is
+renamed in one place.
+
+**In Korean.** Each term's line ends with its Korean content: `{ about, note, sources, std }`, the Korean definition
+(one noun phrase, by KS X ISO 704), the Korean note, the Korean sources by article, paragraph or entry, and the
+공공데이터 공통표준 mapping (`{ term, abbr, domain, basis }`, `registered` or `composed`). The dictionary keeps them in
+fields of their own roles (Korean definition, Korean note, Korean sources, 공통표준), which a term's page shows, the
+Korean definition and note first when the page speaks Korean, and which the JSON export keeps. The Korean name is the
+official one where a law, K-IFRS or the 공통표준용어 has one; the earlier or practice name is a synonym. 59 terms are
+Korean standards of their own: Korea's identifiers and addresses (주민등록번호, 법인등록번호, 도로명주소), the kinds of
+personal data (Party › Personal data), value-added tax and withholding, the Commercial Act's insurance concepts, and
+K-ICS supervision. The README tab lists the Korean sources and the decisions, and has a section in Korean.
+
+### One concept, one term, one name
+
+No two terms are the same concept, and no name, Korean name or synonym belongs to two terms. A synonym that names
+another term's concept is not admitted: *retention* is reinsurance's Net Retention, not Customer Retention Rate's;
+*severity* is Claim Severity, not a risk's Impact; *discount rate* is the Valuation Discount Rate of IFRS 17 (the
+registry's `lic_balance.discount_rate`), while a price reduction is Price Discount Rate; *line of business* and *lob*
+are the class of insurance (Line of Business Code), not a Business Unit; *share* is a Reinsurer Share. Words that name
+different concepts in different parts of the business and none in particular (*estimate*, *outstanding*, *turnover*,
+*model*, *to date*, *tier 1*, *cat*) are no term's synonym. A synonym is matched wherever it is written, whatever it
+means there, which is why this matters ([Where a term is found](#where-a-term-is-found)). A company's own dictionary
+can still have such a synonym. The tests hold the built-in one to this.
+
+### How it is written
+
+It is not taken from one published vocabulary. The open ones that cover a company's everyday concepts either forbid
+redistribution or derivative work (the UN/CEFACT vocabulary's terms of use, the IFRS Taxonomy, APQC's framework),
+allow only verbatim copies (the US GAAP Taxonomy, the W3C ORG document licence), or make what is copied share-alike
+(schema.org, CC BY-SA 3.0). So its definitions are written for this page, under its licence, and each term names the
+standards, laws and texts it agrees with: by paragraph, article or chapter for IFRS Standards as endorsed in Regulation
+(EU) 2023/1803, Directive 2009/138/EC as amended by Directive (EU) 2025/2, Delegated Regulations (EU) 2015/35 and
+2026/269, 보험업감독규정, the Basel Framework, and Friedland, Werner and Modlin, Mack and Bühlmann.
+
+- **Subject areas.** Two levels, subject area › subject. The business areas follow the enterprise models that agree on
+  a core: Silverston's universal data models (parties, products, orders, shipments, work efforts, invoicing, accounting
+  and budgeting, human resources) [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time
+  [2], REA's resources, events and agents [3], and TOVE [4]. Areas that are one domain are one area: Finance and
+  accounting holds the ledger with IFRS 9 and IFRS 17; Risk and capital every capital regime; Actuarial the reserves,
+  development and methods together. Every subject has three terms or more.
+- **Definitions.** By ISO/IEC 11179-4 [5]: stated in the singular, as a descriptive phrase saying what the concept is,
+  precise, concise, able to stand alone, without rationale, use or procedure, and not circular. By ISO 704:2000 [6],
+  each is an intensional definition: it starts from the broader concept and adds what sets this one apart ("Invoice: a
+  commercial document that states...") (6.2.1). It holds no examples, open-ended lists or hidden definitions (6.3.3,
+  6.4.2), and it is negative only where an absence is essential (6.4.3). The tests hold every definition to one
+  sentence that does not use its own term and has no "such as", "etc.", parentheses or trailing contrast.
+- **Notes.** What ISO 704 keeps out of a definition goes in the Note field (6.5): typical members, common scales, values
+  in force, the convention other sources use where it differs, and the broader or neighbouring term a concept is told
+  apart from.
+- **Fields.** Definition, note, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8]
+  and SKOS [9] give a glossary entry (preferred name, definition, synonyms, source), with the formula the page runs for
+  a metric; and the Korean fields above. No data type and no personal-data flag: those are the IT meta's, as for any
+  dictionary.
+- **Names.** A data element's name ends in its CCTS / ISO/IEC 11179 representation term [10] where one fits: Customer
+  Identifier, Order Date, Unit Price, Currency Code, Claim Number, Line of Business Code.
+- **Synonyms.** Other names, and the abbreviations columns are written with: `cust_id`, `qty`, `po_no`, `clm_no`,
+  `ibnr`. Matching names by such tables, and by splitting and expanding abbreviations, is the basic technique of schema
+  matching [11, 12].
+- **Korean names.** One style: a compound noun is joined, as Korean data standards and the IT meta's logical names
+  write a term (고객번호, 계약상태코드); a phrase with a particle or a verb form keeps its spaces as K-IFRS writes it
+  (신용이 손상된 금융자산); a space beside Latin letters or digits stays (K-ICS 비율).
+- **Formulas.** The 90 formulas are over the dictionary's own terms (a test holds them to that), as published by the
+  CFA Institute and OpenStax (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI
+  (earned value), Farris et al. (churn, market share), and for the insurance and finance terms the loss, expense and
+  combined ratios, rate on line, the solvency, CET1 and liquidity ratios and the loss ratio method's indicated rate
+  change. Where sources differ, the definition or the note says which convention is used.
+- **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms
+  2020, UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IFRS and IAS paragraphs, EU and
+  Korean regulations by article); no text is copied from them.
+
+Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted. Its README is written
+by `enterpriseReadme()`, its counts taken from its terms. A dictionary added from one of the earlier built-in
+dictionaries (the insurance or the finance and actuarial one) is kept in the browser as it was, with its own terms and
+README: only what + 사전 추가 offers changed.
+
+## Where a term is found
+
+A term's **names** are its name, its Korean name (한글명) and its synonyms (`termNames`,
+`src/page/domain/glossary/glossary.js`); once the IT meta has given it standard columns, also those standards'
+physical and logical names ([Data governance](08-data-governance.md#what-the-term-then-takes)).
+
+- **Columns.** Every column of every table the page found (sheets, CSV and TSV, tables in Word, PowerPoint and
+  Markdown, the tables a SQL file uses) is indexed once by its name (`columnIndex`,
+  `src/page/application/glossary/usage.js`), compared by `normalName`: lower case, without spaces, `_`, `-`, `.`,
+  brackets and `·`. So `Claim Number`, `claim_number` and `CLAIMNUMBER` are one name. A term's columns are those its
+  names head.
+- **Type agreement.** The term's type (its standard's, [Data governance](08-data-governance.md#what-the-term-then-takes);
+  else the dictionary's 데이터타입) maps to a kind of value: `NUMBER`, `DECIMAL`, `INT`, 금액, 수량 → numbers;
+  `DATE`, `TIMESTAMP`, 일자 → dates; `VARCHAR`, `CHAR`, 문자, 코드 → text; `BOOLEAN`, Y/N, 여부 → true/false
+  (`typeKind`). A column whose values are of another kind, as the table finder typed them, is flagged.
+- **Mentions.** The documents whose text holds a name of two characters or more, written as a phrase, and how often
+  (`usageOf`). A name is a phrase as `phrasePattern` (`src/page/domain/text/phrase.js`) reads it: its words in order,
+  apart, joined or with `_ - . /` between (Order Date, order_date, ORDER-DATE, orderdate), a whole word at both ends.
+  - In Latin letters only a plural or a possessive may follow (dates, order's): "ar" is not in "are", "order" is not
+    in "border" or "ordered".
+  - In Hangul only a particle or an ending may follow (출재는, 출재를, 출재이다): 출재 is not in 출재율.
+  - A name of three letters or fewer is the word itself; one that is also a common English word (so, as, it) counts
+    only in capitals, as the acronym it is.
+  - A word followed by "by" is a query's keyword (`ORDER BY`, `GROUP BY`), not the name.
+- **Spread.** The documents using the term, in a column or in text, by top folder and by kind of file; and each of the
+  term's names, by how many columns and documents use it.
+- **Near names** (`nearColumnsOf`). Columns whose name is a few edits from one of the term's names, apart from those
+  named exactly: Levenshtein distance, a swap of two neighbouring letters counted as one edit (optimal string
+  alignment), compared as above and with Hangul split into its letters (jamo, by Unicode NFD), so 매출액 and 매츨액 are
+  one edit apart, not a whole syllable. By `editsAllowed`: a name of three letters or fewer must match exactly; up to
+  six letters may be one edit off, up to eleven two, longer three. A name the IT meta knows as a standard column of its
+  own is never a near name of another.
+- **Gaps.** Column names the data uses that no term names, each pointed at the term it is nearest when one is near
+  (perhaps a synonym the dictionary lacks); and terms no column names.
+
+### The documents a term is in
+
+The graph's side panel, the reader's Terms tab and a term's documents count a document when it writes one of the
+term's names as a phrase (`Corpus.exactMatches`, `src/page/application/indexing/corpus.js`): the index narrows the
+documents to those holding every word of the name, and the text decides. No near spelling and no word of the name alone
+counts: a search's typo tolerance would find "Order Date" in every query with `ORDER BY` and a date. To stay fast:
+
+- a one-word name in a document that is not a query is confirmed by the index alone; a query's text is still read, so
+  `ORDER BY` is not "Order";
+- a name of several words in Latin letters is looked up in the word pairs a document holds, found once by one pass over
+  its words, not by reading its text for each name;
+- the reader's Terms tab asks only of the document open (`Corpus.exactIn`), and a term clicked finds that one term's
+  documents (`docsOfTerm`, `src/page/interface/app/termdocs.js`);
+- the folder's index of terms to documents is kept while the terms' names are the same.
+
+### In the graph and the reader
+
+The graph's side panel lists the dictionary's terms by subject area and subject, each with its documents and its
+standard column as a chip; picked, a term lights every document that has it; its ⋯ menu (or a right click) goes to its
+page, lights its documents or copies its name. The reader's **Terms** tab lists the terms found in the document open,
+most often first; a term's ↗ opens its page. Opening a document from a term's mentions, or a term from the reader's
+tab, opens Content at the first mention, marked, with ‹ › through the others.
+
+## The Terms view
+
+**Overview** (`renderOverview`, `src/page/interface/terms/terms.js`):
+
+- **Used most:** the 12 terms naming the most columns, by name, Korean name and synonyms.
+- **Used, by 대분류:** in each first-level group, the terms naming at least one column, of all its terms.
+- **Not registered:** the column headers no term names, most used first, each pointed at its nearest term by edits
+  when one is near; the first 25 shown, then 더 보기.
+- **Not used:** terms naming no column; the first 30 shown, then 더 보기.
+- **The folder by this dictionary:** a pivot of the folder, the dictionary's levels and terms as rows against its
+  folders, kinds of file or years changed as columns, both drilled down and up. A cell counts the documents that
+  mention the row's terms. The pivot counts a document when every word of one of a term's names is in the document's
+  index (`termUses`, `src/page/application/glossary/pivot.js`), in any order: it skips "border" for "order" but still
+  counts `ORDER BY`.
+
+The number beside each term in the dictionary's index is its columns.
+
+**A term's page** shows its place, names, type (by its standard), synonyms, formula, definition and note (in the
+page's language first), its other fields (a reference, the Korean sources, the 공통표준 mapping), whether it is
+personal data, the standard columns it is ([Data governance](08-data-governance.md#a-persons-choice)), its formula's
+results, the database columns its names head, the folder's columns it names with their type agreement, near names,
+the documents that mention it (20 at first, then the rest on asking), its spread by folder and kind, and its map: the
+words nearest it in the space of meaning ([The meaning space](04-meaning-space.md#what-uses-it)).
+
+**Map of meaning** (의미 지도) shows every concept of the dictionary and the folder's strongest words as a field of
+stars ([The meaning space](04-meaning-space.md#what-uses-it)): a drag turns it round the focal word, a click makes
+another word the focus, a typed word is jumped to, a term double-clicked opens its page.
+
+Every table in these views is the shared table (`src/page/interface/table`): 10, 25, 50 or 100 rows a page; a header
+clicked sorts descending, then ascending, then as the rows came; one box finds rows in any column; each column filtered
+from a funnel in its header. Long lists show their first items, then 더 보기 (N) and 접기.
+
+## Putting a term in
+
+**Add terms** (용어 입력; `src/page/interface/terms/records.js`) is a form in the dictionary's shape, with a list of
+its terms. Beside it, the panel *Suggested from the folder* (`src/page/application/glossary/suggestions.js`):
+
+- **the group** the term most likely goes in (subject area › subject), each chip with how likely it is; a filled dot
+  marks a chip sure enough to take;
+- **synonyms**, from the schema's columns and the folder;
+- **columns no term names** (*Not registered*), to take as the next term. A chip registered, or being registered, is
+  greyed with its term's name; the pool is hidden while a term is edited.
+
+Dragging a column chip onto the form, or pressing it, fills the form (`suggestTerm`,
+`src/page/application/glossary/suggest.js`): `POL_NO` → Policy Number, from the schema's descriptions and
+abbreviations, with synonyms, Korean name, definition and the place when it is sure, each marked *Suggested* until
+edited. [Term suggestions](07-term-suggestions.md) has how each suggestion is made, how it was measured, and the
+thresholds.
+
+## Formulas the page runs
+
+A term's 계산식 is read as a small expression (`src/page/domain/formula/`), not as SQL:
+
+- numbers, `'text'`, and column names: a name of letters, digits and `_`, or any name in brackets (`[예산(백만원)]`);
+- `+ - * /` (also `×` and `÷`), `%`, comparisons (`= <> != < <= > >=`), `AND`, `OR`, `NOT` (below comparisons, as in
+  SQL), and parentheses;
+- `SUM`, `AVG`, `COUNT`, `MIN`, `MAX`, and `Σ x` for `SUM(x)`; `IF(condition, then, else)`.
+
+A formula with an aggregate gives one value for a table; one without gives a value for each row. A cell is read as a
+number with thousands separators, spaces and currency signs aside. A blank cell, or `-`, makes that row's value blank,
+and so does a division by zero.
+
+Each name in the formula stands for a column. A name the dictionary knows stands for every name of its term (집행 for
+집행, 집행액, 집행 금액); any other name stands for itself (`src/page/application/glossary/formulas.js`). The formula
+runs on every table of the folder that has a column for each of its names. The term's page shows each table's result:
+
+- a formula written in words (`부서별 배정액 합계`) is said to be so, with the place where the reading stopped marked;
+- where no table has every column, the nearest table is named, with the names it lacks;
+- an error names its cause and place: a column holding text (`부서 holds text in row 1: '영업부'`), an unknown
+  function, a column outside an aggregate.
+
+In the semantic model, the terms' formulas are metrics ([Data governance](08-data-governance.md#the-semantic-model-ossie)).
+
+## Where each fact came from
+
+- Passages carry the file, the place and line, and the document's date and author, in the reader, search, Ask and the
+  passages export.
+- Term usage shows each column's file with its date and author.
+- The standard columns a term is say which signals made each match ([Data
+  governance](08-data-governance.md#proposing-terms-the-bridge)).
+
+## References
+
+1. L. Silverston, *The Data Model Resource Book, Vol. 1*, rev. ed. Wiley, 2001.
+2. M. Uschold, M. King, S. Moralee, Y. Zorgios, "The Enterprise Ontology," *Knowledge Engineering Review* 13(1), 1998.
+3. W. E. McCarthy, "The REA Accounting Model," *The Accounting Review* 57(3), 1982; ISO/IEC 15944-4.
+4. M. S. Fox, M. Grüninger, "Enterprise Modeling," *AI Magazine* 19(3), 1998.
+5. ISO/IEC 11179-4, *Formulation of data definitions*.
+6. ISO 704:2000, *Terminology work: principles and methods*, 2nd ed. (the edition checked; 2009 and 2022 not read).
+7. DAMA International, *DAMA-DMBOK*, 2nd ed., 2017.
+8. OMG, *Semantics of Business Vocabulary and Business Rules (SBVR)* 1.5, 2019.
+9. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.
+10. UN/CEFACT, *Core Components Technical Specification*; ISO/IEC 11179-5.
+11. E. Rahm, P. A. Bernstein, "A survey of approaches to automatic schema matching," *VLDB Journal* 10(4), 2001.
+12. S. Sorrentino, S. Bergamaschi, M. Gawinecki, L. Po, "Schema label normalization for improving schema matching,"
+    *Data & Knowledge Engineering* 69(12), 2010.

@@ -524,7 +524,7 @@ app.actions.readPart = async (path, part) => {
   return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
 };
 /*
- * AI (docs/concepts/ai.md): off unless turned on in Settings › AI. Handed off, nothing is sent; this PC's server or an
+ * AI (docs/09-ask-and-ai.md): off unless turned on in Settings › AI. Handed off, nothing is sent; this PC's server or an
  * API opens the one gate (infrastructure/ai/http.js) to its address only. The settings are kept in this browser; an
  * API key only when asked to, else for the session.
  */
@@ -561,7 +561,7 @@ app.actions.setAi = (conf, key) => {
 try { app.actions.setAi(JSON.parse(remembered("ai", "{}"))); } catch (_e) { app.actions.setAi({}); }
 
 /*
- * An embedding model from a folder on the PC (docs/concepts/ai.md, #60): run in a worker of its own; the folder's
+ * An embedding model from a folder on the PC (docs/09-ask-and-ai.md, #60): run in a worker of its own; the folder's
  * passages embedded in the background, a batch at a time, their vectors kept with the folder so a reload does not
  * embed them again; Ask's search fuses words, LSA and the model. A model is picked again each session: its weights are
  * not kept in the browser.

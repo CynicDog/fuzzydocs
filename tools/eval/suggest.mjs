@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // The evaluation of the help for putting a term in (용어 입력): its groups, its synonyms and the columns no term names,
 // against the built-in dictionary as gold, on the insurer corpus (fixtures/insurer) with the built-in registry.
-// docs/concepts/suggestions.md says what is measured and why; this writes the numbers.
+// docs/07-term-suggestions.md says what is measured and why; this writes the numbers.
 //
-//   node tools/eval/suggest.mjs                 the report, to docs/concepts/suggestions-report.md
+//   node tools/eval/suggest.mjs                 the report, to docs/07-term-suggestions-report.md
 //   node tools/eval/suggest.mjs --out file.md   elsewhere
 //   node tools/eval/suggest.mjs --fresh         the signals measured again, not read from build/eval
 //
@@ -26,7 +26,7 @@ import { corpusOf, ROOT, readInsurer } from "./corpus.mjs";
 import { FOLDS, LEXICAL_VARIANTS, MEANING_VARIANTS, signalsOf } from "./signals.mjs";
 
 const args = process.argv.slice(2);
-const OUT = args.includes("--out") ? args[args.indexOf("--out") + 1] : join(ROOT, "docs/concepts/suggestions-report.md");
+const OUT = args.includes("--out") ? args[args.indexOf("--out") + 1] : join(ROOT, "docs/07-term-suggestions-report.md");
 const FRESH = args.includes("--fresh");
 const log = (s) => process.stderr.write(s + "\n");
 
@@ -249,9 +249,9 @@ async function main() {
   const lines = [];
   const say = (s = "") => lines.push(s);
   const byDict = (k) => records.filter((r) => r.dict === k);
-  say("# Suggestions: evaluation report");
+  say("# Term suggestions: evaluation report");
   say();
-  say("Written by `node tools/eval/suggest.mjs`; docs/concepts/suggestions.md says what is measured and why. Do not edit by hand.");
+  say("Written by `node tools/eval/suggest.mjs`; [Term suggestions](07-term-suggestions.md) says what is measured and why. Do not edit by hand.");
   say();
   say(`- **Corpus:** fixtures/insurer (drive and docs), ${docs} documents read by the page's own readers (images not read: no OCR); ${index.size} column names in the folder's tables. The registry: the built-in Kestrelmoor schema, ${schema.tables.length} tables, ${meta.columns.length} standard columns.`);
   say(`- **Gold:** the built-in Enterprise Business Dictionary, ${TERMS.length} terms in ${new Set(TERMS.map((t) => t.path.join("\u0000"))).size} subjects and ${new Set(TERMS.map((t) => t.path[0])).size} subject areas, in three parts: ${DICTS.map((d) => `${d.label} ${d.terms.length} terms in ${new Set(d.terms.map((t) => t.path.join("\u0000"))).size} subjects and ${new Set(d.terms.map((t) => t.path[0])).size} subject areas`).join("; ")}. A term's subject is predicted among all ${new Set(TERMS.map((t) => t.path.join("\u0000"))).size}.`);

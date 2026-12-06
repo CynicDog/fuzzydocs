@@ -1,13 +1,32 @@
-# AI integration
+# Ask and AI
 
-fuzzydocs does its own work without any AI: reading, the index, relations, the dictionary and Ask. AI can be added in
-two ways:
+This document covers Ask, the page's questions in words, and the AI the page can use when a person turns one on: the
+one interface every provider goes through, what each sends where, the network gate, the adapters, and the
+sentence-embedding model the page can run from a file on the PC. The search and the space of meaning Ask is built on are
+in [Search and relevance](03-search-and-relevance.md) and [The meaning space (LSA)](04-meaning-space.md).
+
+Previous: [Data governance](08-data-governance.md). Next: [Keeping](10-keeping.md).
+
+## Ask
+
+Ask answers a question in words, as a conversation, from the folder (`src/page/interface/ask/ask.js`):
+
+- **The documents.** The question's words are searched as search does, joined to the search by meaning by reciprocal
+  rank fusion (`searchFused`, [The meaning space](04-meaning-space.md#what-uses-it)); a dictionary term's names and
+  synonyms are tried in its word's place; when no document holds every word, those holding the most of them. A
+  document found only by meaning says so.
+- **The answer** is the passages that matched, each with its place (`Slide 2 · Notes`, `Sheet 1 · A3:C6`, a heading),
+  opening the reader there ([Search and relevance](03-search-and-relevance.md#passages)).
+
+No AI is needed for any of this. fuzzydocs does its own work without one: reading, the index, relations, the
+dictionary and Ask. AI can be added in two ways:
+
 - **to make search better:** vectors that match by meaning;
 - **to answer in prose:** a model that writes an answer from the passages search found.
 
 Either can be done by the page's own code with a model file kept on the PC, or handed to an AI the person already has:
-Microsoft Copilot, a model server on the PC, or a company or vendor API. This page describes the one interface they
-all go through, and what each way sends where.
+Microsoft Copilot, a model server on the PC, or a company or vendor API. The rest of this document describes the one
+interface they all go through, and what each way sends where.
 
 ## What the page asks of an AI
 
@@ -88,7 +107,7 @@ company gateway must allow the `null` origin too. The key is kept for the sessio
 ## In Ask
 
 When an answer provider is on, an Ask turn that found documents gets a block below the page's own answer:
-- **Hand off:** the prompt (the question and up to 6 passages, numbered, with their places, personal data masked),
+- **Hand off:** the prompt (the question and up to 6 passages, numbered, with their places, personal data masked while masking is on),
   to copy or save as `.md`; the AI's reply pasted back has its `[n]` turned into links to the passages.
 - **This PC's server or an API:** what will be sent is shown, and sent only on **Send**. With an embedding model, up
   to 20 passages are embedded and the 6 nearest the question (blended with the search's order) go to the answer. The
@@ -101,23 +120,25 @@ The top bar shows **AI: hand off**, **AI: this PC** or **AI: API ⚠** while one
 
 The page makes no request to anything unless a provider that needs one is set up and turned on in Settings › AI.
 Then:
-- **One gate.** Requests go only through `infrastructure/ai/http.js`, the only module allowed to call `fetch` (an
+- **One gate.** Requests go only through `src/page/infrastructure/ai/http.js`, the only module allowed to call `fetch` (an
   architecture test holds it to that). It refuses any address but the one set for the provider on.
-- **Always visible.** The top bar shows which AI is on and where it runs: **AI: 이 PC** or **AI: API ⚠**. One click
+- **Always visible.** The top bar shows which AI is on and where it runs: **AI: this PC** (이 PC) or **AI: API ⚠**. One click
   turns it off.
 - **Seen before sent.** The first request of a session, and every answer request, shows what will be sent: the
   question and the passages.
-- **Masked before sent.** What the dictionary marks sensitive is masked before it is sent (#53).
+- **Masked before sent.** Personal data, as the registry and the IT meta say ([Data
+  governance](08-data-governance.md#personal-data-and-masking)), is masked before it is sent, as the page masks what it
+  shows (#53): only while masking is on (Settings › Personal data › Mask), which it is not when the page opens.
 - **Keys stay local.** An API key is kept in memory for the session, or in this browser if the person chooses. It is
   never put in an export.
 
 ## The adapters as written
 
-- **OpenAI-compatible** (`infrastructure/ai/openai.js`): `POST {base}/v1/embeddings` with `{ model, input }`, the
+- **OpenAI-compatible** (`src/page/infrastructure/ai/openai.js`): `POST {base}/v1/embeddings` with `{ model, input }`, the
   vectors put back in the order sent and scaled to unit length, `query: ` and `passage: ` put before each text for
   e5-style models; `POST {base}/v1/chat/completions` with a system and a user message. A key, if set, goes as
   `Authorization: Bearer`.
-- **Anthropic** (`infrastructure/ai/anthropic.js`): `POST {base}/v1/messages` with `anthropic-version: 2026-10-21`,
+- **Anthropic** (`src/page/infrastructure/ai/anthropic.js`): `POST {base}/v1/messages` with `anthropic-version: 2026-10-21`,
   the key as `Authorization: Bearer`, and `anthropic-dangerous-direct-browser-access: true`, which lets the API
   answer a page in a browser. The model is Claude Opus 5.5 (`claude-opus-5-5`) unless set; `max_tokens` 16,000; the
   answer is the response's `text` blocks. A decline by the API's safety classifiers comes back as
@@ -128,20 +149,20 @@ Then:
 ## Code
 
 The code is layered as the rest of the page:
-- `application/ai/`:
+- `src/page/application/ai/`:
   - the `Provider` interface (`id`, `name`, `where: "page" | "pc" | "network"`, `embed?`, `answer?`);
   - the prompt and citation logic (pure, tested);
   - the blending of vector and BM25 scores.
-- `infrastructure/ai/`:
+- `src/page/infrastructure/ai/`:
   - `http.js`, the gate;
   - `openai.js` and `anthropic.js`, the adapters;
   - `model/`, the model-file runtime: safetensors, tokenizer, encoder (#60).
-- `interface/settings/`: Settings › AI, for choosing providers, addresses, keys and the model folder.
-- `interface/ask/`: answers in prose when an answer provider is on, else as now.
+- `src/page/interface/settings/`: Settings › AI, for choosing providers, addresses, keys and the model folder.
+- `src/page/interface/ask/`: answers in prose when an answer provider is on, else as now.
 
 ## The model-file runtime (#60)
 
-`infrastructure/model/` runs a sentence-embedding model with the page's own code:
+`src/page/infrastructure/model/` runs a sentence-embedding model with the page's own code:
 - `safetensors.js` reads and writes the weights file.
 - `tokenizer.js` is the SentencePiece Unigram tokenizer, read from `tokenizer.json`:
   - the precompiled character map, a darts-clone double-array trie;
@@ -173,8 +194,8 @@ The model test runs when `FUZZYDOCS_MODEL` names the model's folder.
 
 ## The model in the page
 
-Settings › Model opens the model's folder on the PC (`model.safetensors`, or the 8-bit file the page saves, with
-`tokenizer.json` and `config.json`). The model runs in a worker of its own (`infrastructure/model/runner.js`), started
+Settings › Embedding model opens the model's folder on the PC (`model.safetensors`, or the 8-bit file the page saves, with
+`tokenizer.json` and `config.json`). The model runs in a worker of its own (`src/page/infrastructure/model/runner.js`), started
 from the page's worker script, so the page never waits on it:
 
 - **The folder is embedded in the background**, a document at a time (its first 64 passages, 8 to a message), with
@@ -197,8 +218,8 @@ questions, R-precision):
 | **words + LSA + model (Ask with a model)** | **0.871** |
 
 The set's documents are topic words, not sentences, which likely understates the model. Embedding takes about 0.2 s
-a passage of 60 words in Node on one thread with the WebAssembly kernel; the old sample folder (11 documents) was
-embedded in 2.5 s in Chromium, and its kept vectors were read back in 0.3 s.
+a passage of 60 words in Node on one thread with the WebAssembly kernel; a folder of 11 documents (the sample folder
+since removed) was embedded in 2.5 s in Chromium, and its kept vectors were read back in 0.3 s.
 
 ## Decisions
 

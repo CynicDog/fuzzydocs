@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Help for a term put in by hand (용어 입력), from the dictionary it goes in, the folder and the IT meta:
 // - **Its group** (subject area › subject): four signals, each a score for every group, fused by weights tuned on two
-//   built-in dictionaries and tested on the third (tools/eval/suggest.mjs, docs/concepts/suggestions.md):
+//   built-in dictionaries and tested on the third (tools/eval/suggest.mjs, docs/07-term-suggestions.md):
 //   - words: the terms nearest it by their words (TF-IDF over names, synonyms and definitions, the class words such as
 //     Code or Date weighing half: they are shared by groups that have little else in common), each voting for its own
 //     group;
@@ -27,7 +27,7 @@ import { hangulBigrams, termsOf } from "../../domain/text/index.js";
 import { queryWords } from "../indexing/index.js";
 import { unknownColumns } from "./usage.js";
 
-/** The weights of the group signals, tuned on the built-in dictionaries (docs/concepts/suggestions.md). */
+/** The weights of the group signals, tuned on the built-in dictionaries (docs/07-term-suggestions.md). */
 export const GROUP_WEIGHTS = { lexical: 1, korean: 0.25, meaning: 0.5, tables: 0.25 };
 /** The fused scores' logistic calibration: confidence = σ(a + b × best + c × (best − second)), by level. */
 export const GROUP_CALIBRATION = { subject: [-1.5, 2.23, 4.86], area: [-0.77, 1.44, 6.56] };

@@ -2964,7 +2964,7 @@ function summarizeSql(M, sql, guess) {
 // SQL files as documents: their statements, comments and dialect, before any parser. Other modules import from here only.
 
 // The tables in a sheet: a sheet often holds several, put "here and there", with a title above one, a note under
-// another, a total row at the bottom. They are found by rules, no model, after these sources (docs/concepts/tables.md):
+// another, a total row at the bottom. They are found by rules, no model, after these sources (docs/02-reading-documents.md):
 // Excel's CurrentRegion (a block bounded by blank rows and columns); Chen and Cafarella's frame finder (each row a
 // title, header, data or footnote); TableSense (AAAI 2019) for blank rows inside a table and total rows;
 // SpreadsheetLLM's structural anchors and candidate filters; and TIRS for notes attached to the nearest table.
@@ -8420,10 +8420,11 @@ function keywordsOf(index, d, k = 12) {
   return [...(index.vectors[d] || new Map())].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k);
 }
 
-// Latent semantic analysis: the documents' TF-IDF vectors (index-build.js) as a matrix A, documents by terms, cut to
-// its k strongest directions by a truncated singular value decomposition, A ≈ U Σ Vᵀ. A document is then k numbers
-// (its row of U Σ) instead of thousands, and documents that use words which keep company with each other come out
-// near each other even when they share few words. A query is placed the same way (its TF-IDF vector times V).
+// Latent semantic analysis (explained in full in docs/04-meaning-space.md): the documents' TF-IDF vectors
+// (index-build.js) as a matrix A, documents by terms, cut to its k strongest directions by a truncated singular value
+// decomposition, A ≈ U Σ Vᵀ. A document is then k numbers (its row of U Σ) instead of thousands, and documents that use
+// words which keep company with each other come out near each other even when they share few words. A query is placed
+// the same way (its TF-IDF vector times V).
 //
 // The decomposition is randomized (Halko, Martinsson and Tropp, 2011): A times a random matrix of k + 10 columns,
 // refined by two power iterations (A Aᵀ applied, re-orthonormalised by modified Gram-Schmidt each time), gives a basis
@@ -9579,7 +9580,7 @@ function unknownColumns(terms, index, limit = 30) {
 
 // Help for a term put in by hand (용어 입력), from the dictionary it goes in, the folder and the IT meta:
 // - **Its group** (subject area › subject): four signals, each a score for every group, fused by weights tuned on two
-//   built-in dictionaries and tested on the third (tools/eval/suggest.mjs, docs/concepts/suggestions.md):
+//   built-in dictionaries and tested on the third (tools/eval/suggest.mjs, docs/07-term-suggestions.md):
 //   - words: the terms nearest it by their words (TF-IDF over names, synonyms and definitions, the class words such as
 //     Code or Date weighing half: they are shared by groups that have little else in common), each voting for its own
 //     group;
@@ -9599,7 +9600,7 @@ function unknownColumns(terms, index, limit = 30) {
 //   own name with a unit after it left out; the schema's columns first, then the most used across the most files.
 
 
-/** The weights of the group signals, tuned on the built-in dictionaries (docs/concepts/suggestions.md). */
+/** The weights of the group signals, tuned on the built-in dictionaries (docs/07-term-suggestions.md). */
 const GROUP_WEIGHTS = { lexical: 1, korean: 0.25, meaning: 0.5, tables: 0.25 };
 /** The fused scores' logistic calibration: confidence = σ(a + b × best + c × (best − second)), by level. */
 const GROUP_CALIBRATION = { subject: [-1.5, 2.23, 4.86], area: [-0.77, 1.44, 6.56] };
@@ -10231,7 +10232,7 @@ function suggestTerm(header, ctx) {
 }
 
 /* the group a new term belongs in: suggestions.js's group fusion (the dictionary's words, the Korean names, the space
-   of meaning and the schema's tables, measured held out in docs/concepts/suggestions.md), taken only when sure: the
+   of meaning and the schema's tables, measured held out in docs/07-term-suggestions.md), taken only when sure: the
    subject when its confidence reaches the sure threshold, else its subject area alone when that is sure, else none,
    so a place filled in is right about five times in six */
 function placeOf(draft, ctx) {
@@ -11234,7 +11235,7 @@ function createApp() {
     state: { view: "home", families: new Set(FAMILIES), folder: "", selected: -1, link: null, group: null, linkWord: "", pane: "doc", pickedFrom: null, searchMode: "search", query: "", matches: null, folderName: "", busy: false },
     /** @type {Record<string, (...a: any[]) => any>} */
     actions: {},
-    /** the AI turned on (bootstrap sets it, docs/concepts/ai.md): its kind, provider, where it runs, its settings */
+    /** the AI turned on (bootstrap sets it, docs/09-ask-and-ai.md): its kind, provider, where it runs, its settings */
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
     privacy: { on: false, masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },
@@ -11658,7 +11659,7 @@ function readTurn(text) {
 
 // A question read for searching. Other modules import from here only.
 
-// AI as the page uses it (docs/concepts/ai.md): providers of two optional capabilities, through one interface.
+// AI as the page uses it (docs/09-ask-and-ai.md): providers of two optional capabilities, through one interface.
 // - `embed(texts, role)` → unit vectors; `role` is "query" or "passage".
 // - `answer({ system, user })` → text citing the passages sent as [1], [2], …
 // A provider says where its work runs ("page", "pc" or "network"), which the page shows while it is on.
@@ -11743,7 +11744,7 @@ function blendByVectors(results, query, vectors, weight = 1) {
 
 // AI providers as the page uses them: the prompt, citations, blending. Other modules import from here only.
 
-// An Ask turn answered by an AI (docs/concepts/ai.md), below the page's own answer:
+// An Ask turn answered by an AI (docs/09-ask-and-ai.md), below the page's own answer:
 // - handed off: the prompt (the question and the passages found, numbered, with their places) shown, copied or saved
 //   as Markdown for any AI, Copilot included; the AI's reply pasted back has its [n] made links;
 // - sent to this PC's server or an API: what will be sent shown first, sent only when Send is pressed; with an
@@ -19541,7 +19542,7 @@ function mountMeaningMap(host, app, o) {
 //     - the data type its columns hold;
 //     - the groups it most likely goes in, by the dictionary's words, meaning and tables, each with how likely;
 //     - values from its columns.
-//   What is suggested, and how it was measured, is application/glossary's suggestions (docs/concepts/suggestions.md).
+//   What is suggested, and how it was measured, is application/glossary's suggestions (docs/07-term-suggestions.md).
 // - **The terms:** a table (../table) with a column for each layer, newest first, paged, sorted and filtered, kept on
 //   its page while a term is edited or removed; and rows pasted from a sheet (the first row naming the columns).
 // Saving keeps the place, so a group's terms are put in one after another.
@@ -22405,7 +22406,7 @@ app.actions.readPart = async (path, part) => {
   return xmlOutline(await zipText(lastZip.zip, part), { max: 3000 });
 };
 /*
- * AI (docs/concepts/ai.md): off unless turned on in Settings › AI. Handed off, nothing is sent; this PC's server or an
+ * AI (docs/09-ask-and-ai.md): off unless turned on in Settings › AI. Handed off, nothing is sent; this PC's server or an
  * API opens the one gate (infrastructure/ai/http.js) to its address only. The settings are kept in this browser; an
  * API key only when asked to, else for the session.
  */
@@ -22442,7 +22443,7 @@ app.actions.setAi = (conf, key) => {
 try { app.actions.setAi(JSON.parse(remembered("ai", "{}"))); } catch (_e) { app.actions.setAi({}); }
 
 /*
- * An embedding model from a folder on the PC (docs/concepts/ai.md, #60): run in a worker of its own; the folder's
+ * An embedding model from a folder on the PC (docs/09-ask-and-ai.md, #60): run in a worker of its own; the folder's
  * passages embedded in the background, a batch at a time, their vectors kept with the folder so a reload does not
  * embed them again; Ask's search fuses words, LSA and the model. A model is picked again each session: its weights are
  * not kept in the browser.

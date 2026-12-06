@@ -1,4 +1,26 @@
-# Keeping the folder across a reload
+# Keeping
+
+This document covers what the page keeps in this browser, and what it lets a person take out: the folder read, the
+dictionaries, the registry files, the settings and the embedding model's vectors; and the exports. Nothing is sent
+anywhere, unless an AI provider is turned on ([Ask and AI](09-ask-and-ai.md)).
+
+Previous: [Ask and AI](09-ask-and-ai.md). Back to the [Overview](01-overview.md).
+
+## What is kept where
+
+| what | where | code |
+|---|---|---|
+| the folder read | IndexedDB `fuzzydocs-folder` | `src/page/infrastructure/store/folder.js` |
+| the dictionaries | IndexedDB `fuzzydocs`, store `dictionaries`; else local storage; else the session only | `src/page/infrastructure/store/dictionaries.js` |
+| the registry files (schema, sensitive) and the columns marked in the page | IndexedDB `fuzzydocs-registry`; else the session only | `src/page/infrastructure/store/registry.js` |
+| the settings, the view, the graph's shape and grouping, panel widths | local storage | the page's `remember` |
+| the embedding model's vectors | IndexedDB, with the folder, by the model and the file's read key | [Ask and AI](09-ask-and-ai.md#the-model-in-the-page) |
+| an AI API key | memory for the session, or this browser if chosen; never in an export | [Ask and AI](09-ask-and-ai.md) |
+
+The embedding model's weights are not kept: the model is picked again each session. Masking's state is kept for the
+session only.
+
+## The folder across a reload
 
 The folder read is kept in this browser's IndexedDB (database `fuzzydocs-folder`), never sent anywhere
 (`src/page/infrastructure/store/folder.js`), so a reload shows it again before anything is read:
@@ -7,8 +29,8 @@ The folder read is kept in this browser's IndexedDB (database `fuzzydocs-folder`
   its terms, one record a file, keyed as the page's read cache is: folder, path, size and modified time.
 - **The folders' state**: their names and their files' paths, sizes and times (not their contents), when they were
   read, how they were opened, and the folder picker's directory handles.
-- **The view and the document picked**, in the page's own storage, as are the graph's shape (Network, Tree, Radial)
-  and what it groups by, and the side tree's open folders.
+- **The view and the document picked**, in the page's own storage, as are the graph's shape (Network, Tree, Radial),
+  2D or 3D, what it groups by, and the side tree's open folders.
 
 A format number is kept with the state: a later page that keeps another format starts empty rather than misreading.
 
@@ -38,3 +60,14 @@ folder* clears it; closing the last folder clears it too.
 
 IndexedDB works from a `file://` page in Chromium and WebKit (the browser tests run so); where it cannot be opened (a
 private window in some browsers), nothing is kept and the page works as before.
+
+## Exports
+
+- **Passages** (Settings › Export › Passages): every passage as JSON Lines: the file, the place and line, the
+  document's date and author, the text, the dictionary's terms found in it, and any OCR corrections. Personal data is
+  masked when masking is on ([Search and relevance](03-search-and-relevance.md#passages)).
+- **A dictionary** as JSON (its **As JSON** view), with its shape, README and every field, the Korean ones too
+  ([Business terms](05-business-terms.md#a-dictionary)).
+- **The semantic model** as Ossie YAML (스키마 › 시맨틱 모델 (Ossie), Copy or Save), which holds no values
+  ([Data governance](08-data-governance.md#the-semantic-model-ossie)).
+- **An Ask prompt** as Markdown, when the hand-off provider is on ([Ask and AI](09-ask-and-ai.md#hand-off)).

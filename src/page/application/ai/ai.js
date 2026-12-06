@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// AI as the page uses it (docs/concepts/ai.md): providers of two optional capabilities, through one interface.
+// AI as the page uses it (docs/09-ask-and-ai.md): providers of two optional capabilities, through one interface.
 // - `embed(texts, role)` → unit vectors; `role` is "query" or "passage".
 // - `answer({ system, user })` → text citing the passages sent as [1], [2], …
 // A provider says where its work runs ("page", "pc" or "network"), which the page shows while it is on.

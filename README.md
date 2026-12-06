@@ -8,13 +8,15 @@ files are read on your machine and never leave it.
 - **Search** names and contents. Typos are forgiven, and Korean is matched as it is typed: by letters (jamo), by its
   initial consonants, in the other keyboard layout, and as compounds spaced or not. A result answers with the passage
   that matched and its place (a page, slide, sheet range or heading), and opens there.
-- **Graph** of related documents: Network, Tree or Radial, grouped by topic, folder or both; beside it, the folders
-  and files as a tree.
+- **Graph** of related documents: Network (in 2D or 3D), Tree or Radial, grouped by topic, folder or both; beside it,
+  the folders and files, or the dictionary's terms, as a tree.
 - **Read** any document in one layout, with its keywords and related documents.
-- **Terms**: the company's dictionary of terms leads. See where each term is used and drill down a pivot of the
-  folder by it, run its formulas on the folder's tables, accept relationships between tables, and export the folder
-  as an Apache Ossie semantic model. Values the dictionary marks as personal data (개인정보) are masked wherever they
-  are shown or exported.
+- **Terms**: the company's dictionary of terms leads, or the built-in Enterprise Business Dictionary (about 760 terms,
+  each in English and Korean). See where each term is used and drill down a pivot of the folder by it, run its formulas
+  on the folder's tables, and see the folder's space of meaning as a map.
+- **Data governance**: from the company's database schema and sensitive columns, the standard columns (IT meta), each
+  given its business term; a catalog of every table; personal data masked wherever it is shown or exported, once
+  masking is on; the schema read as an Apache Ossie semantic model.
 - **Ask** in words, as a conversation: the words' search joined to search by meaning (latent semantic analysis of the
   folder, the dictionary folded in; no AI model).
 - **SQL files** read by metchurial-js: their dialect, the tables they read and write, joins, aggregates and lineage.
@@ -53,11 +55,30 @@ a scanned PDF says it holds no text.
 npm run build          # index.html from src/page
 npm test               # unit and architecture tests
 npm run test:browser   # the page in Chromium and WebKit
-npm run lint
+npm run lint           # Biome, the comment check and the docs check
+npm run check:docs     # the docs alone: links, anchors, paths and key numbers
 ```
 
-How relevance and tables work: `docs/concepts/`. Start with `docs/concepts/how-it-works.md`: a folder opened, a
-dictionary chosen and a schema loaded, step by step, down to how each standard column finds its business term.
+## Documentation
+
+The documents in `docs/` explain how the page works, with the numbers the code sets. They are also published, from
+the same files, to the [wiki](https://github.com/CynicDog/fuzzydocs/wiki) on every push to main; edit them here.
+
+1. [Overview](docs/01-overview.md): a folder opened, a dictionary chosen and a schema loaded, end to end.
+2. [Reading documents](docs/02-reading-documents.md): the workers, Office files and the tables in sheets, PDF, OCR and
+   SQL.
+3. [Search and relevance](docs/03-search-and-relevance.md): terms, keywords, related documents, search, passages and
+   the graph.
+4. [The meaning space (LSA)](docs/04-meaning-space.md): latent semantic analysis of the folder, the dictionary folded
+   in.
+5. [Business terms](docs/05-business-terms.md): the dictionary, the built-in one, where a term is found, formulas.
+6. [Dictionary principles](docs/06-dictionary-principles.md): lessons on organizing meaning that scales.
+7. [Term suggestions](docs/07-term-suggestions.md): what is suggested while a term is put in, and how it was measured
+   ([report](docs/07-term-suggestions-report.md)).
+8. [Data governance](docs/08-data-governance.md): the schema, the IT meta, the bridge to business terms, personal data
+   and masking, the catalog, the semantic model.
+9. [Ask and AI](docs/09-ask-and-ai.md): Ask, and the optional AI providers and embedding model.
+10. [Keeping](docs/10-keeping.md): what the page keeps in the browser, and what it exports.
 
 ## License
 

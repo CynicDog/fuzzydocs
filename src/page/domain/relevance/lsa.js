@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Latent semantic analysis: the documents' TF-IDF vectors (index-build.js) as a matrix A, documents by terms, cut to
-// its k strongest directions by a truncated singular value decomposition, A ≈ U Σ Vᵀ. A document is then k numbers
-// (its row of U Σ) instead of thousands, and documents that use words which keep company with each other come out
-// near each other even when they share few words. A query is placed the same way (its TF-IDF vector times V).
+// Latent semantic analysis (explained in full in docs/04-meaning-space.md): the documents' TF-IDF vectors
+// (index-build.js) as a matrix A, documents by terms, cut to its k strongest directions by a truncated singular value
+// decomposition, A ≈ U Σ Vᵀ. A document is then k numbers (its row of U Σ) instead of thousands, and documents that use
+// words which keep company with each other come out near each other even when they share few words. A query is placed
+// the same way (its TF-IDF vector times V).
 //
 // The decomposition is randomized (Halko, Martinsson and Tropp, 2011): A times a random matrix of k + 10 columns,
 // refined by two power iterations (A Aᵀ applied, re-orthonormalised by modified Gram-Schmidt each time), gives a basis

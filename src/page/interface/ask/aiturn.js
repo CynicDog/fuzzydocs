@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// An Ask turn answered by an AI (docs/concepts/ai.md), below the page's own answer:
+// An Ask turn answered by an AI (docs/09-ask-and-ai.md), below the page's own answer:
 // - handed off: the prompt (the question and the passages found, numbered, with their places) shown, copied or saved
 //   as Markdown for any AI, Copilot included; the AI's reply pasted back has its [n] made links;
 // - sent to this PC's server or an API: what will be sent shown first, sent only when Send is pressed; with an

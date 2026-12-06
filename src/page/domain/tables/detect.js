@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The tables in a sheet: a sheet often holds several, put "here and there", with a title above one, a note under
-// another, a total row at the bottom. They are found by rules, no model, after these sources (docs/concepts/tables.md):
+// another, a total row at the bottom. They are found by rules, no model, after these sources (docs/02-reading-documents.md):
 // Excel's CurrentRegion (a block bounded by blank rows and columns); Chen and Cafarella's frame finder (each row a
 // title, header, data or footnote); TableSense (AAAI 2019) for blank rows inside a table and total rows;
 // SpreadsheetLLM's structural anchors and candidate filters; and TIRS for notes attached to the nearest table.
