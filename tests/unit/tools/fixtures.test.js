@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The committed sample folder is what tools/fixtures/make.mjs writes: the same files, and in each zip the same entries
+// The committed test drive is what tools/fixtures/make.mjs writes: the same files, and in each zip the same entries
 // with the same contents. A zip's bytes are not compared: another zlib may deflate the same contents differently.
 
 import assert from "node:assert/strict";
@@ -21,14 +21,14 @@ async function contentsOf(f) {
   return out.join("\n");
 }
 
-test("fixtures/sample is current", async () => {
+test("fixtures/insurer/testdrive is current", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "fuzzydocs-"));
   try {
     const make = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tools", "fixtures", "make.mjs");
     execFileSync(process.execPath, [make, dir], { stdio: "ignore" });
     const made = await Promise.all(sampleFiles(dir).map(async (f) => [f.path, await contentsOf(f)]));
     const kept = await Promise.all(sampleFiles().map(async (f) => [f.path, await contentsOf(f)]));
-    assert.deepEqual(kept, made, "run node tools/fixtures/make.mjs and commit fixtures/sample");
+    assert.deepEqual(kept, made, "run node tools/fixtures/make.mjs and commit fixtures/insurer/testdrive");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

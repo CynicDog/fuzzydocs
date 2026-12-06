@@ -37,6 +37,16 @@ Semantic Versioning.
   when a table is picked; ↑ and ↓ pick the table above or below; the picked table's name and standing chips stay at
   the top of its pane, which scrolls on its own and opens at its top for another table. A joined table's name opens
   it there, put in the list's view.
+- The tests read the insurer's test drive (`fixtures/insurer/testdrive`, written by `tools/fixtures/make.mjs`) and its
+  dictionary (`fixtures/insurer/glossary.test.json`): reinsurance, claims and hiring in Korean and English, with the
+  same cases the old sample held (a near copy, a link to a sheet, a CSV in EUC-KR, a sheet of placed tables, the files
+  refused). The broker's placement sheet (출재_집계.xlsx › Placement) is new: its Ceded Premium column holds text where
+  the dictionary declares a number.
+
+### Removed
+
+- `fixtures/sample` and `fixtures/glossary.sample.json`, the budget, customer and hiring folder and its dictionary;
+  the test drive replaces them.
 
 ### Fixed
 

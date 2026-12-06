@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { openPage, openSample } from "../launcher.mjs";
 
-const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/glossary.sample.json");
+const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
 /* a few sheets headed by a policy's number written three ways, and a claim's */
 const policyFolder = () => {
@@ -41,7 +41,7 @@ export const tests = [
       await page.click(`#termsview .tterm[data-term="${id}"]`);
       if (await page.locator("#termsview .tmentions .tdoc").count()) { name = await page.evaluate((i) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.id === Number(i)).name, id); break; }
     }
-    assert.ok(name, "a term mentioned in the sample");
+    assert.ok(name, "a term mentioned in the test drive");
     await page.click("#termsview .tmentions .tdoc >> nth=0");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.equal(await page.getAttribute('#rtabs button[data-tab="content"]', "aria-selected"), "true");

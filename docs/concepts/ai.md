@@ -197,8 +197,8 @@ questions, R-precision):
 | **words + LSA + model (Ask with a model)** | **0.871** |
 
 The set's documents are topic words, not sentences, which likely understates the model. Embedding takes about 0.2 s
-a passage of 60 words in Node on one thread with the WebAssembly kernel; the sample folder (11 documents) is embedded
-in 2.5 s in Chromium, and its kept vectors are read back in 0.3 s.
+a passage of 60 words in Node on one thread with the WebAssembly kernel; the old sample folder (11 documents) was
+embedded in 2.5 s in Chromium, and its kept vectors were read back in 0.3 s.
 
 ## Decisions
 

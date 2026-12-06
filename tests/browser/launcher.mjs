@@ -8,7 +8,7 @@ import playwright from "playwright";
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PAGE_URL = "file://" + path.join(ROOT, "index.html");
-export const SAMPLE_DIR = path.join(ROOT, "fixtures", "sample");
+export const SAMPLE_DIR = path.join(ROOT, "fixtures", "insurer", "testdrive");
 const KNOWN = ["chromium", "webkit", "firefox"];
 
 /** The browsers named on the command line or in the environment. */
@@ -36,7 +36,7 @@ export async function openPage(browser, o = {}) {
   return { page, context, errors };
 }
 
-/** Opens the sample folder through the folder input, and waits until it is read and related; then, unless `home`,
+/** Opens the test drive through the folder input, and waits until it is read and related; then, unless `home`,
  * opens the graph, as a person clicking Graph would. */
 export async function openSample(page, o = {}) {
   /* the CI runner's WebKit now and then stalls handing a folder to the input: the page is loaded again, once */

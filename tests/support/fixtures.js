@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// The sample folder (tools/fixtures/make.mjs writes it), read as the page is handed its files.
+// The test drive (tools/fixtures/make.mjs writes it), read as the page is handed its files.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const SAMPLE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "sample");
+export const SAMPLE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "insurer", "testdrive");
 
 /**
- * Every file under the sample folder, as `{ path, name, size, modified, bytes }`, in path order.
+ * Every file under the test drive, as `{ path, name, size, modified, bytes }`, in path order.
  * @param {string} [root]
  */
 export function sampleFiles(root = SAMPLE) {

@@ -28,7 +28,7 @@ Download `index.html` from the latest release and double-click it, or build it:
 npm ci && npm run build && open index.html
 ```
 
-`fixtures/sample` is a small folder to try it on. fuzzydocs is a working name.
+`fixtures/insurer/testdrive` is a small folder to try it on. fuzzydocs is a working name.
 
 ## Formats
 

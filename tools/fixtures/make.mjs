@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
-// Writes fixtures/sample: a small folder of documents in Korean and English, in three themes (a budget, customers,
-// hiring), so the graph has groups to find. It holds a near copy of one document, and files the page must refuse:
-// an old binary .xls, a password-protected .xlsx (an OLE container, as Office writes one) and a .docx wrapped by a
-// document security program (neither zip nor OLE).
+// Writes fixtures/insurer/testdrive: the tests' small folder from the insurer's world (fixtures/insurer/WORLD.md), in
+// Korean and English, in three themes (reinsurance placed with the Korean broker, claims, hiring claims handlers), so
+// the graph has groups to find. It holds a near copy of one document (a plan and its final), a link from a document to
+// a sheet, the broker's placement in English whose premium column holds text (TBC) where the test dictionary declares a
+// number, a CSV in EUC-KR as Korean systems write it, a sheet of several placed tables, and files the page must refuse:
+// an old binary .xls, a password-protected .xlsx (an OLE container, as Office writes one), a .docx wrapped by a document
+// security program (neither zip nor OLE), and the owner file Office leaves beside an open document.
 //
 // The Office files carry the parts the page reads and the parts their relationships name; they are not complete enough
 // for Office to open (no theme, no slide master). The same run writes the same bytes.
 //
-//   node tools/fixtures/make.mjs [dir]       default fixtures/sample
+//   node tools/fixtures/make.mjs [dir]       default fixtures/insurer/testdrive
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -175,81 +178,87 @@ export function pptx(slides, meta) {
   ]);
 }
 
-/* EUC-KR (CP949) bytes for the Korean CSV, made with a table of the characters it uses: Node has no encoder for it */
-const EUCKR = { 고: [0xb0, 0xed], 객: [0xb0, 0xb4], 번: [0xb9, 0xf8], 호: [0xc8, 0xa3], 이: [0xc0, 0xcc], 름: [0xb8, 0xa7], 지: [0xc1, 0xf6], 역: [0xbf, 0xaa], 등: [0xb5, 0xee], 급: [0xb1, 0xde], 서: [0xbc, 0xad], 울: [0xbf, 0xef], 부: [0xba, 0xce], 산: [0xbb, 0xea], 김: [0xb1, 0xe8], 민: [0xb9, 0xce], 수: [0xbc, 0xf6], 박: [0xb9, 0xda], 영: [0xbf, 0xb5], 희: [0xc8, 0xf1], 최: [0xc3, 0xd6], 준: [0xc1, 0xd8], 대: [0xb4, 0xeb], 구: [0xb1, 0xb8], 우: [0xbf, 0xec], 일: [0xc0, 0xcf], 반: [0xb9, 0xdd], 정: [0xc1, 0xa4], 보: [0xba, 0xb8] };
+/* EUC-KR bytes for the Korean CSV: Node decodes EUC-KR but has no encoder, so the table is the decoder's, inverted */
+const EUCKR = (() => {
+  const map = new Map(), dec = new TextDecoder("euc-kr");
+  for (let a = 0xa1; a <= 0xfe; a++) for (let b = 0xa1; b <= 0xfe; b++) { const ch = dec.decode(Uint8Array.of(a, b)); if (ch.length === 1 && ch !== "\uFFFD" && !map.has(ch)) map.set(ch, [a, b]); }
+  return map;
+})();
 function eucKr(text) {
   const bytes = [];
   for (const ch of text) {
     if (ch.charCodeAt(0) < 128) bytes.push(ch.charCodeAt(0));
-    else if (EUCKR[ch]) bytes.push(...EUCKR[ch]);
+    else if (EUCKR.has(ch)) bytes.push(...EUCKR.get(ch));
     else throw new Error("no EUC-KR bytes for " + ch + " in tools/fixtures/make.mjs");
   }
   return Buffer.from(bytes);
 }
 
-const budgetBody = [
-  ["h1", "2026년 예산 계획"],
-  ["p", "본 문서는 2026년 부서별 예산과 3분기 매출 목표를 정리한다. 예산은 영업부, 개발부, 인사부의 비용을 포함한다."],
-  ["h2", "예산 배분 원칙"],
-  ["li", "매출 성장이 큰 부서에 예산을 우선 배분한다"],
-  ["li", "비용 절감 목표는 전년 대비 5%로 한다"],
-  ["p", "3분기 매출은 예산 집행의 기준이 된다.\t집행률은 매월 점검한다."],
-  ["table", [["부서", "예산(백만원)", "3분기 매출 목표"], ["영업부", "1,200", "4,800"], ["개발부", "2,300", "-"], ["인사부", "450", "-"]]],
-  ["link", "집계표는 |예산_집계.xlsx 파일", "예산_집계.xlsx"],
+const planBody = [
+  ["h1", "2026년 재보험 계획"],
+  ["p", "본 문서는 2026년 보종별 재보험 출재 계획과 3분기 수입보험료 목표를 정리한다. 출재는 화재, 자동차, 배상책임 보종의 위험을 포함한다."],
+  ["h2", "출재 배분 원칙"],
+  ["li", "손해율이 높은 보종에 출재를 우선 배분한다"],
+  ["li", "보유 한도는 전년 대비 5%로 높인다"],
+  ["p", "3분기 수입보험료는 출재 정산의 기준이 된다.\t출재율은 매월 점검한다."],
+  ["table", [["보종", "출재(백만원)", "3분기 수입보험료 목표"], ["화재", "1,200", "4,800"], ["자동차", "2,300", "-"], ["배상책임", "450", "-"]]],
+  ["link", "집계표는 |출재_집계.xlsx 파일", "출재_집계.xlsx"],
 ];
 
 const DOCS = [
-  ["재무/2026 예산 계획.docx", () => docx(budgetBody, { title: "2026년 예산 계획", creator: "재무팀", keywords: "예산, 매출" })],
-  ["재무/2026 예산 계획 (최종).docx", () => docx([...budgetBody.slice(0, 5), ["li", "비용 절감 목표는 전년 대비 7%로 한다"], ...budgetBody.slice(5)], { title: "2026년 예산 계획 (최종)", creator: "재무팀", modified: "2026-03-20T10:00:00Z" })],
-  ["재무/예산_집계.xlsx", () => xlsx([
-    ["부서별 예산", [["부서", "1분기", "2분기", "3분기", "합계"], ["영업부", 300, 300, 320, { formula: "SUM(B2:D2)", value: 920 }], ["개발부", 560, 580, 600, { formula: "SUM(B3:D3)", value: 1740 }], ["인사부", 110, 110, 115, { formula: "SUM(B4:D4)", value: 335 }]]],
-    ["집행 일정", [["항목", "마감일", "메모"], ["1분기 예산 집행", { date: "2026-03-31" }, { inline: "매출 실적 반영" }], ["3분기 예산 점검", { date: "2026-09-30" }, "비용 절감 확인"]]],
-  ], { title: "예산 집계", creator: "재무팀" })],
-  ["재무/3분기 실적 보고.pptx", () => pptx([
-    { title: "3분기 실적 보고", bullets: ["재무팀", "2026년 10월"] },
-    { title: "매출 현황", bullets: ["3분기 매출 4,950백만원", "목표 대비 103% 달성", "영업부 예산 집행률 96%"], notes: "매출 증가는 신규 고객 덕분이라고 설명할 것" },
-    { title: "비용과 예산", bullets: ["비용 절감 5% 달성"], table: [["부서", "예산", "집행"], ["영업부", "320", "307"], ["개발부", "600", "588"]] },
-  ], { title: "3분기 실적 보고", creator: "재무팀" })],
-  ["고객/customer-onboarding.docx", () => docx([
-    ["h1", "Customer onboarding"],
-    ["p", "Every new customer account goes through identity verification before the first order. The onboarding team checks the customer's documents and records the result."],
+  ["재보험/2026 재보험 계획.docx", () => docx(planBody, { title: "2026년 재보험 계획", creator: "재보험팀", keywords: "출재, 수입보험료" })],
+  ["재보험/2026 재보험 계획 (최종).docx", () => docx([...planBody.slice(0, 5), ["li", "보유 한도는 전년 대비 7%로 높인다"], ...planBody.slice(5)], { title: "2026년 재보험 계획 (최종)", creator: "재보험팀", modified: "2026-03-20T10:00:00Z" })],
+  ["재보험/출재_집계.xlsx", () => xlsx([
+    ["보종별 출재", [["보종", "1분기", "2분기", "3분기", "합계"], ["화재", 300, 300, 320, { formula: "SUM(B2:D2)", value: 920 }], ["자동차", 560, 580, 600, { formula: "SUM(B3:D3)", value: 1740 }], ["배상책임", 110, 110, 115, { formula: "SUM(B4:D4)", value: 335 }]]],
+    ["정산 일정", [["항목", "마감일", "메모"], ["1분기 출재 정산", { date: "2026-03-31" }, { inline: "수입보험료 실적 반영" }], ["3분기 출재 점검", { date: "2026-09-30" }, "보유 한도 확인"]]],
+    /* the broker's placement, in English: the premiums not yet confirmed */
+    ["Placement", [["Treaty", "Status", "Ceded Premium"], ["CAT-2025", "placed", "TBC"], ["MXL-2025", "quoted", "TBC"]]],
+  ], { title: "출재 집계", creator: "재보험팀" })],
+  ["재보험/3분기 출재 실적 보고.pptx", () => pptx([
+    { title: "3분기 출재 실적 보고", bullets: ["재보험팀", "2026년 10월"] },
+    { title: "수입보험료 현황", bullets: ["3분기 수입보험료 4,950백만원", "목표 대비 103% 달성", "화재 보종 출재율 96%"], notes: "수입보험료 증가는 신규 기업 계약 덕분이라고 설명할 것" },
+    { title: "출재와 정산", bullets: ["보유 한도 5% 상향 달성"], table: [["보종", "출재", "정산"], ["화재", "320", "307"], ["자동차", "600", "588"]] },
+  ], { title: "3분기 출재 실적 보고", creator: "재보험팀" })],
+  ["보상/claimant-onboarding.docx", () => docx([
+    ["h1", "Claimant onboarding"],
+    ["p", "Every new claimant goes through identity verification before the first payment. The onboarding desk in claims checks the claimant's documents and records the result."],
     ["h2", "Verification steps"],
-    ["li", "Collect the customer's identity documents"],
-    ["li", "Verify the account owner by phone"],
-    ["li", "Record the verification in the customer database"],
-    ["table", [["Step", "Owner", "Days"], ["Identity check", "Onboarding", "1"], ["Account setup", "Operations", "2"]]],
-  ], { title: "Customer onboarding", creator: "Operations" })],
-  ["고객/customers.csv", () => eucKr("고객번호,이름,지역,등급\n1001,김민수,서울,우수\n1002,박영희,부산,일반\n1003,최준호,대구,우수\n")],
-  ["고객/고객 정보 관리 지침.md", () => Buffer.from([
-    "# 고객 정보 관리 지침", "", "고객 정보는 **암호화**하여 보관하고, 접근 권한은 고객 담당자에게만 부여한다.", "",
-    "## 보관 기간", "", "- 거래 종료 후 5년", "- 고객 요청 시 즉시 파기", "",
-    "| 항목 | 보관 | 담당 |", "|---|---|---|", "| 고객번호 | 영구 | 운영팀 |", "| 연락처 | 5년 | 고객 담당자 |", "",
-    "```", "access: customer-team", "```", "",
-    "자세한 절차는 [온보딩 문서](customer-onboarding.docx)를 따른다.", "",
+    ["li", "Collect the claimant's identity documents"],
+    ["li", "Verify the payee by phone"],
+    ["li", "Record the verification in the claims system"],
+    ["table", [["Step", "Owner", "Days"], ["Identity check", "Claims", "1"], ["Payee setup", "Finance", "2"]]],
+  ], { title: "Claimant onboarding", creator: "Claims" })],
+  ["보상/claimants.csv", () => eucKr("사고번호,이름,지역,등급\n1001,김민수,서울,우수\n1002,박영희,부산,일반\n1003,최준호,대구,우수\n")],
+  ["보상/사고자 정보 관리 지침.md", () => Buffer.from([
+    "# 사고자 정보 관리 지침", "", "사고자 정보는 **암호화**하여 보관하고, 접근 권한은 보상 담당자에게만 부여한다.", "",
+    "## 보관 기간", "", "- 보상 종결 후 5년", "- 사고자 요청 시 즉시 파기", "",
+    "| 항목 | 보관 | 담당 |", "|---|---|---|", "| 사고번호 | 영구 | 보상팀 |", "| 연락처 | 5년 | 보상 담당자 |", "",
+    "```", "access: claims-team", "```", "",
+    "자세한 절차는 [온보딩 문서](claimant-onboarding.docx)를 따른다.", "",
   ].join("\n"))],
   ["채용/Hiring plan 2027.pptx", () => pptx([
     { title: "Hiring plan 2027", bullets: ["People team", "Draft for review"] },
-    { title: "Open roles", bullets: ["Two backend engineers", "One data analyst", "One recruiter"], notes: "Mention that the interview loop changes in March" },
-    { title: "Interview process", bullets: ["Phone screen", "Technical interview", "Final interview with the hiring manager"], table: [["Role", "Interviews", "Budget"], ["Engineer", "4", "high"], ["Analyst", "3", "medium"]] },
+    { title: "Open roles", bullets: ["Two claims handlers", "One data analyst", "One recruiter"], notes: "Mention that the interview loop changes in March" },
+    { title: "Interview process", bullets: ["Phone screen", "Technical interview", "Final interview with the hiring manager"], table: [["Role", "Interviews", "Budget"], ["Handler", "4", "high"], ["Analyst", "3", "medium"]] },
   ], { title: "Hiring plan 2027", creator: "People team" })],
-  ["채용/interview-notes.txt", () => Buffer.from("Interview notes, backend engineer candidates\n\nCandidate A: strong technical interview, good questions about the hiring manager's team.\nCandidate B: phone screen passed; technical interview next week.\n\nThe hiring plan allows two backend engineers this year.\n")],
-  ["채용/candidates.tsv", () => Buffer.from("name\trole\tstage\nCandidate A\tbackend engineer\tfinal interview\nCandidate B\tbackend engineer\ttechnical interview\nCandidate C\tdata analyst\tphone screen\n")],
-  ["재무/보고서/분기 매출 시트.xlsx", () => xlsxPlaced([
+  ["채용/interview-notes.txt", () => Buffer.from("Interview notes, claims handler candidates\n\nCandidate A: strong technical interview, good questions about the hiring manager's team.\nCandidate B: phone screen passed; technical interview next week.\n\nThe hiring plan allows two claims handlers this year.\n")],
+  ["채용/candidates.tsv", () => Buffer.from("name\trole\tstage\nCandidate A\tclaims handler\tfinal interview\nCandidate B\tclaims handler\ttechnical interview\nCandidate C\tdata analyst\tphone screen\n")],
+  ["재보험/보고서/분기 수입보험료 시트.xlsx", () => xlsxPlaced([
     {
       name: "요약",
       cells: [
-        ["A1", "2026 분기 매출 요약", { bold: true }],
-        ["A3", "부서", { bold: true }], ["B3", "1분기", { bold: true }], ["C3", "2분기", { bold: true }],
-        ["A4", "영업부"], ["B4", 300], ["C4", 320],
-        ["A5", "개발부"], ["B5", 560], ["C5", 600],
+        ["A1", "2026 분기 수입보험료 요약", { bold: true }],
+        ["A3", "보종", { bold: true }], ["B3", "1분기", { bold: true }], ["C3", "2분기", { bold: true }],
+        ["A4", "화재"], ["B4", 300], ["C4", 320],
+        ["A5", "자동차"], ["B5", 560], ["C5", 600],
         ["A6", "합계"], ["B6", { sum: "B4:B5", value: 860 }], ["C6", { sum: "C4:C5", value: 920 }],
-        ["E3", "지역", { bold: true }], ["F3", "매출", { bold: true }],
+        ["E3", "지역", { bold: true }], ["F3", "수입보험료", { bold: true }],
         ["E4", "서울"], ["F4", 1200], ["E5", "부산"], ["F5", 800], ["E6", "대구"], ["F6", 400],
         ["A8", "※ 단위: 백만원"],
         ["A11", "품목"], ["B11", "수량"], ["C11", "단가"],
-        ["A12", "볼펜"], ["B12", 10], ["C12", 500],
-        ["A13", "노트"], ["B13", 5], ["C13", 1500],
-        ["A14", "월", { bold: true }], ["B14", "방문", { bold: true }], ["C14", "구매", { bold: true }],
+        ["A12", "약관"], ["B12", 10], ["C12", 500],
+        ["A13", "증권"], ["B13", 5], ["C13", 1500],
+        ["A14", "월", { bold: true }], ["B14", "상담", { bold: true }], ["C14", "계약", { bold: true }],
         ["A15", "1월"], ["B15", 120], ["C15", 30],
         ["A16", "2월"], ["B16", 140], ["C16", 35],
       ],
@@ -258,8 +267,8 @@ const DOCS = [
       name: "일정",
       cells: [
         ["A1", "ID"], ["B1", "업무"], ["C1", "마감일"],
-        ["A2", 1], ["B2", "예산 점검"], ["C2", { date: "2026-03-31" }],
-        ["A3", 2], ["B3", "매출 보고"], ["C3", { date: "2026-06-30" }],
+        ["A2", 1], ["B2", "출재 점검"], ["C2", { date: "2026-03-31" }],
+        ["A3", 2], ["B3", "수입보험료 보고"], ["C3", { date: "2026-06-30" }],
         ["E1", "상반기", { bold: true }], ["G1", "하반기", { bold: true }],
         ["E2", "1월", { bold: true }], ["F2", "2월", { bold: true }], ["G2", "7월", { bold: true }], ["H2", "8월", { bold: true }],
         ["D2", "지점"], ["D3", "강남"], ["D4", "판교"],
@@ -269,12 +278,12 @@ const DOCS = [
       merges: ["E1:F1", "G1:H1"],
       tables: [{ ref: "A1:C3", name: "업무목록", columns: ["ID", "업무", "마감일"] }],
     },
-  ], { title: "분기 매출 시트", creator: "재무팀" })],
+  ], { title: "분기 수입보험료 시트", creator: "재보험팀" })],
   /* what the page must refuse */
   ["보관/old-report.xls", () => Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504)])],
   ["보관/locked.xlsx", () => Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(504)])],
   ["보관/secured.docx", () => Buffer.concat([Buffer.from("<## DOCUMENT SECURITY CONTAINER ##>"), Buffer.alloc(220, 7)])],
-  ["보관/~$2026 예산 계획.docx", () => Buffer.from("owner file Office leaves while a document is open")],
+  ["보관/~$2026 재보험 계획.docx", () => Buffer.from("owner file Office leaves while a document is open")],
 ];
 
 /**
@@ -292,7 +301,7 @@ export function writeFolder(out, docs) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "fixtures", "sample"));
+  const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "fixtures", "insurer", "testdrive"));
   writeFolder(out, DOCS);
   console.log(`wrote ${DOCS.length} files under ${path.relative(process.cwd(), out) || out}`);
 }
