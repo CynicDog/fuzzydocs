@@ -1,0 +1,18 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-02277,Waalhaven Cargo Verzekeringen B.V.,2025-05-02,BRSSZ,NLRTM,HS 8418,Refrigerators and freezers,FCA,130300,0.00194,252.78
+KM-MAR-CERT-25-02305,Nieuwe Maas Assuradeuren B.V.,2025-05-02,TRMER,IEDUB,HS 0901,Coffee,CIF,133200,0.00175,233.1
+KM-MAR-CERT-25-02235,Nieuwe Maas Assuradeuren B.V.,2025-05-05,SGSIN,NLRTM,HS 3004,Medicaments in measured doses,CIF,65200,0.00105,68.46
+KM-MAR-CERT-25-02298,Waalhaven Cargo Verzekeringen B.V.,2025-05-05,DEHAM,NLRTM,HS 8471,Computers and units thereof,CIP,417700,0.00211,881.35
+KM-MAR-CERT-25-02214,Waalhaven Cargo Verzekeringen B.V.,2025-05-09,BRSSZ,NLRTM,HS 8418,Refrigerators and freezers,CIF,73600,0.00155,114.08
+KM-MAR-CERT-25-02228,Delfshaven Makelaardij B.V.,2025-05-09,SGSIN,IEDUB,HS 0803,"Bananas, fresh",CIF,289400,0.00115,332.81
+KM-MAR-CERT-25-02291,Waalhaven Cargo Verzekeringen B.V.,2025-05-09,INNSA,NLRTM,HS 9403,Furniture,FOB,166600,0.00165,274.89
+KM-MAR-CERT-25-02221,Waalhaven Cargo Verzekeringen B.V.,2025-05-14,IEDUB,NLRTM,HS 3004,Medicaments in measured doses,CIP,462500,0.00112,518
+KM-MAR-CERT-25-02256,Waalhaven Cargo Verzekeringen B.V.,2025-05-14,KRPUS,IEORK,HS 9403,Furniture,CIP,103800,0.00126,130.79
+KM-MAR-CERT-25-02263,Nieuwe Maas Assuradeuren B.V.,2025-05-14,ZADUR,NLRTM,HS 9403,Furniture,CIP,23100,0.00194,44.81
+KM-MAR-CERT-25-02270,Delfshaven Makelaardij B.V.,2025-05-14,IEDUB,NLRTM,HS 8517,Telephone sets and network equipment,DAP,86000,0.00231,198.66
+KM-MAR-CERT-25-02207,Waalhaven Cargo Verzekeringen B.V.,2025-05-16,IEDUB,NLRTM,HS 6203,Men's suits and trousers,CIP,185900,0.00241,448.02
+KM-MAR-CERT-25-02242,Nieuwe Maas Assuradeuren B.V.,2025-05-19,CNSHA,IEDUB,HS 8708,Parts of motor vehicles,EXW,59900,0.00222,132.98
+KM-MAR-CERT-25-02284,Nieuwe Maas Assuradeuren B.V.,2025-05-19,INNSA,NLRTM,HS 9403,Furniture,FOB,28800,0.00188,54.14
+KM-MAR-CERT-25-02200,Delfshaven Makelaardij B.V.,2025-05-20,USNYC,NLRTM,HS 2204,Wine of fresh grapes,FCA,95800,0.0021,201.18
+KM-MAR-CERT-25-02312,Delfshaven Makelaardij B.V.,2025-05-21,ZADUR,IEORK,HS 3004,Medicaments in measured doses,FCA,156300,0.00131,204.75
+KM-MAR-CERT-25-02249,Nieuwe Maas Assuradeuren B.V.,2025-05-25,IEDUB,NLRTM,HS 8471,Computers and units thereof,FOB,151200,0.00229,346.25

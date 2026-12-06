@@ -1,0 +1,17 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-01600,Delfshaven Makelaardij B.V.,2025-03-01,ZADUR,IEDUB,HS 0803,"Bananas, fresh",CIF,146000,0.00156,227.76
+KM-MAR-CERT-25-01614,Delfshaven Makelaardij B.V.,2025-03-02,IEDUB,NLRTM,HS 6203,Men's suits and trousers,FCA,801100,0.00208,1666.29
+KM-MAR-CERT-25-01677,Nieuwe Maas Assuradeuren B.V.,2025-03-04,DEHAM,NLRTM,HS 8708,Parts of motor vehicles,FCA,122800,0.00181,222.27
+KM-MAR-CERT-25-01621,Delfshaven Makelaardij B.V.,2025-03-06,IEORK,NLRTM,HS 8517,Telephone sets and network equipment,FOB,1222700,0.00108,1320.52
+KM-MAR-CERT-25-01691,Delfshaven Makelaardij B.V.,2025-03-08,SGSIN,NLRTM,HS 0901,Coffee,FOB,459000,0.00158,725.22
+KM-MAR-CERT-25-01656,Waalhaven Cargo Verzekeringen B.V.,2025-03-10,USNYC,NLRTM,HS 8517,Telephone sets and network equipment,DAP,349400,0.0013,454.22
+KM-MAR-CERT-25-01670,Nieuwe Maas Assuradeuren B.V.,2025-03-10,BRSSZ,IEDUB,HS 0901,Coffee,FCA,180700,0.0023,415.61
+KM-MAR-CERT-25-01649,Nieuwe Maas Assuradeuren B.V.,2025-03-11,IEORK,DEHAM,HS 6203,Men's suits and trousers,DAP,184400,0.00162,298.73
+KM-MAR-CERT-25-01705,Delfshaven Makelaardij B.V.,2025-03-11,TRMER,NLRTM,HS 8418,Refrigerators and freezers,DAP,419100,0.00157,657.99
+KM-MAR-CERT-25-01607,Nieuwe Maas Assuradeuren B.V.,2025-03-14,DEHAM,DEHAM,HS 9403,Furniture,CIF,77100,0.00189,145.72
+KM-MAR-CERT-25-01635,Delfshaven Makelaardij B.V.,2025-03-14,IEDUB,NLRTM,HS 8517,Telephone sets and network equipment,CIP,230300,0.00128,294.78
+KM-MAR-CERT-25-01628,Delfshaven Makelaardij B.V.,2025-03-15,DEHAM,IEDUB,HS 0803,"Bananas, fresh",CIF,29800,0.0018,53.64
+KM-MAR-CERT-25-01642,Nieuwe Maas Assuradeuren B.V.,2025-03-17,IEORK,IEDUB,HS 8517,Telephone sets and network equipment,FOB,151200,0.00123,185.98
+KM-MAR-CERT-25-01684,Waalhaven Cargo Verzekeringen B.V.,2025-03-22,CNSHA,IEORK,HS 8708,Parts of motor vehicles,CIP,219200,0.00187,409.9
+KM-MAR-CERT-25-01698,Waalhaven Cargo Verzekeringen B.V.,2025-03-25,IEDUB,NLRTM,HS 8418,Refrigerators and freezers,EXW,121200,0.00123,149.08
+KM-MAR-CERT-25-01663,Nieuwe Maas Assuradeuren B.V.,2025-03-27,ZADUR,NLRTM,HS 6203,Men's suits and trousers,EXW,25500,0.00101,25.76

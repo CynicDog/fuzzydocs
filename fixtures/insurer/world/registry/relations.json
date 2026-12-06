@@ -1,0 +1,1022 @@
+[
+ {
+  "child": "KMPAS01.PAS.POLICY_HDR",
+  "columns": [
+   "CUST_NO"
+  ],
+  "parent": "KMPAS01.PAS.CUSTOMER",
+  "parentColumns": [
+   "CUST_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.POLICY_HDR",
+  "columns": [
+   "BRKR_CD"
+  ],
+  "parent": "KMPAS01.PAS.BROKER",
+  "parentColumns": [
+   "BRKR_CD"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.COVER",
+  "columns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.MOTOR_RISK",
+  "columns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.MOTOR_DRIVER",
+  "columns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.PROPERTY_RISK",
+  "columns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMPAS01.PAS.PREMIUM_TXN",
+  "columns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.core.party_contact",
+  "columns": [
+   "party_id"
+  ],
+  "parent": "LARCH01.core.party",
+  "parentColumns": [
+   "party_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.core.policy",
+  "columns": [
+   "policyholder_party_id"
+  ],
+  "parent": "LARCH01.core.party",
+  "parentColumns": [
+   "party_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.core.policy_version",
+  "columns": [
+   "policy_id"
+  ],
+  "parent": "LARCH01.core.policy",
+  "parentColumns": [
+   "policy_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.core.coverage",
+  "columns": [
+   "policy_version_id"
+  ],
+  "parent": "LARCH01.core.policy_version",
+  "parentColumns": [
+   "policy_version_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.core.insured_property",
+  "columns": [
+   "policy_version_id"
+  ],
+  "parent": "LARCH01.core.policy_version",
+  "parentColumns": [
+   "policy_version_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.billing.direct_debit_mandate",
+  "columns": [
+   "party_id"
+  ],
+  "parent": "LARCH01.core.party",
+  "parentColumns": [
+   "party_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.migration.policy_xref",
+  "columns": [
+   "policy_id"
+  ],
+  "parent": "LARCH01.core.policy",
+  "parentColumns": [
+   "policy_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "LARCH01.migration.policy_xref",
+  "columns": [
+   "legacy_policy_no",
+   "legacy_term_seq"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": "the migration's cross-reference"
+ },
+ {
+  "child": "LARCH01.core.party",
+  "columns": [
+   "legacy_customer_no"
+  ],
+  "parent": "KMPAS01.PAS.CUSTOMER",
+  "parentColumns": [
+   "CUST_NO"
+  ],
+  "note": "a migrated customer's legacy number"
+ },
+ {
+  "child": "LARCH01.core.policy",
+  "columns": [
+   "broker_code"
+  ],
+  "parent": "KMPAS01.PAS.BROKER",
+  "parentColumns": [
+   "BRKR_CD"
+  ],
+  "note": "the broker master stays on the legacy system"
+ },
+ {
+  "child": "KMCLM01.CLM.CLAIM",
+  "columns": [
+   "POL_NO"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO"
+  ],
+  "note": "the term is the one whose inception and expiry bracket the occurrence date"
+ },
+ {
+  "child": "KMCLM01.CLM.CLAIMANT",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.RESERVE_MVMT",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.PAYMENT",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.RECOVERY",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.CLAIM_NOTE",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.ADJUSTER_APPT",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.COMPLAINT",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.INJURY",
+  "columns": [
+   "CLM_NO",
+   "CLMT_SEQ"
+  ],
+  "parent": "KMCLM01.CLM.CLAIMANT",
+  "parentColumns": [
+   "CLM_NO",
+   "CLMT_SEQ"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.SIU_LINK",
+  "columns": [
+   "SIU_CASE_ID"
+  ],
+  "parent": "KMCLM01.CLM.SIU_CASE",
+  "parentColumns": [
+   "SIU_CASE_ID"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.SIU_LINK",
+  "columns": [
+   "CLM_NO"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.COMPLAINT",
+  "columns": [
+   "CUST_NO"
+  ],
+  "parent": "KMPAS01.PAS.CUSTOMER",
+  "parentColumns": [
+   "CUST_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.CLAIM",
+  "columns": [
+   "HNDLR_ID"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": "the handler"
+ },
+ {
+  "child": "KMCLM01.CLM.RESERVE_MVMT",
+  "columns": [
+   "AUTH_BY"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMCLM01.CLM.CLAIM_NOTE",
+  "columns": [
+   "AUTHOR_ID"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.gl.journal_line",
+  "columns": [
+   "journal_id"
+  ],
+  "parent": "KMFIN01.gl.journal_header",
+  "parentColumns": [
+   "journal_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.gl.journal_line",
+  "columns": [
+   "account_code"
+  ],
+  "parent": "KMFIN01.gl.account",
+  "parentColumns": [
+   "account_code"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.ifrs17.lic_balance",
+  "columns": [
+   "group_id"
+  ],
+  "parent": "KMFIN01.ifrs17.contract_group",
+  "parentColumns": [
+   "group_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.ifrs17.lrc_balance",
+  "columns": [
+   "group_id"
+  ],
+  "parent": "KMFIN01.ifrs17.contract_group",
+  "parentColumns": [
+   "group_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.ri.treaty_share",
+  "columns": [
+   "treaty_id"
+  ],
+  "parent": "KMFIN01.ri.treaty",
+  "parentColumns": [
+   "treaty_id"
+  ],
+  "note": "a share applies to every layer of its treaty"
+ },
+ {
+  "child": "KMFIN01.ri.treaty_share",
+  "columns": [
+   "reinsurer_id"
+  ],
+  "parent": "KMFIN01.ri.reinsurer",
+  "parentColumns": [
+   "reinsurer_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.ri.recovery",
+  "columns": [
+   "treaty_id",
+   "layer_no"
+  ],
+  "parent": "KMFIN01.ri.treaty",
+  "parentColumns": [
+   "treaty_id",
+   "layer_no"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMFIN01.ri.recovery",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.POSITION",
+  "columns": [
+   "EMP_NO"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.ABSENCE",
+  "columns": [
+   "EMP_NO"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.PAYROLL_LINE",
+  "columns": [
+   "EMP_NO"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.EMPLOYEE",
+  "columns": [
+   "ORG_UNIT_CD"
+  ],
+  "parent": "KMHR01.hr.ORG_UNIT",
+  "parentColumns": [
+   "ORG_UNIT_CD"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.ORG_UNIT",
+  "columns": [
+   "PARENT_CD"
+  ],
+  "parent": "KMHR01.hr.ORG_UNIT",
+  "parentColumns": [
+   "ORG_UNIT_CD"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.ORG_UNIT",
+  "columns": [
+   "HEAD_EMP_NO"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMHR01.hr.POSITION",
+  "columns": [
+   "MANAGER_EMP_NO"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.policy",
+  "columns": [
+   "customer_id"
+  ],
+  "parent": "KMDW01.silver.customer",
+  "parentColumns": [
+   "customer_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.policy",
+  "columns": [
+   "broker_code"
+  ],
+  "parent": "KMDW01.silver.broker",
+  "parentColumns": [
+   "broker_code"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.policy_coverage",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.property_risk",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.vehicle",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.premium_transaction",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim",
+  "columns": [
+   "handler_id"
+  ],
+  "parent": "KMDW01.silver.employee",
+  "parentColumns": [
+   "employee_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim_financial",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim_payment",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim_reserve_movement",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.ri_recovery",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.complaint",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.complaint",
+  "columns": [
+   "customer_id"
+  ],
+  "parent": "KMDW01.silver.customer",
+  "parentColumns": [
+   "customer_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.gold.earned_exposure",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMDW01.silver.policy",
+  "parentColumns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.gold.broker_performance",
+  "columns": [
+   "broker_code"
+  ],
+  "parent": "KMDW01.silver.broker",
+  "parentColumns": [
+   "broker_code"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.gold.customer_360",
+  "columns": [
+   "customer_id"
+  ],
+  "parent": "KMDW01.silver.customer",
+  "parentColumns": [
+   "customer_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.gold.large_claims",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "claim_number"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMDW01.silver.claim",
+  "columns": [
+   "claim_number"
+  ],
+  "parent": "KMCLM01.CLM.CLAIM",
+  "parentColumns": [
+   "CLM_NO"
+  ],
+  "note": "the lakehouse's copy"
+ },
+ {
+  "child": "KMDW01.silver.policy",
+  "columns": [
+   "policy_number",
+   "term_seq"
+  ],
+  "parent": "KMPAS01.PAS.POLICY_HDR",
+  "parentColumns": [
+   "POL_NO",
+   "TERM_SEQ"
+  ],
+  "note": "the lakehouse's copy of a legacy term"
+ },
+ {
+  "child": "KMDW01.gold.claim_triangle",
+  "columns": [
+   "accident_year"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "occurrence_date"
+  ],
+  "note": "derived: the year of the occurrence date"
+ },
+ {
+  "child": "KMDW01.gold.ifrs17_lic_input",
+  "columns": [
+   "accident_year"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "occurrence_date"
+  ],
+  "note": "derived: the year of the occurrence date"
+ },
+ {
+  "child": "KMFIN01.ifrs17.lic_balance",
+  "columns": [
+   "accident_year"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "occurrence_date"
+  ],
+  "note": "derived: the year of the occurrence date"
+ },
+ {
+  "child": "KMDW01.gold.earned_exposure",
+  "columns": [
+   "month"
+  ],
+  "parent": "KMDW01.silver.claim",
+  "parentColumns": [
+   "occurrence_date"
+  ],
+  "note": "derived: the month of the occurrence date, for claim frequency on exposure"
+ },
+ {
+  "child": "KMDW01.silver.customer",
+  "columns": [
+   "customer_id"
+  ],
+  "parent": "KMPAS01.PAS.CUSTOMER",
+  "parentColumns": [
+   "CUST_NO"
+  ],
+  "note": "the lakehouse's copy"
+ },
+ {
+  "child": "KMDW01.silver.broker",
+  "columns": [
+   "broker_code"
+  ],
+  "parent": "KMPAS01.PAS.BROKER",
+  "parentColumns": [
+   "BRKR_CD"
+  ],
+  "note": "the lakehouse's copy"
+ },
+ {
+  "child": "KMDW01.silver.employee",
+  "columns": [
+   "employee_id"
+  ],
+  "parent": "KMHR01.hr.EMPLOYEE",
+  "parentColumns": [
+   "EMP_NO"
+  ],
+  "note": "pseudonymised copy"
+ },
+ {
+  "child": "KMMART01.claims_mart.broker",
+  "columns": [
+   "pty_id"
+  ],
+  "parent": "KMMART01.claims_mart.party",
+  "parentColumns": [
+   "pty_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy",
+  "columns": [
+   "cust_pty_id"
+  ],
+  "parent": "KMMART01.claims_mart.party",
+  "parentColumns": [
+   "pty_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy",
+  "columns": [
+   "brkr_id"
+  ],
+  "parent": "KMMART01.claims_mart.broker",
+  "parentColumns": [
+   "brkr_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy",
+  "columns": [
+   "prev_pol_id"
+  ],
+  "parent": "KMMART01.claims_mart.policy",
+  "parentColumns": [
+   "pol_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy_coverage",
+  "columns": [
+   "pol_id"
+  ],
+  "parent": "KMMART01.claims_mart.policy",
+  "parentColumns": [
+   "pol_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy_coverage",
+  "columns": [
+   "vhcl_id"
+  ],
+  "parent": "KMMART01.claims_mart.vehicle",
+  "parentColumns": [
+   "vhcl_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.policy_coverage",
+  "columns": [
+   "prop_risk_id"
+  ],
+  "parent": "KMMART01.claims_mart.property_risk",
+  "parentColumns": [
+   "prop_risk_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim",
+  "columns": [
+   "pol_id"
+  ],
+  "parent": "KMMART01.claims_mart.policy",
+  "parentColumns": [
+   "pol_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim",
+  "columns": [
+   "pol_cvg_id"
+  ],
+  "parent": "KMMART01.claims_mart.policy_coverage",
+  "parentColumns": [
+   "pol_cvg_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim",
+  "columns": [
+   "clmnt_pty_id"
+  ],
+  "parent": "KMMART01.claims_mart.party",
+  "parentColumns": [
+   "pty_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim",
+  "columns": [
+   "dup_of_clm_id"
+  ],
+  "parent": "KMMART01.claims_mart.claim",
+  "parentColumns": [
+   "clm_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim_reserve_movement",
+  "columns": [
+   "clm_id"
+  ],
+  "parent": "KMMART01.claims_mart.claim",
+  "parentColumns": [
+   "clm_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim_payment",
+  "columns": [
+   "clm_id"
+  ],
+  "parent": "KMMART01.claims_mart.claim",
+  "parentColumns": [
+   "clm_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.claim_payment",
+  "columns": [
+   "payee_pty_id"
+  ],
+  "parent": "KMMART01.claims_mart.party",
+  "parentColumns": [
+   "pty_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.reinsurance_recovery",
+  "columns": [
+   "clm_id"
+  ],
+  "parent": "KMMART01.claims_mart.claim",
+  "parentColumns": [
+   "clm_id"
+  ],
+  "note": ""
+ },
+ {
+  "child": "KMMART01.claims_mart.reinsurance_recovery",
+  "columns": [
+   "rinsr_pty_id"
+  ],
+  "parent": "KMMART01.claims_mart.party",
+  "parentColumns": [
+   "pty_id"
+  ],
+  "note": ""
+ }
+]

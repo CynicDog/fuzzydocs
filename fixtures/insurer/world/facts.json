@@ -2313,6 +2313,608 @@
    }
   }
  },
+ "monthly2025": [
+  {
+   "month": "2025-01",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 12413333,
+     "earnedPremium": 9694938,
+     "claimsNotified": 1511,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 6201601,
+     "incurredMovement": 6716621,
+     "openClaimsAtMonthEnd": 7156
+    },
+    "household": {
+     "grossWrittenPremium": 5982667,
+     "earnedPremium": 4672523,
+     "claimsNotified": 798,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 2944883,
+     "incurredMovement": 2540000,
+     "openClaimsAtMonthEnd": 1150
+    },
+    "commercial": {
+     "grossWrittenPremium": 5441333,
+     "earnedPremium": 4249736,
+     "claimsNotified": 81,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 2730249,
+     "incurredMovement": 4454421,
+     "openClaimsAtMonthEnd": 422
+    },
+    "liability": {
+     "grossWrittenPremium": 3136000,
+     "earnedPremium": 2449247,
+     "claimsNotified": 42,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 1404126,
+     "incurredMovement": 2817304,
+     "openClaimsAtMonthEnd": 691
+    },
+    "marine": {
+     "grossWrittenPremium": 1661333,
+     "earnedPremium": 1297518,
+     "claimsNotified": 14,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 326642,
+     "incurredMovement": 163103,
+     "openClaimsAtMonthEnd": 96
+    }
+   }
+  },
+  {
+   "month": "2025-02",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 10529167,
+     "earnedPremium": 9768827,
+     "claimsNotified": 1334,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 5878029,
+     "incurredMovement": 6671068,
+     "openClaimsAtMonthEnd": 7199
+    },
+    "household": {
+     "grossWrittenPremium": 5074583,
+     "earnedPremium": 4708134,
+     "claimsNotified": 5161,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 4087694,
+     "incurredMovement": 26940044,
+     "openClaimsAtMonthEnd": 5258
+    },
+    "commercial": {
+     "grossWrittenPremium": 4615417,
+     "earnedPremium": 4282125,
+     "claimsNotified": 677,
+     "largeClaimsNotified": 14,
+     "claimsPaid": 3420882,
+     "incurredMovement": 20618133,
+     "openClaimsAtMonthEnd": 969
+    },
+    "liability": {
+     "grossWrittenPremium": 2660000,
+     "earnedPremium": 2467914,
+     "claimsNotified": 28,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 731947,
+     "incurredMovement": 1716950,
+     "openClaimsAtMonthEnd": 690
+    },
+    "marine": {
+     "grossWrittenPremium": 1409167,
+     "earnedPremium": 1307407,
+     "claimsNotified": 23,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 707292,
+     "incurredMovement": 599918,
+     "openClaimsAtMonthEnd": 97
+    }
+   }
+  },
+  {
+   "month": "2025-03",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11637500,
+     "earnedPremium": 9788338,
+     "claimsNotified": 1524,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 7299430,
+     "incurredMovement": 7391277,
+     "openClaimsAtMonthEnd": 7256
+    },
+    "household": {
+     "grossWrittenPremium": 5608750,
+     "earnedPremium": 4717538,
+     "claimsNotified": 1044,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 11249644,
+     "incurredMovement": 3604374,
+     "openClaimsAtMonthEnd": 3873
+    },
+    "commercial": {
+     "grossWrittenPremium": 5101250,
+     "earnedPremium": 4290678,
+     "claimsNotified": 121,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 7591433,
+     "incurredMovement": 2826340,
+     "openClaimsAtMonthEnd": 796
+    },
+    "liability": {
+     "grossWrittenPremium": 2940000,
+     "earnedPremium": 2472843,
+     "claimsNotified": 37,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 1619109,
+     "incurredMovement": 1646546,
+     "openClaimsAtMonthEnd": 688
+    },
+    "marine": {
+     "grossWrittenPremium": 1557500,
+     "earnedPremium": 1310018,
+     "claimsNotified": 27,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 455979,
+     "incurredMovement": 996817,
+     "openClaimsAtMonthEnd": 101
+    }
+   }
+  },
+  {
+   "month": "2025-04",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11083333,
+     "earnedPremium": 9861812,
+     "claimsNotified": 1468,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 6080755,
+     "incurredMovement": 7933005,
+     "openClaimsAtMonthEnd": 7320
+    },
+    "household": {
+     "grossWrittenPremium": 5341667,
+     "earnedPremium": 4752948,
+     "claimsNotified": 777,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 9249205,
+     "incurredMovement": 2919063,
+     "openClaimsAtMonthEnd": 2717
+    },
+    "commercial": {
+     "grossWrittenPremium": 4858333,
+     "earnedPremium": 4322884,
+     "claimsNotified": 72,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 9493256,
+     "incurredMovement": 1750517,
+     "openClaimsAtMonthEnd": 623
+    },
+    "liability": {
+     "grossWrittenPremium": 2800000,
+     "earnedPremium": 2491405,
+     "claimsNotified": 31,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 1141745,
+     "incurredMovement": 1269058,
+     "openClaimsAtMonthEnd": 696
+    },
+    "marine": {
+     "grossWrittenPremium": 1483333,
+     "earnedPremium": 1319852,
+     "claimsNotified": 33,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 677508,
+     "incurredMovement": 568553,
+     "openClaimsAtMonthEnd": 109
+    }
+   }
+  },
+  {
+   "month": "2025-05",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 10861667,
+     "earnedPremium": 9916189,
+     "claimsNotified": 1543,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 7155414,
+     "incurredMovement": 7749672,
+     "openClaimsAtMonthEnd": 7372
+    },
+    "household": {
+     "grossWrittenPremium": 5234833,
+     "earnedPremium": 4779156,
+     "claimsNotified": 811,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 7336576,
+     "incurredMovement": 2694292,
+     "openClaimsAtMonthEnd": 2004
+    },
+    "commercial": {
+     "grossWrittenPremium": 4761167,
+     "earnedPremium": 4346720,
+     "claimsNotified": 92,
+     "largeClaimsNotified": 4,
+     "claimsPaid": 5209934,
+     "incurredMovement": 3249083,
+     "openClaimsAtMonthEnd": 552
+    },
+    "liability": {
+     "grossWrittenPremium": 2744000,
+     "earnedPremium": 2505143,
+     "claimsNotified": 31,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 1792879,
+     "incurredMovement": 1517124,
+     "openClaimsAtMonthEnd": 700
+    },
+    "marine": {
+     "grossWrittenPremium": 1453667,
+     "earnedPremium": 1327129,
+     "claimsNotified": 31,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 574703,
+     "incurredMovement": 1162156,
+     "openClaimsAtMonthEnd": 108
+    }
+   }
+  },
+  {
+   "month": "2025-06",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 10750833,
+     "earnedPremium": 9930251,
+     "claimsNotified": 1474,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 6067880,
+     "incurredMovement": 6612790,
+     "openClaimsAtMonthEnd": 7364
+    },
+    "household": {
+     "grossWrittenPremium": 5181417,
+     "earnedPremium": 4785933,
+     "claimsNotified": 794,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 4511706,
+     "incurredMovement": 2859186,
+     "openClaimsAtMonthEnd": 1729
+    },
+    "commercial": {
+     "grossWrittenPremium": 4712583,
+     "earnedPremium": 4352884,
+     "claimsNotified": 92,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 3587765,
+     "incurredMovement": 2994687,
+     "openClaimsAtMonthEnd": 498
+    },
+    "liability": {
+     "grossWrittenPremium": 2716000,
+     "earnedPremium": 2508695,
+     "claimsNotified": 49,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 1548886,
+     "incurredMovement": 2034329,
+     "openClaimsAtMonthEnd": 714
+    },
+    "marine": {
+     "grossWrittenPremium": 1438833,
+     "earnedPremium": 1329011,
+     "claimsNotified": 33,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 1207907,
+     "incurredMovement": 546446,
+     "openClaimsAtMonthEnd": 106
+    }
+   }
+  },
+  {
+   "month": "2025-07",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 12045367,
+     "earnedPremium": 9998044,
+     "claimsNotified": 1509,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 7097244,
+     "incurredMovement": 7511467,
+     "openClaimsAtMonthEnd": 7352
+    },
+    "household": {
+     "grossWrittenPremium": 5555333,
+     "earnedPremium": 4808190,
+     "claimsNotified": 878,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3766007,
+     "incurredMovement": 3213124,
+     "openClaimsAtMonthEnd": 1595
+    },
+    "commercial": {
+     "grossWrittenPremium": 5052667,
+     "earnedPremium": 4373127,
+     "claimsNotified": 88,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 3633856,
+     "incurredMovement": 2277750,
+     "openClaimsAtMonthEnd": 482
+    },
+    "liability": {
+     "grossWrittenPremium": 2912000,
+     "earnedPremium": 2520362,
+     "claimsNotified": 33,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 2184113,
+     "incurredMovement": 1461499,
+     "openClaimsAtMonthEnd": 712
+    },
+    "marine": {
+     "grossWrittenPremium": 1542667,
+     "earnedPremium": 1335192,
+     "claimsNotified": 32,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 579482,
+     "incurredMovement": 839790,
+     "openClaimsAtMonthEnd": 111
+    }
+   }
+  },
+  {
+   "month": "2025-08",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11118800,
+     "earnedPremium": 10112041,
+     "claimsNotified": 1486,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 6151157,
+     "incurredMovement": 8057071,
+     "openClaimsAtMonthEnd": 7416
+    },
+    "household": {
+     "grossWrittenPremium": 5128000,
+     "earnedPremium": 4843100,
+     "claimsNotified": 877,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3416085,
+     "incurredMovement": 3191008,
+     "openClaimsAtMonthEnd": 1511
+    },
+    "commercial": {
+     "grossWrittenPremium": 4664000,
+     "earnedPremium": 4404879,
+     "claimsNotified": 96,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 3281722,
+     "incurredMovement": 2695208,
+     "openClaimsAtMonthEnd": 462
+    },
+    "liability": {
+     "grossWrittenPremium": 2688000,
+     "earnedPremium": 2538661,
+     "claimsNotified": 33,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 1135316,
+     "incurredMovement": 835966,
+     "openClaimsAtMonthEnd": 704
+    },
+    "marine": {
+     "grossWrittenPremium": 1424000,
+     "earnedPremium": 1344886,
+     "claimsNotified": 19,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 361973,
+     "incurredMovement": 3148295,
+     "openClaimsAtMonthEnd": 107
+    }
+   }
+  },
+  {
+   "month": "2025-09",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11234621,
+     "earnedPremium": 10174616,
+     "claimsNotified": 1546,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 7298821,
+     "incurredMovement": 7470736,
+     "openClaimsAtMonthEnd": 7489
+    },
+    "household": {
+     "grossWrittenPremium": 5181417,
+     "earnedPremium": 4853928,
+     "claimsNotified": 801,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3323206,
+     "incurredMovement": 3005488,
+     "openClaimsAtMonthEnd": 1381
+    },
+    "commercial": {
+     "grossWrittenPremium": 4712583,
+     "earnedPremium": 4414727,
+     "claimsNotified": 68,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 2764477,
+     "incurredMovement": 2574421,
+     "openClaimsAtMonthEnd": 443
+    },
+    "liability": {
+     "grossWrittenPremium": 2716000,
+     "earnedPremium": 2544337,
+     "claimsNotified": 45,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 1277898,
+     "incurredMovement": 2454562,
+     "openClaimsAtMonthEnd": 721
+    },
+    "marine": {
+     "grossWrittenPremium": 1438833,
+     "earnedPremium": 1347893,
+     "claimsNotified": 27,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 450635,
+     "incurredMovement": 2313420,
+     "openClaimsAtMonthEnd": 105
+    }
+   }
+  },
+  {
+   "month": "2025-10",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11582083,
+     "earnedPremium": 10252083,
+     "claimsNotified": 1521,
+     "largeClaimsNotified": 4,
+     "claimsPaid": 6845889,
+     "incurredMovement": 7532376,
+     "openClaimsAtMonthEnd": 7501
+    },
+    "household": {
+     "grossWrittenPremium": 5341667,
+     "earnedPremium": 4871533,
+     "claimsNotified": 890,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3316654,
+     "incurredMovement": 3245438,
+     "openClaimsAtMonthEnd": 1410
+    },
+    "commercial": {
+     "grossWrittenPremium": 4858333,
+     "earnedPremium": 4430739,
+     "claimsNotified": 90,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3585553,
+     "incurredMovement": 1541059,
+     "openClaimsAtMonthEnd": 436
+    },
+    "liability": {
+     "grossWrittenPremium": 2800000,
+     "earnedPremium": 2553565,
+     "claimsNotified": 39,
+     "largeClaimsNotified": 1,
+     "claimsPaid": 1221780,
+     "incurredMovement": 754940,
+     "openClaimsAtMonthEnd": 722
+    },
+    "marine": {
+     "grossWrittenPremium": 1483333,
+     "earnedPremium": 1352781,
+     "claimsNotified": 31,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 4054525,
+     "incurredMovement": -157852,
+     "openClaimsAtMonthEnd": 108
+    }
+   }
+  },
+  {
+   "month": "2025-11",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11350442,
+     "earnedPremium": 10343198,
+     "claimsNotified": 1485,
+     "largeClaimsNotified": 4,
+     "claimsPaid": 6863391,
+     "incurredMovement": 8443721,
+     "openClaimsAtMonthEnd": 7533
+    },
+    "household": {
+     "grossWrittenPremium": 5234833,
+     "earnedPremium": 4895615,
+     "claimsNotified": 837,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3452838,
+     "incurredMovement": 3290072,
+     "openClaimsAtMonthEnd": 1350
+    },
+    "commercial": {
+     "grossWrittenPremium": 4761167,
+     "earnedPremium": 4452642,
+     "claimsNotified": 85,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 2765477,
+     "incurredMovement": 1992795,
+     "openClaimsAtMonthEnd": 415
+    },
+    "liability": {
+     "grossWrittenPremium": 2744000,
+     "earnedPremium": 2566188,
+     "claimsNotified": 25,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 2065508,
+     "incurredMovement": 738864,
+     "openClaimsAtMonthEnd": 716
+    },
+    "marine": {
+     "grossWrittenPremium": 1453667,
+     "earnedPremium": 1359469,
+     "claimsNotified": 21,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 272573,
+     "incurredMovement": 637052,
+     "openClaimsAtMonthEnd": 114
+    }
+   }
+  },
+  {
+   "month": "2025-12",
+   "byLine": {
+    "motor": {
+     "grossWrittenPremium": 11350442,
+     "earnedPremium": 10856864,
+     "claimsNotified": 1573,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 7237528,
+     "incurredMovement": 9284937,
+     "openClaimsAtMonthEnd": 7610
+    },
+    "household": {
+     "grossWrittenPremium": 5234833,
+     "earnedPremium": 5123549,
+     "claimsNotified": 861,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 3106985,
+     "incurredMovement": 3056981,
+     "openClaimsAtMonthEnd": 1339
+    },
+    "commercial": {
+     "grossWrittenPremium": 4761167,
+     "earnedPremium": 4659951,
+     "claimsNotified": 83,
+     "largeClaimsNotified": 2,
+     "claimsPaid": 1758152,
+     "incurredMovement": 2809901,
+     "openClaimsAtMonthEnd": 423
+    },
+    "liability": {
+     "grossWrittenPremium": 2744000,
+     "earnedPremium": 2685667,
+     "claimsNotified": 40,
+     "largeClaimsNotified": 3,
+     "claimsPaid": 1924475,
+     "incurredMovement": 1549488,
+     "openClaimsAtMonthEnd": 719
+    },
+    "marine": {
+     "grossWrittenPremium": 1453667,
+     "earnedPremium": 1422764,
+     "claimsNotified": 23,
+     "largeClaimsNotified": 0,
+     "claimsPaid": 1213798,
+     "incurredMovement": 172588,
+     "openClaimsAtMonthEnd": 107
+    }
+   }
+  }
+ ],
  "narrative": {
   "boardMeetings2025": [
    "2025-02-17 (extraordinary: Storm Fennick)",

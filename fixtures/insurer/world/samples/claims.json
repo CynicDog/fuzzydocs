@@ -1,0 +1,1856 @@
+[
+ {
+  "claim": "KM-HHD-2025-005071",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-04",
+  "reported": "2025-02-13",
+  "closed": "2025-04-05",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04400",
+  "insured": "Conor Murphy",
+  "nace": null,
+  "address": {
+   "line1": "51 Kingfisher Close",
+   "town": "Shannon",
+   "county": "Clare",
+   "eircode": "V95 Q8U7"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": "Kerry Weatherproofing",
+  "handler": "John Brennan",
+  "payments": [
+   {
+    "date": "2025-04-05",
+    "amount": 10895.48
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-13",
+    "estimate": 6317.24
+   },
+   {
+    "date": "2025-03-10",
+    "estimate": 10045.84
+   }
+  ],
+  "paidToDate": 10895.48,
+  "caseReserve": 0,
+  "incurred": 10895.48,
+  "reinsuranceRecovery": 7853.12
+ },
+ {
+  "claim": "KM-HHD-2025-003811",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-21",
+  "closed": "2025-05-13",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-25-04401",
+  "insured": "Eoin Nolan",
+  "nace": null,
+  "address": {
+   "line1": "77 Castle Meadows",
+   "town": "Ballina",
+   "county": "Mayo",
+   "eircode": "F23 F1F9"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": "Western Roof Repairs Ltd",
+  "handler": "Orla Gallagher",
+  "payments": [
+   {
+    "date": "2025-05-13",
+    "amount": 6425.97
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-21",
+    "estimate": 11787.48
+   },
+   {
+    "date": "2025-04-02",
+    "estimate": 6132.19
+   }
+  ],
+  "paidToDate": 6425.97,
+  "caseReserve": 0,
+  "incurred": 6425.97,
+  "reinsuranceRecovery": 4631.64
+ },
+ {
+  "claim": "KM-HHD-2025-002844",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-10",
+  "closed": "2025-04-07",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-25-04402",
+  "insured": "Conor Walsh",
+  "nace": null,
+  "address": {
+   "line1": "37 Seapoint Avenue",
+   "town": "Killarney",
+   "county": "Kerry",
+   "eircode": "V92 E0T7"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": "Western Roof Repairs Ltd",
+  "handler": "Patrick Doyle",
+  "payments": [
+   {
+    "date": "2025-04-07",
+    "amount": 10349.62
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-10",
+    "estimate": 11925.82
+   },
+   {
+    "date": "2025-03-10",
+    "estimate": 9684.3
+   }
+  ],
+  "paidToDate": 10349.62,
+  "caseReserve": 0,
+  "incurred": 10349.62,
+  "reinsuranceRecovery": 7459.68
+ },
+ {
+  "claim": "KM-HHD-2025-001938",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-06",
+  "closed": "2025-03-08",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04403",
+  "insured": "Conor Daly",
+  "nace": null,
+  "address": {
+   "line1": "19 Bóthar na Trá",
+   "town": "Killarney",
+   "county": "Kerry",
+   "eircode": "V92 R3P1"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": "Kerry Weatherproofing",
+  "handler": "Sinead Kennedy",
+  "payments": [
+   {
+    "date": "2025-03-08",
+    "amount": 5399.66
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-06",
+    "estimate": 2524.78
+   },
+   {
+    "date": "2025-02-21",
+    "estimate": 6164.6
+   }
+  ],
+  "paidToDate": 5399.66,
+  "caseReserve": 0,
+  "incurred": 5399.66,
+  "reinsuranceRecovery": 3891.91
+ },
+ {
+  "claim": "KM-HHD-2025-001117",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-04",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-HHD-25-04404",
+  "insured": "Siobhan Power",
+  "nace": null,
+  "address": {
+   "line1": "85 The Paddocks",
+   "town": "Ennis",
+   "county": "Clare",
+   "eircode": "V95 H5P5"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": "Kerry Weatherproofing",
+  "handler": "Liam Fitzgerald",
+  "payments": [
+   {
+    "date": "2025-08-10",
+    "amount": 2627.42
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-04",
+    "estimate": 21132.28
+   },
+   {
+    "date": "2025-11-11",
+    "estimate": 17170.49
+   }
+  ],
+  "paidToDate": 2627.42,
+  "caseReserve": 14543.07,
+  "incurred": 17170.49,
+  "reinsuranceRecovery": 12375.95
+ },
+ {
+  "claim": "KM-HHD-2025-005521",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-04",
+  "reported": "2025-05-24",
+  "closed": "2025-09-10",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04405",
+  "insured": "Mary Connolly",
+  "nace": null,
+  "address": {
+   "line1": "4 Ardmore Rise",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 R2O8"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": "Atlantic Roofing & Slating",
+  "handler": "Eoin McCarthy",
+  "payments": [
+   {
+    "date": "2025-09-10",
+    "amount": 9133.9
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-05-24",
+    "estimate": 18303.12
+   },
+   {
+    "date": "2025-07-17",
+    "estimate": 9541.85
+   }
+  ],
+  "paidToDate": 9133.9,
+  "caseReserve": 0,
+  "incurred": 9133.9,
+  "reinsuranceRecovery": 6583.43
+ },
+ {
+  "claim": "KM-HHD-2025-002345",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-08",
+  "closed": "2025-06-27",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04406",
+  "insured": "Siobhan Burke",
+  "nace": null,
+  "address": {
+   "line1": "12 Ardmore Rise",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 Q5G2"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": "Atlantic Roofing & Slating",
+  "handler": "Donal Power",
+  "payments": [
+   {
+    "date": "2025-03-26",
+    "amount": 713.42
+   },
+   {
+    "date": "2025-05-11",
+    "amount": 1189.03
+   },
+   {
+    "date": "2025-06-27",
+    "amount": 2853.65
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-08",
+    "estimate": 5731.62
+   },
+   {
+    "date": "2025-04-18",
+    "estimate": 5105.77
+   }
+  ],
+  "paidToDate": 4756.1,
+  "caseReserve": 0,
+  "incurred": 4756.1,
+  "reinsuranceRecovery": 3428.05
+ },
+ {
+  "claim": "KM-HHD-2025-005157",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-04",
+  "reported": "2025-02-15",
+  "closed": "2025-08-15",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-25-04407",
+  "insured": "Laura Fitzgerald",
+  "nace": null,
+  "address": {
+   "line1": "40 Heron Park",
+   "town": "Youghal",
+   "county": "Cork",
+   "eircode": "T12 C3I7"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": "Kerry Weatherproofing",
+  "handler": "Deirdre Carroll",
+  "payments": [
+   {
+    "date": "2025-04-16",
+    "amount": 950.32
+   },
+   {
+    "date": "2025-06-15",
+    "amount": 1583.86
+   },
+   {
+    "date": "2025-08-15",
+    "amount": 3801.27
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-15",
+    "estimate": 6448.27
+   },
+   {
+    "date": "2025-05-16",
+    "estimate": 8330.59
+   }
+  ],
+  "paidToDate": 6335.45,
+  "caseReserve": 0,
+  "incurred": 6335.45,
+  "reinsuranceRecovery": 4566.39
+ },
+ {
+  "claim": "KM-COM-2025-000419",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-13",
+  "closed": "2025-05-22",
+  "status": "Closed (settled)",
+  "policy": "KM-COM-25-00300",
+  "insured": "Shannon Valley Dairies Ltd",
+  "nace": "10.51",
+  "address": {
+   "line1": "10 Sallow Court",
+   "town": "Oranmore",
+   "county": "Galway",
+   "eircode": "H91 W4L0"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Anne Connolly",
+  "payments": [
+   {
+    "date": "2025-05-22",
+    "amount": 83051.42
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-13",
+    "estimate": 109204.35
+   },
+   {
+    "date": "2025-04-03",
+    "estimate": 117430.58
+   }
+  ],
+  "paidToDate": 83051.42,
+  "caseReserve": 0,
+  "incurred": 83051.42,
+  "reinsuranceRecovery": 59860.86
+ },
+ {
+  "claim": "KM-COM-2025-000703",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-04",
+  "reported": "2025-02-22",
+  "closed": "2025-03-31",
+  "status": "Closed (settled)",
+  "policy": "KM-COM-24-00301",
+  "insured": "Atlantic Seafoods Ltd",
+  "nace": "10.20",
+  "address": {
+   "line1": "55 Castle Meadows",
+   "town": "Westport",
+   "county": "Mayo",
+   "eircode": "F23 Q7E8"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Mary Carroll",
+  "payments": [
+   {
+    "date": "2025-03-31",
+    "amount": 252512.58
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-22",
+    "estimate": 184509.46
+   },
+   {
+    "date": "2025-03-12",
+    "estimate": 215667.83
+   }
+  ],
+  "paidToDate": 252512.58,
+  "caseReserve": 0,
+  "incurred": 252512.58,
+  "reinsuranceRecovery": 182003.15
+ },
+ {
+  "claim": "KM-COM-2025-000607",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-04",
+  "reported": "2025-02-07",
+  "closed": "2025-02-24",
+  "status": "Closed (settled)",
+  "policy": "KM-COM-25-00302",
+  "insured": "Moycullen Motors Ltd",
+  "nace": "45.11",
+  "address": {
+   "line1": "58 Kingfisher Close",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 D8C1"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Liam Hayes",
+  "payments": [
+   {
+    "date": "2025-02-24",
+    "amount": 46886.92
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-07",
+    "estimate": 57242.38
+   },
+   {
+    "date": "2025-02-15",
+    "estimate": 43855.66
+   }
+  ],
+  "paidToDate": 46886.92,
+  "caseReserve": 0,
+  "incurred": 46886.92,
+  "reinsuranceRecovery": 33794.62
+ },
+ {
+  "claim": "KM-COM-2025-000449",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Storm damage",
+  "event": "STORM-FENNICK",
+  "occurred": "2025-02-03",
+  "reported": "2025-02-15",
+  "closed": "2025-03-25",
+  "status": "Closed (settled)",
+  "policy": "KM-COM-24-00303",
+  "insured": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "9 Castle Meadows",
+   "town": "Youghal",
+   "county": "Cork",
+   "eircode": "T12 T6G6"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Aoife Gallagher",
+  "payments": [
+   {
+    "date": "2025-03-25",
+    "amount": 106972.05
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-15",
+    "estimate": 148746.54
+   },
+   {
+    "date": "2025-03-06",
+    "estimate": 103185.91
+   }
+  ],
+  "paidToDate": 106972.05,
+  "caseReserve": 0,
+  "incurred": 106972.05,
+  "reinsuranceRecovery": 77102.1
+ },
+ {
+  "claim": "KM-MOT-2025-006230",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Fire damage to vehicle",
+  "event": "",
+  "occurred": "2025-05-08",
+  "reported": "2025-05-18",
+  "closed": "2025-06-26",
+  "status": "Closed (settled)",
+  "policy": "KM-MOT-24-01200",
+  "insured": "Mary Murray",
+  "nace": null,
+  "address": {
+   "line1": "47 Kingfisher Close",
+   "town": "Naas",
+   "county": "Kildare",
+   "eircode": "W91 P3H8"
+  },
+  "vehicle": {
+   "registration": "16-KE-1393",
+   "make": "Hyundai Tucson"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "Ballinasloe Collision Repairs",
+  "handler": "Fiona Carroll",
+  "payments": [
+   {
+    "date": "2025-06-26",
+    "amount": 2255.34
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-05-18",
+    "estimate": 3516.36
+   },
+   {
+    "date": "2025-06-06",
+    "estimate": 1580.97
+   }
+  ],
+  "paidToDate": 2255.34,
+  "caseReserve": 0,
+  "incurred": 2255.34,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-013921",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Single-vehicle collision",
+  "event": "",
+  "occurred": "2025-10-10",
+  "reported": "2025-12-19",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-24-01201",
+  "insured": "Maeve Daly",
+  "nace": null,
+  "address": {
+   "line1": "71 Heron Park",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 I7K9"
+  },
+  "vehicle": {
+   "registration": "17-MO-2006",
+   "make": "Kia Sportage"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "Tullamore Auto Body Ltd",
+  "handler": "Maeve Murray",
+  "payments": [],
+  "reserves": [
+   {
+    "date": "2025-12-19",
+    "estimate": 1485
+   }
+  ],
+  "paidToDate": 0,
+  "caseReserve": 1485,
+  "incurred": 1485,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-005220",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Windscreen damage",
+  "event": "",
+  "occurred": "2025-04-18",
+  "reported": "2025-04-22",
+  "closed": "2025-06-06",
+  "status": "Closed (settled)",
+  "policy": "KM-MOT-24-01202",
+  "insured": "Emer Murray",
+  "nace": null,
+  "address": {
+   "line1": "36 Heron Park",
+   "town": "Newcastle West",
+   "county": "Limerick",
+   "eircode": "V94 T2B2"
+  },
+  "vehicle": {
+   "registration": "20-L-6486",
+   "make": "Kia Sportage"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "N17 Panel & Paint",
+  "handler": "Mark Nolan",
+  "payments": [
+   {
+    "date": "2025-06-06",
+    "amount": 5267.39
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-04-22",
+    "estimate": 4463.78
+   },
+   {
+    "date": "2025-05-14",
+    "estimate": 5523.87
+   }
+  ],
+  "paidToDate": 5267.39,
+  "caseReserve": 0,
+  "incurred": 5267.39,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-014635",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Collision with third-party vehicle",
+  "event": "",
+  "occurred": "2025-10-25",
+  "reported": "2025-10-26",
+  "closed": "2025-11-23",
+  "status": "Closed (settled)",
+  "policy": "KM-MOT-25-01203",
+  "insured": "Emer Collins",
+  "nace": null,
+  "address": {
+   "line1": "19 Bóthar na Trá",
+   "town": "Tralee",
+   "county": "Kerry",
+   "eircode": "V92 M1O5"
+  },
+  "vehicle": {
+   "registration": "15-KY-6687",
+   "make": "Peugeot 2008"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "Tullamore Auto Body Ltd",
+  "handler": "Cian Connolly",
+  "payments": [
+   {
+    "date": "2025-11-23",
+    "amount": 4924.13
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-10-26",
+    "estimate": 3910.01
+   },
+   {
+    "date": "2025-11-09",
+    "estimate": 4579.26
+   }
+  ],
+  "paidToDate": 4924.13,
+  "caseReserve": 0,
+  "incurred": 4924.13,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-008950",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Collision with third-party vehicle",
+  "event": "",
+  "occurred": "2025-07-03",
+  "reported": "2025-07-06",
+  "closed": "2025-09-09",
+  "status": "Closed (settled)",
+  "policy": "KM-MOT-25-01204",
+  "insured": "Siobhan Farrell",
+  "nace": null,
+  "address": {
+   "line1": "25 The Paddocks",
+   "town": "Kilrush",
+   "county": "Clare",
+   "eircode": "V95 U5J2"
+  },
+  "vehicle": {
+   "registration": "18-CE-8569",
+   "make": "Kia Sportage"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "N17 Panel & Paint",
+  "handler": "Cian O'Connor",
+  "payments": [
+   {
+    "date": "2025-09-09",
+    "amount": 2678.92
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-07-06",
+    "estimate": 1940.82
+   },
+   {
+    "date": "2025-08-07",
+    "estimate": 2285.34
+   }
+  ],
+  "paidToDate": 2678.92,
+  "caseReserve": 0,
+  "incurred": 2678.92,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-005595",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "damage",
+  "cause": "Fire damage to vehicle",
+  "event": "",
+  "occurred": "2025-04-25",
+  "reported": "2025-05-06",
+  "closed": "2025-06-10",
+  "status": "Closed (settled)",
+  "policy": "KM-MOT-24-01205",
+  "insured": "Aoife Power",
+  "nace": null,
+  "address": {
+   "line1": "41 Lios na Mara",
+   "town": "Galway",
+   "county": "Galway",
+   "eircode": "H91 T8H5"
+  },
+  "vehicle": {
+   "registration": "22-G-7121",
+   "make": "Kia Sportage"
+  },
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": "N17 Panel & Paint",
+  "handler": "Ciara McLoughlin",
+  "payments": [
+   {
+    "date": "2025-06-10",
+    "amount": 8310.09
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-05-06",
+    "estimate": 20852.35
+   },
+   {
+    "date": "2025-05-23",
+    "estimate": 8626.14
+   }
+  ],
+  "paidToDate": 8310.09,
+  "caseReserve": 0,
+  "incurred": 8310.09,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-011074",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Third-party bodily injury",
+  "event": "",
+  "occurred": "2025-08-15",
+  "reported": "2025-08-23",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-24-01206",
+  "insured": "Emer Ryan",
+  "nace": null,
+  "address": {
+   "line1": "20 Seapoint Avenue",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 V6R8"
+  },
+  "vehicle": {
+   "registration": "20-MO-8871",
+   "make": "Hyundai Tucson"
+  },
+  "thirdParty": "Eoin Farrell",
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Mary O'Brien",
+  "payments": [],
+  "reserves": [
+   {
+    "date": "2025-08-23",
+    "estimate": 72501.28
+   }
+  ],
+  "paidToDate": 0,
+  "caseReserve": 72501.28,
+  "incurred": 72501.28,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2024-007046",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Passenger injury",
+  "event": "",
+  "occurred": "2024-05-31",
+  "reported": "2024-06-23",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-24-01207",
+  "insured": "Mary O'Sullivan",
+  "nace": null,
+  "address": {
+   "line1": "72 Curlew Road",
+   "town": "Ennis",
+   "county": "Clare",
+   "eircode": "V95 E5Q8"
+  },
+  "vehicle": {
+   "registration": "19-CE-5197",
+   "make": "Ford Focus"
+  },
+  "thirdParty": "Eoin Moore",
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": null,
+  "handler": "Padraig Kennedy",
+  "payments": [
+   {
+    "date": "2025-01-10",
+    "amount": 5178.4
+   },
+   {
+    "date": "2025-07-30",
+    "amount": 8630.67
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2024-06-23",
+    "estimate": 27341.13
+   },
+   {
+    "date": "2025-04-20",
+    "estimate": 37381.89
+   }
+  ],
+  "paidToDate": 13809.07,
+  "caseReserve": 23572.82,
+  "incurred": 37381.89,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2024-013025",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Passenger injury",
+  "event": "",
+  "occurred": "2024-10-03",
+  "reported": "2024-10-07",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-23-01208",
+  "insured": "Sinead Kelly",
+  "nace": null,
+  "address": {
+   "line1": "25 Seapoint Avenue",
+   "town": "Swords",
+   "county": "Dublin",
+   "eircode": "D06 V1I6"
+  },
+  "vehicle": {
+   "registration": "19-D-6722",
+   "make": "Peugeot 2008"
+  },
+  "thirdParty": "Niamh O'Sullivan",
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Cian McLoughlin",
+  "payments": [
+   {
+    "date": "2025-04-23",
+    "amount": 2284.36
+   },
+   {
+    "date": "2025-11-07",
+    "amount": 3807.27
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2024-10-07",
+    "estimate": 10846.95
+   },
+   {
+    "date": "2025-07-31",
+    "estimate": 12689.83
+   }
+  ],
+  "paidToDate": 6091.63,
+  "caseReserve": 6598.2,
+  "incurred": 12689.83,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-003263",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Passenger injury",
+  "event": "",
+  "occurred": "2025-03-08",
+  "reported": "2025-06-02",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-25-01209",
+  "insured": "Siobhan McLoughlin",
+  "nace": null,
+  "address": {
+   "line1": "39 Kingfisher Close",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 W1I2"
+  },
+  "vehicle": {
+   "registration": "18-KY-4920",
+   "make": "Ford Focus"
+  },
+  "thirdParty": "Padraig Daly",
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": null,
+  "handler": "Sarah Keane",
+  "payments": [
+   {
+    "date": "2025-10-12",
+    "amount": 3826.16
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-06-02",
+    "estimate": 29659.38
+   },
+   {
+    "date": "2025-12-17",
+    "estimate": 19675.63
+   }
+  ],
+  "paidToDate": 3826.16,
+  "caseReserve": 15849.47,
+  "incurred": 19675.63,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2024-002597",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Passenger injury",
+  "event": "",
+  "occurred": "2024-02-26",
+  "reported": "2024-03-05",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-23-01210",
+  "insured": "Niamh Moore",
+  "nace": null,
+  "address": {
+   "line1": "28 Ardmore Rise",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 H8S1"
+  },
+  "vehicle": {
+   "registration": "19-MO-7347",
+   "make": "Hyundai Tucson"
+  },
+  "thirdParty": "Sarah Hayes",
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Deirdre Connolly",
+  "payments": [
+   {
+    "date": "2024-11-19",
+    "amount": 2586.03
+   },
+   {
+    "date": "2025-08-05",
+    "amount": 4310.04
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2024-03-05",
+    "estimate": 13052.29
+   },
+   {
+    "date": "2025-03-28",
+    "estimate": 16317.19
+   }
+  ],
+  "paidToDate": 6896.07,
+  "caseReserve": 9421.12,
+  "incurred": 16317.19,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MOT-2025-016686",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "kind": "injury",
+  "cause": "Pedestrian injury",
+  "event": "",
+  "occurred": "2025-12-04",
+  "reported": "2025-12-19",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MOT-25-01211",
+  "insured": "Mary Nolan",
+  "nace": null,
+  "address": {
+   "line1": "44 Kingfisher Close",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 M3T3"
+  },
+  "vehicle": {
+   "registration": "15-WX-7356",
+   "make": "Hyundai Tucson"
+  },
+  "thirdParty": "Niamh Ryan",
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Patrick Hayes",
+  "payments": [],
+  "reserves": [
+   {
+    "date": "2025-12-19",
+    "estimate": 177255.73
+   }
+  ],
+  "paidToDate": 0,
+  "caseReserve": 177255.73,
+  "incurred": 177255.73,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-HHD-2025-000258",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Subsidence",
+  "event": "",
+  "occurred": "2025-01-10",
+  "reported": "2025-01-19",
+  "closed": "2025-01-30",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-25-04408",
+  "insured": "Sarah Burke",
+  "nace": null,
+  "address": {
+   "line1": "31 Millrace View",
+   "town": "Tralee",
+   "county": "Kerry",
+   "eircode": "V92 M3N1"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Laura Moore",
+  "payments": [
+   {
+    "date": "2025-01-30",
+    "amount": 15338.68
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-01-19",
+    "estimate": 20224.27
+   },
+   {
+    "date": "2025-01-24",
+    "estimate": 19669.32
+   }
+  ],
+  "paidToDate": 15338.68,
+  "caseReserve": 0,
+  "incurred": 15338.68,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-HHD-2025-010214",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Subsidence",
+  "event": "",
+  "occurred": "2025-07-28",
+  "reported": "2025-08-09",
+  "closed": "2025-11-18",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-25-04409",
+  "insured": "Liam O'Brien",
+  "nace": null,
+  "address": {
+   "line1": "21 The Paddocks",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 L7E6"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Emer Doyle",
+  "payments": [
+   {
+    "date": "2025-11-18",
+    "amount": 2674.85
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-08-09",
+    "estimate": 3993.31
+   },
+   {
+    "date": "2025-09-28",
+    "estimate": 2230.61
+   }
+  ],
+  "paidToDate": 2674.85,
+  "caseReserve": 0,
+  "incurred": 2674.85,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-HHD-2025-011647",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Escape of water",
+  "event": "",
+  "occurred": "2025-09-19",
+  "reported": "2025-09-19",
+  "closed": "2025-10-11",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04410",
+  "insured": "Conor O'Brien",
+  "nace": null,
+  "address": {
+   "line1": "37 Seapoint Avenue",
+   "town": "Ennis",
+   "county": "Clare",
+   "eircode": "V95 Q1B0"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Aoife Fitzgerald",
+  "payments": [
+   {
+    "date": "2025-10-11",
+    "amount": 2567.14
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-09-19",
+    "estimate": 1581.29
+   },
+   {
+    "date": "2025-09-30",
+    "estimate": 2862.39
+   }
+  ],
+  "paidToDate": 2567.14,
+  "caseReserve": 0,
+  "incurred": 2567.14,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-HHD-2025-006693",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Burst pipe",
+  "event": "",
+  "occurred": "2025-03-18",
+  "reported": "2025-04-02",
+  "closed": "2025-04-17",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04411",
+  "insured": "Roisin Fitzgerald",
+  "nace": null,
+  "address": {
+   "line1": "40 Millrace View",
+   "town": "Newcastle West",
+   "county": "Limerick",
+   "eircode": "V94 P4C3"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Sinead Connolly",
+  "payments": [
+   {
+    "date": "2025-04-17",
+    "amount": 6017.34
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-04-02",
+    "estimate": 4766.54
+   },
+   {
+    "date": "2025-04-09",
+    "estimate": 6009.05
+   }
+  ],
+  "paidToDate": 6017.34,
+  "caseReserve": 0,
+  "incurred": 6017.34,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-HHD-2025-010726",
+  "portfolio": "Household",
+  "line": "household",
+  "kind": "damage",
+  "cause": "Accidental damage",
+  "event": "",
+  "occurred": "2025-08-16",
+  "reported": "2025-08-24",
+  "closed": "2025-09-25",
+  "status": "Closed (settled)",
+  "policy": "KM-HHD-24-04412",
+  "insured": "Anne Daly",
+  "nace": null,
+  "address": {
+   "line1": "43 Castle Meadows",
+   "town": "Tuam",
+   "county": "Galway",
+   "eircode": "H91 O5Q3"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": null,
+  "repairer": null,
+  "handler": "Orla Fitzgerald",
+  "payments": [
+   {
+    "date": "2025-09-25",
+    "amount": 3582.59
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-08-24",
+    "estimate": 2634.26
+   },
+   {
+    "date": "2025-09-09",
+    "estimate": 3904.96
+   }
+  ],
+  "paidToDate": 3582.59,
+  "caseReserve": 0,
+  "incurred": 3582.59,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-COM-2024-000787",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Malicious damage",
+  "event": "",
+  "occurred": "2024-09-30",
+  "reported": "2025-01-08",
+  "closed": "2025-08-10",
+  "status": "Closed (settled)",
+  "policy": "KM-COM-23-00304",
+  "insured": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "Waalhaven Zuidzijde 21",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3089 JH"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Sarah Lynch",
+  "payments": [
+   {
+    "date": "2025-03-20",
+    "amount": 215107.36
+   },
+   {
+    "date": "2025-05-30",
+    "amount": 358512.27
+   },
+   {
+    "date": "2025-08-10",
+    "amount": 860429.45
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-01-08",
+    "estimate": 1782545.79
+   },
+   {
+    "date": "2025-04-25",
+    "estimate": 1412278.27
+   }
+  ],
+  "paidToDate": 1434049.08,
+  "caseReserve": 0,
+  "incurred": 1434049.08,
+  "reinsuranceRecovery": 434049.08
+ },
+ {
+  "claim": "KM-COM-2025-000850",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Theft and burglary",
+  "event": "",
+  "occurred": "2025-03-21",
+  "reported": "2025-04-11",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-COM-24-00305",
+  "insured": "Kinsale Marina Services Ltd",
+  "nace": "93.29",
+  "address": {
+   "line1": "12 Bóthar na Trá",
+   "town": "Bandon",
+   "county": "Cork",
+   "eircode": "T12 A2O5"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Roisin Power",
+  "payments": [
+   {
+    "date": "2025-11-20",
+    "amount": 82361.55
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-04-11",
+    "estimate": 673642.12
+   }
+  ],
+  "paidToDate": 82361.55,
+  "caseReserve": 591280.57,
+  "incurred": 673642.12,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-COM-2024-000355",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "kind": "damage",
+  "cause": "Escape of water",
+  "event": "",
+  "occurred": "2024-05-06",
+  "reported": "2024-05-10",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-COM-24-00306",
+  "insured": "Liffey Print & Pack Ltd",
+  "nace": "18.12",
+  "address": {
+   "line1": "13 Sallow Court",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 Q6W7"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": null,
+  "handler": "Niamh Kelly",
+  "payments": [
+   {
+    "date": "2025-02-04",
+    "amount": 82019.09
+   },
+   {
+    "date": "2025-11-01",
+    "amount": 136698.49
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2024-05-10",
+    "estimate": 216981.12
+   },
+   {
+    "date": "2025-06-19",
+    "estimate": 458288.18
+   }
+  ],
+  "paidToDate": 218717.58,
+  "caseReserve": 239570.6,
+  "incurred": 458288.18,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-LIA-2023-000212",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "kind": "injury",
+  "cause": "Products liability: defective product",
+  "event": "",
+  "occurred": "2023-06-29",
+  "reported": "2024-10-23",
+  "closed": "2025-10-19",
+  "status": "Closed (settled)",
+  "policy": "KM-LIA-22-00700",
+  "insured": "Atlantic Seafoods Ltd",
+  "nace": "10.20",
+  "address": {
+   "line1": "17 Bóthar na Trá",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 S3P2"
+  },
+  "vehicle": null,
+  "thirdParty": "Patrick McCarthy",
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Seamus Gallagher",
+  "payments": [
+   {
+    "date": "2025-02-20",
+    "amount": 5426.45
+   },
+   {
+    "date": "2025-06-20",
+    "amount": 9044.09
+   },
+   {
+    "date": "2025-10-19",
+    "amount": 21705.82
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2024-10-23",
+    "estimate": 26626.52
+   },
+   {
+    "date": "2025-04-21",
+    "estimate": 27547.75
+   }
+  ],
+  "paidToDate": 36176.36,
+  "caseReserve": 0,
+  "incurred": 36176.36,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-LIA-2025-000321",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "kind": "injury",
+  "cause": "Public liability: property damage",
+  "event": "",
+  "occurred": "2025-09-19",
+  "reported": "2025-10-23",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-LIA-24-00701",
+  "insured": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "28 Ashgrove",
+   "town": "Sligo",
+   "county": "Sligo",
+   "eircode": "F91 N3U9"
+  },
+  "vehicle": null,
+  "thirdParty": "Aoife Hayes",
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Eoin Byrne",
+  "payments": [],
+  "reserves": [
+   {
+    "date": "2025-10-23",
+    "estimate": 57501
+   }
+  ],
+  "paidToDate": 0,
+  "caseReserve": 57501,
+  "incurred": 57501,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-LIA-2023-000424",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "kind": "injury",
+  "cause": "Public liability: slip or trip",
+  "event": "",
+  "occurred": "2023-12-17",
+  "reported": "2023-12-29",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-LIA-22-00702",
+  "insured": "Moycullen Motors Ltd",
+  "nace": "45.11",
+  "address": {
+   "line1": "86 Bóthar na Trá",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 V5K7"
+  },
+  "vehicle": null,
+  "thirdParty": "Patrick Collins",
+  "adjuster": "Harrow & Keel Loss Adjusters Ltd",
+  "repairer": null,
+  "handler": "Kevin Doyle",
+  "payments": [
+   {
+    "date": "2025-10-10",
+    "amount": 3981.34
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2023-12-29",
+    "estimate": 29852.17
+   }
+  ],
+  "paidToDate": 3981.34,
+  "caseReserve": 25870.83,
+  "incurred": 29852.17,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-LIA-2024-000401",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "kind": "injury",
+  "cause": "Public liability: property damage",
+  "event": "",
+  "occurred": "2024-11-27",
+  "reported": "2025-02-07",
+  "closed": "2025-11-03",
+  "status": "Closed (settled)",
+  "policy": "KM-LIA-24-00703",
+  "insured": "Coughlan Hardware Ltd",
+  "nace": "47.52",
+  "address": {
+   "line1": "86 Sallow Court",
+   "town": "Mallow",
+   "county": "Cork",
+   "eircode": "T12 W4N8"
+  },
+  "vehicle": null,
+  "thirdParty": "Eoin Collins",
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Sarah Murray",
+  "payments": [
+   {
+    "date": "2025-05-07",
+    "amount": 7423.7
+   },
+   {
+    "date": "2025-08-05",
+    "amount": 12372.83
+   },
+   {
+    "date": "2025-11-03",
+    "amount": 29694.78
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-02-07",
+    "estimate": 45262.45
+   },
+   {
+    "date": "2025-06-21",
+    "estimate": 56277.48
+   }
+  ],
+  "paidToDate": 49491.31,
+  "caseReserve": 0,
+  "incurred": 49491.31,
+  "reinsuranceRecovery": 0
+ },
+ {
+  "claim": "KM-MAR-2025-000204",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "kind": "cargo",
+  "cause": "Fire in container stack at terminal",
+  "event": "RTM-CONTAINER-FIRE",
+  "occurred": "2025-08-19",
+  "reported": "2025-08-22",
+  "closed": "2025-10-30",
+  "status": "Closed (settled)",
+  "policy": "KM-MAR-25-00090",
+  "insured": "Klaverstraat Electronics B.V.",
+  "nace": "93.29",
+  "address": {
+   "line1": "Waalhaven Zuidzijde 21",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3089 JH"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Donal McCarthy",
+  "payments": [
+   {
+    "date": "2025-10-30",
+    "amount": 3412500
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-08-22",
+    "estimate": 2911590.16
+   },
+   {
+    "date": "2025-09-25",
+    "estimate": 4380308.54
+   }
+  ],
+  "paidToDate": 3412500,
+  "caseReserve": 0,
+  "incurred": 3412500,
+  "reinsuranceRecovery": 1365000
+ },
+ {
+  "claim": "KM-MAR-2025-000135",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "kind": "cargo",
+  "cause": "General average contribution",
+  "event": "",
+  "occurred": "2025-05-26",
+  "reported": "2025-07-26",
+  "closed": "2025-12-17",
+  "status": "Closed (settled)",
+  "policy": "KM-MAR-24-00091",
+  "insured": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "Waalhaven Zuidzijde 21",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3089 JH"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Ennis Building Surveys Ltd",
+  "repairer": null,
+  "handler": "Roisin Collins",
+  "payments": [
+   {
+    "date": "2025-09-12",
+    "amount": 41102.67
+   },
+   {
+    "date": "2025-10-30",
+    "amount": 68504.45
+   },
+   {
+    "date": "2025-12-17",
+    "amount": 164410.69
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-07-26",
+    "estimate": 258153.35
+   },
+   {
+    "date": "2025-10-06",
+    "estimate": 253819.11
+   }
+  ],
+  "paidToDate": 274017.81,
+  "caseReserve": 0,
+  "incurred": 274017.81,
+  "reinsuranceRecovery": 109607.12
+ },
+ {
+  "claim": "KM-MAR-2025-000073",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "kind": "cargo",
+  "cause": "Theft in transit",
+  "event": "",
+  "occurred": "2025-03-23",
+  "reported": "2025-04-25",
+  "closed": null,
+  "status": "Open",
+  "policy": "KM-MAR-24-00092",
+  "insured": "Liffey Print & Pack Ltd",
+  "nace": "18.12",
+  "address": {
+   "line1": "Waalhaven Zuidzijde 21",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3089 JH"
+  },
+  "vehicle": null,
+  "thirdParty": null,
+  "adjuster": "Corrstown Claims Services Ltd",
+  "repairer": null,
+  "handler": "Seamus Power",
+  "payments": [
+   {
+    "date": "2025-08-11",
+    "amount": 10531.03
+   },
+   {
+    "date": "2025-11-28",
+    "amount": 17551.72
+   }
+  ],
+  "reserves": [
+   {
+    "date": "2025-04-25",
+    "estimate": 56345.23
+   },
+   {
+    "date": "2025-10-05",
+    "estimate": 62732.08
+   }
+  ],
+  "paidToDate": 28082.75,
+  "caseReserve": 34649.33,
+  "incurred": 62732.08,
+  "reinsuranceRecovery": 25092.84
+ }
+]

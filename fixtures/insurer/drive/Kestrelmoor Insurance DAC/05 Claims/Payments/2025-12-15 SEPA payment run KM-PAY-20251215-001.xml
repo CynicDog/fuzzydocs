@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>KM-PAY-20251215-001</MsgId>
+      <CreDtTm>2025-12-15T09:30:00</CreDtTm>
+      <NbOfTxs>40</NbOfTxs>
+      <CtrlSum>815710.18</CtrlSum>
+      <InitgPty><Nm>Kestrelmoor Insurance DAC</Nm></InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>KM-PAY-20251215-001-01</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <NbOfTxs>40</NbOfTxs>
+      <CtrlSum>815710.18</CtrlSum>
+      <PmtTpInf><SvcLvl><Cd>SEPA</Cd></SvcLvl></PmtTpInf>
+      <ReqdExctnDt><Dt>2025-12-16</Dt></ReqdExctnDt>
+      <Dbtr><Nm>Kestrelmoor Insurance DAC</Nm></Dbtr>
+      <DbtrAcct><Id><IBAN>IE40KMOR99021440271863</IBAN></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><BICFI>KMORIE2D</BICFI></FinInstnId></DbtrAgt>
+      <ChrgBr>SLEV</ChrgBr>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2021-013486-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">25262.33</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Roisin Keane</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE92KMBA90010031000000</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2021-013486 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2021-013794-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">2950.61</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Brendan McLoughlin</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE05KMCU90013731104729</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2021-013794 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-001516-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">1878.09</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>John Daly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE60KMPS90017431209458</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-001516 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-001543-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">3002.54</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>John Fitzgerald</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE35KMFR90021131314187</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-001543 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-005066-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">6301.28</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Fiona O'Connor</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE58KMBA90024831418916</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-005066 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-006247-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">4457.57</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Mark Murray</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE68KMCU90028531523645</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-006247 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-006530-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">827.57</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Mark Fitzgerald</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE26KMPS90032231628374</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-006530 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-006623-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">11674.93</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Orla Connolly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE98KMFR90035931733103</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-006623 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2022-000200-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">767.48</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>O'Neill Logistics Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE24KMBA90039631837832</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2022-000200 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-008339-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">1094.49</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Roisin O'Brien</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE34KMCU90043331942561</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-008339 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-008520-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">1229.18</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Cian Brennan</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE89KMPS90047032047290</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-008520 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-009066-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">10880.77</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Darragh Farrell</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE64KMFR90050732152019</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-009066 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-010892-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">12339.45</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Deirdre O'Neill</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE87KMBA90054432256748</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-010892 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-013556-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">30253.62</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Kevin Hayes</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE97KMCU90058132361477</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-013556 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2022-000333-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">13810.52</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Kelly Engineering Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE55KMPS90061832466206</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2022-000333 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2022-014892-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">7245.80</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>John Power</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE30KMFR90065532570935</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2022-014892 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2023-000044-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">15154.69</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Keane Logistics Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE53KMBA90069232675664</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2023-000044 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-002573-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">20716.73</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Padraig Daly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE63KMCU90072932780393</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-002573 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-002588-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">2281.76</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Sinead Doyle</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE21KMPS90076632885122</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-002588 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-003919-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">8724.11</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Padraig McLoughlin</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE93KMFR90080332989851</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-003919 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-004430-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">5839.99</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Fiona McCarthy</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE19KMBA90084033094580</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-004430 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-004593-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">805.13</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Aoife Kelly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE29KMCU90087733199309</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-004593 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-COM-2023-000312-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">7142.72</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Burke Foods Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE84KMPS90091433304038</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-COM-2023-000312 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-006304-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">33.67</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Brendan O'Brien</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE59KMFR90095133408767</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-006304 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-006952-P1</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">41192.88</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Donal O'Sullivan</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE82KMBA90098833513496</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-006952 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-007229-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">8876.38</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Mark Brennan</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE92KMCU90102533618225</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-007229 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-007972-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">5551.57</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Kevin Ryan</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE50KMPS90106233722954</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-007972 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-008372-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">7705.14</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Deirdre McCarthy</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE25KMFR90109933827683</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-008372 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-008448-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">7636.66</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Deirdre McLoughlin</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE48KMBA90113633932412</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-008448 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2023-000241-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">6333.96</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Doyle Hardware Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE58KMCU90117334037141</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2023-000241 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-009662-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">9705.70</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Kevin Hayes</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE16KMPS90121034141870</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-009662 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-009863-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">2330.76</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Ciara Kelly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE88KMFR90124734246599</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-009863 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-010355-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">287.14</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Ciara Connolly</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE14KMBA90128434351328</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-010355 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2023-000295-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">136713.51</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Connolly Foods Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE24KMCU90132134456057</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2023-000295 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2023-000323-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">44651.74</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>O'Sullivan Hardware Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE79KMPS90135834560786</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2023-000323 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-LIA-2023-000327-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">336115.27</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Nolan Pharmacy Ltd</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE54KMFR90139534665515</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-LIA-2023-000327 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-011935-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">3401.56</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMBAIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Patrick Doyle</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE77KMBA90143234770244</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-011935 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-012713-P2</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">1319.24</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMCUIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>David Murray</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE87KMCU90146934874973</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-012713 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-012818-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">2673.87</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMPSIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Siobhan Keane</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE45KMPS90150634979702</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-012818 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+      <CdtTrfTxInf>
+        <PmtId><EndToEndId>KM-MOT-2023-014822-P3</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">6539.77</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>KMFRIE2D</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>Darragh O'Sullivan</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>IE20KMFR90154335084431</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>Claim KM-MOT-2023-014822 settlement</Ustrd></RmtInf>
+      </CdtTrfTxInf>
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>

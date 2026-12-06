@@ -22,7 +22,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadMart, schemaJson, sensitiveRows, serverList, syscatRows } from "./databases.mjs";
+import { loadMart, martRelations, RELATIONS, schemaJson, sensitiveRows, serverList, syscatRows } from "./databases.mjs";
 import { iban, ibanPrint, lei, rng } from "./ids.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -543,6 +543,25 @@ const facts = {
   projectLarch: LARCH,
   solvency: { 2024: solv(2024), 2025: solv(2025) },
   premiumsClaimsExpensesByLob: { 2025: byLob(2025) },
+  /* month by month in 2025, as the monthly packs and committees saw it: premium written and earned, claims notified, paid
+     and incurred (paid plus case reserves at the month end, all accident years), large claims notified, by line */
+  monthly2025: (() => {
+    const out = [];
+    for (let mo = 0; mo < 12; mo++) {
+      const start = d(`2025-${String(mo + 1).padStart(2, "0")}-01`), end = mo === 11 ? yearEnd(2025) : d(`2025-${String(mo + 2).padStart(2, "0")}-01`) - 1;
+      const row = { month: iso(start).slice(0, 7), byLine: {} };
+      for (const k of LINES) {
+        const inLine = claims.filter((c) => c.line === k);
+        const wm = written[k][2025][mo], earnedMonth = sum(written[k][2025].slice(0, mo + 1).map((w, i) => (w * (i === mo ? 0.5 : 1)) / 12)) + sum(written[k][2024].slice(mo + 1).map((w, i) => (w * (i === 0 ? 0.5 : 1)) / 12));
+        const notified = inLine.filter((c) => c.reported >= start && c.reported <= end);
+        const paid = sum(inLine.flatMap((c) => c.pays.filter(([when]) => when >= start && when <= end).map(([, a]) => a)));
+        const incurredEnd = sum(inLine.filter((c) => c.reported <= end).map((c) => at(c, end).incurred)), incurredStart = sum(inLine.filter((c) => c.reported < start).map((c) => at(c, start - 1).incurred));
+        row.byLine[k] = { grossWrittenPremium: round(wm), earnedPremium: round(earnedMonth), claimsNotified: notified.length, largeClaimsNotified: notified.filter((c) => c.ultimate >= 250000).length, claimsPaid: round(paid), incurredMovement: round(incurredEnd - incurredStart), openClaimsAtMonthEnd: inLine.filter((c) => c.reported <= end && c.closed > end).length };
+      }
+      out.push(row);
+    }
+    return out;
+  })(),
   /* what the company decided and recorded, apart from the books: one source, so that every document agrees */
   narrative: {
     boardMeetings2025: ["2025-02-17 (extraordinary: Storm Fennick)", "2025-03-27 (FY2024 accounts)", "2025-06-26", "2025-10-23 (ORSA approved)", "2025-12-11 (2026 plan and budget)"],
@@ -578,10 +597,11 @@ const person = () => `${R.pick(GIVEN)} ${R.pick(FAMILY)}`;
 const BROKERS = [["Ardfinnan Insurance Brokers Ltd", "IE"], ["Corrib Risk Partners Ltd", "IE"], ["Slaney Commercial Brokers Ltd", "IE"], ["Bluestack Insurances Ltd", "IE"], ["Lough Derg Brokers Ltd", "IE"], ["Ferrycarrig Insurance Services Ltd", "IE"], ["Dunmore Brokerage DAC", "IE"], ["Ballyhoura Brokers Ltd", "IE"], ["Nieuwe Maas Assuradeuren B.V.", "NL"], ["Waalhaven Cargo Verzekeringen B.V.", "NL"], ["Delfshaven Makelaardij B.V.", "NL"]];
 /* the commission statement, fourth quarter 2025: each line's broker commission shared among the brokers */
 const q4 = (k) => sum(written[k][2025].slice(9)) / sum(written[k][2025]);
-const commissionRows = [];
+const commissionRows = [], brokerWeights = {};
 for (const k of LINES) {
   const pool = BROKERS.filter(([, c]) => (k === "marine" ? c === "NL" : k === "commercial" ? true : c === "IE"));
   const w = pool.map(() => 0.4 + R.next()), tw = sum(w), total = commission(k, 2025) * q4(k);
+  brokerWeights[k] = pool.map(([b, c], i) => [b, c, w[i] / tw]);
   pool.forEach(([b], i) => { const comm = round((total * w[i]) / tw, 2), rate = k === "commercial" && pool[i][1] === "NL" ? 0.175 : P[k].comm; commissionRows.push([b, P[k].name, round(comm / rate, 2), rate, comm]); });
 }
 tables["broker_commission_statement_2025Q4.csv"] = csv([["broker", "portfolio", "gross_written_premium_eur", "commission_rate", "commission_eur"], ...commissionRows.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))]);
@@ -616,6 +636,82 @@ mkdirSync(path.join(OUT, "tables"), { recursive: true });
 writeFileSync(path.join(OUT, "payment_run_2025-12-15.json"), JSON.stringify(paymentFile, null, 1) + "\n");
 facts.extracts = { complaints2025: { total: complaints.length, byCategory: Object.fromEntries(COMPLAINT_KINDS.map(([k2]) => [k2, complaints.filter((c) => c[2] === k2).length])), upheldOrPartly: complaints.filter((c) => c[8] !== "Not upheld").length, over40Days: complaints.filter((c) => c[9] === "Yes").length }, brokers: BROKERS.map(([b, c]) => ({ name: b, country: c })), paymentRun20251215: { payments: paymentFile.count, total: paymentFile.controlSum }, marineBordereau2025Q3: { declarations: bordereau.length, sumInsured: round(sum(bordereau.map((b) => b[9]))), premium: round(sum(bordereau.map((b) => b[11])), 2) } };
 
+/* samples for the per-record documents (claim files, policy schedules, renewal notices, broker statements), drawn from a
+   stream of their own so that nothing above moves: claims chosen from the register as their histories are, people and
+   places invented, policies made to the portfolios' averages */
+{
+  const R2 = rng(70421);
+  const TOWNS = { Galway: ["Galway", "Oranmore", "Tuam", "Clifden"], Mayo: ["Castlebar", "Westport", "Ballina"], Clare: ["Ennis", "Kilrush", "Shannon"], Kerry: ["Tralee", "Killarney", "Dingle"], Cork: ["Cork", "Mallow", "Bandon", "Youghal"], Limerick: ["Limerick", "Newcastle West"], Sligo: ["Sligo", "Strandhill"], Dublin: ["Dublin 6", "Dublin 9", "Swords", "Dún Laoghaire"], Kildare: ["Naas", "Maynooth"], Wexford: ["Wexford", "Gorey"] };
+  const STREETS = ["Bóthar na Trá", "Curlew Road", "Heron Park", "Lios na Mara", "Ashgrove", "Sallow Court", "Castle Meadows", "The Paddocks", "Kingfisher Close", "Ardmore Rise", "Millrace View", "Seapoint Avenue"];
+  const ROUTING = { Galway: "H91", Mayo: "F23", Clare: "V95", Kerry: "V92", Cork: "T12", Limerick: "V94", Sligo: "F91", Dublin: "D06", Kildare: "W91", Wexford: "Y35" };
+  const pick = (a) => a[Math.floor(R2.next() * a.length)];
+  const letter = () => String.fromCharCode(65 + Math.floor(R2.next() * 23));
+  const eircode = (county) => `${ROUTING[county]} ${letter()}${Math.floor(R2.next() * 10)}${letter()}${Math.floor(R2.next() * 10)}`;
+  const address = (county) => ({ line1: `${1 + Math.floor(R2.next() * 88)} ${pick(STREETS)}`, town: pick(TOWNS[county]), county, eircode: eircode(county) });
+  const who = () => `${pick(GIVEN)} ${pick(FAMILY)}`;
+  const COUNTY_CODE = { Galway: "G", Mayo: "MO", Clare: "CE", Kerry: "KY", Cork: "C", Limerick: "L", Sligo: "SO", Dublin: "D", Kildare: "KE", Wexford: "WX" };
+  const reg = (county, year) => `${String(year).slice(2)}-${COUNTY_CODE[county]}-${1000 + Math.floor(R2.next() * 8999)}`;
+  const VEH = [["Toyota", "Corolla"], ["Volkswagen", "Golf"], ["Hyundai", "Tucson"], ["Skoda", "Octavia"], ["Ford", "Focus"], ["Kia", "Sportage"], ["Nissan", "Qashqai"], ["Peugeot", "2008"]];
+  const BIZ = [["Coughlan Hardware Ltd", "47.52"], ["Shannon Valley Dairies Ltd", "10.51"], ["Brennan Joinery Ltd", "16.23"], ["Atlantic Seafoods Ltd", "10.20"], ["Moycullen Motors Ltd", "45.11"], ["Liffey Print & Pack Ltd", "18.12"], ["Burren Craft Brewery Ltd", "11.05"], ["Kinsale Marina Services Ltd", "93.29"]];
+  const ADJ = ["Harrow & Keel Loss Adjusters Ltd", "Corrstown Claims Services Ltd", "Ennis Building Surveys Ltd"];
+  const GARAGES = ["Tullamore Auto Body Ltd", "Ballinasloe Collision Repairs", "Riverside Motor Works", "N17 Panel & Paint"];
+  const ROOFERS = ["Atlantic Roofing & Slating", "Western Roof Repairs Ltd", "Kerry Weatherproofing"];
+  const t25 = yearEnd(2025), polSeq = { motor: 1200, household: 4400, commercial: 300, liability: 700, marine: 90 };
+  const polNo = (k, year) => `KM-${PREFIX[k]}-${String(year).slice(2)}-${String(polSeq[k]++).padStart(5, "0")}`;
+  const choose = (filter, n) => { const pool = claims.filter(filter); const out = []; for (let j = 0; j < n && pool.length; j++) out.push(pool.splice(Math.floor(R2.next() * pool.length), 1)[0]); return out; };
+  const in2025 = (c) => new Date(c.occurred).getUTCFullYear() === 2025;
+  const chosen = [
+    ...choose((c) => c.event === "STORM-FENNICK" && c.line === "household" && c.ultimate > 4000, 8), ...choose((c) => c.event === "STORM-FENNICK" && c.line === "commercial" && c.ultimate > 40000, 4),
+    ...choose((c) => in2025(c) && c.line === "motor" && c.kind === "damage" && c.ultimate > 1500, 6), ...choose((c) => c.line === "motor" && c.kind === "injury" && c.ultimate > 15000 && c.occurred > d("2023-01-01"), 6),
+    ...choose((c) => in2025(c) && c.line === "household" && !c.event && c.ultimate > 2500, 5), ...choose((c) => c.line === "commercial" && !c.event && c.ultimate > 150000 && c.occurred > d("2024-01-01"), 3),
+    ...choose((c) => c.line === "liability" && c.ultimate > 20000 && c.occurred > d("2023-06-01"), 4), FIRE, ...choose((c) => in2025(c) && c.line === "marine" && c !== FIRE && c.ultimate > 8000, 2),
+  ];
+  const claimSamples = chosen.map((c) => {
+    const county = c.county || (c.nl ? "Cork" : pick(Object.keys(TOWNS))), v = at(c, t25), year = new Date(c.occurred).getUTCFullYear();
+    const company = c.line === "commercial" || c.line === "liability" || c.line === "marine", biz = company ? pick(BIZ) : null;
+    return {
+      claim: c.id, portfolio: P[c.line].name, line: c.line, kind: c.kind, cause: c.cause, event: c.event, occurred: iso(c.occurred), reported: iso(c.reported), closed: c.closed <= t25 ? iso(c.closed) : null,
+      status: v.open ? "Open" : c.ultimate ? "Closed (settled)" : "Closed (nil)", policy: polNo(c.line, Math.max(2021, year - (R2.next() < 0.5 ? 0 : 1))),
+      insured: company ? (c === FIRE ? "Klaverstraat Electronics B.V." : biz[0]) : who(), nace: biz ? biz[1] : null,
+      address: c.nl ? { line1: "Waalhaven Zuidzijde 21", town: "Rotterdam", county: "Zuid-Holland", eircode: "3089 JH" } : address(county),
+      vehicle: c.line === "motor" ? { registration: reg(county, 2014 + Math.floor(R2.next() * 10)), make: pick(VEH).join(" ") } : null, thirdParty: c.kind === "injury" ? who() : null,
+      adjuster: c.event === "STORM-FENNICK" || c.ultimate > 25000 ? pick(ADJ) : null, repairer: c.line === "motor" && c.kind === "damage" ? pick(GARAGES) : c.event === "STORM-FENNICK" && c.line === "household" ? pick(ROOFERS) : null,
+      handler: who(), payments: c.pays.filter(([when]) => when <= t25).map(([when, a]) => ({ date: iso(when), amount: round(a, 2) })), reserves: c.est.filter(([when]) => when <= t25).map(([when, a]) => ({ date: iso(when), estimate: round(a, 2) })),
+      paidToDate: round(v.paid, 2), caseReserve: round(v.reserve, 2), incurred: round(v.incurred, 2), reinsuranceRecovery: round(c.recovery * (v.incurred / (c.ultimate || 1)), 2),
+    };
+  });
+  const avgPrem = (k) => writtenYear(k, 2025) / policiesIn(k, 2025);
+  const policySamples = [];
+  for (const [k, n] of [["household", 10], ["motor", 10], ["commercial", 8], ["liability", 6], ["marine", 4]]) {
+    for (let j = 0; j < n; j++) {
+      const county = k === "marine" ? "Cork" : pick(Object.keys(TOWNS)), month = 1 + Math.floor(R2.next() * 12), inception = `2025-${String(month).padStart(2, "0")}-${String(1 + Math.floor(R2.next() * 27)).padStart(2, "0")}`;
+      const prem = round(avgPrem(k) * R2.lognormal(1, 0.35), 2), biz = pick(BIZ), broker = R2.next() < P[k].broker ? pick(BROKERS.filter(([, c]) => (k === "marine" ? c === "NL" : c === "IE")))[0] : null;
+      const covers = k === "household" ? [{ cover: "Buildings", sumInsured: round(R2.lognormal(320000, 0.3), -3), excess: 250 }, { cover: "Contents", sumInsured: round(R2.lognormal(45000, 0.4), -3), excess: 250 }]
+        : k === "motor" ? [{ cover: R2.next() < 0.8 ? "Comprehensive" : "Third party, fire and theft", sumInsured: round(R2.lognormal(17000, 0.4), -2), excess: 300 }]
+        : k === "commercial" ? [{ cover: "Buildings", sumInsured: round(R2.lognormal(1400000, 0.7), -4), excess: 1000 }, { cover: "Contents and stock", sumInsured: round(R2.lognormal(380000, 0.6), -3), excess: 1000 }, { cover: "Business interruption (12 months)", sumInsured: round(R2.lognormal(600000, 0.6), -4), excess: 0 }]
+        : k === "liability" ? [{ cover: "Public liability", sumInsured: 6500000, excess: 1000 }, { cover: "Employers' liability", sumInsured: 13000000, excess: 0 }, { cover: "Products liability", sumInsured: 6500000, excess: 1000 }]
+        : [{ cover: "Open cover: any one conveyance", sumInsured: 2500000, excess: 2500 }, { cover: "Open cover: any one location", sumInsured: 1500000, excess: 2500 }];
+      const company = k !== "household" && k !== "motor";
+      const levy = k === "marine" ? 0 : round(prem * 0.03, 2), icf = k === "marine" ? 0 : round(prem * 0.02, 2);
+      const change = k === "motor" ? 0.03 + R2.normal() * 0.02 : k === "household" && ["Galway", "Mayo", "Clare", "Kerry"].includes(county) ? 0.06 + R2.normal() * 0.02 : 0.02 + R2.normal() * 0.02;
+      policySamples.push({ policy: polNo(k, 2025), portfolio: P[k].name, line: k, policyholder: company ? biz[0] : who(), nace: company && k !== "marine" ? biz[1] : null, address: k === "marine" ? { line1: "Maaskade 211", town: "Rotterdam", county: "Zuid-Holland", eircode: "3071 NJ" } : address(county), broker, inception, expiry: iso(d(inception) + 364 * DAY), premium: prem, levy, insuranceCompensationFund: icf, covers, vehicle: k === "motor" ? { registration: reg(county, 2015 + Math.floor(R2.next() * 10)), make: pick(VEH).join(" "), ncdYears: Math.floor(R2.next() * 10), drivers: 1 + Math.floor(R2.next() * 2) } : null, renewalPremium2026: round(prem * (1 + change), 2) });
+    }
+  }
+  const brokerStatements = [];
+  for (const [qi, months] of [[1, [0, 1, 2]], [2, [3, 4, 5]], [3, [6, 7, 8]], [4, [9, 10, 11]]]) for (const k of LINES) {
+    const qshare = sum(months.map((mo) => written[k][2025][mo])) / sum(written[k][2025]), total = commission(k, 2025) * qshare;
+    for (const [b, c, w] of brokerWeights[k]) { const rate = k === "commercial" && c === "NL" ? 0.175 : P[k].comm, comm = round(total * w, 2); brokerStatements.push({ quarter: `2025Q${qi}`, broker: b, portfolio: P[k].name, grossWrittenPremium: round(comm / rate, 2), commissionRate: rate, commission: comm }); }
+  }
+  const bordereaux = {};
+  for (let mo = 0; mo < 12; mo++) {
+    const rows = [], n = 14 + Math.floor(R2.next() * 12);
+    for (let j = 0; j < n; j++) { const from = pick(PORTS.filter((x) => x[0] !== "NLRTM")), g = pick(GOODS), si = round(R2.lognormal(185000, 0.9), -2), rate = round(0.0009 + R2.next() * 0.0016, 5), day = 1 + Math.floor(R2.next() * 27); rows.push({ certificate: `KM-MAR-CERT-25-${String(1000 + mo * 300 + j * 7).padStart(5, "0")}`, broker: pick(BROKERS.slice(8))[0], sailing: `2025-${String(mo + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`, from: from[0], to: R2.next() < 0.7 ? "NLRTM" : pick(["DEHAM", "IEDUB", "IEORK"]), hs: g[0], goods: g[1], incoterm: pick(INCOTERMS), sumInsured: si, rate, premium: round(si * rate, 2) }); }
+    bordereaux[`2025-${String(mo + 1).padStart(2, "0")}`] = rows.sort((a, b) => a.sailing.localeCompare(b.sailing));
+  }
+  mkdirSync(path.join(OUT, "samples"), { recursive: true });
+  for (const [name, v] of Object.entries({ claims: claimSamples, policies: policySamples, "broker-statements": brokerStatements, "marine-bordereaux": bordereaux })) writeFileSync(path.join(OUT, "samples", `${name}.json`), JSON.stringify(v, null, 1) + "\n");
+}
+
 mkdirSync(path.join(OUT, "tables"), { recursive: true });
 writeFileSync(path.join(OUT, "facts.json"), JSON.stringify(facts, (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? round(v, 4) : v), 1) + "\n");
 for (const [name, text] of Object.entries(tables)) writeFileSync(path.join(OUT, "tables", name), text);
@@ -627,6 +723,7 @@ writeFileSync(path.join(OUT, "registry", "schema.json"), JSON.stringify(schemaJs
 writeFileSync(path.join(OUT, "registry", "sensitive.json"), JSON.stringify(sensitiveRows(), null, 1) + "\n");
 writeFileSync(path.join(OUT, "registry", "sensitive.csv"), csv([["server", "catalog", "schema", "table", "column", "enc_type", "rule"], ...sensitiveRows().map((r) => [r.server, r.catalog, r.schema, r.table, r.column, r.enc_type, r.rule])]));
 writeFileSync(path.join(OUT, "registry", "servers.json"), JSON.stringify(serverList(), null, 1) + "\n");
+writeFileSync(path.join(OUT, "registry", "relations.json"), JSON.stringify([...RELATIONS, ...martRelations], null, 1) + "\n");
 /* the page's built-in example of a registry, kept in step with the world's (written only by a run that writes the world
    in its own place, not a test's copy elsewhere) */
 if (!process.argv[2]) {

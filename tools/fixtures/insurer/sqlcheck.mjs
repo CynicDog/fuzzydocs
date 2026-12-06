@@ -4,7 +4,9 @@
 // - the file parses, with no errors, as the dialect its front matter declares (`dialect`: db2, postgres, tsql, spark);
 // - every table it reads or writes is one of the server's tables, or one it creates itself (a staging or temporary
 //   table, a view) or a system catalog's (SYSIBM, SYSCAT, information_schema, pg_catalog, sys);
-// - every column it names is a column of its table.
+// - every column it names is a column of its table;
+// - every equality join between two tables of the estate follows a declared relationship (world/registry/relations.json),
+//   or joins two columns that hold the same business term: the relationships the corpus teaches are the estate's.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,11 +28,19 @@ export function schemaTables(schemaJsonText) {
   const out = new Map();
   for (const t of JSON.parse(schemaJsonText)) {
     const key = `${t.schema}.${t.table}`.toLowerCase();
-    if (!out.has(key)) out.set(key, { servers: new Set(), columns: new Set() });
+    if (!out.has(key)) out.set(key, { servers: new Set(), columns: new Set(), terms: new Map() });
     out.get(key).servers.add(t.server);
-    for (const c of t.columns) out.get(key).columns.add(c.name.toLowerCase());
+    for (const c of t.columns) { out.get(key).columns.add(c.name.toLowerCase()); out.get(key).terms.set(c.name.toLowerCase(), c.remarks || ""); }
   }
   return out;
+}
+
+/** The declared relationships as pairs of `schema.table.column` (lower case), each way. */
+export function relationPairs(relationsJsonText) {
+  const pairs = new Set();
+  const last2 = (t) => t.toLowerCase().split(".").slice(-2).join(".");
+  for (const r of JSON.parse(relationsJsonText)) r.columns.forEach((c, i) => { const a = `${last2(r.child)}.${c.toLowerCase()}`, b = `${last2(r.parent)}.${r.parentColumns[i].toLowerCase()}`; pairs.add(a + "=" + b); pairs.add(b + "=" + a); });
+  return pairs;
 }
 
 /* the tables a script makes for itself: CREATE [GLOBAL TEMPORARY|TEMP] TABLE / VIEW / TABLE AS, DECLARE GLOBAL TEMPORARY
@@ -47,7 +57,7 @@ const created = (sql) => new Set([
  * @param {string} dialect db2 | postgres | tsql | spark
  * @param {Map<string, { servers: Set<string>, columns: Set<string> }>} tables
  */
-export function checkSql(sql, dialect, tables) {
+export function checkSql(sql, dialect, tables, relations = null) {
   const s = summarizeSql(metchurial(), sql, dialect), problems = [];
   if (s.dialect !== dialect) problems.push(`does not parse as ${dialect} (read as ${s.dialect})`);
   if (s.errors) problems.push(`${s.errors} parse error(s) as ${s.dialect}`);
@@ -60,6 +70,18 @@ export function checkSql(sql, dialect, tables) {
   for (const { table, column } of s.columns) {
     const key = table.toLowerCase().split(".").slice(-2).join(".");
     if (tables.has(key) && !tables.get(key).columns.has(column.toLowerCase())) problems.push(`no such column: ${table}.${column}`);
+  }
+  /* joins: a declared relationship, or the same business term on both sides */
+  if (relations) {
+    const split = (q) => { const p = q.toLowerCase().split("."); return { table: p.slice(-3, -1).join("."), column: p[p.length - 1] }; };
+    for (const j of s.joins) for (const [l, r] of j.on) {
+      const a = split(l), b = split(r);
+      if (!tables.has(a.table) || !tables.has(b.table) || a.table === b.table && a.column === b.column) continue;
+      if (relations.has(`${a.table}.${a.column}=${b.table}.${b.column}`)) continue;
+      const ta = tables.get(a.table).terms.get(a.column), tb = tables.get(b.table).terms.get(b.column);
+      if (ta && ta === tb) continue;
+      problems.push(`a join neither declared nor on one business term: ${l} (${ta || "?"}) = ${r} (${tb || "?"})`);
+    }
   }
   return { problems: [...new Set(problems)], summary: s };
 }

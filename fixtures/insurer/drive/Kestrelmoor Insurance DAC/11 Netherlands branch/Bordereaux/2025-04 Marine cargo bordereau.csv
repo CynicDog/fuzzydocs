@@ -1,0 +1,21 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-02005,Delfshaven Makelaardij B.V.,2025-04-03,TRMER,NLRTM,HS 8708,Parts of motor vehicles,CIF,47600,0.00237,112.81
+KM-MAR-CERT-25-01949,Delfshaven Makelaardij B.V.,2025-04-04,INNSA,NLRTM,HS 9403,Furniture,FOB,54000,0.00224,120.96
+KM-MAR-CERT-25-01935,Waalhaven Cargo Verzekeringen B.V.,2025-04-05,CNSHA,NLRTM,HS 6203,Men's suits and trousers,FCA,126300,0.002,252.6
+KM-MAR-CERT-25-01970,Delfshaven Makelaardij B.V.,2025-04-05,ZADUR,IEDUB,HS 9403,Furniture,CIP,158800,0.00113,179.44
+KM-MAR-CERT-25-01900,Delfshaven Makelaardij B.V.,2025-04-06,IEDUB,NLRTM,HS 3004,Medicaments in measured doses,DAP,111400,0.00146,162.64
+KM-MAR-CERT-25-02026,Delfshaven Makelaardij B.V.,2025-04-06,TRMER,NLRTM,HS 8708,Parts of motor vehicles,FOB,106300,0.00145,154.14
+KM-MAR-CERT-25-01956,Nieuwe Maas Assuradeuren B.V.,2025-04-08,DEHAM,NLRTM,HS 8471,Computers and units thereof,DAP,290600,0.00204,592.82
+KM-MAR-CERT-25-01977,Nieuwe Maas Assuradeuren B.V.,2025-04-10,DEHAM,NLRTM,HS 0803,"Bananas, fresh",EXW,254700,0.00162,412.61
+KM-MAR-CERT-25-01998,Delfshaven Makelaardij B.V.,2025-04-10,IEDUB,NLRTM,HS 2204,Wine of fresh grapes,DAP,138700,0.00247,342.59
+KM-MAR-CERT-25-02019,Nieuwe Maas Assuradeuren B.V.,2025-04-11,IEDUB,NLRTM,HS 0901,Coffee,FOB,193700,0.00124,240.19
+KM-MAR-CERT-25-01942,Delfshaven Makelaardij B.V.,2025-04-12,DEHAM,NLRTM,HS 3004,Medicaments in measured doses,CIP,56000,0.0012,67.2
+KM-MAR-CERT-25-01984,Nieuwe Maas Assuradeuren B.V.,2025-04-13,SGSIN,NLRTM,HS 8471,Computers and units thereof,FCA,184600,0.00128,236.29
+KM-MAR-CERT-25-01914,Nieuwe Maas Assuradeuren B.V.,2025-04-15,INNSA,NLRTM,HS 8471,Computers and units thereof,CIF,188100,0.00221,415.7
+KM-MAR-CERT-25-01928,Waalhaven Cargo Verzekeringen B.V.,2025-04-15,BRSSZ,NLRTM,HS 6203,Men's suits and trousers,FCA,56800,0.00178,101.1
+KM-MAR-CERT-25-01991,Waalhaven Cargo Verzekeringen B.V.,2025-04-15,BRSSZ,IEDUB,HS 6203,Men's suits and trousers,DAP,243000,0.00117,284.31
+KM-MAR-CERT-25-02033,Delfshaven Makelaardij B.V.,2025-04-17,IEORK,DEHAM,HS 3004,Medicaments in measured doses,CIP,136800,0.0016,218.88
+KM-MAR-CERT-25-02012,Delfshaven Makelaardij B.V.,2025-04-18,IEORK,NLRTM,HS 8517,Telephone sets and network equipment,EXW,215400,0.00228,491.11
+KM-MAR-CERT-25-01921,Nieuwe Maas Assuradeuren B.V.,2025-04-19,USNYC,DEHAM,HS 3004,Medicaments in measured doses,EXW,157000,0.00114,178.98
+KM-MAR-CERT-25-01963,Delfshaven Makelaardij B.V.,2025-04-21,ZADUR,NLRTM,HS 8418,Refrigerators and freezers,CIF,114200,0.00165,188.43
+KM-MAR-CERT-25-01907,Nieuwe Maas Assuradeuren B.V.,2025-04-23,IEDUB,DEHAM,HS 8418,Refrigerators and freezers,FOB,113000,0.0021,237.3

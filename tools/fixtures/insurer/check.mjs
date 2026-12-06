@@ -12,7 +12,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSql, schemaTables } from "./sqlcheck.mjs";
+import { checkSql, relationPairs, schemaTables } from "./sqlcheck.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, "..", "..", "..", "fixtures", "insurer");
@@ -21,6 +21,8 @@ const RENDERS = ["docx", "pptx", "pdf", "xlsx", "txt", "md", "sql"];
 const DIALECTS = ["db2", "postgres", "tsql", "spark"];
 let registry = null;
 const tablesOf = () => { if (!registry) registry = schemaTables(readFileSync(path.join(ROOT, "world", "registry", "schema.json"), "utf8")); return registry; };
+let relations = null;
+const relationsOf = () => { if (!relations) relations = relationPairs(readFileSync(path.join(ROOT, "world", "registry", "relations.json"), "utf8")); return relations; };
 
 /** The front matter (a small YAML: scalars, and lists of scalars) and the body. */
 export function parse(text) {
@@ -102,7 +104,11 @@ export function checkDoc(file, facts) {
   /* SQL: parsed by metchurial-js as its declared dialect, against the company's databases; its figures are code */
   if (meta.render === "sql") {
     if (!DIALECTS.includes(meta.dialect)) return [...problems, `dialect: one of ${DIALECTS.join(", ")}`];
-    return [...problems, ...checkSql(body, meta.dialect, tablesOf()).problems];
+    const r = checkSql(body, meta.dialect, tablesOf(), relationsOf());
+    /* a query file (statement: select) reads only: no INSERT, MERGE, UPDATE, DELETE or CREATE */
+    if (meta.statement === "select" && (r.summary.writes.length || /^\s*(INSERT|MERGE|UPDATE|DELETE|CREATE|DROP|ALTER|TRUNCATE)\b/im.test(body.replace(/--[^\n]*/g, "")))) problems.push("statement: select, but the file writes");
+    if (meta.statement === "select" && !(r.summary.joins || []).length) problems.push("statement: select, but the file joins nothing");
+    return [...problems, ...r.problems];
   }
   const declared = (meta.numbers || []).map((s) => s.split(":")[0].trim().toLowerCase());
   for (const f of figures(body)) {

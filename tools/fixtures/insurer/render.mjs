@@ -6,18 +6,19 @@
 // bordereau, the headcount, Project Larch's earned value, the claims payment run as an ISO 20022 pain.001.001.09 file,
 // and the Solvency II disclosure templates (tools/fixtures/insurer/qrt.mjs).
 //
-//   node tools/fixtures/insurer/render.mjs [dir]      default build/insurer
+//   node tools/fixtures/insurer/render.mjs [dir]      default fixtures/insurer/drive
 //
 // <dir>/Kestrelmoor Insurance DAC/ is the folder to open in fuzzydocs; <dir>/registry/ holds the data office's schema
 // (schema-syscat.csv, schema.json) and sensitive columns (sensitive.json, sensitive.csv), to open in its settings.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { docx, pptx, writeFolder, xlsx } from "../make.mjs";
-import { pdf } from "../pdf.mjs";
 import { parse } from "./check.mjs";
 import { SERVERS, serverDdl } from "./databases.mjs";
+import { bordereaux, brokerStatements, claimFiles, monthly, policyDocs } from "./families.mjs";
+import { docx, pptx, xlsx } from "./office.mjs";
+import { page, printer } from "./printer.mjs";
 import { qrtSheets } from "./qrt.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +42,9 @@ function blocks(body) {
       out.push(["table", rows]);
       continue;
     }
-    const li = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(line);
+    const ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    if (ol) { out.push(["ol", plain(ol[1])]); continue; }
+    const li = /^\s*[-*]\s+(.*)$/.exec(line);
     if (li) { out.push(["li", plain(li[1])]); continue; }
     const para = [line.trim()];
     for (; i + 1 < lines.length && lines[i + 1].trim() && !/^(#{1,6}\s|\s*\||\s*(?:[-*]|\d+[.)])\s)/.test(lines[i + 1]); i++) para.push(lines[i + 1].trim());
@@ -64,24 +67,22 @@ function slidesOf(meta, bs) {
   return slides;
 }
 
-/** A PDF: the blocks laid out in lines of Helvetica 12 pt, 50 lines a page; tables as aligned columns. */
-function pagesOf(meta, bs) {
-  const width = 88, lines = [];
-  const wrap = (text, indent = "") => { const words = text.split(/\s+/); let cur = indent; for (const w of words) { if ((cur + w).length > width && cur.trim()) { lines.push(cur.trimEnd()); cur = indent + "  ".slice(0, indent ? 2 : 0); } cur += w + " "; } if (cur.trim()) lines.push(cur.trimEnd()); };
+/** A PDF's HTML: the blocks in the house style (tools/fixtures/insurer/printer.mjs), lists grouped, tables with headers. */
+function htmlOf(meta, bs) {
+  const out = [];
+  let list = "";
+  const close = () => { if (list) { out.push(list === "ol" ? "</ol>" : "</ul>"); list = ""; } };
+  const e = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   for (const b of bs) {
-    if (b[0] === "h1" || b[0] === "h2" || b[0] === "h3") { if (lines.length) lines.push(""); wrap(b[0] === "h1" ? b[1].toUpperCase() : b[1]); lines.push(""); continue; }
-    if (b[0] === "li") { wrap("- " + b[1], ""); continue; }
-    if (b[0] === "table") {
-      const n = Math.max(...b[1].map((r) => r.length)), w = Array.from({ length: n }, (_x, c) => Math.min(28, Math.max(...b[1].map((r) => (r[c] || "").length))));
-      for (const r of b[1]) lines.push(r.map((c, j) => (c || "").slice(0, w[j]).padEnd(w[j])).join("  ").trimEnd());
-      lines.push("");
-      continue;
-    }
-    wrap(b[1]); lines.push("");
+    if (b[0] === "li" || b[0] === "ol") { const want = b[0] === "ol" ? "ol" : "ul"; if (list !== want) { close(); out.push(`<${want}>`); list = want; } out.push(`<li>${e(b[1])}</li>`); continue; }
+    close();
+    if (b[0] === "h1") continue;
+    if (b[0] === "h2" || b[0] === "h3") out.push(`<${b[0]}>${e(b[1])}</${b[0]}>`);
+    else if (b[0] === "table") out.push(`<table><thead><tr>${b[1][0].map((c) => `<th>${e(c)}</th>`).join("")}</tr></thead><tbody>${b[1].slice(1).map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    else out.push(`<p>${e(b[1])}</p>`);
   }
-  const pages = [];
-  for (let i = 0; i < lines.length; i += 50) pages.push(lines.slice(i, i + 50));
-  return pdf(pages, { title: meta.title, author: meta.author, compress: true });
+  close();
+  return page(meta.title, out.join(""), { meta: `${meta.author} · ${meta.audience} · ${meta.date}`, branch: meta.path.startsWith("11 ") ? "Netherlands branch" : "" });
 }
 
 /** A workbook from a document: each `##` a sheet, its first table the sheet's rows; numbers as numbers. */
@@ -97,19 +98,21 @@ function sheetsOf(bs) {
 }
 
 const metaOf = (meta) => ({ title: meta.title, creator: meta.author.split(",")[0], created: `${meta.date}T09:00:00Z`, modified: `${meta.date}T17:30:00Z`, subject: meta.audience });
+/* the slides of a presentation for the Office writer: the title slide's subtitle, then each slide */
+const deckOf = (meta, bs) => slidesOf(meta, bs).map((s, i) => (i === 0 ? { title: s.title, subtitle: s.bullets.join(" · ") } : s));
 
 /** A written document as its file. */
-function renderDoc(file) {
+function renderDoc(file, pr) {
   const { meta, body } = parse(readFileSync(file, "utf8"));
-  const bs = blocks(body), m = metaOf(meta);
+  const bs = blocks(body), m = { ...metaOf(meta), classification: /minutes|Board|Committee|ORSA|SIU|breach|Remuneration/i.test(meta.path) ? "Confidential" : "Internal" };
   const make = {
-    docx: () => docx(bs, m),
-    pptx: () => pptx(slidesOf(meta, bs), m),
-    pdf: () => pagesOf(meta, bs),
-    xlsx: () => xlsx(sheetsOf(bs), m),
-    txt: () => Buffer.from(body.replace(/^\n+/, "")),
-    md: () => Buffer.from(body.replace(/^\n+/, "")),
-    sql: () => Buffer.from(body.replace(/^\n+/, "")),
+    docx: async () => docx([["title", meta.title], ...bs.filter((b) => b[0] !== "h1")], m),
+    pptx: async () => pptx(deckOf(meta, bs), m),
+    pdf: () => pr.pdf(htmlOf(meta, bs), { footer: meta.title, classification: m.classification }),
+    xlsx: async () => xlsx(sheetsOf(bs), m),
+    txt: async () => Buffer.from(body.replace(/^\n+/, "")),
+    md: async () => Buffer.from(body.replace(/^\n+/, "")),
+    sql: async () => Buffer.from(body.replace(/^\n+/, "")),
   }[meta.render];
   return [meta.path, make];
 }
@@ -185,12 +188,19 @@ function records() {
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir, n); return statSync(p).isDirectory() ? walk(p) : n.endsWith(".md") ? [p] : []; });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "..", "build", "insurer"));
-  const docsDir = path.join(ROOT, "docs");
-  const written = (() => { try { return walk(docsDir).map(renderDoc); } catch (e) { if (e.code === "ENOENT") return []; throw e; } })();
-  const all = [...written, ...records()].map(([p, make]) => [path.join(COMPANY, p), make]);
+  const out = path.resolve(process.argv[2] || path.join(ROOT, "drive"));
+  const pr = await printer();
+  const facts = JSON.parse(readFileSync(path.join(ROOT, "world", "facts.json"), "utf8"));
+  const samples = Object.fromEntries(["claims", "policies", "broker-statements", "marine-bordereaux"].map((n) => [n, JSON.parse(readFileSync(path.join(ROOT, "world", "samples", `${n}.json`), "utf8"))]));
+  const written = walk(path.join(ROOT, "docs")).map((f) => renderDoc(f, pr));
+  const made = [...records(), ...monthly(facts, pr), ...brokerStatements(samples, facts), ...claimFiles(samples, pr), ...policyDocs(samples, pr), ...bordereaux(samples)];
+  const all = [...written, ...made].map(([p, make]) => [path.join(COMPANY, p), make]);
   /* the data office's registry beside the folder: the schema and the sensitive columns, for the page's settings */
   for (const f of ["schema-syscat.csv", "schema.json", "sensitive.json", "sensitive.csv"]) all.push([path.join("registry", f), () => readFileSync(path.join(ROOT, "world", "registry", f))]);
-  writeFolder(out, all);
-  console.log(`wrote ${written.length} documents and ${all.length - written.length} records under ${path.relative(process.cwd(), path.join(out, COMPANY)) || out}`);
+  rmSync(out, { recursive: true, force: true });
+  for (const [rel, make] of all) { const f = path.join(out, rel); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, await make()); }
+  await pr.close();
+  const counts = {};
+  for (const [rel] of all) { const ext = path.extname(rel).slice(1); counts[ext] = (counts[ext] || 0) + 1; }
+  console.log(`wrote ${all.length} files (${written.length} written, ${all.length - written.length} records) under ${path.relative(process.cwd(), path.join(out, COMPANY)) || out}: ${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} .${k}`).join(", ")}`);
 }

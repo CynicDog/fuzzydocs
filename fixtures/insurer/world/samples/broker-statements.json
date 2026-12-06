@@ -1,0 +1,1218 @@
+[
+ {
+  "quarter": "2025Q1",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1828098.22,
+  "commissionRate": 0.09,
+  "commission": 164528.84
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1370143.44,
+  "commissionRate": 0.09,
+  "commission": 123312.91
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2266892.33,
+  "commissionRate": 0.09,
+  "commission": 204020.31
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1293284,
+  "commissionRate": 0.09,
+  "commission": 116395.56
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2159967.33,
+  "commissionRate": 0.09,
+  "commission": 194397.06
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1544627.11,
+  "commissionRate": 0.09,
+  "commission": 139016.44
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 765400.67,
+  "commissionRate": 0.09,
+  "commission": 68886.06
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 874587,
+  "commissionRate": 0.09,
+  "commission": 78712.83
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 941286.64,
+  "commissionRate": 0.125,
+  "commission": 117660.83
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 451215.04,
+  "commissionRate": 0.125,
+  "commission": 56401.88
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 643082.08,
+  "commissionRate": 0.125,
+  "commission": 80385.26
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 627267.76,
+  "commissionRate": 0.125,
+  "commission": 78408.47
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 742301.2,
+  "commissionRate": 0.125,
+  "commission": 92787.65
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 510550.64,
+  "commissionRate": 0.125,
+  "commission": 63818.83
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Household",
+  "grossWrittenPremium": 517054.32,
+  "commissionRate": 0.125,
+  "commission": 64631.79
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 567042.32,
+  "commissionRate": 0.125,
+  "commission": 70880.29
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1179797.07,
+  "commissionRate": 0.15,
+  "commission": 176969.56
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1324671.6,
+  "commissionRate": 0.15,
+  "commission": 198700.74
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 2269388.93,
+  "commissionRate": 0.15,
+  "commission": 340408.34
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 887201.53,
+  "commissionRate": 0.15,
+  "commission": 133080.23
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1247489.2,
+  "commissionRate": 0.15,
+  "commission": 187123.38
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1440412.13,
+  "commissionRate": 0.15,
+  "commission": 216061.82
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1984531.13,
+  "commissionRate": 0.15,
+  "commission": 297679.67
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1828874.8,
+  "commissionRate": 0.15,
+  "commission": 274331.22
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 684446.4,
+  "commissionRate": 0.175,
+  "commission": 119778.12
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 679430.86,
+  "commissionRate": 0.175,
+  "commission": 118900.4
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1831782.97,
+  "commissionRate": 0.175,
+  "commission": 320562.02
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1432986.07,
+  "commissionRate": 0.15,
+  "commission": 214947.91
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 968861.2,
+  "commissionRate": 0.15,
+  "commission": 145329.18
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 746966.67,
+  "commissionRate": 0.15,
+  "commission": 112045
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 946857.6,
+  "commissionRate": 0.15,
+  "commission": 142028.64
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1374689.73,
+  "commissionRate": 0.15,
+  "commission": 206203.46
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1445974,
+  "commissionRate": 0.15,
+  "commission": 216896.1
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 865872.67,
+  "commissionRate": 0.15,
+  "commission": 129880.9
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 953792.07,
+  "commissionRate": 0.15,
+  "commission": 143068.81
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 2247409.26,
+  "commissionRate": 0.175,
+  "commission": 393296.62
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1326972.91,
+  "commissionRate": 0.175,
+  "commission": 232220.26
+ },
+ {
+  "quarter": "2025Q1",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1053617.83,
+  "commissionRate": 0.175,
+  "commission": 184383.12
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1728490.22,
+  "commissionRate": 0.09,
+  "commission": 155564.12
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1295488.22,
+  "commissionRate": 0.09,
+  "commission": 116593.94
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2143375.78,
+  "commissionRate": 0.09,
+  "commission": 192903.82
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1222816.56,
+  "commissionRate": 0.09,
+  "commission": 110053.49
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2042276.78,
+  "commissionRate": 0.09,
+  "commission": 183804.91
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1460464.78,
+  "commissionRate": 0.09,
+  "commission": 131441.83
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 723696.11,
+  "commissionRate": 0.09,
+  "commission": 65132.65
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 826933.22,
+  "commissionRate": 0.09,
+  "commission": 74423.99
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 889998.56,
+  "commissionRate": 0.125,
+  "commission": 111249.82
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 426629.6,
+  "commissionRate": 0.125,
+  "commission": 53328.7
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 608042.4,
+  "commissionRate": 0.125,
+  "commission": 76005.3
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 593089.76,
+  "commissionRate": 0.125,
+  "commission": 74136.22
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 701855.28,
+  "commissionRate": 0.125,
+  "commission": 87731.91
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 482732.16,
+  "commissionRate": 0.125,
+  "commission": 60341.52
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Household",
+  "grossWrittenPremium": 488881.52,
+  "commissionRate": 0.125,
+  "commission": 61110.19
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 536145.76,
+  "commissionRate": 0.125,
+  "commission": 67018.22
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1115513.2,
+  "commissionRate": 0.15,
+  "commission": 167326.98
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1252493.93,
+  "commissionRate": 0.15,
+  "commission": 187874.09
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 2145736.33,
+  "commissionRate": 0.15,
+  "commission": 321860.45
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 838860.4,
+  "commissionRate": 0.15,
+  "commission": 125829.06
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1179517,
+  "commissionRate": 0.15,
+  "commission": 176927.55
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1361928.13,
+  "commissionRate": 0.15,
+  "commission": 204289.22
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1876399.6,
+  "commissionRate": 0.15,
+  "commission": 281459.94
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1729224.53,
+  "commissionRate": 0.15,
+  "commission": 259383.68
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 647152.86,
+  "commissionRate": 0.175,
+  "commission": 113251.75
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 642410.57,
+  "commissionRate": 0.175,
+  "commission": 112421.85
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1731974.29,
+  "commissionRate": 0.175,
+  "commission": 303095.5
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1354906.73,
+  "commissionRate": 0.15,
+  "commission": 203236.01
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 916070.67,
+  "commissionRate": 0.15,
+  "commission": 137410.6
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 706266.53,
+  "commissionRate": 0.15,
+  "commission": 105939.98
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 895266,
+  "commissionRate": 0.15,
+  "commission": 134289.9
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1299786.73,
+  "commissionRate": 0.15,
+  "commission": 194968.01
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1367186.93,
+  "commissionRate": 0.15,
+  "commission": 205078.04
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 818693.73,
+  "commissionRate": 0.15,
+  "commission": 122804.06
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 901822.6,
+  "commissionRate": 0.15,
+  "commission": 135273.39
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 2124954.11,
+  "commissionRate": 0.175,
+  "commission": 371866.97
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1254669.83,
+  "commissionRate": 0.175,
+  "commission": 219567.22
+ },
+ {
+  "quarter": "2025Q2",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 996209.09,
+  "commissionRate": 0.175,
+  "commission": 174336.59
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1818518.33,
+  "commissionRate": 0.09,
+  "commission": 163666.65
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1362963.44,
+  "commissionRate": 0.09,
+  "commission": 122666.71
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2255013,
+  "commissionRate": 0.09,
+  "commission": 202951.17
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1286506.67,
+  "commissionRate": 0.09,
+  "commission": 115785.6
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2148648.22,
+  "commissionRate": 0.09,
+  "commission": 193378.34
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1536532.67,
+  "commissionRate": 0.09,
+  "commission": 138287.94
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 761389.67,
+  "commissionRate": 0.09,
+  "commission": 68525.07
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 870003.78,
+  "commissionRate": 0.09,
+  "commission": 78300.34
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 896032.48,
+  "commissionRate": 0.125,
+  "commission": 112004.06
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 429522,
+  "commissionRate": 0.125,
+  "commission": 53690.25
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 612164.72,
+  "commissionRate": 0.125,
+  "commission": 76520.59
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 597110.64,
+  "commissionRate": 0.125,
+  "commission": 74638.83
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 706613.68,
+  "commissionRate": 0.125,
+  "commission": 88326.71
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 486004.96,
+  "commissionRate": 0.125,
+  "commission": 60750.62
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Household",
+  "grossWrittenPremium": 492195.92,
+  "commissionRate": 0.125,
+  "commission": 61524.49
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 539780.64,
+  "commissionRate": 0.125,
+  "commission": 67472.58
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1123076,
+  "commissionRate": 0.15,
+  "commission": 168461.4
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1260985.47,
+  "commissionRate": 0.15,
+  "commission": 189147.82
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 2160283.73,
+  "commissionRate": 0.15,
+  "commission": 324042.56
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 844547.6,
+  "commissionRate": 0.15,
+  "commission": 126682.14
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1187513.73,
+  "commissionRate": 0.15,
+  "commission": 178127.06
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1371161.53,
+  "commissionRate": 0.15,
+  "commission": 205674.23
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1889120.93,
+  "commissionRate": 0.15,
+  "commission": 283368.14
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1740948.07,
+  "commissionRate": 0.15,
+  "commission": 261142.21
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 651540.34,
+  "commissionRate": 0.175,
+  "commission": 114019.56
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 646765.89,
+  "commissionRate": 0.175,
+  "commission": 113184.03
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1743716.51,
+  "commissionRate": 0.175,
+  "commission": 305150.39
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1364092.53,
+  "commissionRate": 0.15,
+  "commission": 204613.88
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 922281.33,
+  "commissionRate": 0.15,
+  "commission": 138342.2
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 711054.8,
+  "commissionRate": 0.15,
+  "commission": 106658.22
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 901335.6,
+  "commissionRate": 0.15,
+  "commission": 135200.34
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1308598.87,
+  "commissionRate": 0.15,
+  "commission": 196289.83
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1376456,
+  "commissionRate": 0.15,
+  "commission": 206468.4
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 824244.2,
+  "commissionRate": 0.15,
+  "commission": 123636.63
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 907936.67,
+  "commissionRate": 0.15,
+  "commission": 136190.5
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 2139360.74,
+  "commissionRate": 0.175,
+  "commission": 374388.13
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1263176.17,
+  "commissionRate": 0.175,
+  "commission": 221055.83
+ },
+ {
+  "quarter": "2025Q3",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1002963.09,
+  "commissionRate": 0.175,
+  "commission": 175518.54
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1812395.33,
+  "commissionRate": 0.09,
+  "commission": 163115.58
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1358374.33,
+  "commissionRate": 0.09,
+  "commission": 122253.69
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2247420.33,
+  "commissionRate": 0.09,
+  "commission": 202267.83
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1282175,
+  "commissionRate": 0.09,
+  "commission": 115395.75
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 2141413.78,
+  "commissionRate": 0.09,
+  "commission": 192727.24
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 1531359.22,
+  "commissionRate": 0.09,
+  "commission": 137822.33
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 758826.11,
+  "commissionRate": 0.09,
+  "commission": 68294.35
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Private motor",
+  "grossWrittenPremium": 867074.56,
+  "commissionRate": 0.09,
+  "commission": 78036.71
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 893015.52,
+  "commissionRate": 0.125,
+  "commission": 111626.94
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 428075.84,
+  "commissionRate": 0.125,
+  "commission": 53509.48
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 610103.52,
+  "commissionRate": 0.125,
+  "commission": 76262.94
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 595100.16,
+  "commissionRate": 0.125,
+  "commission": 74387.52
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 704234.48,
+  "commissionRate": 0.125,
+  "commission": 88029.31
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 484368.56,
+  "commissionRate": 0.125,
+  "commission": 60546.07
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Household",
+  "grossWrittenPremium": 490538.72,
+  "commissionRate": 0.125,
+  "commission": 61317.34
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Household",
+  "grossWrittenPremium": 537963.2,
+  "commissionRate": 0.125,
+  "commission": 67245.4
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1119294.67,
+  "commissionRate": 0.15,
+  "commission": 167894.2
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1256739.73,
+  "commissionRate": 0.15,
+  "commission": 188510.96
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 2153010.07,
+  "commissionRate": 0.15,
+  "commission": 322951.51
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 841704.07,
+  "commissionRate": 0.15,
+  "commission": 126255.61
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1183515.4,
+  "commissionRate": 0.15,
+  "commission": 177527.31
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1366544.87,
+  "commissionRate": 0.15,
+  "commission": 204981.73
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1882760.33,
+  "commissionRate": 0.15,
+  "commission": 282414.05
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1735086.33,
+  "commissionRate": 0.15,
+  "commission": 260262.95
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 649346.63,
+  "commissionRate": 0.175,
+  "commission": 113635.66
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 644588.29,
+  "commissionRate": 0.175,
+  "commission": 112802.95
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Commercial property",
+  "grossWrittenPremium": 1737845.43,
+  "commissionRate": 0.175,
+  "commission": 304122.95
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ardfinnan Insurance Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1359499.6,
+  "commissionRate": 0.15,
+  "commission": 203924.94
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Corrib Risk Partners Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 919176,
+  "commissionRate": 0.15,
+  "commission": 137876.4
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Slaney Commercial Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 708660.67,
+  "commissionRate": 0.15,
+  "commission": 106299.1
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Bluestack Insurances Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 898300.8,
+  "commissionRate": 0.15,
+  "commission": 134745.12
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Lough Derg Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1304192.8,
+  "commissionRate": 0.15,
+  "commission": 195628.92
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 1371821.47,
+  "commissionRate": 0.15,
+  "commission": 205773.22
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Dunmore Brokerage DAC",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 821468.93,
+  "commissionRate": 0.15,
+  "commission": 123220.34
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Ballyhoura Brokers Ltd",
+  "portfolio": "SME liability",
+  "grossWrittenPremium": 904879.67,
+  "commissionRate": 0.15,
+  "commission": 135731.95
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 2132157.66,
+  "commissionRate": 0.175,
+  "commission": 373127.59
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 1258923.14,
+  "commissionRate": 0.175,
+  "commission": 220311.55
+ },
+ {
+  "quarter": "2025Q4",
+  "broker": "Delfshaven Makelaardij B.V.",
+  "portfolio": "Marine cargo",
+  "grossWrittenPremium": 999586.23,
+  "commissionRate": 0.175,
+  "commission": 174927.59
+ }
+]

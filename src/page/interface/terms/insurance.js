@@ -45,6 +45,7 @@ export const INSURANCE_SHAPE = {
 export const INSURANCE_TERMS = [
   ["Policy and cover", [
     ["Policy", [
+      ["Policy Count", "계약 건수", "number of policies; pol_cnt; policies in force count", "A count of the policies, in force at a date or written in a period, that meet stated criteria.", "", "", "Counted by policy term unless stated otherwise; a renewal is a new term."],
       ["Insurance Contract", "보험계약", "contract of insurance; insurance policy; policy", "A contract by which an insurer takes on significant insurance risk from a policyholder, in return for a premium, and promises compensation should an uncertain future event cause the policyholder loss.", "", "IFRS 17 Appendix A; Consumer Insurance Contracts Act 2019", "Contract, in the enterprise dictionary, is the broader concept."],
       ["Policyholder", "보험계약자", "policy holder; assured; policyholder_party_id; policyholder party", "The party who holds an insurance contract with an insurer and owes its premium.", "", "IFRS 17 Appendix A; Consumer Insurance Contracts Act 2019", "Usually a customer, in the enterprise dictionary's sense."],
       ["Policy Number", "보험계약번호", "pol_no; policy no; policy ref; policy reference; polno; 증권번호", "An identifier that distinguishes one insurance contract from all others the insurer has issued, kept across its renewals.", "", "ACORD", "Often made of a prefix, the line of business, the year of first inception and a sequence."],
@@ -90,6 +91,7 @@ export const INSURANCE_TERMS = [
       ["Rating Version", "요율 버전", "rt_ver_no; rate version; tariff version", "An identifier of the set of base rates and relativities used for policies quoted from a given date.", "", ""],
     ]],
     ["Motor risk", [
+      ["Driver Age", "운전자 연령", "age of driver; youngest driver age; drv_age", "The age in completed years of a person named to drive an insured vehicle, as a rating factor.", "", "", "The youngest named driver's age is the usual rating basis; young drivers are those under 25."],
       ["Vehicle Registration Number", "차량등록번호", "veh_reg_no; registration number; reg no; number plate; licence plate; vrn", "The identifier a licensing authority gives a road vehicle and shows on its number plates.", "", ""],
       ["Vehicle Identification Number", "차대번호", "vin; chassis number; vin_no", "A 17-character code a manufacturer gives one road vehicle.", "", "ISO 3779"],
       ["Vehicle Make", "차량 제조사", "make; make_nm; vehicle manufacturer", "The manufacturer of a road vehicle as its registration records it.", "", ""],
@@ -310,6 +312,7 @@ export const INSURANCE_TERMS = [
       ["Net Event Loss", "보유 재해손해액", "net loss; net of reinsurance event loss; net event cost", "The loss from one catastrophe event that stays with the insurer after reinsurance recoveries.", "[Gross Loss Estimate] - [Reinsurance Recovery]", "", "Reinstatement premium is often added to it."],
     ]],
     ["Exposure and modelling", [
+      ["Accumulation Zone", "집적 구역", "accumulation area; cat zone; accumulation_zone", "A geographical area within which insured values are summed to measure the exposure to one catastrophe event.", "", "Delegated Regulation (EU) 2015/35, natural catastrophe risk", "Zones are usually postal code areas or counties, chosen to match the catastrophe model and the reinsurance programme."],
       ["Total Insured Value", "총가입금액", "tiv; total sum insured", "The total of the sums insured of the risks in a portfolio, area or location.", "Σ ([Sum Insured])", ""],
       ["Probable Maximum Loss", "추정최대손실", "pml", "The largest loss an insurer expects from one event at a stated return period or on a stated scenario.", "", "", "The 1-in-200-year loss underlies the Solvency II catastrophe risk."],
       ["Return Period", "재현기간", "recurrence interval; return interval", "The average number of years between events of at least a given size.", "", "", "A 200-year return period is an annual probability of 0.5%."],

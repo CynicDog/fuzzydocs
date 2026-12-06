@@ -1,0 +1,1326 @@
+[
+ {
+  "policy": "KM-HHD-25-04413",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Patrick Burke",
+  "nace": null,
+  "address": {
+   "line1": "18 Seapoint Avenue",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 C3D2"
+  },
+  "broker": null,
+  "inception": "2025-05-22",
+  "expiry": "2026-05-21",
+  "premium": 321.81,
+  "levy": 9.65,
+  "insuranceCompensationFund": 6.44,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 284000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 78000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 319.69
+ },
+ {
+  "policy": "KM-HHD-25-04414",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Roisin O'Neill",
+  "nace": null,
+  "address": {
+   "line1": "57 The Paddocks",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 M5O0"
+  },
+  "broker": null,
+  "inception": "2025-02-23",
+  "expiry": "2026-02-22",
+  "premium": 608.15,
+  "levy": 18.24,
+  "insuranceCompensationFund": 12.16,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 321000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 12000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 650.97
+ },
+ {
+  "policy": "KM-HHD-25-04415",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Seamus Brennan",
+  "nace": null,
+  "address": {
+   "line1": "33 The Paddocks",
+   "town": "Swords",
+   "county": "Dublin",
+   "eircode": "D06 F0H7"
+  },
+  "broker": null,
+  "inception": "2025-06-27",
+  "expiry": "2026-06-26",
+  "premium": 403.47,
+  "levy": 12.1,
+  "insuranceCompensationFund": 8.07,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 229000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 44000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 427.67
+ },
+ {
+  "policy": "KM-HHD-25-04416",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Aoife Walsh",
+  "nace": null,
+  "address": {
+   "line1": "54 Ashgrove",
+   "town": "Naas",
+   "county": "Kildare",
+   "eircode": "W91 A6S3"
+  },
+  "broker": null,
+  "inception": "2025-06-13",
+  "expiry": "2026-06-12",
+  "premium": 248.05,
+  "levy": 7.44,
+  "insuranceCompensationFund": 4.96,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 571000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 43000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 254.31
+ },
+ {
+  "policy": "KM-HHD-25-04417",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Anne Murphy",
+  "nace": null,
+  "address": {
+   "line1": "88 Millrace View",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 W2O9"
+  },
+  "broker": null,
+  "inception": "2025-11-18",
+  "expiry": "2026-11-17",
+  "premium": 263.37,
+  "levy": 7.9,
+  "insuranceCompensationFund": 5.27,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 336000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 44000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 268.73
+ },
+ {
+  "policy": "KM-HHD-25-04418",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Kevin Carroll",
+  "nace": null,
+  "address": {
+   "line1": "55 Ashgrove",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 H9P8"
+  },
+  "broker": null,
+  "inception": "2025-12-27",
+  "expiry": "2026-12-26",
+  "premium": 211.06,
+  "levy": 6.33,
+  "insuranceCompensationFund": 4.22,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 246000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 48000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 222.71
+ },
+ {
+  "policy": "KM-HHD-25-04419",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "David O'Sullivan",
+  "nace": null,
+  "address": {
+   "line1": "44 Millrace View",
+   "town": "Shannon",
+   "county": "Clare",
+   "eircode": "V95 P7K1"
+  },
+  "broker": null,
+  "inception": "2025-07-11",
+  "expiry": "2026-07-10",
+  "premium": 451.83,
+  "levy": 13.55,
+  "insuranceCompensationFund": 9.04,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 314000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 38000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 493.25
+ },
+ {
+  "policy": "KM-HHD-25-04420",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Roisin McCarthy",
+  "nace": null,
+  "address": {
+   "line1": "61 Sallow Court",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 H5M3"
+  },
+  "broker": null,
+  "inception": "2025-04-21",
+  "expiry": "2026-04-20",
+  "premium": 251.76,
+  "levy": 7.55,
+  "insuranceCompensationFund": 5.04,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 265000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 62000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 258.17
+ },
+ {
+  "policy": "KM-HHD-25-04421",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Mary Burke",
+  "nace": null,
+  "address": {
+   "line1": "31 Ashgrove",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 U2D1"
+  },
+  "broker": null,
+  "inception": "2025-10-11",
+  "expiry": "2026-10-10",
+  "premium": 320.13,
+  "levy": 9.6,
+  "insuranceCompensationFund": 6.4,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 305000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 29000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 324.18
+ },
+ {
+  "policy": "KM-HHD-25-04422",
+  "portfolio": "Household",
+  "line": "household",
+  "policyholder": "Siobhan Quinn",
+  "nace": null,
+  "address": {
+   "line1": "81 Ashgrove",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 I8K6"
+  },
+  "broker": null,
+  "inception": "2025-08-19",
+  "expiry": "2026-08-18",
+  "premium": 443.01,
+  "levy": 13.29,
+  "insuranceCompensationFund": 8.86,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 313000,
+    "excess": 250
+   },
+   {
+    "cover": "Contents",
+    "sumInsured": 35000,
+    "excess": 250
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 440.26
+ },
+ {
+  "policy": "KM-MOT-25-01212",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Mark O'Connor",
+  "nace": null,
+  "address": {
+   "line1": "8 Curlew Road",
+   "town": "Kilrush",
+   "county": "Clare",
+   "eircode": "V95 R9S1"
+  },
+  "broker": null,
+  "inception": "2025-06-24",
+  "expiry": "2026-06-23",
+  "premium": 411.25,
+  "levy": 12.34,
+  "insuranceCompensationFund": 8.23,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 36000,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "23-CE-3544",
+   "make": "Skoda Octavia",
+   "ncdYears": 6,
+   "drivers": 2
+  },
+  "renewalPremium2026": 429.93
+ },
+ {
+  "policy": "KM-MOT-25-01213",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Darragh Kelly",
+  "nace": null,
+  "address": {
+   "line1": "34 Millrace View",
+   "town": "Wexford",
+   "county": "Wexford",
+   "eircode": "Y35 J4R9"
+  },
+  "broker": "Slaney Commercial Brokers Ltd",
+  "inception": "2025-07-14",
+  "expiry": "2026-07-13",
+  "premium": 723.82,
+  "levy": 21.71,
+  "insuranceCompensationFund": 14.48,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 10500,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "20-WX-6438",
+   "make": "Toyota Corolla",
+   "ncdYears": 3,
+   "drivers": 2
+  },
+  "renewalPremium2026": 750.28
+ },
+ {
+  "policy": "KM-MOT-25-01214",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "John Moore",
+  "nace": null,
+  "address": {
+   "line1": "32 Seapoint Avenue",
+   "town": "Clifden",
+   "county": "Galway",
+   "eircode": "H91 H1B6"
+  },
+  "broker": "Bluestack Insurances Ltd",
+  "inception": "2025-01-17",
+  "expiry": "2026-01-16",
+  "premium": 507.5,
+  "levy": 15.23,
+  "insuranceCompensationFund": 10.15,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 24000,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "19-G-2509",
+   "make": "Nissan Qashqai",
+   "ncdYears": 6,
+   "drivers": 2
+  },
+  "renewalPremium2026": 522.18
+ },
+ {
+  "policy": "KM-MOT-25-01215",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Maeve Power",
+  "nace": null,
+  "address": {
+   "line1": "21 Seapoint Avenue",
+   "town": "Wexford",
+   "county": "Wexford",
+   "eircode": "Y35 T1P5"
+  },
+  "broker": null,
+  "inception": "2025-04-14",
+  "expiry": "2026-04-13",
+  "premium": 644.28,
+  "levy": 19.33,
+  "insuranceCompensationFund": 12.89,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 14300,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "17-WX-4253",
+   "make": "Skoda Octavia",
+   "ncdYears": 7,
+   "drivers": 2
+  },
+  "renewalPremium2026": 666.5
+ },
+ {
+  "policy": "KM-MOT-25-01216",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Aoife Gallagher",
+  "nace": null,
+  "address": {
+   "line1": "33 Lios na Mara",
+   "town": "Bandon",
+   "county": "Cork",
+   "eircode": "T12 W5E5"
+  },
+  "broker": "Dunmore Brokerage DAC",
+  "inception": "2025-11-08",
+  "expiry": "2026-11-07",
+  "premium": 595.7,
+  "levy": 17.87,
+  "insuranceCompensationFund": 11.91,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 19300,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "22-C-8083",
+   "make": "Toyota Corolla",
+   "ncdYears": 4,
+   "drivers": 2
+  },
+  "renewalPremium2026": 609.61
+ },
+ {
+  "policy": "KM-MOT-25-01217",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Niamh O'Neill",
+  "nace": null,
+  "address": {
+   "line1": "71 Kingfisher Close",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 J2N7"
+  },
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "inception": "2025-03-18",
+  "expiry": "2026-03-17",
+  "premium": 596.04,
+  "levy": 17.88,
+  "insuranceCompensationFund": 11.92,
+  "covers": [
+   {
+    "cover": "Third party, fire and theft",
+    "sumInsured": 13000,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "24-WX-5134",
+   "make": "Toyota Corolla",
+   "ncdYears": 0,
+   "drivers": 2
+  },
+  "renewalPremium2026": 597.47
+ },
+ {
+  "policy": "KM-MOT-25-01218",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Roisin McCarthy",
+  "nace": null,
+  "address": {
+   "line1": "48 Bóthar na Trá",
+   "town": "Wexford",
+   "county": "Wexford",
+   "eircode": "Y35 A3Q3"
+  },
+  "broker": null,
+  "inception": "2025-08-21",
+  "expiry": "2026-08-20",
+  "premium": 803.22,
+  "levy": 24.1,
+  "insuranceCompensationFund": 16.06,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 22600,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "21-WX-1010",
+   "make": "Skoda Octavia",
+   "ncdYears": 8,
+   "drivers": 1
+  },
+  "renewalPremium2026": 834.87
+ },
+ {
+  "policy": "KM-MOT-25-01219",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Orla Doyle",
+  "nace": null,
+  "address": {
+   "line1": "34 Castle Meadows",
+   "town": "Dublin 6",
+   "county": "Dublin",
+   "eircode": "D06 B2N6"
+  },
+  "broker": null,
+  "inception": "2025-06-11",
+  "expiry": "2026-06-10",
+  "premium": 601.77,
+  "levy": 18.05,
+  "insuranceCompensationFund": 12.04,
+  "covers": [
+   {
+    "cover": "Third party, fire and theft",
+    "sumInsured": 21300,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "15-D-1593",
+   "make": "Hyundai Tucson",
+   "ncdYears": 9,
+   "drivers": 2
+  },
+  "renewalPremium2026": 623.95
+ },
+ {
+  "policy": "KM-MOT-25-01220",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Sinead Fitzgerald",
+  "nace": null,
+  "address": {
+   "line1": "66 Heron Park",
+   "town": "Westport",
+   "county": "Mayo",
+   "eircode": "F23 N4Q6"
+  },
+  "broker": null,
+  "inception": "2025-05-12",
+  "expiry": "2026-05-11",
+  "premium": 591.07,
+  "levy": 17.73,
+  "insuranceCompensationFund": 11.82,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 9500,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "20-MO-9410",
+   "make": "Kia Sportage",
+   "ncdYears": 6,
+   "drivers": 1
+  },
+  "renewalPremium2026": 595.24
+ },
+ {
+  "policy": "KM-MOT-25-01221",
+  "portfolio": "Private motor",
+  "line": "motor",
+  "policyholder": "Aoife Murphy",
+  "nace": null,
+  "address": {
+   "line1": "62 Lios na Mara",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 V8D1"
+  },
+  "broker": null,
+  "inception": "2025-02-14",
+  "expiry": "2026-02-13",
+  "premium": 1044.83,
+  "levy": 31.34,
+  "insuranceCompensationFund": 20.9,
+  "covers": [
+   {
+    "cover": "Comprehensive",
+    "sumInsured": 19300,
+    "excess": 300
+   }
+  ],
+  "vehicle": {
+   "registration": "24-KY-1814",
+   "make": "Ford Focus",
+   "ncdYears": 8,
+   "drivers": 2
+  },
+  "renewalPremium2026": 1116.1
+ },
+ {
+  "policy": "KM-COM-25-00307",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Liffey Print & Pack Ltd",
+  "nace": "18.12",
+  "address": {
+   "line1": "42 Ashgrove",
+   "town": "Gorey",
+   "county": "Wexford",
+   "eircode": "Y35 F2J0"
+  },
+  "broker": "Bluestack Insurances Ltd",
+  "inception": "2025-06-15",
+  "expiry": "2026-06-14",
+  "premium": 3166.19,
+  "levy": 94.99,
+  "insuranceCompensationFund": 63.32,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1420000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 344000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 650000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3149.86
+ },
+ {
+  "policy": "KM-COM-25-00308",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "39 Sallow Court",
+   "town": "Naas",
+   "county": "Kildare",
+   "eircode": "W91 Q3P9"
+  },
+  "broker": "Bluestack Insurances Ltd",
+  "inception": "2025-10-12",
+  "expiry": "2026-10-11",
+  "premium": 8944.76,
+  "levy": 268.34,
+  "insuranceCompensationFund": 178.9,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1110000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 254000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 560000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 9302.22
+ },
+ {
+  "policy": "KM-COM-25-00309",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Coughlan Hardware Ltd",
+  "nace": "47.52",
+  "address": {
+   "line1": "38 The Paddocks",
+   "town": "Dingle",
+   "county": "Kerry",
+   "eircode": "V92 V8U4"
+  },
+  "broker": "Lough Derg Brokers Ltd",
+  "inception": "2025-07-16",
+  "expiry": "2026-07-15",
+  "premium": 9085.71,
+  "levy": 272.57,
+  "insuranceCompensationFund": 181.71,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1390000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 84000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 360000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 9388.22
+ },
+ {
+  "policy": "KM-COM-25-00310",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Kinsale Marina Services Ltd",
+  "nace": "93.29",
+  "address": {
+   "line1": "48 Ashgrove",
+   "town": "Maynooth",
+   "county": "Kildare",
+   "eircode": "W91 A4V5"
+  },
+  "broker": "Slaney Commercial Brokers Ltd",
+  "inception": "2025-08-25",
+  "expiry": "2026-08-24",
+  "premium": 7005.37,
+  "levy": 210.16,
+  "insuranceCompensationFund": 140.11,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1900000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 197000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 980000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 6976.43
+ },
+ {
+  "policy": "KM-COM-25-00311",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Atlantic Seafoods Ltd",
+  "nace": "10.20",
+  "address": {
+   "line1": "28 Lios na Mara",
+   "town": "Swords",
+   "county": "Dublin",
+   "eircode": "D06 H0N7"
+  },
+  "broker": "Lough Derg Brokers Ltd",
+  "inception": "2025-05-05",
+  "expiry": "2026-05-04",
+  "premium": 3499.14,
+  "levy": 104.97,
+  "insuranceCompensationFund": 69.98,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1830000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 233000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 250000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3604.37
+ },
+ {
+  "policy": "KM-COM-25-00312",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Coughlan Hardware Ltd",
+  "nace": "47.52",
+  "address": {
+   "line1": "56 Millrace View",
+   "town": "Castlebar",
+   "county": "Mayo",
+   "eircode": "F23 A6G4"
+  },
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "inception": "2025-04-01",
+  "expiry": "2026-03-31",
+  "premium": 6490.48,
+  "levy": 194.71,
+  "insuranceCompensationFund": 129.81,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1150000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 200000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 550000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 6585.33
+ },
+ {
+  "policy": "KM-COM-25-00313",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Coughlan Hardware Ltd",
+  "nace": "47.52",
+  "address": {
+   "line1": "59 Curlew Road",
+   "town": "Youghal",
+   "county": "Cork",
+   "eircode": "T12 C6J6"
+  },
+  "broker": "Dunmore Brokerage DAC",
+  "inception": "2025-09-15",
+  "expiry": "2026-09-14",
+  "premium": 4520.48,
+  "levy": 135.61,
+  "insuranceCompensationFund": 90.41,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1010000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 644000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 1490000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 4724.39
+ },
+ {
+  "policy": "KM-COM-25-00314",
+  "portfolio": "Commercial property",
+  "line": "commercial",
+  "policyholder": "Burren Craft Brewery Ltd",
+  "nace": "11.05",
+  "address": {
+   "line1": "60 Ashgrove",
+   "town": "Dún Laoghaire",
+   "county": "Dublin",
+   "eircode": "D06 I5N5"
+  },
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "inception": "2025-04-21",
+  "expiry": "2026-04-20",
+  "premium": 6438.86,
+  "levy": 193.17,
+  "insuranceCompensationFund": 128.78,
+  "covers": [
+   {
+    "cover": "Buildings",
+    "sumInsured": 1840000,
+    "excess": 1000
+   },
+   {
+    "cover": "Contents and stock",
+    "sumInsured": 381000,
+    "excess": 1000
+   },
+   {
+    "cover": "Business interruption (12 months)",
+    "sumInsured": 670000,
+    "excess": 0
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 6633.87
+ },
+ {
+  "policy": "KM-LIA-25-00704",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Brennan Joinery Ltd",
+  "nace": "16.23",
+  "address": {
+   "line1": "42 Ashgrove",
+   "town": "Swords",
+   "county": "Dublin",
+   "eircode": "D06 P8L9"
+  },
+  "broker": "Slaney Commercial Brokers Ltd",
+  "inception": "2025-10-19",
+  "expiry": "2026-10-18",
+  "premium": 3960.49,
+  "levy": 118.81,
+  "insuranceCompensationFund": 79.21,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3968.32
+ },
+ {
+  "policy": "KM-LIA-25-00705",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Kinsale Marina Services Ltd",
+  "nace": "93.29",
+  "address": {
+   "line1": "7 Kingfisher Close",
+   "town": "Mallow",
+   "county": "Cork",
+   "eircode": "T12 C7K3"
+  },
+  "broker": "Corrib Risk Partners Ltd",
+  "inception": "2025-12-05",
+  "expiry": "2026-12-04",
+  "premium": 3719.97,
+  "levy": 111.6,
+  "insuranceCompensationFund": 74.4,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3739.24
+ },
+ {
+  "policy": "KM-LIA-25-00706",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Moycullen Motors Ltd",
+  "nace": "45.11",
+  "address": {
+   "line1": "83 Curlew Road",
+   "town": "Youghal",
+   "county": "Cork",
+   "eircode": "T12 I3A0"
+  },
+  "broker": "Lough Derg Brokers Ltd",
+  "inception": "2025-06-23",
+  "expiry": "2026-06-22",
+  "premium": 3892.92,
+  "levy": 116.79,
+  "insuranceCompensationFund": 77.86,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 4090
+ },
+ {
+  "policy": "KM-LIA-25-00707",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Atlantic Seafoods Ltd",
+  "nace": "10.20",
+  "address": {
+   "line1": "84 Lios na Mara",
+   "town": "Dublin 6",
+   "county": "Dublin",
+   "eircode": "D06 I7S3"
+  },
+  "broker": "Ferrycarrig Insurance Services Ltd",
+  "inception": "2025-11-24",
+  "expiry": "2026-11-23",
+  "premium": 7455.75,
+  "levy": 223.67,
+  "insuranceCompensationFund": 149.12,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 7458.16
+ },
+ {
+  "policy": "KM-LIA-25-00708",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Moycullen Motors Ltd",
+  "nace": "45.11",
+  "address": {
+   "line1": "72 Castle Meadows",
+   "town": "Mallow",
+   "county": "Cork",
+   "eircode": "T12 R7A3"
+  },
+  "broker": "Corrib Risk Partners Ltd",
+  "inception": "2025-04-26",
+  "expiry": "2026-04-25",
+  "premium": 3429.04,
+  "levy": 102.87,
+  "insuranceCompensationFund": 68.58,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3420.74
+ },
+ {
+  "policy": "KM-LIA-25-00709",
+  "portfolio": "SME liability",
+  "line": "liability",
+  "policyholder": "Coughlan Hardware Ltd",
+  "nace": "47.52",
+  "address": {
+   "line1": "16 Curlew Road",
+   "town": "Oranmore",
+   "county": "Galway",
+   "eircode": "H91 O3J4"
+  },
+  "broker": "Slaney Commercial Brokers Ltd",
+  "inception": "2025-12-24",
+  "expiry": "2026-12-23",
+  "premium": 3372.88,
+  "levy": 101.19,
+  "insuranceCompensationFund": 67.46,
+  "covers": [
+   {
+    "cover": "Public liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   },
+   {
+    "cover": "Employers' liability",
+    "sumInsured": 13000000,
+    "excess": 0
+   },
+   {
+    "cover": "Products liability",
+    "sumInsured": 6500000,
+    "excess": 1000
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 3319.55
+ },
+ {
+  "policy": "KM-MAR-25-00093",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "policyholder": "Liffey Print & Pack Ltd",
+  "nace": null,
+  "address": {
+   "line1": "Maaskade 211",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3071 NJ"
+  },
+  "broker": "Delfshaven Makelaardij B.V.",
+  "inception": "2025-12-03",
+  "expiry": "2026-12-02",
+  "premium": 9249.48,
+  "levy": 0,
+  "insuranceCompensationFund": 0,
+  "covers": [
+   {
+    "cover": "Open cover: any one conveyance",
+    "sumInsured": 2500000,
+    "excess": 2500
+   },
+   {
+    "cover": "Open cover: any one location",
+    "sumInsured": 1500000,
+    "excess": 2500
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 9687.63
+ },
+ {
+  "policy": "KM-MAR-25-00094",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "policyholder": "Kinsale Marina Services Ltd",
+  "nace": null,
+  "address": {
+   "line1": "Maaskade 211",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3071 NJ"
+  },
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "inception": "2025-04-15",
+  "expiry": "2026-04-14",
+  "premium": 11284.55,
+  "levy": 0,
+  "insuranceCompensationFund": 0,
+  "covers": [
+   {
+    "cover": "Open cover: any one conveyance",
+    "sumInsured": 2500000,
+    "excess": 2500
+   },
+   {
+    "cover": "Open cover: any one location",
+    "sumInsured": 1500000,
+    "excess": 2500
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 11637.47
+ },
+ {
+  "policy": "KM-MAR-25-00095",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "policyholder": "Moycullen Motors Ltd",
+  "nace": null,
+  "address": {
+   "line1": "Maaskade 211",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3071 NJ"
+  },
+  "broker": "Nieuwe Maas Assuradeuren B.V.",
+  "inception": "2025-08-11",
+  "expiry": "2026-08-10",
+  "premium": 18680.77,
+  "levy": 0,
+  "insuranceCompensationFund": 0,
+  "covers": [
+   {
+    "cover": "Open cover: any one conveyance",
+    "sumInsured": 2500000,
+    "excess": 2500
+   },
+   {
+    "cover": "Open cover: any one location",
+    "sumInsured": 1500000,
+    "excess": 2500
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 19082.66
+ },
+ {
+  "policy": "KM-MAR-25-00096",
+  "portfolio": "Marine cargo",
+  "line": "marine",
+  "policyholder": "Kinsale Marina Services Ltd",
+  "nace": null,
+  "address": {
+   "line1": "Maaskade 211",
+   "town": "Rotterdam",
+   "county": "Zuid-Holland",
+   "eircode": "3071 NJ"
+  },
+  "broker": "Waalhaven Cargo Verzekeringen B.V.",
+  "inception": "2025-11-27",
+  "expiry": "2026-11-26",
+  "premium": 12310.09,
+  "levy": 0,
+  "insuranceCompensationFund": 0,
+  "covers": [
+   {
+    "cover": "Open cover: any one conveyance",
+    "sumInsured": 2500000,
+    "excess": 2500
+   },
+   {
+    "cover": "Open cover: any one location",
+    "sumInsured": 1500000,
+    "excess": 2500
+   }
+  ],
+  "vehicle": null,
+  "renewalPremium2026": 12544.11
+ }
+]

@@ -28,7 +28,7 @@ matching the sample folder, used by the tests.
 
 `docs/concepts/dictionary.md` has what building it taught about organizing a dictionary that scales.
 
-Beside it, **Insurance (non-life)** (`src/page/interface/terms/insurance.js`, 188 terms) extends it for an insurer:
+Beside it, **Insurance (non-life)** (`src/page/interface/terms/insurance.js`, 191 terms) extends it for an insurer:
 policy and cover, underwriting, claims, reserving, reinsurance, IFRS 17, Solvency II, distribution and conduct,
 catastrophe exposure. It repeats no enterprise term; the two are added together. Its terms are the business terms the
 insurer corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Privacy › Built-in example loads

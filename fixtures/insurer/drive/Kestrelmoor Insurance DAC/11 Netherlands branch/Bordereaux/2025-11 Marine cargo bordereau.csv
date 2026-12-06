@@ -1,0 +1,23 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-04105,Delfshaven Makelaardij B.V.,2025-11-03,IEDUB,IEORK,HS 8708,Parts of motor vehicles,DAP,148400,0.00242,359.13
+KM-MAR-CERT-25-04119,Nieuwe Maas Assuradeuren B.V.,2025-11-03,ZADUR,IEORK,HS 0901,Coffee,FOB,58100,0.00105,61.01
+KM-MAR-CERT-25-04126,Waalhaven Cargo Verzekeringen B.V.,2025-11-04,INNSA,IEORK,HS 0803,"Bananas, fresh",CIP,194700,0.00091,177.18
+KM-MAR-CERT-25-04098,Nieuwe Maas Assuradeuren B.V.,2025-11-07,INNSA,NLRTM,HS 6203,Men's suits and trousers,CIF,492900,0.00214,1054.81
+KM-MAR-CERT-25-04042,Nieuwe Maas Assuradeuren B.V.,2025-11-08,SGSIN,IEDUB,HS 2204,Wine of fresh grapes,EXW,155000,0.00171,265.05
+KM-MAR-CERT-25-04021,Waalhaven Cargo Verzekeringen B.V.,2025-11-10,KRPUS,NLRTM,HS 8471,Computers and units thereof,DAP,153800,0.00142,218.4
+KM-MAR-CERT-25-04028,Nieuwe Maas Assuradeuren B.V.,2025-11-10,KRPUS,NLRTM,HS 9403,Furniture,DAP,97400,0.00151,147.07
+KM-MAR-CERT-25-04147,Delfshaven Makelaardij B.V.,2025-11-10,KRPUS,NLRTM,HS 0901,Coffee,CIF,134600,0.00232,312.27
+KM-MAR-CERT-25-04070,Waalhaven Cargo Verzekeringen B.V.,2025-11-11,IEDUB,IEORK,HS 8517,Telephone sets and network equipment,CIP,51000,0.00201,102.51
+KM-MAR-CERT-25-04091,Delfshaven Makelaardij B.V.,2025-11-13,ZADUR,NLRTM,HS 9403,Furniture,CIP,65800,0.00141,92.78
+KM-MAR-CERT-25-04140,Delfshaven Makelaardij B.V.,2025-11-13,IEORK,DEHAM,HS 2204,Wine of fresh grapes,EXW,225100,0.00242,544.74
+KM-MAR-CERT-25-04000,Waalhaven Cargo Verzekeringen B.V.,2025-11-15,USNYC,NLRTM,HS 2204,Wine of fresh grapes,FCA,307500,0.0015,461.25
+KM-MAR-CERT-25-04063,Delfshaven Makelaardij B.V.,2025-11-16,USNYC,NLRTM,HS 2204,Wine of fresh grapes,FOB,83400,0.00164,136.78
+KM-MAR-CERT-25-04035,Waalhaven Cargo Verzekeringen B.V.,2025-11-17,IEORK,IEDUB,HS 2204,Wine of fresh grapes,FCA,135000,0.00106,143.1
+KM-MAR-CERT-25-04056,Delfshaven Makelaardij B.V.,2025-11-17,INNSA,NLRTM,HS 8418,Refrigerators and freezers,FCA,288100,0.0015,432.15
+KM-MAR-CERT-25-04112,Nieuwe Maas Assuradeuren B.V.,2025-11-18,CNSHA,NLRTM,HS 8418,Refrigerators and freezers,EXW,72400,0.00188,136.11
+KM-MAR-CERT-25-04007,Waalhaven Cargo Verzekeringen B.V.,2025-11-19,IEDUB,NLRTM,HS 8418,Refrigerators and freezers,CIP,76300,0.00129,98.43
+KM-MAR-CERT-25-04077,Nieuwe Maas Assuradeuren B.V.,2025-11-19,CNSHA,NLRTM,HS 8471,Computers and units thereof,FCA,34500,0.00156,53.82
+KM-MAR-CERT-25-04049,Delfshaven Makelaardij B.V.,2025-11-20,ZADUR,NLRTM,HS 8418,Refrigerators and freezers,CIP,442900,0.00141,624.49
+KM-MAR-CERT-25-04084,Delfshaven Makelaardij B.V.,2025-11-22,TRMER,IEDUB,HS 0901,Coffee,FCA,273800,0.00173,473.67
+KM-MAR-CERT-25-04133,Delfshaven Makelaardij B.V.,2025-11-24,SGSIN,NLRTM,HS 0901,Coffee,CIF,41100,0.00139,57.13
+KM-MAR-CERT-25-04014,Delfshaven Makelaardij B.V.,2025-11-25,CNSHA,IEORK,HS 6203,Men's suits and trousers,CIF,157400,0.00185,291.19

@@ -33,7 +33,7 @@
   "server": "KMDW01",
   "dialect": "Spark",
   "about": "The lakehouse (Spark SQL): bronze copies of the sources, silver conformed, gold for actuarial, finance and regulatory use",
-  "tables": 8
+  "tables": 22
  },
  {
   "server": "KMMART01",
