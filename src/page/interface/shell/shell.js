@@ -169,7 +169,7 @@ export function mountShell(app) {
     if (sideShows === "terms") termSide.render();
   };
   $("sidetermtools").addEventListener("click", (e) => { const b = e.target.closest("button[data-terms-all]"); if (b) termSide.all(b.dataset.termsAll === "open"); });
-  $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); });
+  $("sideseg").addEventListener("click", (e) => { const b = e.target.closest("button[data-side]"); if (!b) return; sideShows = b.dataset.side; renderSide(); app.emit("side", sideShows); });
   app.on("glossary", () => { termSide.forget(); if (sideShows === "terms") renderSide(); });
 
   /* the panels' widths, by dragging their grips or with the arrow keys; remembered */

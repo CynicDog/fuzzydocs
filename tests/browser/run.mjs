@@ -4,13 +4,16 @@
 //
 //   npm run test:browser                      Chromium and WebKit
 //   npm run test:browser -- --browsers webkit
+//   node tests/browser/run.mjs graph          one suite
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { browsersChosen, launch } from "./launcher.mjs";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "suites");
-const suites = readdirSync(dir).filter((f) => f.endsWith(".mjs")).sort();
+/* suites named on the command line (graph, terms.mjs), or all */
+const named = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--browsers").map((a) => a.replace(/\.mjs$/, ""));
+const suites = readdirSync(dir).filter((f) => f.endsWith(".mjs") && (!named.length || named.includes(f.slice(0, -4)))).sort();
 let failed = 0, passed = 0;
 for (const name of browsersChosen()) {
   const browser = await launch(name);

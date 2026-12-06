@@ -4,6 +4,7 @@
 // a drag; one more direction as each word's colour (blue −, red +); each with its cosine; for the word picked, the two
 // vectors and the cosine worked out (the products, their sum, the lengths).
 
+import { facingTurn, gizmoEnds, orbitTurn, perspective } from "../../domain/graph/index.js";
 import { projectAxes } from "../../domain/relevance/index.js";
 import { esc } from "../app/index.js";
 
@@ -57,17 +58,7 @@ export function spaceLayout(ex) {
  */
 export function spaceFacing(ex, layout, name) {
   const i = ex.near.findIndex((x) => x.name === name);
-  if (i < 0) return null;
-  const [x, y, z] = layout.dirs[i], tl = Math.hypot(0.45, 0.25, 1), t = [0.45 / tl, 0.25 / tl, -1 / tl];
-  let best = null;
-  for (let a = 0; a < 144; a++) for (let b = 0; b <= 58; b++) {
-    const yaw = (a / 144) * Math.PI * 2, pitch = -1.45 + (b / 58) * 2.9;
-    const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
-    const d = (x1 - t[0]) ** 2 + (y1 - t[1]) ** 2 + (z2 - t[2]) ** 2;
-    if (!best || d < best.d) best = { d, yaw, pitch };
-  }
-  return { yaw: best.yaw, pitch: best.pitch };
+  return i < 0 ? null : facingTurn(layout.dirs[i]);
 }
 
 /* labels on each side (left, right) stacked top to bottom 23px apart at least, kept inside the view */
@@ -82,33 +73,33 @@ function stackLabels(items) {
 }
 
 /**
+ * Each word in its direction along the three, at a distance by its cosine (nearer the more alike, from 0.38 to 1 of the
+ * radius): one far word does not crowd the rest into the middle.
+ * @returns {[number, number, number][]}
+ */
+export function spacePlaces(ex, layout) {
+  const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
+  return layout.dirs.map((u, i) => { const r = 0.38 + ((hi - ex.near[i].cos) / (hi - lo || 1)) * 0.62; return [u[0] * r, u[1] * r, u[2] * r]; });
+}
+
+/**
  * The 3D view's inside, turned by `rot` (yaw and pitch): the term at the middle, the words at their places along the
  * three main directions, nearer ones in front (larger, darker), each in the colour of the fourth.
  * @param {any} ex
  * @param {any} pick
  * @param {{ yaw: number, pitch: number }} rot
+ * @param {string} [attr] the attribute that names each word (the dictionary's map of meaning has its own)
  */
-export function space3dInner(ex, pick, rot, layout = spaceLayout(ex)) {
-  /* each word in its direction along the three, at a distance by its cosine (nearer the more alike), as in 2D: one
-     far word does not crowd the rest into the middle */
-  const lo = Math.min(...ex.near.map((x) => x.cos)), hi = Math.max(...ex.near.map((x) => x.cos));
-  const placed = layout.dirs.map((u, i) => { const r = 0.38 + ((hi - ex.near[i].cos) / (hi - lo || 1)) * 0.62; return [u[0] * r, u[1] * r, u[2] * r]; });
+export function space3dInner(ex, pick, rot, layout = spaceLayout(ex), attr = "data-space-pick") {
+  const placed = spacePlaces(ex, layout);
   const cx = SP_W / 2, cy = SP_H / 2, S = Math.min(SP_W / 2 - 130, SP_H / 2 - 30);
   const turn = ([x, y, z]) => {
-    const x1 = x * Math.cos(rot.yaw) + z * Math.sin(rot.yaw), z1 = -x * Math.sin(rot.yaw) + z * Math.cos(rot.yaw);
-    const y1 = y * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = y * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
-    const f = 3 / (3 + z2);
+    const [x1, y1, z2] = orbitTurn(x, y, z, rot.yaw, rot.pitch), f = perspective(z2);
     return { sx: cx + x1 * S * f, sy: cy - y1 * S * f, z: z2, f };
   };
   /* the angle looked at: a small x, y, z (the first three main directions; y up, as the view draws it) in the bottom-left
      corner, turned with the view, the one nearest the viewer drawn last */
-  const gx = 40, gy = SP_H - 40, gl = 20;
-  const gaxes = [["x", [1, 0, 0]], ["y", [0, 1, 0]], ["z", [0, 0, 1]]].flatMap(([name, d]) => [1, -1].map((sign) => {
-    const v = d.map((c) => c * sign);
-    const x1 = v[0] * Math.cos(rot.yaw) + v[2] * Math.sin(rot.yaw), z1 = -v[0] * Math.sin(rot.yaw) + v[2] * Math.cos(rot.yaw);
-    const y1 = v[1] * Math.cos(rot.pitch) - z1 * Math.sin(rot.pitch), z2 = v[1] * Math.sin(rot.pitch) + z1 * Math.cos(rot.pitch);
-    return { name, pos: sign > 0, x: gx + x1 * gl, y: gy - y1 * gl, z: z2 };
-  })).sort((p, q) => q.z - p.z);
+  const gx = 40, gy = SP_H - 40, gaxes = gizmoEnds(rot.yaw, rot.pitch, 20).map((g) => ({ ...g, x: gx + g.x, y: gy + g.y }));
   /* each positive end a dot with its letter, each negative end a faint dot; the far ones dimmer */
   let out = `<g class="spgizmo" aria-hidden="true">` + gaxes.map((g) => {
     const dim = g.z > 0 ? " far" : "";
@@ -127,7 +118,7 @@ export function space3dInner(ex, pick, rot, layout = spaceLayout(ex)) {
   for (const it of items) {
     const p = it.p, lx = it.right ? it.px + 12 : it.px - 12 - it.w, mid = it.ly + 10;
     const lead = Math.abs(mid - it.py) > 4 ? `<line class="splead" x1="${it.px.toFixed(1)}" y1="${it.py.toFixed(1)}" x2="${(it.right ? lx : lx + it.w).toFixed(1)}" y2="${mid.toFixed(1)}"/>` : "";
-    out += `<g class="sppt${p.x === pick ? " on" : ""}" data-space-pick="${esc(p.x.name)}" tabindex="0" role="button" style="opacity:${depth(p).toFixed(2)}"><title>${esc(p.x.name)}: cos ${f3(p.x.cos)}</title>${lead}` +
+    out += `<g class="sppt${p.x === pick ? " on" : ""}" ${attr}="${esc(p.x.name)}" tabindex="0" role="button" style="opacity:${depth(p).toFixed(2)}"><title>${esc(p.x.name)}: cos ${f3(p.x.cos)}</title>${lead}` +
       `<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${((4 + p.x.cos * 3) * p.f).toFixed(1)}" style="fill:${spColour(p.c)}"/>` +
       `<rect class="sppill" x="${lx.toFixed(1)}" y="${it.ly.toFixed(1)}" width="${it.w.toFixed(1)}" height="20" rx="10"/>` +
       `<text x="${(lx + 9).toFixed(1)}" y="${(it.ly + 14).toFixed(1)}">${esc(p.x.name)} <tspan class="spcos">${p.x.cos.toFixed(2)}</tspan></text></g>`;

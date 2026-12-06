@@ -59,6 +59,24 @@ Semantic Versioning.
 
 ### Added
 
+- The graph's network in 2D or 3D (a switch in its toolbar, remembered). In 3D each document keeps its place on the
+  plane and takes a depth from the space of meaning's first main direction, relaxed so that linked documents lie near
+  in depth and documents on one spot are set apart; a drag turns it, a right drag or Shift and a drag moves it, the
+  wheel or a pinch zooms; a click selects and opens the reader as in 2D; nearer is larger and stronger, names only for
+  the selection and, at rest, the nearest and most related; a small x, y, z in the corner. Switching turns the camera
+  from the front over 0.65 s (at once with less motion asked for). Drawn on demand, far to near in eight slices of
+  depth, each slice's documents one path a colour: about 1 ms a frame for the insurer corpus's 773 documents and
+  25,260 links, 60 frames a second while turning.
+- A dictionary's 의미 지도 (map of meaning), beside README and 개요: the folder's space of meaning walked a word at a
+  time, drawn as a term's own map of its words (the word in the middle, its 15 nearest round it in 3D with their
+  cosines, the corner's x, y, z, turned by a drag). It starts at the dictionary's strongest concept; a word clicked
+  becomes the middle; the words looked at stay as a trail to go back by (Esc goes back one); a word typed is jumped
+  to; a term double-clicked opens its page.
+- The graph's Tree by the business terms while the side panel shows 용어: subject area › subject › term › documents,
+  each document once, under its strongest term (the one whose names weigh most in it by TF-IDF), those of no term
+  last; by the folders again on 폴더.
+- `node tests/browser/run.mjs graph` runs one browser suite.
+
 - The insurer corpus grown to a committed shared drive of 522 files (`fixtures/insurer/drive`): 125 SQL files (102 of
   them queries that join by the estate's 86 declared relationships, held to them by the checker), 89 written documents
   (committees, minutes, audits, emails, reports), and records made from each record's own data (monthly packs, broker
@@ -88,6 +106,9 @@ Semantic Versioning.
 
 ### Changed
 
+- A term's 3D map of its words and the graph's 3D share one camera (domain/graph/orbit.js: the turn, the perspective,
+  the projection of many points at once, the corner's axes, the turn that faces a word) and one way of turning it by
+  the pointer (interface/orbit).
 - The enterprise standard: "title" no longer a synonym of Job Title, "market value" no longer of Market Size (a
   salutation and an investment's value are other concepts).
 - The enterprise standard checked against ISO 704:2000: 40 definitions rewritten so that examples, open-ended lists,

@@ -13,6 +13,8 @@
 // - Right, a dictionary picked, on toggles:
 //   - **README:** where the dictionary came from and how it is written, Markdown kept with it (and in its JSON), drawn
 //     here and edited in place. The built-in one's is written for it (./enterprise.js).
+//   - **Map of meaning:** the folder's space of meaning in 3D, the dictionary's terms and the folder's strongest words,
+//     a word clicked made the centre (./meaningmap.js).
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
 //     and its use.
@@ -33,6 +35,7 @@ import { ENTERPRISE_COUNT, enterpriseDictionary, enterpriseReadme, isEnterprise 
 import { governanceView } from "./governance.js";
 import { INSURANCE_COUNT, insuranceDictionary } from "./insurance.js";
 import { markdownHtml } from "./markdown.js";
+import { mountMeaningMap } from "./meaningmap.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
 import { createSemantic } from "./semantic.js";
@@ -370,7 +373,7 @@ export function mountTerms(app, store, dicts) {
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "map", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
     if (tab === "readme") {
       const md = readmeOf(d);
@@ -378,6 +381,11 @@ export function mountTerms(app, store, dicts) {
         ? `<div class="treadme-edit"><div class="tbar2"><span class="thint">${esc(app.t("readme.markdown"))}</span><span class="grow"></span><button type="button" data-act="readme-cancel">${esc(app.t("shape.cancel"))}</button><button type="button" class="primary" data-act="readme-save">${esc(app.t("dict.save"))}</button></div><textarea class="treadme-in" spellcheck="false" aria-label="README">${esc(md)}</textarea></div>`
         : md ? `<article class="treadme"><button type="button" class="treadme-editbtn" data-act="readme-edit">${esc(app.t("readme.edit"))}</button>${markdownHtml(md)}</article>`
         : `<div class="treadme-none"><p class="thint">${esc(app.t("readme.none"))}</p><button type="button" class="primary" data-act="readme-edit">${esc(app.t("readme.write"))}</button></div>`);
+      return;
+    }
+    if (tab === "map") {
+      main.innerHTML = bar + '<div class="tmap-host"></div>';
+      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; render(); main.scrollTop = 0; } });
       return;
     }
     if (tab === "entry") {
