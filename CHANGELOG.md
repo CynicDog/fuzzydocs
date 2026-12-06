@@ -12,8 +12,16 @@ Semantic Versioning.
 - 표준 단어 and its file: the IT meta's standards take the business terms, with no list of words beside them.
 - The permission file and the employee id: the page reads the sensitive file and the schema (with the IT meta) only.
 
+### Added
+
+- A dictionary's README: Markdown kept with the dictionary (and in its JSON), shown first among its views (README |
+  개요 | 용어 입력 | JSON) and edited in place. The enterprise standard's says where it came from: why it is written
+  rather than copied, the models its subject areas follow, how each term is written, and its references.
+
 ### Changed
 
+- The Terms page in three columns: the menus, then the picked dictionary's index (its tree and find box) in a tall
+  panel of its own, then the page. The index no longer shares the menus' column.
 - A new dictionary can start from the enterprise standard: an English business dictionary of 289 terms in 11 subject
   areas (after Silverston's universal data models, the Enterprise Ontology, REA and TOVE), with definitions written to
   ISO/IEC 11179-4 and ISO 704, synonyms and column abbreviations, Korean names, 48 metric formulas (CFA Institute,

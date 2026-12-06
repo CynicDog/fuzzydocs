@@ -35,7 +35,7 @@ const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"],
  * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
  * @typedef {{ id: string, name: string, version: 3, levels: Level[], top: Field[], termAt: number, termLabel: string, fields: Field[],
- *   records: DictRecord[], groups: Group[], created: number, changed: number }} Dictionary
+ *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string }} Dictionary
  */
 
 let keySeq = 0;
@@ -304,7 +304,8 @@ export function shapeJson(shape) {
  */
 export function dictionaryJson(dict) {
   dict = upgrade(dict);
-  return { ...definitionJson(dict.name, dict), records: dict.records, groups: dict.groups };
+  /* its README, Markdown, when it has one */
+  return { ...definitionJson(dict.name, dict), ...(dict.readme ? { readme: dict.readme } : {}), records: dict.records, groups: dict.groups };
 }
 
 /**
@@ -326,6 +327,7 @@ export function definitionJson(name, shape) {
 export function dictionaryFromJson(json, now = Date.now()) {
   if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || !Array.isArray(json.fields)) return null;
   let dict = newDictionary(json.name, { levels: json.levels, top: json.top, termAt: json.termAt, termLabel: json.termLabel, fields: json.fields }, now);
+  if (typeof json.readme === "string" && json.readme.trim()) dict = { ...dict, readme: json.readme };
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
   for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
   return dict;

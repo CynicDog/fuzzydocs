@@ -13,7 +13,8 @@
 //   published sources differ (CFA Institute, OpenStax, SHRM and BLS, PMI).
 // - References name the standards and models a term agrees with (ISO 4217, schema.org, GS1, Incoterms...): names
 //   only, no text taken from them.
-// docs/concepts/terms.md has the sources.
+// docs/concepts/terms.md has the sources; enterpriseReadme() writes them as the dictionary's README, which its README
+// tab shows.
 
 import { newDictionary, putRecord } from "../../domain/glossary/index.js";
 
@@ -444,7 +445,7 @@ export const ENTERPRISE_COUNT = ENTERPRISE_TERMS.reduce((n, [, subjects]) => n +
  * @param {string} name
  */
 export function enterpriseDictionary(name, now = Date.now()) {
-  const dict = newDictionary(name, ENTERPRISE_SHAPE, now);
+  const dict = { ...newDictionary(name, ENTERPRISE_SHAPE, now), readme: enterpriseReadme() };
   const records = [];
   for (const [area, subjects] of ENTERPRISE_TERMS) {
     for (const [subject, terms] of subjects) {
@@ -459,3 +460,86 @@ export function enterpriseDictionary(name, now = Date.now()) {
   /* put one by one, each given the next id */
   return records.reduce((d, r) => putRecord(d, r, now), dict);
 }
+
+/** The subject areas, each with its subjects and how many terms and formulas it has, as the README's table lists them. */
+const areaRows = () => ENTERPRISE_TERMS.map(([area, subjects]) => {
+  const terms = subjects.flatMap(([, ts]) => ts);
+  return `| ${area} | ${subjects.map(([s]) => s).join(", ")} | ${terms.length} | ${terms.filter((t) => t[4]).length} |`;
+}).join("\n");
+
+/**
+ * The dictionary's README: where it came from and how it is written, shown in its README tab. Its numbers are counted
+ * from ENTERPRISE_TERMS, so they are the dictionary's own.
+ */
+export function enterpriseReadme() {
+  const formulas = ENTERPRISE_TERMS.reduce((n, [, subjects]) => n + subjects.reduce((m, [, ts]) => m + ts.filter((t) => t[4]).length, 0), 0);
+  return `# Enterprise Business Dictionary
+
+An English business dictionary of **${ENTERPRISE_COUNT} terms** in **${ENTERPRISE_TERMS.length} subject areas**, with **${formulas} metric formulas** the page runs on the folder's tables. It is built into fuzzydocs for a company's documents and data before the company has a dictionary of its own. Once added, it is yours like any other dictionary: rename it, reshape it, add, change or delete its terms, and edit this README.
+
+## Where it comes from
+
+It is not copied from one published vocabulary. The open ones that cover a company's everyday concepts do not allow that:
+
+| Source | What it covers | Why its text is not used |
+|---|---|---|
+| UN/CEFACT Web Vocabulary | Trade, parties, invoices, payment, delivery | Its terms of use forbid redistribution and derivative works |
+| IFRS Taxonomy | Financial reporting | Not for commercial use |
+| APQC Process Classification Framework | Business processes | Reproduction is forbidden |
+| US GAAP Financial Reporting Taxonomy | US financial reporting | Verbatim copies only |
+| W3C ORG ontology | Organizations | Verbatim copies only (W3C document licence) |
+| schema.org | A broad web vocabulary | CC BY-SA 3.0: copied text would be share-alike |
+
+So every definition is written for this dictionary, under the app's licence (Apache-2.0), and each term's **Reference** names the standards and models it agrees with. Names only: no text is taken from them.
+
+## How it is organized
+
+Two levels, **Subject area › Subject**, with the term under the subject. The areas follow the core that the enterprise data models agree on: Silverston's universal data models (parties, products, orders, shipments, work efforts, invoicing, accounting and budgeting, human resources) [1], the Enterprise Ontology's activity, organisation, strategy, marketing and time [2], REA's resources, events and agents [3], and TOVE [4].
+
+| Subject area | Subjects | Terms | Formulas |
+|---|---|---|---|
+${areaRows()}
+
+## How each term is written
+
+- **Definition.** One sentence, by ISO/IEC 11179-4 [5]: in the singular, a descriptive phrase that says what the concept is, precise, concise, able to stand alone, without rationale or procedure, and not circular. By ISO 704 [6], it starts from the broader concept and adds what sets this one apart (*Invoice: a commercial document that states...*).
+- **Name.** A data element's name ends in its ISO/IEC 11179 and CCTS representation term [10] where one fits: Customer Identifier, Order Date, Unit Price, Currency Code, Order Quantity.
+- **Synonyms.** Other names, and the abbreviations columns are written with: \`cust_id\`, \`qty\`, \`amt\`, \`po_no\`. Matching column names by such lists, and by splitting and expanding abbreviations, is the basic technique of schema matching [11, 12]. No synonym belongs to two terms.
+- **Korean name.** Each term has one (Revenue 매출, Unit Price 단가), so Korean column headers match too.
+- **Formula.** For a metric, a formula over the dictionary's own terms, as published by the CFA Institute and OpenStax (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI (earned value) and Farris et al. (churn, market share). Where sources differ, the definition says which convention is used: DSO with receivables at the end of the period, DPO against cost of goods sold, churn against customers at the start.
+- **Reference.** The standards a term agrees with, by name: ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms 2020, UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IAS and IFRS standards.
+
+These are the attributes DAMA-DMBOK [7], SBVR [8] and SKOS [9] give a glossary entry: preferred name, definition, synonyms and source.
+
+## What it leaves out
+
+- **Data types and personal data.** A column's type and whether it holds personal data (개인정보) come from the IT meta under 스키마, not from a business dictionary.
+- **Company-specific terms.** Product names, internal codes and local jargon are the company's to add.
+
+## How it is checked
+
+The tests hold every term to: a name and synonyms no other term has, a definition of one sentence that does not use its own term, and a formula that names only terms in the dictionary.
+
+## References
+
+1. L. Silverston, *The Data Model Resource Book, Vol. 1*, rev. ed. Wiley, 2001.
+2. M. Uschold, M. King, S. Moralee, Y. Zorgios, "The Enterprise Ontology," *Knowledge Engineering Review* 13(1), 1998.
+3. W. E. McCarthy, "The REA Accounting Model," *The Accounting Review* 57(3), 1982; ISO/IEC 15944-4.
+4. M. S. Fox, M. Grüninger, "Enterprise Modeling," *AI Magazine* 19(3), 1998.
+5. ISO/IEC 11179-4, *Formulation of data definitions*.
+6. ISO 704:2022, *Terminology work: principles and methods*.
+7. DAMA International, *DAMA-DMBOK*, 2nd ed., 2017.
+8. OMG, *Semantics of Business Vocabulary and Business Rules (SBVR)* 1.5, 2019.
+9. W3C, *SKOS Simple Knowledge Organization System Reference*, 2009.
+10. UN/CEFACT, *Core Components Technical Specification*; ISO/IEC 11179-5.
+11. E. Rahm, P. A. Bernstein, "A survey of approaches to automatic schema matching," *VLDB Journal* 10(4), 2001.
+12. S. Sorrentino, S. Bergamaschi, M. Gawinecki, L. Po, "Schema label normalization for improving schema matching," *Data & Knowledge Engineering* 69(12), 2010.
+`;
+}
+
+/**
+ * Whether a dictionary is the built-in one, added before dictionaries kept a README: its shape is this one's, so the
+ * README tab shows this README until the person writes their own.
+ * @param {any} d
+ */
+export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && d.fields.map((f) => f.key).join() === ENTERPRISE_SHAPE.fields.map((f) => f.key).join();

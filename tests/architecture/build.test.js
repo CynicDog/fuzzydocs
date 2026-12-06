@@ -3,7 +3,6 @@
 // is one file with both scripts in it.
 
 import assert from "node:assert/strict";
-import path from "node:path";
 import { test } from "node:test";
 import { composePage, composeScripts } from "../../tools/build/compose.mjs";
 

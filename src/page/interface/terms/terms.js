@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
+// Three columns: the menus, the picked dictionary's index, and the page.
 // - Left: two menus, each with its items under it:
 //   - **스키마** (./governance.js): the IT meta, the catalog, personal data, and their files; the semantic model (Ossie)
 //     is read from them;
 //   - **용어 사전**: the person's dictionaries, each kept in this browser, and **+ 사전 추가**: a new dictionary, from a
 //     shape drawn by drag and drop (interface/terms/shape.js), the usual shape, a JSON file, or the example.
-//   Under the list, the picked dictionary's tree (its levels as folding rows, its terms under them), found by a box.
+// - Next, a dictionary picked: its index, a tall panel of its own (its name, how many terms, a box to find by, and its
+//   levels as folding rows with its terms under them), so a dictionary of hundreds of terms is read at full height.
 // - Right, a dictionary picked, on toggles:
+//   - **README:** where the dictionary came from and how it is written, Markdown kept with it (and in its JSON), drawn
+//     here and edited in place. The built-in one's is written for it (./enterprise.js).
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
 //     and its use.
@@ -21,8 +25,9 @@ import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
 import { codeBlock } from "./code.js";
-import { ENTERPRISE_COUNT, enterpriseDictionary } from "./enterprise.js";
+import { ENTERPRISE_COUNT, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
+import { markdownHtml } from "./markdown.js";
 import { pagerClick, pagerHtml } from "./pager.js";
 import { mountPivot } from "./pivot.js";
 import { mountRecords } from "./records.js";
@@ -40,12 +45,12 @@ const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
  */
 export function mountTerms(app, store, dicts) {
   const host = document.getElementById("termsview");
-  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2><span class="tcount"></span></div><div class="tdicts" role="list"></div><input class="tfind" type="search"><div class="ttree" role="tree"></div><input type="file" accept=".json,application/json" hidden></aside><section class="tmain" tabindex="-1"></section>';
-  const side = host.querySelector(".tside"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
+  host.innerHTML = '<aside class="tside"><div class="thead"><h2></h2></div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside><nav class="tindex" hidden><div class="thead"><b class="tiname"></b><span class="tcount"></span></div><input class="tfind" type="search"><div class="ttree" role="tree"></div></nav><section class="tmain" tabindex="-1"></section>';
+  const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /** @type {any[]} */
   let list = [];
   /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
-  let current = "governance", tab = "overview", glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
+  let current = "governance", tab = "overview", readmeEdit = false, glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
   const open = new Set();
@@ -323,13 +328,23 @@ export function mountTerms(app, store, dicts) {
   };
 
   /* a dictionary picked: its name, the toggles, its actions, then the overview or the shape */
+  /* a dictionary's README: its own, or for the built-in one added before dictionaries kept one, the one written for it */
+  const readmeOf = (d) => (typeof d.readme === "string" ? d.readme : isEnterprise(d) ? enterpriseReadme() : "");
   const renderDict = (d) => {
     renderTree();
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
+    if (tab === "readme") {
+      const md = readmeOf(d);
+      main.innerHTML = bar + (readmeEdit
+        ? `<div class="treadme-edit"><div class="tbar2"><span class="thint">${esc(app.t("readme.markdown"))}</span><span class="grow"></span><button type="button" data-act="readme-cancel">${esc(app.t("shape.cancel"))}</button><button type="button" class="primary" data-act="readme-save">${esc(app.t("dict.save"))}</button></div><textarea class="treadme-in" spellcheck="false" aria-label="README">${esc(md)}</textarea></div>`
+        : md ? `<article class="treadme"><button type="button" class="treadme-editbtn" data-act="readme-edit">${esc(app.t("readme.edit"))}</button>${markdownHtml(md)}</article>`
+        : `<div class="treadme-none"><p class="thint">${esc(app.t("readme.none"))}</p><button type="button" class="primary" data-act="readme-edit">${esc(app.t("readme.write"))}</button></div>`);
+      return;
+    }
     if (tab === "entry") {
       main.innerHTML = bar + '<div class="tentry-host"></div>';
       if (!entryStates.has(d.id)) entryStates.set(d.id, { draft: null, editing: -1, pasted: "", said: "" });
@@ -373,11 +388,13 @@ export function mountTerms(app, store, dicts) {
   const render = () => {
     side.querySelector("h2").textContent = app.t("dict.title");
     const d = dictOf(current);
-    side.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
+    indexEl.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
+    indexEl.querySelector(".tiname").textContent = d ? d.name : "";
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    find.hidden = current === "new" || current === "governance" || !d;
+    indexEl.hidden = current === "new" || current === "governance" || !d;
+    indexEl.setAttribute("aria-label", d ? app.t("terms.index", { name: d.name }) : "");
     tree.setAttribute("aria-label", app.t("terms.title"));
     renderList();
     if (current === "governance") { tree.innerHTML = ""; main.innerHTML = governancePage.main(); governancePage.after(main); codeNow = governancePage.code(); }
@@ -394,7 +411,8 @@ export function mountTerms(app, store, dicts) {
   let fitting = 0;
   if (typeof ResizeObserver === "function") new ResizeObserver(() => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitSpace); }).observe(main);
 
-  side.addEventListener("click", (e) => {
+  /* the menus and the index, one handler: a menu's buttons are only in the one, the tree's rows only in the other */
+  const onNav = (e) => {
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
     if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d) use(d); render(); return; }
@@ -404,6 +422,7 @@ export function mountTerms(app, store, dicts) {
     if (dd) {
       current = dd.dataset.dict;
       picked = -1;
+      readmeEdit = false;
       tab = "overview";
       confirmDelete = false;
       const d = dictOf(current);
@@ -429,10 +448,11 @@ export function mountTerms(app, store, dicts) {
     tab = "overview";
     render();
     main.scrollTop = 0;
-  });
-  side.addEventListener("keydown", (e) => {
+  };
+  const onNavKey = (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-cat], [data-term], [data-field]")) { e.preventDefault(); e.target.click(); }
-  });
+  };
+  for (const el of [side, indexEl]) { el.addEventListener("click", onNav); el.addEventListener("keydown", onNavKey); }
   main.addEventListener("click", async (e) => {
     /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
     const reg = e.target.closest("[data-register]");
@@ -456,10 +476,12 @@ export function mountTerms(app, store, dicts) {
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
     const tb = e.target.closest("[data-tab]");
-    if (tb) { tab = tb.dataset.tab; confirmDelete = false; render(); return; }
+    if (tb) { tab = tb.dataset.tab; confirmDelete = false; readmeEdit = false; render(); return; }
     const a = e.target.closest("button[data-act]");
     if (a) {
       const d = dictOf(current);
+      if (a.dataset.act === "readme-edit" || a.dataset.act === "readme-cancel") { readmeEdit = a.dataset.act === "readme-edit"; render(); if (readmeEdit) main.querySelector(".treadme-in")?.focus(); return; }
+      if (a.dataset.act === "readme-save" && d) { const v = main.querySelector(".treadme-in").value; readmeEdit = false; save({ ...d, readme: v, changed: Date.now() }); render(); return; }
       if (a.dataset.act === "shape-save" || a.dataset.act === "new-create") { main.querySelector(".tshape-host [data-save]")?.click(); return; }
       if (a.dataset.act === "new-cancel") { main.querySelector(".tshape-host [data-cancel]")?.click(); return; }
       if (a.dataset.act === "open") file.click();
