@@ -7,6 +7,14 @@ Semantic Versioning.
 
 ### Changed
 
+- The standard column of each term, in the dictionary's index and in the graph's 용어 panel, is a neutral chip
+  (monospace, a light border, cut with … when long) in a column of its own; in the panel the bars and counts each keep
+  a column too, and a term's ⋯ shows over its bar.
+- The reader's 용어 tab: a term's name is cut with … (its whole name and place in its title) before its bar, its ↗ is
+  centred in a square, and says where it goes inside the panel.
+- 스키마 › 단어 is called 표준 컬럼 (Standard columns), its page heading too.
+- Another dictionary picked is put in use a step at a time (the space of meaning, the standards' terms, the terms'
+  documents, the overview), with the progress card up first.
 - Every table of the page behaves the same (interface/table): 10, 25, 50 or 100 rows a page with page numbers; a
   header clicked sorts descending, then ascending, then as the rows came, an arrow saying which; one box finds rows
   in any column; each column is filtered from a small funnel in its header, which opens a popover (the values to
@@ -28,11 +36,16 @@ Semantic Versioning.
 
 ### Fixed
 
-- 스키마 › 단어's list of standards no longer scrolls sideways: long names are cut short and descriptions wrap, at
+- 스키마 › 표준 컬럼's list of standards no longer scrolls sideways: long names are cut short and descriptions wrap, at
   any width.
 
 ### Performance
 
+- Putting another dictionary in use on the insurer corpus is done in about 5 s, not 7 s, with the progress card up at
+  once, not after 3.4 s of a page that does not answer: the space of meaning is made once, not twice (the images'
+  text is corrected toward the dictionary first, and the folder indexed again only when that changed its words), and
+  the terms' proposals for the standards once, in the space they are used in. The space and the OCR correction are made
+  from the dictionary's own names, not the standard columns its terms are given after.
 - Opening a folder of many SQL files reads them in up to four metchurial-js workers, not one: the insurer corpus (759
   documents, 125 queries) is read in about 32 s, not 60 s.
 - The terms of the side panel and the reader's 용어 tab find their documents from the index, with no passage or
@@ -59,6 +72,20 @@ Semantic Versioning.
 
 ### Added
 
+- A progress card for work that takes a while: reading a folder (listing, reading N of M with the kinds of file read
+  so far, finding related documents) and putting another dictionary in use. It shows the phase, a bar, the time
+  taken and an "In the background" button that leaves only the bar's progress (with a button there to bring it
+  back); it sits at the bottom right, or over the middle of the empty page for a first read, takes the pointer only
+  on itself, says "Done" for a moment with the pointer let through, and goes. Reduced motion stops its animations.
+- 용어 입력: the column names no term names can be dragged onto the form (or pressed, or Enter): the form is filled
+  from the name, POL_NO as Policy Number (the schema's and the IT meta's logical names, else its abbreviations spelled
+  out as learned from them and from the dictionary), its other spellings in the folder as synonyms (pol_no,
+  policy_number, Policy No), its place by the space of meaning, the words its group's terms share and the terms of the
+  columns beside it in the schema, its definition and Korean name where they are known. Each field so filled is marked
+  추천 until the person changes it; nothing is kept until 추가. A name being or having been registered stays in the
+  list, greyed, saying the term it is ("Policy Number으로 등록됨"). The list is not shown while a term is edited.
+- A document opened from a term's 언급한 문서, or from the reader's 용어 tab, opens on 내용 at the term's first mention,
+  its names marked as phrases, with a bar to step to the other mentions and to stop the marking.
 - The graph's network in 2D or 3D (a switch in its toolbar, remembered). In 3D each document keeps its place on the
   plane and takes a depth from the space of meaning's first main direction, relaxed so that linked documents lie near
   in depth and documents on one spot are set apart; a drag turns it, a right drag or Shift and a drag moves it, the

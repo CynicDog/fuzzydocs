@@ -16,7 +16,7 @@ export const tests = [
     assert.ok(await page.isHidden("#side"), "no side panel here");
     /* 스키마 first, then 용어 사전; a dictionary added from a JSON file */
     assert.match(await page.textContent("#termsview .tdicts .tdict >> nth=0"), /Schema/);
-    assert.match(await page.textContent("#termsview .tmain"), /Words/);
+    assert.match(await page.textContent("#termsview .tmain"), /Standard columns/);
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
     await page.setInputFiles('#termsview input[type="file"]', SAMPLE);
@@ -135,12 +135,20 @@ export const tests = [
     await page.click('#rtabs button[data-tab="terms"]');
     assert.ok((await page.locator("#rbody button[data-rterm]").count()) > 0);
     assert.ok((await page.locator(`#rbody button[data-rterm="${id}"]`).count()) === 1, "the term lit is one of the document's");
-    /* picked, its documents lit; again, let go */
+    /* its ↗ says where it goes inside the panel, not in a tooltip of the browser's */
+    assert.equal(await page.getAttribute(`#rbody button[data-rtermpage="${id}"]`, "title"), null);
+    assert.equal(await page.getAttribute(`#rbody button[data-rtermpage="${id}"]`, "data-tip"), "Go to the term's page");
+    /* picked: its documents lit, and this document read at the term's first mention, its names marked */
     await page.click(`#rbody button[data-rterm="${id}"]`);
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.matches && FUZZYDOCS.app.state.matches.size > 0));
-    assert.equal(await page.getAttribute(`#rbody button[data-rterm="${id}"]`, "aria-pressed"), "true");
-    await page.click(`#rbody button[data-rterm="${id}"]`);
-    await page.waitForFunction(() => !FUZZYDOCS.app.state.query);
+    assert.equal(await page.getAttribute('#rtabs button[data-tab="content"]', "aria-selected"), "true");
+    await page.waitForSelector("#rbody .rmention");
+    assert.match(await page.textContent("#rbody .rmention .rmtext"), new RegExp(`${name}: mention 1 of \\d+`));
+    assert.equal(await page.locator("#rbody .doc mark.cur").count(), 1);
+    /* the bar's × stops the marking */
+    await page.click('#rbody .rmention button[data-mention="0"]');
+    assert.equal(await page.locator("#rbody .rmention").count(), 0);
+    await page.click('#rtabs button[data-tab="terms"]');
     await page.click(`#rbody button[data-rtermpage="${id}"]`);
     await page.waitForSelector("#termsview .tname1");
     assert.equal((await page.textContent("#termsview .tname1")).startsWith(name), true);
@@ -911,7 +919,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Schema › 카탈로그 on the corporate corpus, master and detail: no page scroll, the list and the table picked each scroll on their own; a table picked keeps the list where it was and opens at its top; ↑ and ↓ pick; a box finds tables; a joined table and a relationship's table open on a click, put in the list's view; 단어's list never scrolls sideways", async ({ browser }) => {
+  ["Schema › 카탈로그 on the corporate corpus, master and detail: no page scroll, the list and the table picked each scroll on their own; a table picked keeps the list where it was and opens at its top; ↑ and ↓ pick; a box finds tables; a joined table and a relationship's table open on a click, put in the list's view; 표준 컬럼's list never scrolls sideways", async ({ browser }) => {
     const { execFileSync } = await import("node:child_process");
     const { mkdtempSync, readFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
@@ -975,7 +983,7 @@ export const tests = [
     assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="catalog"]', "aria-pressed"), "true");
     assert.equal(await page.getAttribute("#termsview .glist .gitem.on", "data-gtable"), relTo);
     assert.ok(await inView());
-    /* 단어: its list wraps or cuts its words, never scrolls sideways, at any width */
+    /* 표준 컬럼: its list wraps or cuts its words, never scrolls sideways, at any width */
     await page.click('#termsview .tdsub[data-govsub="meta"]');
     for (const width of [1280, 1000, 760, 420]) {
       await page.setViewportSize({ width, height: 700 });
@@ -1015,7 +1023,7 @@ export const tests = [
     /* 휴대전화번호: its standard, personal data by it, and the servers' tables that have it */
     await page.click(`#termsview .ttree [data-term="${await termId("휴대전화번호")}"]`);
     assert.match(await text(), /Personal data\s*Yes · 전화번호 · BACK4\s*\(MBL_TEL_NO\)/);
-    /* its standard's name leads to 스키마 › 단어, the servers' tables there */
+    /* its standard's name leads to 스키마 › 표준 컬럼, the servers' tables there */
     await page.click('#termsview button[data-goto-std="MBL_TEL_NO"]');
     assert.equal(await page.getAttribute('#termsview .tdsub[data-govsub="meta"]', "aria-pressed"), "true");
     assert.match(await page.textContent("#termsview .gpane"), /MBL_TEL_NO[\s\S]*PRDOLTP[\s\S]*PRDDW[\s\S]*MBL_TELNO[\s\S]*non-standard, near MBL_TEL_NO/);
@@ -1032,7 +1040,7 @@ export const tests = [
     await page.click(`#termsview .ttree [data-term="${await termId("고객번호")}"]`);
     assert.match(await text(), /Personal data\s*No\s*\(CUST_NO\)/);
     assert.equal(await page.locator("#termsview [data-term-sens]").count(), 0);
-    /* 스키마 › 단어: a standard picked shows its term and where it is used */
+    /* 스키마 › 표준 컬럼 (Standard columns): a standard picked shows its term and where it is used */
     await page.click('#termsview .tdsub[data-govsub="meta"]');
     /* made from the schema and the sensitive file: 31 standards, MBL_TELNO and CUST_EMAIL near theirs */
     assert.equal(await page.locator("#termsview button[data-gstd]").count(), 31);

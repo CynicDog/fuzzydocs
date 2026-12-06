@@ -5,10 +5,11 @@
 // - Each image's paragraphs are corrected; each paragraph keeps its corrections (`fixes`: where, what was read, what it
 //   was put as) for the reader to mark, and the document keeps its text as read (`doc.ocr.original`).
 // - The document's terms are the corrected text's, and the misread words' too, so a search finds either.
-// - Done again from the text as read when the dictionary or the setting changes.
+// - Done again from the text as read when the dictionary or the setting changes: by the dictionary's own names, not
+//   the standard columns its terms are given after (those come from the space this text is in).
 
 import { textOf } from "../../domain/document/index.js";
-import { termNames } from "../../domain/glossary/index.js";
+import { ownNames } from "../../domain/glossary/index.js";
 import { correctText } from "../../domain/ocr/index.js";
 import { termsOf } from "../../domain/text/index.js";
 
@@ -26,7 +27,7 @@ export function correctOcr(corpus, dictionary, reach = 1) {
   if (!images.length) return { docs: 0, fixes: 0 };
   /* the known words: the dictionary's, and those of the documents not read by OCR, with how often */
   const dictionaryWords = new Set();
-  for (const t of dictionary || []) for (const n of termNames(t)) for (const w of termsOf(n)) dictionaryWords.add(w);
+  for (const t of dictionary || []) for (const n of ownNames(t)) for (const w of termsOf(n)) dictionaryWords.add(w);
   const folder = new Map();
   corpus.docs.forEach((d, i) => { if (d.family !== "image") for (const t of corpus.terms[i]) folder.set(t, (folder.get(t) || 0) + 1); });
   const byPiece = new Map();

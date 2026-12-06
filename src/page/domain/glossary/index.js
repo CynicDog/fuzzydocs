@@ -2,4 +2,4 @@
 // The company's dictionary of terms. Other modules import from here only.
 
 export { defaultShape, definitionJson, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, FIELD_ROLES, FIELD_TYPES, fieldOf, groupValues, levelOf, newDictionary, newKey, putGroup, putRecord, ROLE_TYPE, recordsFromPaste, removeRecord, reshape, sampleOf, shapeJson, termLevels, upgrade, valueAs } from "./dictionary.js";
-export { editDistance, editsAllowed, LEVELS, normalName, parseGlossary, spelled, termNames, typeKind } from "./glossary.js";
+export { editDistance, editsAllowed, LEVELS, normalName, ownNames, parseGlossary, spelled, termNames, typeKind } from "./glossary.js";

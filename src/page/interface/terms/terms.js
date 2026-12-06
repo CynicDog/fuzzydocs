@@ -26,7 +26,7 @@ import { columnIndex, formulaRuns, placeOfTable, termUses, unknownColumns, usage
 import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
-import { esc, familyClass, folderOf, sourceText } from "../app/index.js";
+import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
 import { moreHtml, tableHtml } from "../table/index.js";
 import { ACTUARIAL_COUNT, actuarialDictionary } from "./actuarial.js";
 import { mountBlades } from "./blades.js";
@@ -83,7 +83,6 @@ export function mountTerms(app, store, dicts) {
      or a server's table, is then the term 고객번호 everywhere the page names columns by terms */
   const giveStandards = () => {
     if (!glossary) return;
-    sem.forget();
     for (const t of glossary.terms) delete t.standard;
     for (const t of glossary.terms) { delete t.standardMask; delete t.standardType; }
     /* the IT meta is the source of truth: each standard's term answers to the standard's names, and is personal data
@@ -102,10 +101,19 @@ export function mountTerms(app, store, dicts) {
       t.type = c && c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "";
       if (c) t.standardType = c.physical;
     }
-    sem.forget();
+  };
+  /* a dictionary put in use, in three steps: its terms; the folder made ready for their own names (the images' text
+     corrected, the space of meaning made), so the standards are found once, in the space they will be used in; then
+     the standards given, and the dictionary told to the page */
+  const adopt = (d, terms) => {
+    glossary = d ? { terms: terms || dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
   };
   const use = (d) => {
-    glossary = d ? { terms: dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    adopt(d);
+    if (glossary && app.actions.useTerms) app.actions.useTerms(glossary.terms);
+    publish(d);
+  };
+  const publish = (d) => {
     giveStandards();
     app.state.glossary = glossary;
     app.emit("glossary", glossary);
@@ -117,6 +125,35 @@ export function mountTerms(app, store, dicts) {
       for (const t of glossary.terms) for (let k = 1; k <= (whole ? t.path.length : 1); k++) open.add(t.path.slice(0, k).join("\u0000"));
     }
   };
+  /* another dictionary picked: a few seconds' work on a large folder, so the progress card is put up and painted first,
+     and the work is done a step at a time, the card saying which; a dictionary picked meanwhile takes over */
+  let switchJob = 0, switching = false;
+  const painted = () => new Promise((r) => { if (document.hidden) setTimeout(r, 0); else requestAnimationFrame(() => setTimeout(r, 0)); });
+  const switchTo = async (d) => {
+    const job = ++switchJob;
+    switching = true;
+    const step = async (k, i) => { app.emit("busy", { phase: "dictionary", text: app.t(k), done: i, total: 5 }); await painted(); return job === switchJob; };
+    renderList();
+    try {
+      if (!(await step("dict.step.space", 0))) return;
+      const terms = dictionaryTerms(d);
+      const rebuilt = app.actions.useTerms ? await app.actions.useTerms(terms, { emit: false }) : false;
+      if (!(await step("dict.step.bridge", 1))) return;
+      adopt(d, terms);
+      sem.standards();
+      if (!(await step("dict.step.standards", 2))) return;
+      publish(d);
+      if (!(await step("dict.step.docs", 3))) return;
+      termDocs(app);
+      if (!(await step("dict.step.render", 4))) return;
+      switching = false;
+      if (rebuilt) app.emit("corpus", app.corpus);
+      else render();
+    } finally {
+      if (job === switchJob) { switching = false; app.emit("busy", null); }
+    }
+  };
+  const inUseNow = (d) => !!glossary && store.remembered(ACTIVE_KEY, "") === d.id;
   /* the list changes at once; the browser's storage is written after, so the page never waits on it */
   let writing = Promise.resolve();
   const write = (job) => { writing = writing.then(job).catch((e) => app.actions.error && app.actions.error(String(e && e.message ? e.message : e))); return writing; };
@@ -187,7 +224,7 @@ export function mountTerms(app, store, dicts) {
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
       for (const t of terms) {
         const n = colCount(t);
-        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
+        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tlabel"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}</span>${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
       }
     }
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
@@ -461,7 +498,7 @@ export function mountTerms(app, store, dicts) {
     if (blades.click(e)) return;
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
-    if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d) use(d); render(); return; }
+    if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d && !inUseNow(d)) { switchTo(d); return; } render(); return; }
     const sub = e.target.closest("button[data-govsub]");
     if (sub) { current = "governance"; governancePage.setTab(sub.dataset.govsub); render(); return; }
     const dd = e.target.closest("[data-dict]");
@@ -472,7 +509,7 @@ export function mountTerms(app, store, dicts) {
       tab = "overview";
       confirmDelete = false;
       const d = dictOf(current);
-      if (d) use(d);
+      if (d && !inUseNow(d)) { switchTo(d); return; }
       render();
       return;
     }
@@ -556,7 +593,8 @@ export function mountTerms(app, store, dicts) {
       return;
     }
     const doc = e.target.closest("[data-doc]");
-    if (doc) { app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
+    /* a document that mentions the term: read at the mention */
+    if (doc) { app.state.termAt = doc.closest(".tmentions") && picked >= 0 ? { doc: Number(doc.dataset.doc), term: picked } : null; app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
     const term = e.target.closest("[data-term]");
     /* a term named from the schema view opens in the dictionary in use */
     if (term && current === "governance") { app.actions.openTerm(Number(term.dataset.term)); return; }
@@ -666,7 +704,7 @@ export function mountTerms(app, store, dicts) {
     if (gs && !e.target.closest("[data-term]")) { e.stopPropagation(); const y = main.scrollTop; governancePage.pickStandard(gs.dataset.gstd); render(); main.scrollTop = y; return; }
     const cf = e.target.closest("button[data-colfilter]");
     if (cf) { e.stopPropagation(); const y = main.scrollTop; governancePage.setColumns({ filter: cf.dataset.colfilter }); render(); main.scrollTop = y; return; }
-    /* a table named in 단어's pane: to 카탈로그, that table picked */
+    /* a table named in 표준 컬럼's pane: to 카탈로그, that table picked */
     const tg = e.target.closest("button[data-gtable-go]");
     if (tg) { e.stopPropagation(); governancePage.setTab("catalog"); governancePage.pickTable(tg.dataset.gtableGo); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
     const gtb = e.target.closest("button[data-gtable]");
@@ -700,7 +738,7 @@ export function mountTerms(app, store, dicts) {
   });
   app.on("corpus", () => { index = null; render(); });
   app.on("lang", render);
-  app.on("privacy", render);
+  app.on("privacy", () => { if (!switching) render(); });
   app.on("view", (v) => { if (v === "terms") render(); });
 
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON

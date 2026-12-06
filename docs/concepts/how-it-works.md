@@ -173,7 +173,7 @@ standard, the terms that kept it among their three links, best first. Then, in o
    no longer exists is skipped.
 3. **Sure**: the best candidate scores `SURE_LINK`, 0.9, or more, and the next is below the best by more than 0.15.
    That term is assigned, `how: "sure"`.
-4. **Ask**: there are candidates, but none is sure. No term is assigned; **Terms › 스키마 › 단어** marks the column
+4. **Ask**: there are candidates, but none is sure. No term is assigned; **Terms › 스키마 › 표준 컬럼** marks the column
    **?**, and the filter **To choose** (고를 것) lists it.
 5. **None**: no candidate.
 
