@@ -1,0 +1,2475 @@
+{
+ "about": "Facts of the fictional Kestrelmoor Insurance DAC, written by tools/fixtures/insurer/simulate.mjs. Amounts in EUR unless named otherwise. Documents quote only these.",
+ "asOf": "2025-12-31",
+ "company": {
+  "name": "Kestrelmoor Insurance DAC",
+  "lei": "KM0000IE7Q3D5XN2W805",
+  "croNumber": "618427",
+  "centralBankRef": "C418772",
+  "registeredOffice": "4 Gannet Quay, Dublin 2, Ireland",
+  "branch": {
+   "name": "Kestrelmoor Insurance DAC, Netherlands branch",
+   "address": "Maaskade 211, 3071 Rotterdam, Netherlands",
+   "kvk": "84471902",
+   "locode": "NLRTM"
+  },
+  "accounts": [
+   {
+    "purpose": "Premium collection (EUR)",
+    "iban": "IE62 KMOR 9902 1440 2718 55",
+    "bic": "KMORIE2D",
+    "bank": "Kestrel Mercantile Bank plc (fictional)"
+   },
+   {
+    "purpose": "Claims payments (EUR)",
+    "iban": "IE40 KMOR 9902 1440 2718 63",
+    "bic": "KMORIE2D",
+    "bank": "Kestrel Mercantile Bank plc (fictional)"
+   },
+   {
+    "purpose": "Netherlands branch operating (EUR)",
+    "iban": "NL64 KMRB 0418 8229 07",
+    "bic": "KMRBNL2R",
+    "bank": "Maasbank Rotterdam N.V. (fictional)"
+   }
+  ],
+  "domain": "kestrelmoor.example"
+ },
+ "portfolios": {
+  "2024": {
+   "motor": {
+    "name": "Private motor",
+    "solvencyIILob": "4, 5",
+    "policies": 196221,
+    "grossWrittenPremium": 127015001,
+    "insuranceRevenue": 124059075,
+    "claimsIncurred": 84306671,
+    "priorYearDevelopment": 964801,
+    "lossRatio": 0.6796,
+    "expenseRatio": 0.2641,
+    "netReinsuranceExpense": 3274199,
+    "combinedRatio": 0.97,
+    "insuranceServiceResult": 3718266,
+    "commission": 4000973
+   },
+   "household": {
+    "name": "Household",
+    "solvencyIILob": "7",
+    "policies": 163496,
+    "grossWrittenPremium": 61215501,
+    "insuranceRevenue": 59790877,
+    "claimsIncurred": 33501527,
+    "priorYearDevelopment": -24394,
+    "lossRatio": 0.5603,
+    "expenseRatio": 0.2701,
+    "netReinsuranceExpense": 3265184,
+    "combinedRatio": 0.885,
+    "insuranceServiceResult": 6876608,
+    "commission": 2295581
+   },
+   "commercial": {
+    "name": "Commercial property",
+    "solvencyIILob": "7",
+    "policies": 9053,
+    "grossWrittenPremium": 55676499,
+    "insuranceRevenue": 54380783,
+    "claimsIncurred": 23266771,
+    "priorYearDevelopment": -2973646,
+    "lossRatio": 0.4278,
+    "expenseRatio": 0.3898,
+    "netReinsuranceExpense": 4039014,
+    "combinedRatio": 0.8919,
+    "insuranceServiceResult": 5876430,
+    "commission": 8755129
+   },
+   "liability": {
+    "name": "SME liability",
+    "solvencyIILob": "8",
+    "policies": 10543,
+    "grossWrittenPremium": 32088000,
+    "insuranceRevenue": 31341240,
+    "claimsIncurred": 19342981,
+    "priorYearDevelopment": 1395015,
+    "lossRatio": 0.6172,
+    "expenseRatio": 0.3826,
+    "netReinsuranceExpense": 1582212,
+    "combinedRatio": 1.0502,
+    "insuranceServiceResult": -1574085,
+    "commission": 4813200
+   },
+   "marine": {
+    "name": "Marine cargo",
+    "solvencyIILob": "6",
+    "policies": 1323,
+    "grossWrittenPremium": 16999000,
+    "insuranceRevenue": 16603395,
+    "claimsIncurred": 11825349,
+    "priorYearDevelopment": 486634,
+    "lossRatio": 0.7122,
+    "expenseRatio": 0.4076,
+    "netReinsuranceExpense": -206235,
+    "combinedRatio": 1.1074,
+    "insuranceServiceResult": -1782720,
+    "commission": 2974825
+   }
+  },
+  "2025": {
+   "motor": {
+    "name": "Private motor",
+    "solvencyIILob": "4, 5",
+    "policies": 206500,
+    "grossWrittenPremium": 135957588,
+    "insuranceRevenue": 130787837,
+    "claimsIncurred": 93110056,
+    "priorYearDevelopment": -1567843,
+    "lossRatio": 0.7119,
+    "expenseRatio": 0.2523,
+    "netReinsuranceExpense": 3143560,
+    "combinedRatio": 0.9883,
+    "insuranceServiceResult": 1532603,
+    "commission": 4282664
+   },
+   "household": {
+    "name": "Household",
+    "solvencyIILob": "7",
+    "policies": 171200,
+    "grossWrittenPremium": 64100000,
+    "insuranceRevenue": 62675378,
+    "claimsIncurred": 60923882,
+    "priorYearDevelopment": -254600,
+    "lossRatio": 0.9721,
+    "expenseRatio": 0.2583,
+    "netReinsuranceExpense": -13323379,
+    "combinedRatio": 1.0178,
+    "insuranceServiceResult": -1116018,
+    "commission": 2403750
+   },
+   "commercial": {
+    "name": "Commercial property",
+    "solvencyIILob": "7",
+    "policies": 9480,
+    "grossWrittenPremium": 58300000,
+    "insuranceRevenue": 57004282,
+    "claimsIncurred": 51194929,
+    "priorYearDevelopment": 3901310,
+    "lossRatio": 0.8981,
+    "expenseRatio": 0.3781,
+    "netReinsuranceExpense": -12111707,
+    "combinedRatio": 1.0637,
+    "insuranceServiceResult": -3631085,
+    "commission": 9167675
+   },
+   "liability": {
+    "name": "SME liability",
+    "solvencyIILob": "8",
+    "policies": 11040,
+    "grossWrittenPremium": 33600000,
+    "insuranceRevenue": 32853240,
+    "claimsIncurred": 18926596,
+    "priorYearDevelopment": 69462,
+    "lossRatio": 0.5761,
+    "expenseRatio": 0.3708,
+    "netReinsuranceExpense": 1113821,
+    "combinedRatio": 0.9808,
+    "insuranceServiceResult": 629875,
+    "commission": 5040000
+   },
+   "marine": {
+    "name": "Marine cargo",
+    "solvencyIILob": "6",
+    "policies": 1385,
+    "grossWrittenPremium": 17800000,
+    "insuranceRevenue": 17404395,
+    "claimsIncurred": 11163774,
+    "priorYearDevelopment": 637271,
+    "lossRatio": 0.6414,
+    "expenseRatio": 0.3958,
+    "netReinsuranceExpense": 580639,
+    "combinedRatio": 1.0706,
+    "insuranceServiceResult": -1229188,
+    "commission": 3115000
+   }
+  }
+ },
+ "grossWrittenPremium": {
+  "2024": 292994001,
+  "2025": 309757588,
+  "byMonth2025": {
+   "motor": [
+    12413333,
+    10529167,
+    11637500,
+    11083333,
+    10861667,
+    10750833,
+    12045367,
+    11118800,
+    11234621,
+    11582083,
+    11350442,
+    11350442
+   ],
+   "household": [
+    5982667,
+    5074583,
+    5608750,
+    5341667,
+    5234833,
+    5181417,
+    5555333,
+    5128000,
+    5181417,
+    5341667,
+    5234833,
+    5234833
+   ],
+   "commercial": [
+    5441333,
+    4615417,
+    5101250,
+    4858333,
+    4761167,
+    4712583,
+    5052667,
+    4664000,
+    4712583,
+    4858333,
+    4761167,
+    4761167
+   ],
+   "liability": [
+    3136000,
+    2660000,
+    2940000,
+    2800000,
+    2744000,
+    2716000,
+    2912000,
+    2688000,
+    2716000,
+    2800000,
+    2744000,
+    2744000
+   ],
+   "marine": [
+    1661333,
+    1409167,
+    1557500,
+    1483333,
+    1453667,
+    1438833,
+    1542667,
+    1424000,
+    1438833,
+    1483333,
+    1453667,
+    1453667
+   ]
+  }
+ },
+ "motorRateIncrease": {
+  "effective": "2025-07-01",
+  "change": 0.045
+ },
+ "profitOrLoss": {
+  "2024": {
+   "insuranceRevenue": 286175370,
+   "insuranceServiceExpenses": -261106497,
+   "netExpenseFromReinsurance": -11954374,
+   "insuranceServiceResult": 13114499,
+   "netInvestmentIncome": 12848600,
+   "insuranceFinanceExpenses": -5379531,
+   "reinsuranceFinanceIncome": 144060,
+   "netFinancialResult": 7613129,
+   "otherOperatingExpenses": -5837600,
+   "profitBeforeTax": 14890028,
+   "incomeTax": -1861253,
+   "profitForTheYear": 13028774,
+   "combinedRatio": 0.9542
+  },
+  "2025": {
+   "insuranceRevenue": 300725132,
+   "insuranceServiceExpenses": -325136012,
+   "netExpenseFromReinsurance": 20597067,
+   "insuranceServiceResult": -3813813,
+   "netInvestmentIncome": 14130098,
+   "insuranceFinanceExpenses": -5485878,
+   "reinsuranceFinanceIncome": 74806,
+   "netFinancialResult": 8719026,
+   "otherOperatingExpenses": -5837600,
+   "profitBeforeTax": -932386,
+   "incomeTax": 116548,
+   "profitForTheYear": -815838,
+   "combinedRatio": 1.0127
+  }
+ },
+ "balanceSheet": {
+  "2023": {
+   "cash": 41000000,
+   "bonds": 432000000,
+   "funds": 31000000,
+   "riAsset": 7203403,
+   "intangibles": 21400000,
+   "ppe": 18200000,
+   "otherAssets": 14600000,
+   "lrc": 87958180,
+   "lic": 154190877,
+   "otherLiabilities": 31800000,
+   "lease": 16900000,
+   "shareCapital": 120000000,
+   "sharePremium": 35000000,
+   "retained": 123754347,
+   "ociReserve": -4200000
+  },
+  "2024": {
+   "cash": 49885780,
+   "bonds": 445346560,
+   "funds": 31635500,
+   "riAsset": 5205330,
+   "intangibles": 29700000,
+   "ppe": 17100000,
+   "otherAssets": 15300000,
+   "lrc": 92307761,
+   "lic": 168682288,
+   "otherLiabilities": 33400000,
+   "lease": 15600000,
+   "shareCapital": 120000000,
+   "sharePremium": 35000000,
+   "retained": 127783121,
+   "ociReserve": 1400000
+  },
+  "2025": {
+   "cash": 50672779,
+   "bonds": 456222311,
+   "funds": 32220757,
+   "riAsset": 10958305,
+   "intangibles": 41900000,
+   "ppe": 16400000,
+   "otherAssets": 16800000,
+   "lrc": 98199145,
+   "lic": 190795223,
+   "otherLiabilities": 35900000,
+   "lease": 14200000,
+   "shareCapital": 120000000,
+   "sharePremium": 35000000,
+   "retained": 126967283,
+   "ociReserve": 4112500
+  }
+ },
+ "dividends": {
+  "paidIn2024": 9000000,
+  "paidIn2025": 0,
+  "note": "The 2025 interim dividend was not declared after Storm Fennick."
+ },
+ "ifrs17": {
+  "approach": "Premium allocation approach for all portfolios (IFRS 17 paragraph 53)",
+  "discountRateFlatEquivalent": {
+   "2023": 0.0295,
+   "2024": 0.027,
+   "2025": 0.0245
+  },
+  "riskAdjustmentConfidenceLevel": 0.75,
+  "riskAdjustmentShareOfPv": {
+   "motor": 0.075,
+   "household": 0.045,
+   "commercial": 0.065,
+   "liability": 0.1,
+   "marine": 0.06
+  },
+  "lic": {
+   "2024": {
+    "motor": {
+     "undiscounted": 100130985,
+     "presentValue": 95188536,
+     "riskAdjustment": 7139140,
+     "reinsuranceShare": 31952
+    },
+    "household": {
+     "undiscounted": 4920928,
+     "presentValue": 4868765,
+     "riskAdjustment": 219094,
+     "reinsuranceShare": 0
+    },
+    "commercial": {
+     "undiscounted": 16169947,
+     "presentValue": 15786840,
+     "riskAdjustment": 1026145,
+     "reinsuranceShare": 763279
+    },
+    "liability": {
+     "undiscounted": 41248541,
+     "presentValue": 37978711,
+     "riskAdjustment": 3797871,
+     "reinsuranceShare": 910557
+    },
+    "marine": {
+     "undiscounted": 2566345,
+     "presentValue": 2525648,
+     "riskAdjustment": 151539,
+     "reinsuranceShare": 1064813
+    }
+   },
+   "2025": {
+    "motor": {
+     "undiscounted": 115489803,
+     "presentValue": 110298831,
+     "riskAdjustment": 8272412,
+     "reinsuranceShare": 339255
+    },
+    "household": {
+     "undiscounted": 6178055,
+     "presentValue": 6118528,
+     "riskAdjustment": 275334,
+     "reinsuranceShare": 1829474
+    },
+    "commercial": {
+     "undiscounted": 17926229,
+     "presentValue": 17539943,
+     "riskAdjustment": 1140096,
+     "reinsuranceShare": 4460539
+    },
+    "liability": {
+     "undiscounted": 43229956,
+     "presentValue": 40104925,
+     "riskAdjustment": 4010493,
+     "reinsuranceShare": 572590
+    },
+    "marine": {
+     "undiscounted": 2904768,
+     "presentValue": 2862887,
+     "riskAdjustment": 171773,
+     "reinsuranceShare": 1206993
+    }
+   }
+  },
+  "lrcRollForward2025": {
+   "opening": 92307761,
+   "premiumsWritten": 309757588,
+   "insuranceRevenue": -300725132,
+   "acquisitionCashFlows": -48818889,
+   "amortisationOfAcquisitionCashFlows": 47494174,
+   "changeInPremiumsReceivable": -1424905,
+   "closing": 98199145
+  }
+ },
+ "licRollForward2025": {
+  "basis": "Liability for incurred claims (present value and risk adjustment), IFRS 17 paragraph 100(c)",
+  "opening": 168682288,
+  "incurredClaimsCurrentYear": 232533637,
+  "changesRelatingToPastService": 2785600,
+  "insuranceFinanceExpenses": 5485878,
+  "claimsPaid": -218692180,
+  "closing": 190795223
+ },
+ "commissionRates": {
+  "Private motor (broker channel)": 0.09,
+  "Household (broker channel)": 0.125,
+  "Commercial property (Ireland)": 0.15,
+  "Commercial property (Netherlands)": 0.175,
+  "SME liability": 0.15,
+  "Marine cargo": 0.175
+ },
+ "brokerShareOfPremium": {
+  "motor": 0.35,
+  "household": 0.3,
+  "commercial": 1,
+  "liability": 1,
+  "marine": 1
+ },
+ "reserves": {
+  "2024": {
+   "motor": {
+    "factors": [
+     1.1106,
+     1.0212,
+     1.0001
+    ],
+    "tail": 1.035,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2024",
+    "aPrioriLossRatio": 0.68,
+    "byYear": {
+     "2021": {
+      "reported": 14171,
+      "open": 316,
+      "paid": 67107635,
+      "caseReserve": 4316400,
+      "ibnr": 2499842,
+      "incurred": 71424035,
+      "ultimate": 73923876,
+      "outstanding": 6816242,
+      "riOutstanding": 31486,
+      "riPaid": 330076
+     },
+     "2022": {
+      "reported": 15040,
+      "open": 748,
+      "paid": 62857083,
+      "caseReserve": 9724114,
+      "ibnr": 2545982,
+      "incurred": 72581198,
+      "ultimate": 75127180,
+      "outstanding": 12270096,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2023": {
+      "reported": 16289,
+      "open": 1564,
+      "paid": 50840736,
+      "caseReserve": 21569771,
+      "ibnr": 4129879,
+      "incurred": 72410507,
+      "ultimate": 76540386,
+      "outstanding": 25699650,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 16315,
+      "open": 4409,
+      "paid": 30369389,
+      "caseReserve": 42848474,
+      "ibnr": 12496523,
+      "incurred": 73217863,
+      "ultimate": 85714386,
+      "outstanding": 55344997,
+      "riOutstanding": 0,
+      "riPaid": 0
+     }
+    }
+   },
+   "household": {
+    "factors": [
+     1.0171,
+     1,
+     1
+    ],
+    "tail": 1,
+    "method": "chain ladder on incurred",
+    "aPrioriLossRatio": 0.56,
+    "byYear": {
+     "2021": {
+      "reported": 7973,
+      "open": 0,
+      "paid": 27835976,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 27835976,
+      "ultimate": 27835976,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2022": {
+      "reported": 8357,
+      "open": 0,
+      "paid": 29922783,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 29922783,
+      "ultimate": 29922783,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2023": {
+      "reported": 9005,
+      "open": 3,
+      "paid": 32953823,
+      "caseReserve": 2172,
+      "ibnr": 0,
+      "incurred": 32955995,
+      "ultimate": 32955995,
+      "outstanding": 2172,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 9223,
+      "open": 1185,
+      "paid": 28760870,
+      "caseReserve": 4353730,
+      "ibnr": 565026,
+      "incurred": 33114600,
+      "ultimate": 33679626,
+      "outstanding": 4918756,
+      "riOutstanding": 0,
+      "riPaid": 0
+     }
+    }
+   },
+   "commercial": {
+    "factors": [
+     1.009,
+     1.0028,
+     0.996
+    ],
+    "tail": 1.005,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2024",
+    "aPrioriLossRatio": 0.54,
+    "byYear": {
+     "2021": {
+      "reported": 835,
+      "open": 0,
+      "paid": 21961529,
+      "caseReserve": 0,
+      "ibnr": 109808,
+      "incurred": 21961529,
+      "ultimate": 22071337,
+      "outstanding": 109808,
+      "riOutstanding": 2506,
+      "riPaid": 501276
+     },
+     "2022": {
+      "reported": 914,
+      "open": 7,
+      "paid": 21914707,
+      "caseReserve": 606229,
+      "ibnr": 22267,
+      "incurred": 22520935,
+      "ultimate": 22543203,
+      "outstanding": 628496,
+      "riOutstanding": 13168,
+      "riPaid": 469835
+     },
+     "2023": {
+      "reported": 943,
+      "open": 28,
+      "paid": 25905671,
+      "caseReserve": 3632100,
+      "ibnr": 111372,
+      "incurred": 29537770,
+      "ultimate": 29649142,
+      "outstanding": 3743472,
+      "riOutstanding": 420514,
+      "riPaid": 1342813
+     },
+     "2024": {
+      "reported": 969,
+      "open": 389,
+      "paid": 15258006,
+      "caseReserve": 11317883,
+      "ibnr": 370288,
+      "incurred": 26575888,
+      "ultimate": 26946177,
+      "outstanding": 11688171,
+      "riOutstanding": 302406,
+      "riPaid": 0
+     }
+    }
+   },
+   "liability": {
+    "factors": [
+     1.6346,
+     1.0324,
+     0.9813
+    ],
+    "tail": 1.06,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2024",
+    "aPrioriLossRatio": 0.6,
+    "byYear": {
+     "2021": {
+      "reported": 396,
+      "open": 61,
+      "paid": 20335540,
+      "caseReserve": 2328617,
+      "ibnr": 1359849,
+      "incurred": 22664157,
+      "ultimate": 24024006,
+      "outstanding": 3688466,
+      "riOutstanding": 629477,
+      "riPaid": 3854252
+     },
+     "2022": {
+      "reported": 366,
+      "open": 123,
+      "paid": 12393269,
+      "caseReserve": 6998804,
+      "ibnr": 780140,
+      "incurred": 19392073,
+      "ultimate": 20172213,
+      "outstanding": 7778944,
+      "riOutstanding": 277819,
+      "riPaid": 0
+     },
+     "2023": {
+      "reported": 417,
+      "open": 256,
+      "paid": 8665061,
+      "caseReserve": 11138116,
+      "ibnr": 1465049,
+      "incurred": 19803176,
+      "ultimate": 21268225,
+      "outstanding": 12603164,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 267,
+      "open": 246,
+      "paid": 1871410,
+      "caseReserve": 9084967,
+      "ibnr": 8093000,
+      "incurred": 10956377,
+      "ultimate": 19049377,
+      "outstanding": 17177967,
+      "riOutstanding": 0,
+      "riPaid": 0
+     }
+    }
+   },
+   "marine": {
+    "factors": [
+     1.0295,
+     0.9993,
+     1
+    ],
+    "tail": 1,
+    "method": "chain ladder on incurred",
+    "aPrioriLossRatio": 0.57,
+    "byYear": {
+     "2021": {
+      "reported": 264,
+      "open": 1,
+      "paid": 8202495,
+      "caseReserve": 44505,
+      "ibnr": 0,
+      "incurred": 8247000,
+      "ultimate": 8247000,
+      "outstanding": 44505,
+      "riOutstanding": 17802,
+      "riPaid": 3280998
+     },
+     "2022": {
+      "reported": 278,
+      "open": 0,
+      "paid": 7010691,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 7010691,
+      "ultimate": 7010691,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 2804277
+     },
+     "2023": {
+      "reported": 320,
+      "open": 1,
+      "paid": 8229489,
+      "caseReserve": 5617,
+      "ibnr": 0,
+      "incurred": 8235107,
+      "ultimate": 8235107,
+      "outstanding": 5617,
+      "riOutstanding": 2247,
+      "riPaid": 3291796
+     },
+     "2024": {
+      "reported": 300,
+      "open": 107,
+      "paid": 8914735,
+      "caseReserve": 2197235,
+      "ibnr": 318988,
+      "incurred": 11111971,
+      "ultimate": 11430958,
+      "outstanding": 2516223,
+      "riOutstanding": 1006489,
+      "riPaid": 3565894
+     }
+    }
+   }
+  },
+  "2025": {
+   "motor": {
+    "factors": [
+     1.1022,
+     1.0207,
+     1.0027,
+     0.9996
+    ],
+    "tail": 1.035,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2025",
+    "aPrioriLossRatio": 0.715,
+    "byYear": {
+     "2021": {
+      "reported": 14171,
+      "open": 133,
+      "paid": 69768905,
+      "caseReserve": 1630086,
+      "ibnr": 2498965,
+      "incurred": 71398991,
+      "ultimate": 73897956,
+      "outstanding": 4129050,
+      "riOutstanding": 19073,
+      "riPaid": 330076
+     },
+     "2022": {
+      "reported": 15040,
+      "open": 310,
+      "paid": 68318149,
+      "caseReserve": 4641931,
+      "ibnr": 2527125,
+      "incurred": 72960080,
+      "ultimate": 75487205,
+      "outstanding": 7169056,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2023": {
+      "reported": 16289,
+      "open": 765,
+      "paid": 64142082,
+      "caseReserve": 9697248,
+      "ibnr": 2761435,
+      "incurred": 73839330,
+      "ultimate": 76600764,
+      "outstanding": 12458683,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 17165,
+      "open": 1681,
+      "paid": 55434172,
+      "caseReserve": 23660580,
+      "ibnr": 4657308,
+      "incurred": 79094752,
+      "ultimate": 83752060,
+      "outstanding": 28317889,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2025": {
+      "reported": 17124,
+      "open": 4721,
+      "paid": 33688676,
+      "caseReserve": 50026516,
+      "ibnr": 13388609,
+      "incurred": 83715192,
+      "ultimate": 97103801,
+      "outstanding": 63415125,
+      "riOutstanding": 313687,
+      "riPaid": 0
+     }
+    }
+   },
+   "household": {
+    "factors": [
+     1.015,
+     1,
+     1,
+     1
+    ],
+    "tail": 1,
+    "method": "chain ladder on incurred",
+    "aPrioriLossRatio": 0.58,
+    "byYear": {
+     "2021": {
+      "reported": 7973,
+      "open": 0,
+      "paid": 27835976,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 27835976,
+      "ultimate": 27835976,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2022": {
+      "reported": 8357,
+      "open": 0,
+      "paid": 29922783,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 29922783,
+      "ultimate": 29922783,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2023": {
+      "reported": 9005,
+      "open": 0,
+      "paid": 32955278,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 32955278,
+      "ultimate": 32955278,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 9439,
+      "open": 3,
+      "paid": 33408286,
+      "caseReserve": 17458,
+      "ibnr": 0,
+      "incurred": 33425743,
+      "ultimate": 33425743,
+      "outstanding": 17458,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2025": {
+      "reported": 14313,
+      "open": 1336,
+      "paid": 55112611,
+      "caseReserve": 5136031,
+      "ibnr": 1024566,
+      "incurred": 60248643,
+      "ultimate": 61273208,
+      "outstanding": 6160597,
+      "riOutstanding": 1775370,
+      "riPaid": 17332200
+     }
+    }
+   },
+   "commercial": {
+    "factors": [
+     1.0442,
+     1.0066,
+     0.996,
+     1
+    ],
+    "tail": 1.005,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2025",
+    "aPrioriLossRatio": 0.56,
+    "byYear": {
+     "2021": {
+      "reported": 835,
+      "open": 0,
+      "paid": 21961529,
+      "caseReserve": 0,
+      "ibnr": 109808,
+      "incurred": 21961529,
+      "ultimate": 22071337,
+      "outstanding": 109808,
+      "riOutstanding": 2506,
+      "riPaid": 501276
+     },
+     "2022": {
+      "reported": 914,
+      "open": 1,
+      "paid": 22415101,
+      "caseReserve": 15609,
+      "ibnr": 112154,
+      "incurred": 22430710,
+      "ultimate": 22542864,
+      "outstanding": 127762,
+      "riOutstanding": 2677,
+      "riPaid": 469835
+     },
+     "2023": {
+      "reported": 943,
+      "open": 3,
+      "paid": 29839811,
+      "caseReserve": 64443,
+      "ibnr": 29341,
+      "incurred": 29904254,
+      "ultimate": 29933594,
+      "outstanding": 93784,
+      "riOutstanding": 10535,
+      "riPaid": 3357031
+     },
+     "2024": {
+      "reported": 1029,
+      "open": 32,
+      "paid": 28785379,
+      "caseReserve": 1547145,
+      "ibnr": 230850,
+      "incurred": 30332523,
+      "ultimate": 30563374,
+      "outstanding": 1777995,
+      "riOutstanding": 46002,
+      "riPaid": 791292
+     },
+     "2025": {
+      "reported": 1585,
+      "open": 387,
+      "paid": 31860848,
+      "caseReserve": 13890574,
+      "ibnr": 1926306,
+      "incurred": 45751422,
+      "ultimate": 47677728,
+      "outstanding": 15816880,
+      "riOutstanding": 4245105,
+      "riPaid": 11648311
+     }
+    }
+   },
+   "liability": {
+    "factors": [
+     1.6457,
+     1.034,
+     0.9783,
+     0.9935
+    ],
+    "tail": 1.06,
+    "method": "chain ladder on incurred; Bornhuetter-Ferguson for accident year 2025",
+    "aPrioriLossRatio": 0.62,
+    "byYear": {
+     "2021": {
+      "reported": 396,
+      "open": 34,
+      "paid": 21569643,
+      "caseReserve": 946865,
+      "ibnr": 1350990,
+      "incurred": 22516507,
+      "ultimate": 23867497,
+      "outstanding": 2297855,
+      "riOutstanding": 392154,
+      "riPaid": 3854252
+     },
+     "2022": {
+      "reported": 368,
+      "open": 47,
+      "paid": 15031020,
+      "caseReserve": 3870972,
+      "ibnr": 1003590,
+      "incurred": 18901992,
+      "ultimate": 19905582,
+      "outstanding": 4874562,
+      "riOutstanding": 174091,
+      "riPaid": 98731
+     },
+     "2023": {
+      "reported": 432,
+      "open": 140,
+      "paid": 14725061,
+      "caseReserve": 5813482,
+      "ibnr": 621713,
+      "incurred": 20538543,
+      "ultimate": 21160256,
+      "outstanding": 6435195,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2024": {
+      "reported": 425,
+      "open": 253,
+      "paid": 8955923,
+      "caseReserve": 9490101,
+      "ibnr": 1203924,
+      "incurred": 18446024,
+      "ultimate": 19649948,
+      "outstanding": 10694025,
+      "riOutstanding": 0,
+      "riPaid": 0
+     },
+     "2025": {
+      "reported": 258,
+      "open": 245,
+      "paid": 1031417,
+      "caseReserve": 10177931,
+      "ibnr": 8750388,
+      "incurred": 11209349,
+      "ultimate": 19959737,
+      "outstanding": 18928319,
+      "riOutstanding": 0,
+      "riPaid": 0
+     }
+    }
+   },
+   "marine": {
+    "factors": [
+     1.0453,
+     0.9995,
+     1,
+     1.0027
+    ],
+    "tail": 1,
+    "method": "chain ladder on incurred",
+    "aPrioriLossRatio": 0.55,
+    "byYear": {
+     "2021": {
+      "reported": 264,
+      "open": 0,
+      "paid": 8269445,
+      "caseReserve": 0,
+      "ibnr": 0,
+      "incurred": 8269445,
+      "ultimate": 8269445,
+      "outstanding": 0,
+      "riOutstanding": 0,
+      "riPaid": 3307778
+     },
+     "2022": {
+      "reported": 278,
+      "open": 0,
+      "paid": 7010691,
+      "caseReserve": 0,
+      "ibnr": 19080,
+      "incurred": 7010691,
+      "ultimate": 7029771,
+      "outstanding": 19080,
+      "riOutstanding": 7632,
+      "riPaid": 2804277
+     },
+     "2023": {
+      "reported": 320,
+      "open": 0,
+      "paid": 8235653,
+      "caseReserve": 0,
+      "ibnr": 22414,
+      "incurred": 8235653,
+      "ultimate": 8258067,
+      "outstanding": 22414,
+      "riOutstanding": 8966,
+      "riPaid": 3294261
+     },
+     "2024": {
+      "reported": 319,
+      "open": 7,
+      "paid": 11882791,
+      "caseReserve": 93789,
+      "ibnr": 27164,
+      "incurred": 11976580,
+      "ultimate": 12003744,
+      "outstanding": 120953,
+      "riOutstanding": 48381,
+      "riPaid": 4753116
+     },
+     "2025": {
+      "reported": 295,
+      "open": 100,
+      "paid": 7841848,
+      "caseReserve": 2260840,
+      "ibnr": 481481,
+      "incurred": 10102687,
+      "ultimate": 10584169,
+      "outstanding": 2742321,
+      "riOutstanding": 1096928,
+      "riPaid": 3136739
+     }
+    }
+   }
+  }
+ },
+ "triangles": {
+  "motor": {
+   "basis": "Cumulative EUR at 31 December of each development year, accident years 2021-2025, excluding Storm Fennick",
+   "paid": {
+    "2021": [
+     26431580,
+     48078447,
+     60771928,
+     67107635,
+     69768905
+    ],
+    "2022": [
+     26750894,
+     49394853,
+     62857083,
+     68318149
+    ],
+    "2023": [
+     27713419,
+     50840736,
+     64142082
+    ],
+    "2024": [
+     30369389,
+     55434172
+    ],
+    "2025": [
+     33688676
+    ]
+   },
+   "incurred": {
+    "2021": [
+     63338139,
+     70252856,
+     71418673,
+     71424035,
+     71398991
+    ],
+    "2022": [
+     63689437,
+     70755873,
+     72581198,
+     72960080
+    ],
+    "2023": [
+     65146335,
+     72410507,
+     73839330
+    ],
+    "2024": [
+     73217863,
+     79094752
+    ],
+    "2025": [
+     83715192
+    ]
+   },
+   "reportedCounts": {
+    "2021": [
+     13478,
+     14171,
+     14171,
+     14171,
+     14171
+    ],
+    "2022": [
+     14283,
+     15040,
+     15040,
+     15040
+    ],
+    "2023": [
+     15503,
+     16289,
+     16289
+    ],
+    "2024": [
+     16315,
+     17165
+    ],
+    "2025": [
+     17124
+    ]
+   }
+  },
+  "household": {
+   "basis": "Cumulative EUR at 31 December of each development year, accident years 2021-2025, excluding Storm Fennick",
+   "paid": {
+    "2021": [
+     23921478,
+     27834272,
+     27835976,
+     27835976,
+     27835976
+    ],
+    "2022": [
+     25893902,
+     29918494,
+     29922783,
+     29922783
+    ],
+    "2023": [
+     28004490,
+     32953823,
+     32955278
+    ],
+    "2024": [
+     28760870,
+     33408286
+    ],
+    "2025": [
+     31065782
+    ]
+   },
+   "incurred": {
+    "2021": [
+     27290924,
+     27836609,
+     27835976,
+     27835976,
+     27835976
+    ],
+    "2022": [
+     29483741,
+     29923792,
+     29922783,
+     29922783
+    ],
+    "2023": [
+     32417293,
+     32955995,
+     32955278
+    ],
+    "2024": [
+     33114600,
+     33425743
+    ],
+    "2025": [
+     35949387
+    ]
+   },
+   "reportedCounts": {
+    "2021": [
+     7761,
+     7973,
+     7973,
+     7973,
+     7973
+    ],
+    "2022": [
+     8149,
+     8357,
+     8357,
+     8357
+    ],
+    "2023": [
+     8786,
+     9005,
+     9005
+    ],
+    "2024": [
+     9223,
+     9439
+    ],
+    "2025": [
+     9693
+    ]
+   }
+  },
+  "commercial": {
+   "basis": "Cumulative EUR at 31 December of each development year, accident years 2021-2025, excluding Storm Fennick",
+   "paid": {
+    "2021": [
+     11542022,
+     21033473,
+     21710421,
+     21961529,
+     21961529
+    ],
+    "2022": [
+     12501048,
+     21173768,
+     21914707,
+     22415101
+    ],
+    "2023": [
+     15086856,
+     25905671,
+     29839811
+    ],
+    "2024": [
+     15258006,
+     28785379
+    ],
+    "2025": [
+     15699890
+    ]
+   },
+   "incurred": {
+    "2021": [
+     19712293,
+     21907209,
+     22049535,
+     21961529,
+     21961529
+    ],
+    "2022": [
+     22894639,
+     22539743,
+     22520935,
+     22430710
+    ],
+    "2023": [
+     30720314,
+     29537770,
+     29904254
+    ],
+    "2024": [
+     26575888,
+     30332523
+    ],
+    "2025": [
+     28520483
+    ]
+   },
+   "reportedCounts": {
+    "2021": [
+     792,
+     835,
+     835,
+     835,
+     835
+    ],
+    "2022": [
+     872,
+     914,
+     914,
+     914
+    ],
+    "2023": [
+     884,
+     943,
+     943
+    ],
+    "2024": [
+     969,
+     1029
+    ],
+    "2025": [
+     966
+    ]
+   }
+  },
+  "liability": {
+   "basis": "Cumulative EUR at 31 December of each development year, accident years 2021-2025, excluding Storm Fennick",
+   "paid": {
+    "2021": [
+     1016186,
+     11487154,
+     17572006,
+     20335540,
+     21569643
+    ],
+    "2022": [
+     1018381,
+     7870276,
+     12393269,
+     15031020
+    ],
+    "2023": [
+     871970,
+     8665061,
+     14725061
+    ],
+    "2024": [
+     1871410,
+     8955923
+    ],
+    "2025": [
+     1031417
+    ]
+   },
+   "incurred": {
+    "2021": [
+     16150165,
+     22098840,
+     23094902,
+     22664157,
+     22516507
+    ],
+    "2022": [
+     10428424,
+     19052949,
+     19392073,
+     18901992
+    ],
+    "2023": [
+     10711914,
+     19803176,
+     20538543
+    ],
+    "2024": [
+     10956377,
+     18446024
+    ],
+    "2025": [
+     11209349
+    ]
+   },
+   "reportedCounts": {
+    "2021": [
+     244,
+     377,
+     393,
+     396,
+     396
+    ],
+    "2022": [
+     228,
+     355,
+     366,
+     368
+    ],
+    "2023": [
+     263,
+     417,
+     432
+    ],
+    "2024": [
+     267,
+     425
+    ],
+    "2025": [
+     258
+    ]
+   }
+  },
+  "marine": {
+   "basis": "Cumulative EUR at 31 December of each development year, accident years 2021-2025, excluding Storm Fennick",
+   "paid": {
+    "2021": [
+     5410199,
+     8092777,
+     8174600,
+     8202495,
+     8269445
+    ],
+    "2022": [
+     4040483,
+     6952893,
+     7010691,
+     7010691
+    ],
+    "2023": [
+     5127528,
+     8229489,
+     8235653
+    ],
+    "2024": [
+     8914735,
+     11882791
+    ],
+    "2025": [
+     7841848
+    ]
+   },
+   "incurred": {
+    "2021": [
+     7872833,
+     8252210,
+     8247000,
+     8247000,
+     8269445
+    ],
+    "2022": [
+     7273368,
+     7016657,
+     7010691,
+     7010691
+    ],
+    "2023": [
+     7685158,
+     8235107,
+     8235653
+    ],
+    "2024": [
+     11111971,
+     11976580
+    ],
+    "2025": [
+     10102687
+    ]
+   },
+   "reportedCounts": {
+    "2021": [
+     249,
+     264,
+     264,
+     264,
+     264
+    ],
+    "2022": [
+     255,
+     278,
+     278,
+     278
+    ],
+    "2023": [
+     301,
+     320,
+     320
+    ],
+    "2024": [
+     300,
+     319
+    ],
+    "2025": [
+     295
+    ]
+   }
+  }
+ },
+ "expenses": {
+  "staffCost": 48970000,
+  "other": {
+   "IT and software": 10100000,
+   "Premises": 3600000,
+   "Professional fees": 2600000,
+   "Regulatory levies and fees": 1700000,
+   "Marketing": 3600000,
+   "Print, post and communications": 1300000,
+   "Other": 1100000
+  },
+  "total": 72970000,
+  "allocation": {
+   "acquisition": 0.34,
+   "claimsHandling": 0.31,
+   "attributableAdmin": 0.27,
+   "nonAttributable": 0.08
+  }
+ },
+ "headcount": {
+  "asOf": "2025-12-31",
+  "byFunction": [
+   {
+    "function": "Underwriting",
+    "dublin": 58,
+    "cork": 6,
+    "rotterdam": 10,
+    "total": 74,
+    "averageCostPerFte": 96000,
+    "hires2025": 9,
+    "leavers2025": 7
+   },
+   {
+    "function": "Claims",
+    "dublin": 22,
+    "cork": 176,
+    "rotterdam": 30,
+    "total": 228,
+    "averageCostPerFte": 64000,
+    "hires2025": 41,
+    "leavers2025": 37
+   },
+   {
+    "function": "Distribution and customer service",
+    "dublin": 88,
+    "cork": 18,
+    "rotterdam": 6,
+    "total": 112,
+    "averageCostPerFte": 56000,
+    "hires2025": 26,
+    "leavers2025": 24
+   },
+   {
+    "function": "Finance",
+    "dublin": 37,
+    "cork": 0,
+    "rotterdam": 4,
+    "total": 41,
+    "averageCostPerFte": 92000,
+    "hires2025": 5,
+    "leavers2025": 4
+   },
+   {
+    "function": "Actuarial",
+    "dublin": 18,
+    "cork": 0,
+    "rotterdam": 0,
+    "total": 18,
+    "averageCostPerFte": 118000,
+    "hires2025": 3,
+    "leavers2025": 2
+   },
+   {
+    "function": "Risk, compliance and internal audit",
+    "dublin": 20,
+    "cork": 0,
+    "rotterdam": 2,
+    "total": 22,
+    "averageCostPerFte": 104000,
+    "hires2025": 4,
+    "leavers2025": 3
+   },
+   {
+    "function": "Information technology",
+    "dublin": 86,
+    "cork": 6,
+    "rotterdam": 4,
+    "total": 96,
+    "averageCostPerFte": 101000,
+    "hires2025": 14,
+    "leavers2025": 11
+   },
+   {
+    "function": "People",
+    "dublin": 12,
+    "cork": 2,
+    "rotterdam": 0,
+    "total": 14,
+    "averageCostPerFte": 79000,
+    "hires2025": 2,
+    "leavers2025": 2
+   },
+   {
+    "function": "Executive office",
+    "dublin": 11,
+    "cork": 0,
+    "rotterdam": 1,
+    "total": 12,
+    "averageCostPerFte": 168000,
+    "hires2025": 1,
+    "leavers2025": 1
+   }
+  ],
+  "total": 617,
+  "hires": 105,
+  "leavers": 91
+ },
+ "reinsurance": {
+  "programme": {
+   "catastrophe": {
+    "retention": 12500000,
+    "retention2024": 10000000,
+    "hoursClause": 72,
+    "reinstatements": "one at 100% additional premium",
+    "layers": [
+     {
+      "name": "Layer 1",
+      "limit": 17500000,
+      "attachment": 12500000,
+      "rateOnLine": 0.18,
+      "premium": 3150000
+     },
+     {
+      "name": "Layer 2",
+      "limit": 30000000,
+      "attachment": 30000000,
+      "rateOnLine": 0.075,
+      "premium": 2250000
+     },
+     {
+      "name": "Layer 3",
+      "limit": 40000000,
+      "attachment": 60000000,
+      "rateOnLine": 0.032,
+      "premium": 1280000
+     }
+    ]
+   },
+   "perRisk": {
+    "lines": [
+     "commercial"
+    ],
+    "limit": 4000000,
+    "attach": 1000000,
+    "premium": 1100000
+   },
+   "motor": {
+    "layers": [
+     {
+      "limit": 1500000,
+      "attachment": 1000000,
+      "premium": 2200000
+     },
+     {
+      "limit": 7500000,
+      "attachment": 2500000,
+      "premium": 900000
+     },
+     {
+      "limit": "unlimited",
+      "attachment": 10000000,
+      "premium": 350000
+     }
+    ]
+   },
+   "liability": {
+    "lines": [
+     "liability"
+    ],
+    "limit": 4000000,
+    "attach": 1000000,
+    "premium": 850000
+   },
+   "marineQuotaShare": {
+    "lines": [
+     "marine"
+    ],
+    "share": 0.4,
+    "cedingCommission": 0.275
+   },
+   "panel": [
+    {
+     "name": "Halvard Re SE",
+     "share": 0.35,
+     "creditQualityStep": 1
+    },
+    {
+     "name": "Northcote Reinsurance Ltd",
+     "share": 0.25,
+     "creditQualityStep": 1
+    },
+    {
+     "name": "Cairnmore Re AG",
+     "share": 0.25,
+     "creditQualityStep": 2
+    },
+    {
+     "name": "Vantaa Mutual Re",
+     "share": 0.15,
+     "creditQualityStep": 2
+    }
+   ]
+  }
+ },
+ "events": {
+  "stormFennick": {
+   "name": "Storm Fennick",
+   "dates": [
+    "2025-02-03",
+    "2025-02-04"
+   ],
+   "modelledLoss": {
+    "date": "2025-02-05",
+    "low": 34000000,
+    "central": 41000000,
+    "high": 52000000,
+    "source": "catastrophe model run on the in-force exposure, the storm's footprint as observed"
+   },
+   "claims": 5239,
+   "household": 4620,
+   "commercial": 619,
+   "grossUltimate": 42360799,
+   "perRiskRecovery": 0,
+   "catastropheLayers": [
+    {
+     "name": "Layer 1",
+     "limit": 17500000,
+     "attach": 12500000,
+     "premium": 3150000,
+     "recovery": 17500000,
+     "reinstatement": 3150000
+    },
+    {
+     "name": "Layer 2",
+     "limit": 30000000,
+     "attach": 30000000,
+     "premium": 2250000,
+     "recovery": 12360799,
+     "reinstatement": 927060
+    },
+    {
+     "name": "Layer 3",
+     "limit": 40000000,
+     "attach": 60000000,
+     "premium": 1280000,
+     "recovery": 0,
+     "reinstatement": 0
+    }
+   ],
+   "catastropheRecovery": 29860799,
+   "reinstatementPremium": 4077060,
+   "netCost": 16577060,
+   "byCounty": {
+    "Galway": {
+     "claims": 1028,
+     "gross": 8173010
+    },
+    "Mayo": {
+     "claims": 733,
+     "gross": 6422282
+    },
+    "Clare": {
+     "claims": 827,
+     "gross": 7526601
+    },
+    "Kerry": {
+     "claims": 918,
+     "gross": 7734675
+    },
+    "Cork": {
+     "claims": 974,
+     "gross": 7249859
+    },
+    "Limerick": {
+     "claims": 445,
+     "gross": 3224616
+    },
+    "Sligo": {
+     "claims": 314,
+     "gross": 2029755
+    }
+   },
+   "estimates": [
+    {
+     "date": "2025-02-14",
+     "grossEstimate": 48480000,
+     "reported": 3988,
+     "open": 3959,
+     "paid": 494797,
+     "incurred": 34006520,
+     "catastropheRecoveryEstimate": 35980000,
+     "reinstatementPremiumEstimate": 4540000,
+     "netEstimate": 17040000,
+     "netAfterTaxEstimate": 14910000
+    },
+    {
+     "date": "2025-03-31",
+     "grossEstimate": 43740000,
+     "reported": 5237,
+     "open": 3008,
+     "paid": 16914676,
+     "incurred": 42689487,
+     "catastropheRecoveryEstimate": 31240000,
+     "reinstatementPremiumEstimate": 4180000,
+     "netEstimate": 16680000,
+     "netAfterTaxEstimate": 14600000
+    },
+    {
+     "date": "2025-06-30",
+     "grossEstimate": 42020000,
+     "reported": 5239,
+     "open": 591,
+     "paid": 36698225,
+     "incurred": 41868207,
+     "catastropheRecoveryEstimate": 29520000,
+     "reinstatementPremiumEstimate": 4050000,
+     "netEstimate": 16550000,
+     "netAfterTaxEstimate": 14480000
+    },
+    {
+     "date": "2025-09-30",
+     "grossEstimate": 41540000,
+     "reported": 5239,
+     "open": 181,
+     "paid": 39106111,
+     "incurred": 41488450,
+     "catastropheRecoveryEstimate": 29040000,
+     "reinstatementPremiumEstimate": 4020000,
+     "netEstimate": 16520000,
+     "netAfterTaxEstimate": 14450000
+    },
+    {
+     "date": "2025-12-31",
+     "grossEstimate": 42360000,
+     "reported": 5239,
+     "open": 65,
+     "paid": 40207787,
+     "incurred": 41530195,
+     "catastropheRecoveryEstimate": 29860000,
+     "reinstatementPremiumEstimate": 4080000,
+     "netEstimate": 16580000,
+     "netAfterTaxEstimate": 14500000
+    }
+   ],
+   "largest": [
+    {
+     "claim": "KM-COM-2025-000132",
+     "county": "Clare",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 585482
+    },
+    {
+     "claim": "KM-COM-2025-000168",
+     "county": "Cork",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 448601
+    },
+    {
+     "claim": "KM-COM-2025-000367",
+     "county": "Limerick",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 412022
+    },
+    {
+     "claim": "KM-COM-2025-000167",
+     "county": "Mayo",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 392003
+    },
+    {
+     "claim": "KM-COM-2025-000324",
+     "county": "Galway",
+     "cause": "Storm damage",
+     "grossIncurred": 376889
+    },
+    {
+     "claim": "KM-COM-2025-000245",
+     "county": "Kerry",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 361714
+    },
+    {
+     "claim": "KM-COM-2025-000475",
+     "county": "Clare",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 314172
+    },
+    {
+     "claim": "KM-COM-2025-000136",
+     "county": "Kerry",
+     "cause": "Storm damage",
+     "grossIncurred": 290201
+    },
+    {
+     "claim": "KM-COM-2025-000243",
+     "county": "Mayo",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 278220
+    },
+    {
+     "claim": "KM-COM-2025-000244",
+     "county": "Clare",
+     "cause": "Storm damage: roof and building",
+     "grossIncurred": 268402
+    },
+    {
+     "claim": "KM-COM-2025-000703",
+     "county": "Mayo",
+     "cause": "Storm damage",
+     "grossIncurred": 252513
+    }
+   ]
+  },
+  "rotterdamContainerFire": {
+   "date": "2025-08-19",
+   "claim": "KM-MAR-2025-000204",
+   "gross": 3412500,
+   "quotaShareRecovery": 1365000,
+   "net": 2047500,
+   "place": "Port of Rotterdam (UN/LOCODE NLRTM)"
+  }
+ },
+ "projectLarch": {
+  "bac": 18400,
+  "start": "2024-04",
+  "plannedEnd": "2026-03",
+  "months": [
+   {
+    "month": "2025-01",
+    "pv": 7430,
+    "ev": 6961,
+    "ac": 7369,
+    "cpi": 0.94,
+    "spi": 0.94,
+    "eac": 19479
+   },
+   {
+    "month": "2025-02",
+    "pv": 8362,
+    "ev": 7799,
+    "ac": 8308,
+    "cpi": 0.94,
+    "spi": 0.93,
+    "eac": 19600
+   },
+   {
+    "month": "2025-03",
+    "pv": 9303,
+    "ev": 8647,
+    "ac": 9257,
+    "cpi": 0.93,
+    "spi": 0.93,
+    "eac": 19699
+   },
+   {
+    "month": "2025-04",
+    "pv": 10256,
+    "ev": 9466,
+    "ac": 10174,
+    "cpi": 0.93,
+    "spi": 0.92,
+    "eac": 19778
+   },
+   {
+    "month": "2025-05",
+    "pv": 11218,
+    "ev": 10293,
+    "ac": 11101,
+    "cpi": 0.93,
+    "spi": 0.92,
+    "eac": 19844
+   },
+   {
+    "month": "2025-06",
+    "pv": 12149,
+    "ev": 11094,
+    "ac": 11999,
+    "cpi": 0.92,
+    "spi": 0.91,
+    "eac": 19899
+   },
+   {
+    "month": "2025-07",
+    "pv": 13060,
+    "ev": 11878,
+    "ac": 12876,
+    "cpi": 0.92,
+    "spi": 0.91,
+    "eac": 19946
+   },
+   {
+    "month": "2025-08",
+    "pv": 13950,
+    "ev": 12643,
+    "ac": 13733,
+    "cpi": 0.92,
+    "spi": 0.91,
+    "eac": 19986
+   },
+   {
+    "month": "2025-09",
+    "pv": 14799,
+    "ev": 13402,
+    "ac": 14550,
+    "cpi": 0.92,
+    "spi": 0.91,
+    "eac": 19977
+   },
+   {
+    "month": "2025-10",
+    "pv": 15606,
+    "ev": 14124,
+    "ac": 15328,
+    "cpi": 0.92,
+    "spi": 0.91,
+    "eac": 19968
+   },
+   {
+    "month": "2025-11",
+    "pv": 16351,
+    "ev": 14790,
+    "ac": 16045,
+    "cpi": 0.92,
+    "spi": 0.9,
+    "eac": 19961
+   },
+   {
+    "month": "2025-12",
+    "pv": 17013,
+    "ev": 15383,
+    "ac": 16683,
+    "cpi": 0.92,
+    "spi": 0.9,
+    "eac": 19956
+   }
+  ]
+ },
+ "solvency": {
+  "2024": {
+   "ownFunds": 243404781,
+   "scr": 101093880,
+   "mcr": 42457106,
+   "solvencyRatio": 2.4077,
+   "mcrRatio": 5.733,
+   "technicalProvisions": 273359529,
+   "riskMargin": 9705607,
+   "bestEstimateNet": 258740072,
+   "reinsuranceRecoverables": 4913850,
+   "scrModules": {
+    "nonLifeUnderwriting": 88158539,
+    "premiumAndReserve": 82070310,
+    "catastrophe": 17657849,
+    "naturalCatastrophe": 16296000,
+    "manMadeCatastrophe": 6800000,
+    "market": 24065249,
+    "counterpartyDefault": 4199277,
+    "basicScr": 99248211,
+    "operational": 8585261,
+    "lossAbsorbingCapacityOfDeferredTaxes": -6739592
+   },
+   "windstorm1in200Gross": 88000000,
+   "mcrLinear": 42457106,
+   "balanceSheet": {
+    "intangibleAssets": 0,
+    "propertyPlantAndEquipmentForOwnUse": 17100000,
+    "governmentBonds": 258301005,
+    "corporateBonds": 187045555,
+    "collectiveInvestmentUndertakings": 31635500,
+    "reinsuranceRecoverables": 4913850,
+    "cashAndCashEquivalents": 49885780,
+    "otherAssets": 15300000,
+    "totalAssets": 564181689,
+    "technicalProvisionsNonLife": 273359529,
+    "bestEstimate": 263653921,
+    "riskMargin": 9705607,
+    "deferredTaxLiabilities": -1582620,
+    "financialLiabilities": 15600000,
+    "otherLiabilities": 33400000,
+    "totalLiabilities": 320776909,
+    "excessOfAssetsOverLiabilities": 243404781
+   },
+   "bestEstimateByLine": {
+    "motor": {
+     "claimsProvision": 95188536,
+     "premiumProvision": 50185038,
+     "reinsuranceRecoverable": 29932
+    },
+    "household": {
+     "claimsProvision": 4868765,
+     "premiumProvision": 21768232,
+     "reinsuranceRecoverable": 0
+    },
+    "commercial": {
+     "claimsProvision": 15786840,
+     "premiumProvision": 18148683,
+     "reinsuranceRecoverable": 721095
+    },
+    "liability": {
+     "claimsProvision": 37978711,
+     "premiumProvision": 11410493,
+     "reinsuranceRecoverable": 835373
+    },
+    "marine": {
+     "claimsProvision": 2525648,
+     "premiumProvision": 5792976,
+     "reinsuranceRecoverable": 3327450
+    }
+   }
+  },
+  "2025": {
+   "ownFunds": 229280788,
+   "scr": 108559732,
+   "mcr": 45470569,
+   "solvencyRatio": 2.112,
+   "mcrRatio": 5.0424,
+   "technicalProvisions": 305380087,
+   "riskMargin": 10580567,
+   "bestEstimateNet": 284482920,
+   "reinsuranceRecoverables": 10316600,
+   "scrModules": {
+    "nonLifeUnderwriting": 95490787,
+    "premiumAndReserve": 88457623,
+    "catastrophe": 20108649,
+    "naturalCatastrophe": 18924000,
+    "manMadeCatastrophe": 6800000,
+    "market": 24586980,
+    "counterpartyDefault": 4489373,
+    "basicScr": 106775294,
+    "operational": 9021754,
+    "lossAbsorbingCapacityOfDeferredTaxes": -7237315
+   },
+   "windstorm1in200Gross": 92000000,
+   "mcrLinear": 45470569,
+   "balanceSheet": {
+    "intangibleAssets": 0,
+    "propertyPlantAndEquipmentForOwnUse": 16400000,
+    "governmentBonds": 264608940,
+    "corporateBonds": 191613371,
+    "collectiveInvestmentUndertakings": 32220757,
+    "reinsuranceRecoverables": 10316600,
+    "cashAndCashEquivalents": 50672779,
+    "otherAssets": 16800000,
+    "totalAssets": 582632447,
+    "technicalProvisionsNonLife": 305380087,
+    "bestEstimate": 294799520,
+    "riskMargin": 10580567,
+    "deferredTaxLiabilities": -2128428,
+    "financialLiabilities": 14200000,
+    "otherLiabilities": 35900000,
+    "totalLiabilities": 353351659,
+    "excessOfAssetsOverLiabilities": 229280788
+   },
+   "bestEstimateByLine": {
+    "motor": {
+     "claimsProvision": 110298831,
+     "premiumProvision": 56697376,
+     "reinsuranceRecoverable": 317803
+    },
+    "household": {
+     "claimsProvision": 6118528,
+     "premiumProvision": 23427125,
+     "reinsuranceRecoverable": 1758264
+    },
+    "commercial": {
+     "claimsProvision": 17539943,
+     "premiumProvision": 19579731,
+     "reinsuranceRecoverable": 4214019
+    },
+    "liability": {
+     "claimsProvision": 40104925,
+     "premiumProvision": 12280053,
+     "reinsuranceRecoverable": 525312
+    },
+    "marine": {
+     "claimsProvision": 2862887,
+     "premiumProvision": 5890119,
+     "reinsuranceRecoverable": 3501202
+    }
+   }
+  }
+ },
+ "premiumsClaimsExpensesByLob": {
+  "2025": {
+   "motorVehicleLiabilityShareOfMotorClaims": 0.6774,
+   "motorVehicleLiabilityShareOfMotorPremium": 0.55,
+   "lines": {
+    "Motor vehicle liability insurance": {
+     "premiumsWrittenGross": 74776673,
+     "premiumsWrittenReinsurersShare": 1897500,
+     "premiumsEarnedGross": 71933310,
+     "premiumsEarnedReinsurersShare": 1897500,
+     "claimsIncurredGross": 63069019,
+     "claimsIncurredReinsurersShare": 207570,
+     "expensesIncurred": 18150889
+    },
+    "Other motor insurance": {
+     "premiumsWrittenGross": 61180915,
+     "premiumsWrittenReinsurersShare": 1552500,
+     "premiumsEarnedGross": 58854527,
+     "premiumsEarnedReinsurersShare": 1552500,
+     "claimsIncurredGross": 30041037,
+     "claimsIncurredReinsurersShare": 98870,
+     "expensesIncurred": 14850728
+    },
+    "Marine, aviation and transport insurance": {
+     "premiumsWrittenGross": 17800000,
+     "premiumsWrittenReinsurersShare": 5047275,
+     "premiumsEarnedGross": 17404395,
+     "premiumsEarnedReinsurersShare": 5047275,
+     "claimsIncurredGross": 11163774,
+     "claimsIncurredReinsurersShare": 4466636,
+     "expensesIncurred": 6889171
+    },
+    "Fire and other damage to property insurance": {
+     "premiumsWrittenGross": 122400000,
+     "premiumsWrittenReinsurersShare": 11857060,
+     "premiumsEarnedGross": 119679660,
+     "premiumsEarnedReinsurersShare": 11857060,
+     "claimsIncurredGross": 112118811,
+     "claimsIncurredReinsurersShare": 37292146,
+     "expensesIncurred": 37743038
+    },
+    "General liability insurance": {
+     "premiumsWrittenGross": 33600000,
+     "premiumsWrittenReinsurersShare": 850000,
+     "premiumsEarnedGross": 32853240,
+     "premiumsEarnedReinsurersShare": 850000,
+     "claimsIncurredGross": 18926596,
+     "claimsIncurredReinsurersShare": -263821,
+     "expensesIncurred": 12182947
+    }
+   }
+  }
+ },
+ "narrative": {
+  "boardMeetings2025": [
+   "2025-02-17 (extraordinary: Storm Fennick)",
+   "2025-03-27 (FY2024 accounts)",
+   "2025-06-26",
+   "2025-10-23 (ORSA approved)",
+   "2025-12-11 (2026 plan and budget)"
+  ],
+  "interimDividendProposedBeforeStorm": 6000000,
+  "stormDesk": {
+   "opened": "2025-02-04",
+   "closed": "2025-04-30",
+   "staff": 38,
+   "fromDublin": 14,
+   "lossAdjusterFirms": [
+    "Harrow & Keel Loss Adjusters Ltd",
+    "Corrstown Claims Services Ltd",
+    "Ennis Building Surveys Ltd"
+   ],
+   "lossAdviceToReinsurers": "2025-02-20"
+  },
+  "siuRing": {
+   "identified": "2025-04-09",
+   "referredToGarda": "2025-04-23",
+   "claims": 14,
+   "claimedGross": 612400,
+   "declined": 14,
+   "policiesCancelled": 9
+  },
+  "motorPricing": {
+   "reviewedByUnderwritingCommittee": "2025-05-21",
+   "rateChange": 0.045,
+   "effective": "2025-07-01",
+   "plan2026RateChange": 0.03
+  },
+  "dataBreach": {
+   "discovered": "2025-06-11",
+   "notifiedToDpc": "2025-06-13",
+   "customersAffected": 1186,
+   "supplier": "Lettergrove Mailing Services Ltd",
+   "cause": "A mail-merge file misaligned after a template change, so that renewal notices went to the address of the next customer in the batch",
+   "dataCategories": [
+    "name",
+    "postal address",
+    "policy number",
+    "renewal premium",
+    "vehicle registration (motor)"
+   ],
+   "customersInformed": "2025-06-17",
+   "dpcReference": "BN-2025-0611-KM (fictional)"
+  },
+  "rotterdamFire": {
+   "insured": "Klaverstraat Electronics B.V.",
+   "surveyor": "Maasdelta Surveyors B.V.",
+   "cause": "Lithium-ion batteries misdeclared as general cargo in a neighbouring container",
+   "terminal": "a container terminal in the Waalhaven, Port of Rotterdam",
+   "subrogation": "against the shipper of the misdeclared container"
+  },
+  "corkRestructuring": {
+   "announced": "2025-09-08",
+   "consultationEnds": "2025-10-08",
+   "rolesAffected": 23,
+   "voluntaryRedundancies": 9,
+   "teams": [
+    "Fast track",
+    "Core claims",
+    "Complex and large loss",
+    "Litigation"
+   ]
+  },
+  "projectLarch": {
+   "vendor": "Tessellate Core Systems Ltd",
+   "goLivePlanned": "2026-03",
+   "goLiveRevised": "2026-06"
+  },
+  "plan2026": {
+   "grossWrittenPremium": 334000000,
+   "combinedRatio": 0.965,
+   "solvencyTargetRange": [
+    1.6,
+    2
+   ],
+   "catastropheRetention": 15000000,
+   "catastropheRiskAdjustedRateChange": -0.025
+  }
+ },
+ "checks": "balance sheets balance; trial balances net to zero; triangles' latest diagonals equal the register at 31 December 2025; storm recovery equals the layers' arithmetic",
+ "extracts": {
+  "complaints2025": {
+   "total": 342,
+   "byCategory": {
+    "Claims: delay in settlement": 98,
+    "Claims: amount offered": 83,
+    "Claims: declined": 46,
+    "Renewal premium increase": 43,
+    "Cancellation and refund": 24,
+    "Customer service": 22,
+    "Data protection: misdirected renewal notice": 14,
+    "Policy terms not explained": 12
+   },
+   "upheldOrPartly": 242,
+   "over40Days": 41
+  },
+  "brokers": [
+   {
+    "name": "Ardfinnan Insurance Brokers Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Corrib Risk Partners Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Slaney Commercial Brokers Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Bluestack Insurances Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Lough Derg Brokers Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Ferrycarrig Insurance Services Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Dunmore Brokerage DAC",
+    "country": "IE"
+   },
+   {
+    "name": "Ballyhoura Brokers Ltd",
+    "country": "IE"
+   },
+   {
+    "name": "Nieuwe Maas Assuradeuren B.V.",
+    "country": "NL"
+   },
+   {
+    "name": "Waalhaven Cargo Verzekeringen B.V.",
+    "country": "NL"
+   },
+   {
+    "name": "Delfshaven Makelaardij B.V.",
+    "country": "NL"
+   }
+  ],
+  "paymentRun20251215": {
+   "payments": 40,
+   "total": 815710.18
+  },
+  "marineBordereau2025Q3": {
+   "declarations": 64,
+   "sumInsured": 12189700,
+   "premium": 20173.02
+  }
+ }
+}

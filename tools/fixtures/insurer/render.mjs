@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Renders Kestrelmoor's shared drive: each written document (fixtures/insurer/docs/**/*.md) as the file its front matter
+// names, and the records the company keeps as data, drawn from the world (fixtures/insurer/world): the trial balance,
+// the claims triangles, the large claims and complaints registers, the broker commission statement, the marine cargo
+// bordereau, the headcount, Project Larch's earned value, the claims payment run as an ISO 20022 pain.001.001.09 file,
+// and the Solvency II disclosure templates (tools/fixtures/insurer/qrt.mjs).
+//
+//   node tools/fixtures/insurer/render.mjs [dir]      default build/insurer
+//
+// <dir>/Kestrelmoor Insurance DAC/ is the folder to open in fuzzydocs; <dir>/registry/ holds the data office's schema
+// (schema-syscat.csv, schema.json) and sensitive columns (sensitive.json, sensitive.csv), to open in its settings.
+
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { docx, pptx, writeFolder, xlsx } from "../make.mjs";
+import { pdf } from "../pdf.mjs";
+import { parse } from "./check.mjs";
+import { SERVERS, serverDdl } from "./databases.mjs";
+import { qrtSheets } from "./qrt.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(here, "..", "..", "..", "fixtures", "insurer");
+const COMPANY = "Kestrelmoor Insurance DAC";
+
+/* Markdown, the subset the writers use, as blocks: headings, paragraphs, list items, tables */
+const plain = (s) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1$2").replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => plain(c.trim()));
+function blocks(body) {
+  const lines = body.replace(/\r\n/g, "\n").split("\n"), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (h) { out.push([h[1].length === 1 ? "h1" : h[1].length === 2 ? "h2" : "h3", plain(h[2])]); continue; }
+    if (/^\s*\|/.test(line)) {
+      const rows = [];
+      for (; i < lines.length && /^\s*\|/.test(lines[i]); i++) if (!/^\s*\|?\s*:?-{2,}/.test(lines[i])) rows.push(cells(lines[i]));
+      i--;
+      out.push(["table", rows]);
+      continue;
+    }
+    const li = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(line);
+    if (li) { out.push(["li", plain(li[1])]); continue; }
+    const para = [line.trim()];
+    for (; i + 1 < lines.length && lines[i + 1].trim() && !/^(#{1,6}\s|\s*\||\s*(?:[-*]|\d+[.)])\s)/.test(lines[i + 1]); i++) para.push(lines[i + 1].trim());
+    out.push(["p", plain(para.join(" "))]);
+  }
+  return out;
+}
+
+/** A presentation: the title slide from the document's title, then each `##` a slide. */
+function slidesOf(meta, bs) {
+  const slides = [{ title: meta.title, bullets: [`${meta.author}`, `${meta.audience} · ${meta.date}`] }];
+  for (const b of bs) {
+    if (b[0] === "h1") continue;
+    if (b[0] === "h2") { slides.push({ title: b[1], bullets: [] }); continue; }
+    const s = slides[slides.length - 1];
+    if (b[0] === "table") s.table = b[1];
+    else if (b[0] === "p" && /^Notes:/i.test(b[1])) s.notes = b[1].replace(/^Notes:\s*/i, "");
+    else s.bullets.push(b[1]);
+  }
+  return slides;
+}
+
+/** A PDF: the blocks laid out in lines of Helvetica 12 pt, 50 lines a page; tables as aligned columns. */
+function pagesOf(meta, bs) {
+  const width = 88, lines = [];
+  const wrap = (text, indent = "") => { const words = text.split(/\s+/); let cur = indent; for (const w of words) { if ((cur + w).length > width && cur.trim()) { lines.push(cur.trimEnd()); cur = indent + "  ".slice(0, indent ? 2 : 0); } cur += w + " "; } if (cur.trim()) lines.push(cur.trimEnd()); };
+  for (const b of bs) {
+    if (b[0] === "h1" || b[0] === "h2" || b[0] === "h3") { if (lines.length) lines.push(""); wrap(b[0] === "h1" ? b[1].toUpperCase() : b[1]); lines.push(""); continue; }
+    if (b[0] === "li") { wrap("- " + b[1], ""); continue; }
+    if (b[0] === "table") {
+      const n = Math.max(...b[1].map((r) => r.length)), w = Array.from({ length: n }, (_x, c) => Math.min(28, Math.max(...b[1].map((r) => (r[c] || "").length))));
+      for (const r of b[1]) lines.push(r.map((c, j) => (c || "").slice(0, w[j]).padEnd(w[j])).join("  ").trimEnd());
+      lines.push("");
+      continue;
+    }
+    wrap(b[1]); lines.push("");
+  }
+  const pages = [];
+  for (let i = 0; i < lines.length; i += 50) pages.push(lines.slice(i, i + 50));
+  return pdf(pages, { title: meta.title, author: meta.author, compress: true });
+}
+
+/** A workbook from a document: each `##` a sheet, its first table the sheet's rows; numbers as numbers. */
+const cellValue = (c) => { const t = String(c).trim(); if (/^-?[\d,]+(\.\d+)?$/.test(t) && !/^0\d/.test(t)) return Number(t.replace(/,/g, "")); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return { date: t }; return t; };
+function sheetsOf(bs) {
+  const sheets = [];
+  let name = "Sheet1";
+  for (const b of bs) {
+    if (b[0] === "h2") name = b[1].slice(0, 31).replace(/[\\/?*[\]:]/g, " ");
+    if (b[0] === "table") sheets.push([name, b[1].map((r, i) => (i === 0 ? r : r.map(cellValue)))]);
+  }
+  return sheets.length ? sheets : [["Sheet1", [["(empty)"]]]];
+}
+
+const metaOf = (meta) => ({ title: meta.title, creator: meta.author.split(",")[0], created: `${meta.date}T09:00:00Z`, modified: `${meta.date}T17:30:00Z`, subject: meta.audience });
+
+/** A written document as its file. */
+function renderDoc(file) {
+  const { meta, body } = parse(readFileSync(file, "utf8"));
+  const bs = blocks(body), m = metaOf(meta);
+  const make = {
+    docx: () => docx(bs, m),
+    pptx: () => pptx(slidesOf(meta, bs), m),
+    pdf: () => pagesOf(meta, bs),
+    xlsx: () => xlsx(sheetsOf(bs), m),
+    txt: () => Buffer.from(body.replace(/^\n+/, "")),
+    md: () => Buffer.from(body.replace(/^\n+/, "")),
+    sql: () => Buffer.from(body.replace(/^\n+/, "")),
+  }[meta.render];
+  return [meta.path, make];
+}
+
+/* the records kept as data */
+const csvRows = (text) => text.trim().split("\n").map((line) => { const out = []; let cur = "", q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === ",") { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; });
+const table = (name) => readFileSync(path.join(ROOT, "world", "tables", name), "utf8");
+const sheet = (name, text) => [name, csvRows(text).map((r, i) => (i === 0 ? r : r.map(cellValue)))];
+const xmlEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The claims payment run as the bank receives it: ISO 20022 pain.001.001.09, as the EPC's SCT guidelines use it. */
+function pain001(run) {
+  const tx = run.payments.map((p) => `      <CdtTrfTxInf>
+        <PmtId><EndToEndId>${xmlEsc(p.endToEndId)}</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="EUR">${p.amount.toFixed(2)}</InstdAmt></Amt>
+        <CdtrAgt><FinInstnId><BICFI>${p.bic}</BICFI></FinInstnId></CdtrAgt>
+        <Cdtr><Nm>${xmlEsc(p.payee)}</Nm></Cdtr>
+        <CdtrAcct><Id><IBAN>${p.iban}</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>${xmlEsc(`Claim ${p.claim} settlement`)}</Ustrd></RmtInf>
+      </CdtTrfTxInf>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>${run.messageId}</MsgId>
+      <CreDtTm>${run.created}</CreDtTm>
+      <NbOfTxs>${run.count}</NbOfTxs>
+      <CtrlSum>${run.controlSum.toFixed(2)}</CtrlSum>
+      <InitgPty><Nm>${xmlEsc(run.debtor)}</Nm></InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>${run.messageId}-01</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <NbOfTxs>${run.count}</NbOfTxs>
+      <CtrlSum>${run.controlSum.toFixed(2)}</CtrlSum>
+      <PmtTpInf><SvcLvl><Cd>SEPA</Cd></SvcLvl></PmtTpInf>
+      <ReqdExctnDt><Dt>${run.requestedExecution}</Dt></ReqdExctnDt>
+      <Dbtr><Nm>${xmlEsc(run.debtor)}</Nm></Dbtr>
+      <DbtrAcct><Id><IBAN>${run.debtorIban}</IBAN></Id></DbtrAcct>
+      <DbtrAgt><FinInstnId><BICFI>${run.debtorBic}</BICFI></FinInstnId></DbtrAgt>
+      <ChrgBr>SLEV</ChrgBr>
+${tx}
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>
+`;
+}
+
+function records() {
+  const facts = JSON.parse(readFileSync(path.join(ROOT, "world", "facts.json"), "utf8"));
+  const run = JSON.parse(readFileSync(path.join(ROOT, "world", "payment_run_2025-12-15.json"), "utf8"));
+  const LINES = ["motor", "household", "commercial", "liability", "marine"];
+  const by = (creator, date, title) => ({ title, creator, created: `${date}T09:00:00Z`, modified: `${date}T17:30:00Z` });
+  return [
+    ["02 Finance/General ledger/Trial balance 2025-12-31.csv", () => Buffer.from(table("trial_balance_2025.csv"))],
+    ["02 Finance/Gross written premium by month 2025.xlsx", () => xlsx([sheet("GWP by month", table("gwp_by_month_2025.csv"))], by("Brian Treacy", "2026-01-09", "Gross written premium by month 2025"))],
+    ["02 Finance/Solvency II/SFCR 2025 - public disclosure templates.xlsx", () => xlsx(qrtSheets(facts, 2025), by("Deirdre Folan", "2026-04-02", "Solvency and Financial Condition Report 2025: quantitative templates (EUR thousands)"))],
+    ["03 Actuarial/Claims triangles 2025-12-31.xlsx", () => xlsx(LINES.flatMap((k) => ["paid", "incurred"].map((kind) => sheet(`${facts.portfolios[2025][k].name.slice(0, 20)} ${kind}`, table(`triangle_${k}_${kind}.csv`)))), by("Dr Padraig Lennon", "2026-01-14", "Claims development triangles at 31 December 2025, excluding Storm Fennick"))],
+    ["05 Claims/Large claims register 2025.xlsx", () => xlsx([sheet("Large claims", table("large_claims_2025.csv"))], by("Ronan Tierney", "2026-01-08", "Large claims (gross incurred of EUR 250,000 or more)"))],
+    ["05 Claims/Claims notified by month 2025.csv", () => Buffer.from(table("claims_notified_by_month_2025.csv"))],
+    ["05 Claims/Storm Fennick/Storm Fennick claims by county.csv", () => Buffer.from(table("storm_fennick_by_county.csv"))],
+    ["05 Claims/Payments/2025-12-15 SEPA payment run KM-PAY-20251215-001.xml", () => Buffer.from(pain001(run))],
+    ["07 Risk and compliance/Complaints register 2025.xlsx", () => xlsx([sheet("Complaints 2025", table("complaints_register_2025.csv"))], by("Eimear Gaskin", "2026-01-12", "Complaints register 2025"))],
+    ["08 People/Headcount 31 December 2025.xlsx", () => xlsx([sheet("Headcount", table("headcount_2025.csv"))], by("Gráinne Hollis", "2026-01-06", "Headcount by function and location, 31 December 2025"))],
+    ["09 IT and data/Project Larch/Project Larch earned value 2025.csv", () => Buffer.from(table("project_larch_evm.csv"))],
+    ["10 Distribution and products/Broker commission statement 2025 Q4.csv", () => Buffer.from(table("broker_commission_statement_2025Q4.csv"))],
+    ["11 Netherlands branch/Marine cargo bordereau 2025 Q3.csv", () => Buffer.from(table("marine_bordereau_2025Q3.csv"))],
+    /* each server's DDL as its DBA exported it; the mart's is the Data Governance Lead's own document */
+    ...Object.entries(SERVERS).filter(([name]) => name !== "KMMART01").map(([name, sv]) => [`09 IT and data/Database DDL/${name} (${sv.dialect}).sql`, () => Buffer.from(serverDdl(name, "Database Administration", "2025-12-31") + "\n")]),
+  ];
+}
+
+const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = path.join(dir, n); return statSync(p).isDirectory() ? walk(p) : n.endsWith(".md") ? [p] : []; });
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const out = path.resolve(process.argv[2] || path.join(here, "..", "..", "..", "build", "insurer"));
+  const docsDir = path.join(ROOT, "docs");
+  const written = (() => { try { return walk(docsDir).map(renderDoc); } catch (e) { if (e.code === "ENOENT") return []; throw e; } })();
+  const all = [...written, ...records()].map(([p, make]) => [path.join(COMPANY, p), make]);
+  /* the data office's registry beside the folder: the schema and the sensitive columns, for the page's settings */
+  for (const f of ["schema-syscat.csv", "schema.json", "sensitive.json", "sensitive.csv"]) all.push([path.join("registry", f), () => readFileSync(path.join(ROOT, "world", "registry", f))]);
+  writeFolder(out, all);
+  console.log(`wrote ${written.length} documents and ${all.length - written.length} records under ${path.relative(process.cwd(), path.join(out, COMPANY)) || out}`);
+}

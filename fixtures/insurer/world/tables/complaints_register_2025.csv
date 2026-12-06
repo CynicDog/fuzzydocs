@@ -1,0 +1,343 @@
+complaint_reference,received,category,portfolio,channel,acknowledged,final_response,days_to_resolve,outcome,referred_to_fspo_eligible
+KM-CMP-25-0083,2025-01-01,Cancellation and refund,Private motor,Email,2025-01-06,2025-01-22,21,Upheld,No
+KM-CMP-25-0195,2025-01-01,Claims: delay in settlement,SME liability,Phone,2025-01-06,2025-01-08,7,Upheld,No
+KM-CMP-25-0335,2025-01-01,Claims: delay in settlement,Household,Phone,2025-01-06,2025-01-14,13,Upheld,No
+KM-CMP-25-0024,2025-01-03,Renewal premium increase,Household,Letter,2025-01-08,2025-01-21,18,Partially upheld,No
+KM-CMP-25-0162,2025-01-03,Cancellation and refund,SME liability,Web form,2025-01-08,2025-01-18,15,Not upheld,No
+KM-CMP-25-0228,2025-01-06,Claims: delay in settlement,SME liability,Phone,2025-01-11,2025-02-19,44,Upheld,Yes
+KM-CMP-25-0110,2025-01-07,Claims: declined,Private motor,Web form,2025-01-12,2025-01-16,9,Not upheld,No
+KM-CMP-25-0305,2025-01-08,Renewal premium increase,Commercial property,Web form,2025-01-13,2025-02-06,29,Upheld,No
+KM-CMP-25-0163,2025-01-09,Claims: delay in settlement,Commercial property,Email,2025-01-14,2025-02-11,33,Upheld,No
+KM-CMP-25-0102,2025-01-10,Claims: delay in settlement,Household,Web form,2025-01-15,2025-01-29,19,Partially upheld,No
+KM-CMP-25-0170,2025-01-10,Claims: delay in settlement,Household,Email,2025-01-15,2025-02-02,23,Upheld,No
+KM-CMP-25-0304,2025-01-12,Claims: delay in settlement,Private motor,Email,2025-01-17,2025-01-21,9,Upheld,No
+KM-CMP-25-0257,2025-01-14,Policy terms not explained,Household,Email,2025-01-19,2025-02-02,19,Not upheld,No
+KM-CMP-25-0285,2025-01-14,Claims: amount offered,Private motor,Web form,2025-01-19,2025-02-06,23,Upheld,No
+KM-CMP-25-0087,2025-01-15,Cancellation and refund,Commercial property,Phone,2025-01-20,2025-02-07,23,Partially upheld,No
+KM-CMP-25-0101,2025-01-15,Claims: declined,Private motor,Letter,2025-01-20,2025-01-30,15,Upheld,No
+KM-CMP-25-0292,2025-01-16,Renewal premium increase,Commercial property,Letter,2025-01-21,2025-01-28,12,Partially upheld,No
+KM-CMP-25-0046,2025-01-22,Renewal premium increase,Private motor,Letter,2025-01-27,2025-01-29,7,Not upheld,No
+KM-CMP-25-0238,2025-01-22,Claims: delay in settlement,Household,Phone,2025-01-27,2025-02-06,15,Upheld,No
+KM-CMP-25-0041,2025-01-24,Customer service,SME liability,Phone,2025-01-29,2025-02-18,25,Upheld,No
+KM-CMP-25-0085,2025-01-25,Renewal premium increase,SME liability,Letter,2025-01-30,2025-02-09,15,Partially upheld,No
+KM-CMP-25-0180,2025-01-25,Policy terms not explained,Household,Letter,2025-01-30,2025-02-21,27,Not upheld,No
+KM-CMP-25-0106,2025-01-27,Claims: declined,Household,Email,2025-02-01,2025-03-02,34,Upheld,No
+KM-CMP-25-0113,2025-01-28,Cancellation and refund,Household,Letter,2025-02-02,2025-03-03,34,Not upheld,No
+KM-CMP-25-0007,2025-02-01,Claims: amount offered,Household,Web form,2025-02-06,2025-02-25,24,Partially upheld,No
+KM-CMP-25-0055,2025-02-01,Claims: declined,Commercial property,Letter,2025-02-06,2025-03-16,43,Not upheld,Yes
+KM-CMP-25-0158,2025-02-01,Claims: amount offered,Household,Phone,2025-02-06,2025-02-28,27,Partially upheld,No
+KM-CMP-25-0284,2025-02-01,Customer service,Household,Email,2025-02-06,2025-02-20,19,Partially upheld,No
+KM-CMP-25-0042,2025-02-02,Claims: amount offered,SME liability,Phone,2025-02-07,2025-03-18,44,Not upheld,Yes
+KM-CMP-25-0149,2025-02-02,Claims: delay in settlement,SME liability,Web form,2025-02-07,2025-02-12,10,Not upheld,No
+KM-CMP-25-0316,2025-02-06,Claims: declined,Private motor,Phone,2025-02-11,2025-02-15,9,Partially upheld,No
+KM-CMP-25-0296,2025-02-07,Claims: declined,Household,Email,2025-02-12,2025-02-27,20,Partially upheld,No
+KM-CMP-25-0111,2025-02-08,Claims: delay in settlement,Private motor,Email,2025-02-13,2025-03-05,25,Upheld,No
+KM-CMP-25-0263,2025-02-08,Claims: delay in settlement,Household,Phone,2025-02-13,2025-02-15,7,Partially upheld,No
+KM-CMP-25-0065,2025-02-09,Claims: delay in settlement,Household,Letter,2025-02-14,2025-02-25,16,Upheld,No
+KM-CMP-25-0059,2025-02-10,Claims: amount offered,Household,Email,2025-02-15,2025-02-21,11,Partially upheld,No
+KM-CMP-25-0159,2025-02-10,Claims: amount offered,Household,Web form,2025-02-15,2025-03-15,33,Partially upheld,No
+KM-CMP-25-0009,2025-02-11,Claims: delay in settlement,Commercial property,Web form,2025-02-16,2025-03-15,32,Not upheld,No
+KM-CMP-25-0032,2025-02-13,Claims: amount offered,Private motor,Web form,2025-02-18,2025-02-21,8,Not upheld,No
+KM-CMP-25-0142,2025-02-13,Claims: delay in settlement,Household,Email,2025-02-18,2025-03-15,30,Not upheld,No
+KM-CMP-25-0310,2025-02-13,Claims: declined,Private motor,Letter,2025-02-18,2025-03-03,18,Not upheld,No
+KM-CMP-25-0033,2025-02-14,Claims: delay in settlement,Household,Web form,2025-02-19,2025-03-20,34,Upheld,No
+KM-CMP-25-0196,2025-02-14,Claims: amount offered,Private motor,Letter,2025-02-19,2025-03-11,25,Upheld,No
+KM-CMP-25-0220,2025-02-17,Claims: declined,Private motor,Email,2025-02-22,2025-02-25,8,Partially upheld,No
+KM-CMP-25-0256,2025-02-17,Claims: delay in settlement,Household,Letter,2025-02-22,2025-03-09,20,Upheld,No
+KM-CMP-25-0342,2025-02-17,Claims: amount offered,SME liability,Web form,2025-02-22,2025-03-07,18,Partially upheld,No
+KM-CMP-25-0099,2025-02-18,Claims: amount offered,Household,Letter,2025-02-23,2025-03-09,19,Upheld,No
+KM-CMP-25-0070,2025-02-19,Claims: delay in settlement,Private motor,Email,2025-02-24,2025-03-08,17,Upheld,No
+KM-CMP-25-0260,2025-02-19,Claims: delay in settlement,Private motor,Letter,2025-02-24,2025-04-02,42,Partially upheld,Yes
+KM-CMP-25-0268,2025-02-19,Claims: amount offered,Private motor,Web form,2025-02-24,2025-03-08,17,Upheld,No
+KM-CMP-25-0279,2025-02-19,Renewal premium increase,Private motor,Phone,2025-02-24,2025-03-19,28,Not upheld,No
+KM-CMP-25-0145,2025-02-20,Claims: delay in settlement,Household,Phone,2025-02-25,2025-03-04,12,Partially upheld,No
+KM-CMP-25-0320,2025-02-20,Claims: delay in settlement,Private motor,Phone,2025-02-25,2025-03-10,18,Partially upheld,No
+KM-CMP-25-0096,2025-02-21,Claims: delay in settlement,Household,Web form,2025-02-26,2025-03-13,20,Upheld,No
+KM-CMP-25-0225,2025-02-21,Claims: amount offered,SME liability,Letter,2025-02-26,2025-03-13,20,Upheld,No
+KM-CMP-25-0213,2025-02-22,Claims: amount offered,Private motor,Phone,2025-02-27,2025-03-05,11,Not upheld,No
+KM-CMP-25-0034,2025-02-23,Cancellation and refund,Commercial property,Web form,2025-02-28,2025-03-11,16,Not upheld,No
+KM-CMP-25-0187,2025-02-23,Claims: delay in settlement,Commercial property,Phone,2025-02-28,2025-03-06,11,Partially upheld,No
+KM-CMP-25-0191,2025-02-23,Claims: amount offered,Private motor,Email,2025-02-28,2025-03-19,24,Upheld,No
+KM-CMP-25-0212,2025-02-23,Claims: delay in settlement,Household,Email,2025-02-28,2025-04-01,37,Upheld,No
+KM-CMP-25-0012,2025-02-24,Customer service,Private motor,Letter,2025-03-01,2025-03-06,10,Not upheld,No
+KM-CMP-25-0283,2025-02-24,Claims: amount offered,SME liability,Phone,2025-03-01,2025-03-15,19,Upheld,No
+KM-CMP-25-0076,2025-02-25,Renewal premium increase,Private motor,Phone,2025-03-02,2025-03-14,17,Not upheld,No
+KM-CMP-25-0207,2025-02-26,Claims: amount offered,Private motor,Email,2025-03-03,2025-04-13,46,Partially upheld,Yes
+KM-CMP-25-0093,2025-02-27,Claims: delay in settlement,Household,Letter,2025-03-04,2025-03-22,23,Upheld,No
+KM-CMP-25-0227,2025-02-28,Claims: declined,Commercial property,Letter,2025-03-05,2025-03-09,9,Not upheld,No
+KM-CMP-25-0229,2025-02-28,Claims: delay in settlement,Commercial property,Web form,2025-03-05,2025-03-24,24,Upheld,No
+KM-CMP-25-0094,2025-03-01,Renewal premium increase,Private motor,Web form,2025-03-06,2025-04-17,47,Upheld,Yes
+KM-CMP-25-0006,2025-03-02,Claims: amount offered,Household,Letter,2025-03-07,2025-04-16,45,Upheld,Yes
+KM-CMP-25-0056,2025-03-02,Claims: delay in settlement,Private motor,Email,2025-03-07,2025-03-26,24,Partially upheld,No
+KM-CMP-25-0072,2025-03-02,Claims: delay in settlement,Private motor,Phone,2025-03-07,2025-03-19,17,Not upheld,No
+KM-CMP-25-0138,2025-03-02,Claims: amount offered,SME liability,Phone,2025-03-07,2025-03-31,29,Upheld,No
+KM-CMP-25-0269,2025-03-03,Claims: declined,Private motor,Email,2025-03-08,2025-03-15,12,Partially upheld,No
+KM-CMP-25-0326,2025-03-03,Claims: delay in settlement,Commercial property,Email,2025-03-08,2025-03-12,9,Partially upheld,No
+KM-CMP-25-0112,2025-03-04,Claims: amount offered,Private motor,Phone,2025-03-09,2025-03-27,23,Partially upheld,No
+KM-CMP-25-0010,2025-03-05,Claims: declined,Household,Email,2025-03-10,2025-04-24,50,Partially upheld,Yes
+KM-CMP-25-0338,2025-03-05,Claims: amount offered,Private motor,Email,2025-03-10,2025-03-19,14,Upheld,No
+KM-CMP-25-0038,2025-03-06,Claims: declined,SME liability,Phone,2025-03-11,2025-03-23,17,Not upheld,No
+KM-CMP-25-0252,2025-03-06,Claims: amount offered,SME liability,Email,2025-03-11,2025-03-30,24,Upheld,No
+KM-CMP-25-0036,2025-03-07,Claims: delay in settlement,Private motor,Letter,2025-03-12,2025-03-15,8,Upheld,No
+KM-CMP-25-0139,2025-03-07,Claims: delay in settlement,SME liability,Letter,2025-03-12,2025-03-16,9,Upheld,No
+KM-CMP-25-0234,2025-03-07,Claims: delay in settlement,Commercial property,Phone,2025-03-12,2025-03-18,11,Upheld,No
+KM-CMP-25-0015,2025-03-09,Claims: delay in settlement,Household,Web form,2025-03-14,2025-04-02,24,Partially upheld,No
+KM-CMP-25-0130,2025-03-10,Claims: delay in settlement,SME liability,Web form,2025-03-15,2025-03-28,18,Not upheld,No
+KM-CMP-25-0136,2025-03-10,Claims: amount offered,Household,Email,2025-03-15,2025-03-22,12,Not upheld,No
+KM-CMP-25-0218,2025-03-10,Claims: delay in settlement,Household,Web form,2025-03-15,2025-04-04,25,Partially upheld,No
+KM-CMP-25-0226,2025-03-10,Claims: amount offered,Private motor,Web form,2025-03-15,2025-05-11,62,Partially upheld,Yes
+KM-CMP-25-0078,2025-03-11,Claims: delay in settlement,Commercial property,Email,2025-03-16,2025-03-25,14,Partially upheld,No
+KM-CMP-25-0081,2025-03-11,Claims: delay in settlement,Private motor,Web form,2025-03-16,2025-04-01,21,Partially upheld,No
+KM-CMP-25-0223,2025-03-11,Claims: declined,Private motor,Email,2025-03-16,2025-03-21,10,Not upheld,No
+KM-CMP-25-0287,2025-03-11,Claims: delay in settlement,Private motor,Web form,2025-03-16,2025-03-25,14,Partially upheld,No
+KM-CMP-25-0340,2025-03-11,Claims: declined,Private motor,Letter,2025-03-16,2025-03-21,10,Partially upheld,No
+KM-CMP-25-0088,2025-03-12,Claims: declined,Commercial property,Phone,2025-03-17,2025-04-16,35,Partially upheld,No
+KM-CMP-25-0030,2025-03-14,Claims: delay in settlement,Household,Email,2025-03-19,2025-03-28,14,Not upheld,No
+KM-CMP-25-0315,2025-03-15,Claims: amount offered,Household,Letter,2025-03-20,2025-04-26,42,Not upheld,Yes
+KM-CMP-25-0258,2025-03-16,Claims: delay in settlement,Household,Web form,2025-03-21,2025-03-25,9,Partially upheld,No
+KM-CMP-25-0282,2025-03-16,Claims: delay in settlement,Commercial property,Letter,2025-03-21,2025-04-14,29,Partially upheld,No
+KM-CMP-25-0023,2025-03-17,Claims: delay in settlement,Household,Web form,2025-03-22,2025-04-05,19,Upheld,No
+KM-CMP-25-0114,2025-03-17,Claims: amount offered,Household,Web form,2025-03-22,2025-04-17,31,Upheld,No
+KM-CMP-25-0259,2025-03-17,Claims: delay in settlement,Household,Web form,2025-03-22,2025-04-24,38,Partially upheld,No
+KM-CMP-25-0052,2025-03-20,Claims: delay in settlement,SME liability,Web form,2025-03-25,2025-03-30,10,Not upheld,No
+KM-CMP-25-0275,2025-03-20,Claims: declined,Commercial property,Web form,2025-03-25,2025-04-06,17,Not upheld,No
+KM-CMP-25-0277,2025-03-20,Claims: delay in settlement,Commercial property,Email,2025-03-25,2025-04-05,16,Partially upheld,No
+KM-CMP-25-0290,2025-03-20,Claims: amount offered,Private motor,Email,2025-03-25,2025-04-05,16,Partially upheld,No
+KM-CMP-25-0080,2025-03-23,Cancellation and refund,Private motor,Web form,2025-03-28,2025-05-16,54,Partially upheld,Yes
+KM-CMP-25-0331,2025-03-23,Claims: declined,Commercial property,Email,2025-03-28,2025-04-28,36,Upheld,No
+KM-CMP-25-0169,2025-03-26,Claims: delay in settlement,Private motor,Letter,2025-03-31,2025-04-21,26,Not upheld,No
+KM-CMP-25-0246,2025-03-26,Claims: declined,Household,Phone,2025-03-31,2025-04-26,31,Not upheld,No
+KM-CMP-25-0064,2025-03-27,Claims: delay in settlement,SME liability,Letter,2025-04-01,2025-04-13,17,Upheld,No
+KM-CMP-25-0193,2025-03-28,Claims: delay in settlement,SME liability,Phone,2025-04-02,2025-04-18,21,Partially upheld,No
+KM-CMP-25-0095,2025-04-01,Claims: delay in settlement,Private motor,Web form,2025-04-06,2025-04-28,27,Upheld,No
+KM-CMP-25-0018,2025-04-02,Claims: delay in settlement,Household,Web form,2025-04-07,2025-04-26,24,Partially upheld,No
+KM-CMP-25-0157,2025-04-02,Claims: delay in settlement,Commercial property,Letter,2025-04-07,2025-04-11,9,Not upheld,No
+KM-CMP-25-0322,2025-04-02,Claims: delay in settlement,Commercial property,Web form,2025-04-07,2025-04-22,20,Not upheld,No
+KM-CMP-25-0028,2025-04-03,Claims: declined,Household,Email,2025-04-08,2025-04-12,9,Upheld,No
+KM-CMP-25-0152,2025-04-04,Claims: declined,Private motor,Phone,2025-04-09,2025-05-09,35,Upheld,No
+KM-CMP-25-0206,2025-04-04,Claims: declined,SME liability,Letter,2025-04-09,2025-04-20,16,Upheld,No
+KM-CMP-25-0131,2025-04-05,Renewal premium increase,Household,Email,2025-04-10,2025-04-18,13,Upheld,No
+KM-CMP-25-0166,2025-04-05,Claims: amount offered,Commercial property,Email,2025-04-10,2025-04-25,20,Upheld,No
+KM-CMP-25-0332,2025-04-05,Claims: declined,Household,Phone,2025-04-10,2025-04-24,19,Not upheld,No
+KM-CMP-25-0224,2025-04-06,Renewal premium increase,SME liability,Phone,2025-04-11,2025-05-06,30,Upheld,No
+KM-CMP-25-0230,2025-04-06,Cancellation and refund,Household,Letter,2025-04-11,2025-05-30,54,Upheld,Yes
+KM-CMP-25-0013,2025-04-07,Claims: amount offered,Private motor,Email,2025-04-12,2025-04-16,9,Upheld,No
+KM-CMP-25-0265,2025-04-07,Claims: amount offered,Private motor,Email,2025-04-12,2025-04-21,14,Upheld,No
+KM-CMP-25-0313,2025-04-09,Policy terms not explained,Household,Email,2025-04-14,2025-04-27,18,Not upheld,No
+KM-CMP-25-0319,2025-04-09,Claims: declined,Commercial property,Web form,2025-04-14,2025-05-05,26,Not upheld,No
+KM-CMP-25-0181,2025-04-10,Cancellation and refund,Household,Email,2025-04-15,2025-04-30,20,Upheld,No
+KM-CMP-25-0177,2025-04-11,Claims: amount offered,Private motor,Email,2025-04-16,2025-04-25,14,Upheld,No
+KM-CMP-25-0248,2025-04-11,Claims: declined,Household,Letter,2025-04-16,2025-05-02,21,Upheld,No
+KM-CMP-25-0255,2025-04-11,Claims: amount offered,Private motor,Phone,2025-04-16,2025-05-02,21,Upheld,No
+KM-CMP-25-0272,2025-04-12,Renewal premium increase,Private motor,Letter,2025-04-17,2025-04-22,10,Upheld,No
+KM-CMP-25-0001,2025-04-14,Claims: delay in settlement,Household,Letter,2025-04-19,2025-05-07,23,Not upheld,No
+KM-CMP-25-0045,2025-04-14,Claims: delay in settlement,Private motor,Phone,2025-04-19,2025-05-21,37,Upheld,No
+KM-CMP-25-0270,2025-04-14,Claims: amount offered,Household,Phone,2025-04-19,2025-04-25,11,Partially upheld,No
+KM-CMP-25-0291,2025-04-14,Claims: declined,Household,Phone,2025-04-19,2025-05-19,35,Partially upheld,No
+KM-CMP-25-0330,2025-04-14,Claims: declined,Private motor,Web form,2025-04-19,2025-05-13,29,Upheld,No
+KM-CMP-25-0048,2025-04-15,Claims: amount offered,SME liability,Email,2025-04-20,2025-05-08,23,Partially upheld,No
+KM-CMP-25-0097,2025-04-16,Claims: delay in settlement,Household,Phone,2025-04-21,2025-05-09,23,Partially upheld,No
+KM-CMP-25-0105,2025-04-16,Claims: delay in settlement,Private motor,Web form,2025-04-21,2025-06-09,54,Partially upheld,Yes
+KM-CMP-25-0334,2025-04-16,Claims: amount offered,Private motor,Email,2025-04-21,2025-05-03,17,Upheld,No
+KM-CMP-25-0020,2025-04-17,Claims: declined,Private motor,Web form,2025-04-22,2025-04-25,8,Upheld,No
+KM-CMP-25-0058,2025-04-17,Claims: amount offered,Household,Email,2025-04-22,2025-05-16,29,Upheld,No
+KM-CMP-25-0123,2025-04-18,Claims: delay in settlement,SME liability,Email,2025-04-23,2025-04-29,11,Not upheld,No
+KM-CMP-25-0150,2025-04-18,Claims: delay in settlement,Private motor,Letter,2025-04-23,2025-05-05,17,Upheld,No
+KM-CMP-25-0186,2025-04-18,Cancellation and refund,Private motor,Letter,2025-04-23,2025-05-26,38,Not upheld,No
+KM-CMP-25-0278,2025-04-19,Claims: declined,Private motor,Phone,2025-04-24,2025-05-21,32,Partially upheld,No
+KM-CMP-25-0054,2025-04-20,Claims: delay in settlement,Private motor,Letter,2025-04-25,2025-06-28,69,Upheld,Yes
+KM-CMP-25-0098,2025-04-21,Customer service,SME liability,Web form,2025-04-26,2025-04-30,9,Not upheld,No
+KM-CMP-25-0185,2025-04-21,Claims: declined,Private motor,Web form,2025-04-26,2025-05-06,15,Upheld,No
+KM-CMP-25-0188,2025-04-21,Claims: amount offered,SME liability,Phone,2025-04-26,2025-05-08,17,Not upheld,No
+KM-CMP-25-0274,2025-04-22,Claims: delay in settlement,Household,Web form,2025-04-27,2025-05-30,38,Not upheld,No
+KM-CMP-25-0312,2025-04-22,Claims: delay in settlement,Household,Web form,2025-04-27,2025-07-10,79,Upheld,Yes
+KM-CMP-25-0215,2025-04-23,Claims: delay in settlement,Private motor,Web form,2025-04-28,2025-05-29,36,Upheld,No
+KM-CMP-25-0235,2025-04-23,Claims: amount offered,Household,Web form,2025-04-28,2025-04-27,4,Not upheld,No
+KM-CMP-25-0281,2025-04-23,Claims: amount offered,Household,Web form,2025-04-28,2025-05-04,11,Partially upheld,No
+KM-CMP-25-0063,2025-04-24,Claims: amount offered,Commercial property,Letter,2025-04-29,2025-06-01,38,Upheld,No
+KM-CMP-25-0232,2025-04-24,Claims: amount offered,Commercial property,Letter,2025-04-29,2025-05-06,12,Partially upheld,No
+KM-CMP-25-0261,2025-04-24,Cancellation and refund,Household,Letter,2025-04-29,2025-05-10,16,Upheld,No
+KM-CMP-25-0339,2025-04-24,Claims: delay in settlement,Household,Email,2025-04-29,2025-05-05,11,Upheld,No
+KM-CMP-25-0008,2025-04-25,Claims: delay in settlement,Household,Email,2025-04-30,2025-05-20,25,Upheld,No
+KM-CMP-25-0273,2025-04-25,Claims: amount offered,Commercial property,Phone,2025-04-30,2025-05-21,26,Partially upheld,No
+KM-CMP-25-0004,2025-04-26,Claims: amount offered,Household,Letter,2025-05-01,2025-05-05,9,Not upheld,No
+KM-CMP-25-0171,2025-04-26,Renewal premium increase,Household,Phone,2025-05-01,2025-05-04,8,Upheld,No
+KM-CMP-25-0318,2025-04-27,Claims: amount offered,Private motor,Web form,2025-05-02,2025-06-11,45,Not upheld,Yes
+KM-CMP-25-0092,2025-04-28,Policy terms not explained,Private motor,Phone,2025-05-03,2025-05-31,33,Upheld,No
+KM-CMP-25-0221,2025-04-28,Cancellation and refund,Private motor,Letter,2025-05-03,2025-07-07,70,Not upheld,Yes
+KM-CMP-25-0243,2025-04-28,Policy terms not explained,Household,Email,2025-05-03,2025-06-11,44,Not upheld,Yes
+KM-CMP-25-0301,2025-05-02,Claims: amount offered,Commercial property,Email,2025-05-07,2025-05-14,12,Not upheld,No
+KM-CMP-25-0116,2025-05-03,Cancellation and refund,Commercial property,Email,2025-05-08,2025-06-02,30,Upheld,No
+KM-CMP-25-0262,2025-05-03,Claims: delay in settlement,SME liability,Email,2025-05-08,2025-06-02,30,Upheld,No
+KM-CMP-25-0100,2025-05-05,Claims: amount offered,Commercial property,Web form,2025-05-10,2025-06-13,39,Not upheld,No
+KM-CMP-25-0154,2025-05-10,Claims: declined,Household,Web form,2025-05-15,2025-06-01,22,Partially upheld,No
+KM-CMP-25-0104,2025-05-13,Claims: amount offered,Commercial property,Phone,2025-05-18,2025-06-11,29,Upheld,No
+KM-CMP-25-0289,2025-05-14,Renewal premium increase,Household,Email,2025-05-19,2025-06-16,33,Upheld,No
+KM-CMP-25-0203,2025-05-15,Customer service,SME liability,Letter,2025-05-20,2025-05-30,15,Partially upheld,No
+KM-CMP-25-0011,2025-05-16,Cancellation and refund,Commercial property,Phone,2025-05-21,2025-07-26,71,Upheld,Yes
+KM-CMP-25-0244,2025-05-16,Claims: delay in settlement,Private motor,Phone,2025-05-21,2025-06-15,30,Partially upheld,No
+KM-CMP-25-0134,2025-05-18,Claims: amount offered,Private motor,Phone,2025-05-23,2025-07-09,52,Upheld,Yes
+KM-CMP-25-0168,2025-05-20,Cancellation and refund,Household,Email,2025-05-25,2025-06-04,15,Not upheld,No
+KM-CMP-25-0050,2025-05-22,Claims: delay in settlement,Household,Web form,2025-05-27,2025-05-28,6,Not upheld,No
+KM-CMP-25-0084,2025-05-23,Renewal premium increase,Commercial property,Phone,2025-05-28,2025-06-23,31,Not upheld,No
+KM-CMP-25-0167,2025-05-23,Claims: delay in settlement,Household,Phone,2025-05-28,2025-06-28,36,Partially upheld,No
+KM-CMP-25-0208,2025-05-24,Claims: amount offered,Household,Email,2025-05-29,2025-06-21,28,Upheld,No
+KM-CMP-25-0211,2025-05-28,Claims: amount offered,Private motor,Email,2025-06-02,2025-06-16,19,Upheld,No
+KM-CMP-25-0047,2025-06-01,Claims: declined,Household,Email,2025-06-06,2025-06-16,15,Partially upheld,No
+KM-CMP-25-0125,2025-06-02,Cancellation and refund,Household,Phone,2025-06-07,2025-06-16,14,Upheld,No
+KM-CMP-25-0165,2025-06-03,Claims: delay in settlement,Private motor,Email,2025-06-08,2025-06-11,8,Not upheld,No
+KM-CMP-25-0288,2025-06-03,Claims: delay in settlement,Private motor,Web form,2025-06-08,2025-07-09,36,Partially upheld,No
+KM-CMP-25-0175,2025-06-04,Data protection: misdirected renewal notice,Private motor,Email,2025-06-09,2025-09-14,102,Upheld,Yes
+KM-CMP-25-0161,2025-06-05,Data protection: misdirected renewal notice,Commercial property,Phone,2025-06-10,2025-06-12,7,Partially upheld,No
+KM-CMP-25-0198,2025-06-06,Claims: declined,Private motor,Letter,2025-06-11,2025-07-25,49,Upheld,Yes
+KM-CMP-25-0266,2025-06-06,Customer service,Household,Letter,2025-06-11,2025-07-17,41,Upheld,Yes
+KM-CMP-25-0219,2025-06-07,Claims: delay in settlement,Household,Letter,2025-06-12,2025-06-25,18,Not upheld,No
+KM-CMP-25-0217,2025-06-09,Renewal premium increase,Private motor,Letter,2025-06-14,2025-07-08,29,Upheld,No
+KM-CMP-25-0280,2025-06-11,Claims: declined,Commercial property,Web form,2025-06-16,2025-06-22,11,Upheld,No
+KM-CMP-25-0314,2025-06-16,Claims: declined,Commercial property,Phone,2025-06-21,2025-06-23,7,Upheld,No
+KM-CMP-25-0239,2025-06-17,Renewal premium increase,Private motor,Letter,2025-06-22,2025-07-03,16,Not upheld,No
+KM-CMP-25-0077,2025-06-18,Claims: amount offered,Private motor,Web form,2025-06-23,2025-06-27,9,Partially upheld,No
+KM-CMP-25-0035,2025-06-19,Policy terms not explained,Private motor,Email,2025-06-24,2025-07-06,17,Upheld,No
+KM-CMP-25-0005,2025-06-21,Data protection: misdirected renewal notice,Commercial property,Letter,2025-06-26,2025-07-06,15,Upheld,No
+KM-CMP-25-0051,2025-06-21,Claims: amount offered,Private motor,Phone,2025-06-26,2025-07-07,16,Upheld,No
+KM-CMP-25-0057,2025-06-21,Claims: amount offered,Household,Letter,2025-06-26,2025-08-15,55,Upheld,Yes
+KM-CMP-25-0160,2025-06-21,Data protection: misdirected renewal notice,Private motor,Web form,2025-06-26,2025-07-30,39,Upheld,No
+KM-CMP-25-0300,2025-06-21,Data protection: misdirected renewal notice,Private motor,Phone,2025-06-26,2025-07-09,18,Not upheld,No
+KM-CMP-25-0231,2025-06-25,Data protection: misdirected renewal notice,Commercial property,Web form,2025-06-30,2025-07-07,12,Partially upheld,No
+KM-CMP-25-0002,2025-06-26,Policy terms not explained,SME liability,Letter,2025-07-01,2025-08-02,37,Upheld,No
+KM-CMP-25-0189,2025-06-26,Renewal premium increase,SME liability,Phone,2025-07-01,2025-07-21,25,Upheld,No
+KM-CMP-25-0122,2025-06-28,Data protection: misdirected renewal notice,Private motor,Phone,2025-07-03,2025-07-20,22,Upheld,No
+KM-CMP-25-0327,2025-06-28,Renewal premium increase,Household,Web form,2025-07-03,2025-07-16,18,Not upheld,No
+KM-CMP-25-0328,2025-06-28,Cancellation and refund,Private motor,Phone,2025-07-03,2025-07-17,19,Partially upheld,No
+KM-CMP-25-0143,2025-07-01,Claims: amount offered,Private motor,Letter,2025-07-06,2025-07-11,10,Not upheld,No
+KM-CMP-25-0190,2025-07-01,Renewal premium increase,Household,Email,2025-07-06,2025-07-08,7,Upheld,No
+KM-CMP-25-0233,2025-07-01,Data protection: misdirected renewal notice,Private motor,Phone,2025-07-06,2025-07-13,12,Partially upheld,No
+KM-CMP-25-0214,2025-07-03,Claims: delay in settlement,Private motor,Phone,2025-07-08,2025-07-24,21,Partially upheld,No
+KM-CMP-25-0164,2025-07-04,Claims: declined,Household,Web form,2025-07-09,2025-07-12,8,Upheld,No
+KM-CMP-25-0307,2025-07-06,Claims: amount offered,Private motor,Letter,2025-07-11,2025-07-16,10,Partially upheld,No
+KM-CMP-25-0043,2025-07-07,Cancellation and refund,Household,Email,2025-07-12,2025-07-23,16,Not upheld,No
+KM-CMP-25-0140,2025-07-07,Customer service,Private motor,Phone,2025-07-12,2025-07-21,14,Upheld,No
+KM-CMP-25-0017,2025-07-08,Cancellation and refund,Household,Web form,2025-07-13,2025-07-19,11,Partially upheld,No
+KM-CMP-25-0183,2025-07-08,Data protection: misdirected renewal notice,Private motor,Phone,2025-07-13,2025-07-24,16,Not upheld,No
+KM-CMP-25-0205,2025-07-09,Renewal premium increase,Commercial property,Phone,2025-07-14,2025-07-30,21,Upheld,No
+KM-CMP-25-0306,2025-07-09,Policy terms not explained,Private motor,Web form,2025-07-14,2025-07-13,4,Upheld,No
+KM-CMP-25-0311,2025-07-09,Data protection: misdirected renewal notice,Household,Phone,2025-07-14,2025-08-03,25,Partially upheld,No
+KM-CMP-25-0146,2025-07-16,Claims: amount offered,SME liability,Letter,2025-07-21,2025-08-13,28,Upheld,No
+KM-CMP-25-0192,2025-07-17,Claims: amount offered,Household,Letter,2025-07-22,2025-07-27,10,Not upheld,No
+KM-CMP-25-0027,2025-07-18,Claims: declined,SME liability,Email,2025-07-23,2025-08-05,18,Upheld,No
+KM-CMP-25-0321,2025-07-18,Claims: amount offered,Commercial property,Phone,2025-07-23,2025-09-16,60,Not upheld,Yes
+KM-CMP-25-0251,2025-07-19,Data protection: misdirected renewal notice,Private motor,Phone,2025-07-24,2025-07-31,12,Not upheld,No
+KM-CMP-25-0019,2025-07-20,Policy terms not explained,Household,Email,2025-07-25,2025-07-27,7,Partially upheld,No
+KM-CMP-25-0132,2025-07-20,Claims: amount offered,Household,Phone,2025-07-25,2025-08-13,24,Upheld,No
+KM-CMP-25-0014,2025-07-21,Claims: delay in settlement,Household,Email,2025-07-26,2025-08-01,11,Upheld,No
+KM-CMP-25-0090,2025-07-21,Data protection: misdirected renewal notice,Commercial property,Email,2025-07-26,2025-08-06,16,Not upheld,No
+KM-CMP-25-0118,2025-07-21,Renewal premium increase,SME liability,Phone,2025-07-26,2025-08-25,35,Partially upheld,No
+KM-CMP-25-0148,2025-07-21,Data protection: misdirected renewal notice,Household,Letter,2025-07-26,2025-08-12,22,Partially upheld,No
+KM-CMP-25-0062,2025-07-23,Customer service,Household,Web form,2025-07-28,2025-08-23,31,Upheld,No
+KM-CMP-25-0204,2025-07-24,Cancellation and refund,Household,Phone,2025-07-29,2025-08-04,11,Not upheld,No
+KM-CMP-25-0124,2025-07-25,Claims: delay in settlement,Commercial property,Web form,2025-07-30,2025-08-08,14,Not upheld,No
+KM-CMP-25-0128,2025-07-25,Data protection: misdirected renewal notice,Private motor,Phone,2025-07-30,2025-08-11,17,Not upheld,No
+KM-CMP-25-0135,2025-07-26,Customer service,Household,Email,2025-07-31,2025-09-08,44,Upheld,Yes
+KM-CMP-25-0121,2025-08-01,Claims: declined,SME liability,Web form,2025-08-06,2025-09-11,41,Not upheld,Yes
+KM-CMP-25-0250,2025-08-04,Claims: delay in settlement,Household,Phone,2025-08-09,2025-08-12,8,Not upheld,No
+KM-CMP-25-0176,2025-08-06,Claims: amount offered,SME liability,Web form,2025-08-11,2025-08-26,20,Upheld,No
+KM-CMP-25-0086,2025-08-07,Claims: delay in settlement,Private motor,Email,2025-08-12,2025-09-03,27,Partially upheld,No
+KM-CMP-25-0129,2025-08-07,Renewal premium increase,Household,Phone,2025-08-12,2025-08-25,18,Partially upheld,No
+KM-CMP-25-0021,2025-08-09,Claims: delay in settlement,Household,Phone,2025-08-14,2025-09-17,39,Partially upheld,No
+KM-CMP-25-0119,2025-08-11,Claims: delay in settlement,Household,Email,2025-08-16,2025-10-07,57,Upheld,Yes
+KM-CMP-25-0127,2025-08-13,Customer service,Private motor,Web form,2025-08-18,2025-08-23,10,Upheld,No
+KM-CMP-25-0053,2025-08-15,Claims: declined,Private motor,Web form,2025-08-20,2025-09-06,22,Partially upheld,No
+KM-CMP-25-0184,2025-08-18,Claims: delay in settlement,Private motor,Web form,2025-08-23,2025-09-12,25,Not upheld,No
+KM-CMP-25-0309,2025-08-18,Claims: delay in settlement,Household,Email,2025-08-23,2025-09-04,17,Partially upheld,No
+KM-CMP-25-0029,2025-08-20,Claims: delay in settlement,Private motor,Email,2025-08-25,2025-09-24,35,Upheld,No
+KM-CMP-25-0061,2025-08-20,Claims: amount offered,Private motor,Letter,2025-08-25,2025-09-02,13,Upheld,No
+KM-CMP-25-0241,2025-08-20,Customer service,Private motor,Web form,2025-08-25,2025-10-13,54,Partially upheld,Yes
+KM-CMP-25-0303,2025-08-24,Claims: amount offered,SME liability,Letter,2025-08-29,2025-10-15,52,Upheld,Yes
+KM-CMP-25-0179,2025-08-25,Claims: delay in settlement,Household,Web form,2025-08-30,2025-09-14,20,Not upheld,No
+KM-CMP-25-0253,2025-08-26,Renewal premium increase,SME liability,Web form,2025-08-31,2025-09-08,13,Upheld,No
+KM-CMP-25-0016,2025-09-01,Claims: amount offered,Commercial property,Email,2025-09-06,2025-09-24,23,Upheld,No
+KM-CMP-25-0003,2025-09-02,Claims: amount offered,Household,Email,2025-09-07,2025-09-14,12,Not upheld,No
+KM-CMP-25-0133,2025-09-02,Claims: amount offered,Commercial property,Email,2025-09-07,2025-09-20,18,Partially upheld,No
+KM-CMP-25-0242,2025-09-02,Claims: delay in settlement,Household,Web form,2025-09-07,2025-09-25,23,Upheld,No
+KM-CMP-25-0172,2025-09-04,Customer service,Private motor,Email,2025-09-09,2025-09-26,22,Upheld,No
+KM-CMP-25-0067,2025-09-05,Renewal premium increase,Private motor,Email,2025-09-10,2025-10-02,27,Upheld,No
+KM-CMP-25-0201,2025-09-05,Renewal premium increase,Household,Letter,2025-09-10,2025-09-18,13,Upheld,No
+KM-CMP-25-0155,2025-09-09,Policy terms not explained,Household,Letter,2025-09-14,2025-10-03,24,Partially upheld,No
+KM-CMP-25-0071,2025-09-12,Customer service,Household,Letter,2025-09-17,2025-10-25,43,Not upheld,Yes
+KM-CMP-25-0174,2025-09-13,Claims: declined,SME liability,Phone,2025-09-18,2025-10-09,26,Not upheld,No
+KM-CMP-25-0031,2025-09-17,Claims: amount offered,Commercial property,Email,2025-09-22,2025-10-01,14,Partially upheld,No
+KM-CMP-25-0040,2025-09-18,Claims: declined,Household,Web form,2025-09-23,2025-09-28,10,Partially upheld,No
+KM-CMP-25-0120,2025-09-19,Claims: delay in settlement,Household,Letter,2025-09-24,2025-10-05,16,Upheld,No
+KM-CMP-25-0337,2025-09-19,Policy terms not explained,Household,Letter,2025-09-24,2025-10-24,35,Partially upheld,No
+KM-CMP-25-0074,2025-09-23,Claims: declined,Private motor,Phone,2025-09-28,2025-10-10,17,Not upheld,No
+KM-CMP-25-0068,2025-09-24,Customer service,SME liability,Letter,2025-09-29,2025-10-10,16,Upheld,No
+KM-CMP-25-0089,2025-09-28,Customer service,Private motor,Letter,2025-10-03,2025-10-12,14,Not upheld,No
+KM-CMP-25-0091,2025-10-01,Renewal premium increase,Household,Phone,2025-10-06,2025-10-18,17,Upheld,No
+KM-CMP-25-0202,2025-10-02,Renewal premium increase,Commercial property,Email,2025-10-07,2025-10-13,11,Partially upheld,No
+KM-CMP-25-0333,2025-10-02,Claims: declined,SME liability,Phone,2025-10-07,2025-11-23,52,Not upheld,Yes
+KM-CMP-25-0240,2025-10-03,Renewal premium increase,Commercial property,Letter,2025-10-08,2025-11-19,47,Not upheld,Yes
+KM-CMP-25-0247,2025-10-03,Claims: amount offered,Household,Email,2025-10-08,2025-10-12,9,Upheld,No
+KM-CMP-25-0271,2025-10-05,Renewal premium increase,Household,Email,2025-10-10,2025-10-13,8,Upheld,No
+KM-CMP-25-0237,2025-10-06,Claims: delay in settlement,SME liability,Web form,2025-10-11,2025-11-16,41,Partially upheld,Yes
+KM-CMP-25-0222,2025-10-07,Claims: declined,SME liability,Phone,2025-10-12,2025-10-22,15,Partially upheld,No
+KM-CMP-25-0066,2025-10-10,Claims: delay in settlement,Private motor,Email,2025-10-15,2025-11-09,30,Not upheld,No
+KM-CMP-25-0037,2025-10-11,Claims: delay in settlement,Private motor,Web form,2025-10-16,2025-10-30,19,Not upheld,No
+KM-CMP-25-0137,2025-10-11,Claims: delay in settlement,Household,Web form,2025-10-16,2025-10-26,15,Upheld,No
+KM-CMP-25-0199,2025-10-11,Claims: amount offered,SME liability,Letter,2025-10-16,2025-10-25,14,Upheld,No
+KM-CMP-25-0336,2025-10-11,Claims: amount offered,Private motor,Web form,2025-10-16,2025-11-06,26,Partially upheld,No
+KM-CMP-25-0182,2025-10-12,Claims: amount offered,Private motor,Letter,2025-10-17,2025-10-29,17,Upheld,No
+KM-CMP-25-0324,2025-10-13,Customer service,SME liability,Web form,2025-10-18,2025-11-03,21,Upheld,No
+KM-CMP-25-0173,2025-10-14,Claims: declined,Private motor,Phone,2025-10-19,2025-10-25,11,Not upheld,No
+KM-CMP-25-0197,2025-10-14,Renewal premium increase,Household,Web form,2025-10-19,2025-11-02,19,Upheld,No
+KM-CMP-25-0108,2025-10-15,Renewal premium increase,SME liability,Email,2025-10-20,2025-10-21,6,Upheld,No
+KM-CMP-25-0308,2025-10-15,Claims: amount offered,Private motor,Letter,2025-10-20,2025-10-31,16,Not upheld,No
+KM-CMP-25-0044,2025-10-17,Policy terms not explained,Private motor,Phone,2025-10-22,2025-11-03,17,Not upheld,No
+KM-CMP-25-0286,2025-10-17,Claims: amount offered,Household,Phone,2025-10-22,2025-10-27,10,Not upheld,No
+KM-CMP-25-0294,2025-10-17,Cancellation and refund,SME liability,Phone,2025-10-22,2025-11-29,43,Upheld,Yes
+KM-CMP-25-0298,2025-10-19,Renewal premium increase,Household,Phone,2025-10-24,2025-10-31,12,Upheld,No
+KM-CMP-25-0276,2025-10-21,Renewal premium increase,Commercial property,Web form,2025-10-26,2025-11-18,28,Not upheld,No
+KM-CMP-25-0075,2025-10-23,Claims: amount offered,Commercial property,Web form,2025-10-28,2025-12-21,59,Partially upheld,Yes
+KM-CMP-25-0126,2025-10-23,Claims: amount offered,Household,Email,2025-10-28,2025-11-03,11,Not upheld,No
+KM-CMP-25-0178,2025-10-23,Customer service,Commercial property,Letter,2025-10-28,2025-11-05,13,Upheld,No
+KM-CMP-25-0082,2025-10-26,Claims: delay in settlement,Private motor,Web form,2025-10-31,2025-11-15,20,Upheld,No
+KM-CMP-25-0210,2025-10-26,Cancellation and refund,Private motor,Email,2025-10-31,2025-12-09,44,Not upheld,Yes
+KM-CMP-25-0245,2025-10-26,Cancellation and refund,Household,Web form,2025-10-31,2025-11-08,13,Upheld,No
+KM-CMP-25-0025,2025-10-28,Claims: delay in settlement,SME liability,Email,2025-11-02,2025-11-07,10,Partially upheld,No
+KM-CMP-25-0151,2025-11-01,Renewal premium increase,Household,Email,2025-11-06,2025-11-29,28,Not upheld,No
+KM-CMP-25-0267,2025-11-01,Renewal premium increase,Household,Letter,2025-11-06,2025-11-18,17,Upheld,No
+KM-CMP-25-0039,2025-11-02,Claims: delay in settlement,Household,Letter,2025-11-07,2025-12-13,41,Partially upheld,Yes
+KM-CMP-25-0254,2025-11-02,Customer service,Private motor,Phone,2025-11-07,2025-11-17,15,Not upheld,No
+KM-CMP-25-0295,2025-11-04,Customer service,SME liability,Letter,2025-11-09,2025-11-26,22,Partially upheld,No
+KM-CMP-25-0302,2025-11-04,Claims: amount offered,Private motor,Email,2025-11-09,2025-11-28,24,Not upheld,No
+KM-CMP-25-0329,2025-11-06,Claims: amount offered,Commercial property,Phone,2025-11-11,2025-11-20,14,Upheld,No
+KM-CMP-25-0117,2025-11-09,Renewal premium increase,Household,Email,2025-11-14,2025-12-02,23,Upheld,No
+KM-CMP-25-0325,2025-11-09,Claims: delay in settlement,Private motor,Phone,2025-11-14,2025-11-17,8,Upheld,No
+KM-CMP-25-0026,2025-11-14,Claims: declined,Household,Phone,2025-11-19,2025-11-20,6,Not upheld,No
+KM-CMP-25-0079,2025-11-14,Claims: delay in settlement,Household,Letter,2025-11-19,2025-12-03,19,Upheld,No
+KM-CMP-25-0317,2025-11-15,Claims: amount offered,Commercial property,Email,2025-11-20,2026-02-19,96,Upheld,Yes
+KM-CMP-25-0264,2025-11-16,Renewal premium increase,Private motor,Phone,2025-11-21,2025-12-26,40,Not upheld,No
+KM-CMP-25-0147,2025-11-18,Claims: delay in settlement,Commercial property,Letter,2025-11-23,2025-12-25,37,Partially upheld,No
+KM-CMP-25-0109,2025-11-24,Customer service,Household,Web form,2025-11-29,2025-12-17,23,Not upheld,No
+KM-CMP-25-0103,2025-11-25,Renewal premium increase,SME liability,Web form,2025-11-30,2025-12-28,33,Not upheld,No
+KM-CMP-25-0297,2025-11-25,Claims: amount offered,Household,Web form,2025-11-30,2026-01-06,42,Not upheld,Yes
+KM-CMP-25-0200,2025-11-27,Claims: amount offered,Household,Email,2025-12-02,2025-12-08,11,Upheld,No
+KM-CMP-25-0249,2025-11-27,Renewal premium increase,Private motor,Web form,2025-12-02,2025-12-11,14,Not upheld,No
+KM-CMP-25-0073,2025-11-28,Claims: delay in settlement,Private motor,Web form,2025-12-03,2025-12-25,27,Partially upheld,No
+KM-CMP-25-0107,2025-12-01,Claims: delay in settlement,Household,Web form,2025-12-06,2026-01-09,39,Upheld,No
+KM-CMP-25-0144,2025-12-01,Claims: delay in settlement,Private motor,Web form,2025-12-06,2025-12-23,22,Not upheld,No
+KM-CMP-25-0115,2025-12-04,Claims: amount offered,Commercial property,Web form,2025-12-09,2025-12-12,8,Partially upheld,No
+KM-CMP-25-0209,2025-12-04,Claims: amount offered,Household,Web form,2025-12-09,2026-01-21,48,Upheld,Yes
+KM-CMP-25-0022,2025-12-07,Claims: amount offered,SME liability,Web form,2025-12-12,2026-01-05,29,Not upheld,No
+KM-CMP-25-0216,2025-12-07,Renewal premium increase,Private motor,Web form,2025-12-12,2026-01-04,28,Upheld,No
+KM-CMP-25-0299,2025-12-09,Claims: declined,SME liability,Phone,2025-12-14,2025-12-29,20,Upheld,No
+KM-CMP-25-0069,2025-12-10,Renewal premium increase,Private motor,Email,2025-12-15,2025-12-21,11,Not upheld,No
+KM-CMP-25-0236,2025-12-10,Claims: amount offered,Household,Letter,2025-12-15,2026-01-11,32,Partially upheld,No
+KM-CMP-25-0341,2025-12-11,Renewal premium increase,Household,Letter,2025-12-16,2025-12-22,11,Partially upheld,No
+KM-CMP-25-0156,2025-12-12,Customer service,Household,Phone,2025-12-17,2025-12-26,14,Partially upheld,No
+KM-CMP-25-0153,2025-12-13,Claims: delay in settlement,Household,Web form,2025-12-18,2026-01-19,37,Not upheld,No
+KM-CMP-25-0293,2025-12-15,Customer service,Private motor,Email,2025-12-20,2026-01-06,22,Not upheld,No
+KM-CMP-25-0194,2025-12-17,Renewal premium increase,Commercial property,Email,2025-12-22,2025-12-31,14,Partially upheld,No
+KM-CMP-25-0049,2025-12-19,Claims: delay in settlement,Household,Phone,2025-12-24,2026-01-07,19,Partially upheld,No
+KM-CMP-25-0141,2025-12-21,Cancellation and refund,Household,Phone,2025-12-26,2026-01-02,12,Partially upheld,No
+KM-CMP-25-0060,2025-12-22,Cancellation and refund,SME liability,Email,2025-12-27,2026-01-20,29,Partially upheld,No
+KM-CMP-25-0323,2025-12-22,Claims: amount offered,SME liability,Phone,2025-12-27,2026-01-12,21,Upheld,No

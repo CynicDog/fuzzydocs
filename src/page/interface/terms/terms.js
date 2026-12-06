@@ -29,6 +29,7 @@ import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
+import { INSURANCE_COUNT, insuranceDictionary } from "./insurance.js";
 import { markdownHtml } from "./markdown.js";
 import { pagerClick, pagerHtml } from "./pager.js";
 import { mountPivot } from "./pivot.js";
@@ -322,8 +323,8 @@ export function mountTerms(app, store, dicts) {
     /* 만들기 and 취소 at the top, beside the title, for a shape being drawn */
     const acts = start === "default" || start === "empty" ? `<span class="grow"></span><button type="button" class="primary" data-act="new-create">${esc(app.t("dict.create"))}</button><button type="button" data-act="new-cancel">${esc(app.t("shape.cancel"))}</button>` : "";
     main.innerHTML = `<div class="tnew"><div class="tbar1"><h2>${esc(app.t("dict.new"))}</h2>${acts}</div><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
-      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "standard"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
-      `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: ENTERPRISE_COUNT }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
+      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "standard", "insurance"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
+      `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: start === "insurance" ? INSURANCE_COUNT : ENTERPRISE_COUNT }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
       const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
@@ -331,7 +332,8 @@ export function mountTerms(app, store, dicts) {
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
     } else {
-      shapeHost.innerHTML = `<button type="button" class="primary" data-act="standard">${esc(app.t("dict.standard.add"))}</button>`;
+      /* a built-in dictionary: the enterprise standard, or the insurance dictionary that extends it */
+      shapeHost.innerHTML = `<button type="button" class="primary" data-act="${start}">${esc(app.t(start === "insurance" ? "dict.insurance.add" : "dict.standard.add"))}</button>`;
     }
   };
 
@@ -497,6 +499,7 @@ export function mountTerms(app, store, dicts) {
       if (a.dataset.act === "new-cancel") { main.querySelector(".tshape-host [data-cancel]")?.click(); return; }
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "standard") await add(enterpriseDictionary(main.querySelector(".tname-in")?.value.trim() || app.t("dict.standardName")));
+      else if (a.dataset.act === "insurance") await add(insuranceDictionary(main.querySelector(".tname-in")?.value.trim() || app.t("dict.insuranceName")));
       else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
       else if (a.dataset.act === "rename" && d) {
         const h = main.querySelector(".tbar1 h2");

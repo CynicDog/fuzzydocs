@@ -125,7 +125,7 @@ export const ENTERPRISE_TERMS = [
     ["Market", [
       ["Market Segment", "시장 세그먼트", "segment; customer segment; seg_cd", "A group of customers that share characteristics and are addressed by one marketing approach.", "", "Enterprise Ontology Market Segment"],
       ["Sales Channel", "판매 채널", "channel; distribution channel; route to market; chnl_cd", "The means by which products reach customers.", "", "", "Direct, retail, online and partner are common sales channels."],
-      ["Market Size", "시장 규모", "total addressable market; tam; market value", "The total revenue of all sellers in a market over a period.", "", ""],
+      ["Market Size", "시장 규모", "total addressable market; tam; market potential", "The total revenue of all sellers in a market over a period.", "", ""],
       ["Market Share", "시장 점유율", "share; share of market; mkt_share", "The enterprise's revenue in a market as a percentage of the market size.", "[Net Revenue] ÷ [Market Size] × 100", "Farris et al. (2010)"],
       ["Campaign", "캠페인", "marketing campaign; promotion; promo; campaign_nm", "A coordinated set of marketing activities run over a period toward a stated objective.", "", ""],
       ["Marketing Spend", "마케팅 비용", "marketing cost; ad spend; advertising expense; mkt_cost", "The amount spent on marketing and advertising in a period.", "", ""],
@@ -348,7 +348,7 @@ export const ENTERPRISE_TERMS = [
     ]],
     ["Position", [
       ["Position", "직책", "post; seat; position_id; pos_cd", "A post in an organizational unit that one employee fills at a time.", "", "W3C ORG Post", "A position exists whether or not anyone fills it now."],
-      ["Job Title", "직위", "title; designation; position title; job name", "The name of the job an employee holds.", "", "schema.org jobTitle"],
+      ["Job Title", "직위", "designation; position title; job name", "The name of the job an employee holds.", "", "schema.org jobTitle"],
       ["Job Grade", "직급", "grade; band; pay grade; job level; rank", "A level in the enterprise's job structure that groups jobs of similar value for pay and progression.", "", ""],
       ["Reports To", "상사", "manager id; supervisor id; mgr_id; reporting line; line manager", "The employee to whom another employee reports.", "", "W3C ORG reportsTo"],
     ]],

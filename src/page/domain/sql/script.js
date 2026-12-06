@@ -81,8 +81,8 @@ export function splitScript(sql) {
 
 /* each dialect's marks: a pattern and what it is */
 const DIALECT_MARKS = {
-  tsql: [[/^[ \t]*GO[ \t]*$/im, "GO"], [/\bSELECT\s+TOP\s*\(?\d+/i, "TOP n"], [/\[[^\]\n]+\]\.\[[^\]\n]+\]/, "[name]"], [/@@\w+|\bDECLARE\s+@\w+/i, "@variables"], [/\bNOLOCK\b|\bWITH\s*\(\s*NOLOCK/i, "NOLOCK"], [/\bISNULL\s*\(|\bGETDATE\s*\(/i, "ISNULL/GETDATE"], [/#\w+/, "#temp"]],
-  db2: [[/\bWITH\s+UR\b|\bWITH\s+CS\b|\bWITH\s+RR\b/i, "WITH UR"], [/\bFETCH\s+FIRST\s+\d+\s+ROWS?\s+ONLY\b/i, "FETCH FIRST"], [/\bCURRENT\s+(DATE|TIMESTAMP)\b/i, "CURRENT DATE"], [/\bSYSIBM\.\w+|\bSYSCAT\.\w+/i, "SYSIBM"], [/\bVALUE\s*\(|\bPOSSTR\s*\(|\bDAYS\s*\(/i, "Db2 functions"]],
+  tsql: [[/^[ \t]*GO[ \t]*$/im, "GO"], [/\bSELECT\s+TOP\s*\(?\d+/i, "TOP n"], [/\[[^\]\n]+\]\.\[[^\]\n]+\]/, "[name]"], [/@@\w+|\bDECLARE\s+@\w+/i, "@variables"], [/\bNOLOCK\b|\bWITH\s*\(\s*NOLOCK/i, "NOLOCK"], [/\bISNULL\s*\(|\bGETDATE\s*\(/i, "ISNULL/GETDATE"], [/#\w+/, "#temp"], [/\bEXEC(?:UTE)?\s+(?:sys\.)?sp_\w+/i, "EXEC sp_"], [/\bN'/, "N'unicode'"], [/\bNVARCHAR\b|\bDATETIME2\b|\bUNIQUEIDENTIFIER\b/i, "T-SQL types"], [/\b(?:CROSS|OUTER)\s+APPLY\b/i, "APPLY"]],
+  db2: [[/\bWITH\s+UR\b|\bWITH\s+CS\b|\bWITH\s+RR\b/i, "WITH UR"], [/\bFETCH\s+FIRST\s+\d+\s+ROWS?\s+ONLY\b/i, "FETCH FIRST"], [/\bCURRENT\s+(DATE|TIMESTAMP)\b/i, "CURRENT DATE"], [/\bSYSIBM\.\w+|\bSYSCAT\.\w+/i, "SYSIBM"], [/\bVALUE\s*\(|\bPOSSTR\s*\(|\bDAYS\s*\(/i, "Db2 functions"], [/^\s*CONNECT\s+(?:TO\s+\w+|RESET)\s*;/im, "CONNECT TO"]],
   spark: [[/`[^`\n]+`/, "`backticks`"], [/\bLATERAL\s+VIEW\b|\bEXPLODE\s*\(/i, "LATERAL VIEW"], [/\bUSING\s+(DELTA|PARQUET|CSV|JSON)\b/i, "USING delta"], [/\bDISTRIBUTE\s+BY\b|\bCLUSTER\s+BY\b|\bSORT\s+BY\b/i, "DISTRIBUTE BY"], [/\bdate_format\s*\(|\bcollect_list\s*\(/i, "Spark functions"], [/\bCREATE\s+(OR\s+REPLACE\s+)?TEMP(ORARY)?\s+VIEW\b/i, "TEMP VIEW"]],
   postgres: [[/::\s*\w+/, "::cast"], [/\bILIKE\b/i, "ILIKE"], [/\$\$|\$[A-Za-z_]+\$/, "$$ body"], [/\bRETURNING\b/i, "RETURNING"], [/\bON\s+CONFLICT\b/i, "ON CONFLICT"], [/\bSERIAL\b|\bJSONB\b|\bTEXT\[\]/i, "Postgres types"], [/\bDISTINCT\s+ON\s*\(/i, "DISTINCT ON"]],
 };

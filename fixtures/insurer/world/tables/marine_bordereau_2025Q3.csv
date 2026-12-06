@@ -1,0 +1,65 @@
+certificate,broker,sailing_date,port_of_loading_locode,port_of_discharge_locode,hs_code,goods,incoterm,conditions,sum_insured_eur,rate,premium_eur
+KM-MAR-CERT-25-03303,Waalhaven Cargo Verzekeringen B.V.,2025-07-03,IEDUB,NLRTM,HS 0803,"Bananas, fresh",EXW,Institute Cargo Clauses (A),173000,0.00239,413.47
+KM-MAR-CERT-25-03422,Waalhaven Cargo Verzekeringen B.V.,2025-07-08,BRSSZ,IEDUB,HS 6203,Men's suits and trousers,FOB,Institute Cargo Clauses (A),200400,0.00219,438.88
+KM-MAR-CERT-25-03541,Delfshaven Makelaardij B.V.,2025-07-08,IEORK,NLRTM,HS 0901,Coffee,FOB,Institute Cargo Clauses (A),139500,0.00091,126.95
+KM-MAR-CERT-25-03485,Delfshaven Makelaardij B.V.,2025-07-09,DEHAM,NLRTM,HS 2204,Wine of fresh grapes,EXW,Institute Cargo Clauses (A),85100,0.00147,125.1
+KM-MAR-CERT-25-03107,Nieuwe Maas Assuradeuren B.V.,2025-07-10,BRSSZ,NLRTM,HS 8517,Telephone sets and network equipment,DAP,Institute Cargo Clauses (A),471600,0.00135,636.66
+KM-MAR-CERT-25-03219,Waalhaven Cargo Verzekeringen B.V.,2025-07-10,TRMER,NLRTM,HS 8418,Refrigerators and freezers,EXW,Institute Cargo Clauses (A),188300,0.00109,205.25
+KM-MAR-CERT-25-03429,Nieuwe Maas Assuradeuren B.V.,2025-07-10,KRPUS,NLRTM,HS 0803,"Bananas, fresh",FOB,Institute Cargo Clauses (A),401100,0.00222,890.44
+KM-MAR-CERT-25-03408,Waalhaven Cargo Verzekeringen B.V.,2025-07-13,INNSA,NLRTM,HS 8517,Telephone sets and network equipment,DAP,Institute Cargo Clauses (A),80200,0.00225,180.45
+KM-MAR-CERT-25-03254,Delfshaven Makelaardij B.V.,2025-07-15,BRSSZ,NLRTM,HS 9403,Furniture,CIF,Institute Cargo Clauses (A),281900,0.00244,687.84
+KM-MAR-CERT-25-03289,Nieuwe Maas Assuradeuren B.V.,2025-07-16,IEDUB,NLRTM,HS 0901,Coffee,CIP,Institute Cargo Clauses (A),117400,0.00117,137.36
+KM-MAR-CERT-25-03373,Nieuwe Maas Assuradeuren B.V.,2025-07-16,TRMER,NLRTM,HS 0901,Coffee,FCA,Institute Cargo Clauses (A),70800,0.00215,152.22
+KM-MAR-CERT-25-03100,Delfshaven Makelaardij B.V.,2025-07-17,SGSIN,DEHAM,HS 0901,Coffee,CIF,Institute Cargo Clauses (A),70700,0.00192,135.74
+KM-MAR-CERT-25-03317,Waalhaven Cargo Verzekeringen B.V.,2025-07-18,IEORK,NLRTM,HS 0803,"Bananas, fresh",FCA,Institute Cargo Clauses (A),111900,0.00144,161.14
+KM-MAR-CERT-25-03177,Waalhaven Cargo Verzekeringen B.V.,2025-07-20,SGSIN,DEHAM,HS 8418,Refrigerators and freezers,EXW,Institute Cargo Clauses (A),188600,0.00102,192.37
+KM-MAR-CERT-25-03401,Nieuwe Maas Assuradeuren B.V.,2025-07-21,DEHAM,IEDUB,HS 6203,Men's suits and trousers,EXW,Institute Cargo Clauses (A),178000,0.00139,247.42
+KM-MAR-CERT-25-03345,Delfshaven Makelaardij B.V.,2025-07-23,CNSHA,NLRTM,HS 3004,Medicaments in measured doses,EXW,Institute Cargo Clauses (A),68600,0.00175,120.05
+KM-MAR-CERT-25-03359,Nieuwe Maas Assuradeuren B.V.,2025-07-25,USNYC,DEHAM,HS 0803,"Bananas, fresh",CIP,Institute Cargo Clauses (A),154200,0.00228,351.58
+KM-MAR-CERT-25-03268,Nieuwe Maas Assuradeuren B.V.,2025-07-27,INNSA,NLRTM,HS 8471,Computers and units thereof,FCA,Institute Cargo Clauses (A),122600,0.00176,215.78
+KM-MAR-CERT-25-03478,Delfshaven Makelaardij B.V.,2025-07-27,TRMER,NLRTM,HS 0901,Coffee,FOB,Institute Cargo Clauses (A),98900,0.00157,155.27
+KM-MAR-CERT-25-03296,Delfshaven Makelaardij B.V.,2025-07-28,DEHAM,NLRTM,HS 8708,Parts of motor vehicles,FOB,Institute Cargo Clauses (A),223200,0.00122,272.3
+KM-MAR-CERT-25-03163,Delfshaven Makelaardij B.V.,2025-08-01,KRPUS,NLRTM,HS 8517,Telephone sets and network equipment,FOB,Institute Cargo Clauses (A),100600,0.00243,244.46
+KM-MAR-CERT-25-03121,Delfshaven Makelaardij B.V.,2025-08-02,IEDUB,NLRTM,HS 8418,Refrigerators and freezers,EXW,Institute Cargo Clauses (A),61000,0.0015,91.5
+KM-MAR-CERT-25-03184,Waalhaven Cargo Verzekeringen B.V.,2025-08-03,CNSHA,IEDUB,HS 0803,"Bananas, fresh",DAP,Institute Cargo Clauses (A),200000,0.00136,272
+KM-MAR-CERT-25-03499,Delfshaven Makelaardij B.V.,2025-08-03,IEDUB,DEHAM,HS 2204,Wine of fresh grapes,CIP,Institute Cargo Clauses (A),140800,0.00189,266.11
+KM-MAR-CERT-25-03513,Delfshaven Makelaardij B.V.,2025-08-03,DEHAM,IEDUB,HS 8418,Refrigerators and freezers,FCA,Institute Cargo Clauses (A),44200,0.00157,69.39
+KM-MAR-CERT-25-03492,Nieuwe Maas Assuradeuren B.V.,2025-08-04,CNSHA,IEORK,HS 8517,Telephone sets and network equipment,EXW,Institute Cargo Clauses (A),504400,0.00133,670.85
+KM-MAR-CERT-25-03534,Waalhaven Cargo Verzekeringen B.V.,2025-08-04,SGSIN,NLRTM,HS 0901,Coffee,CIP,Institute Cargo Clauses (A),398200,0.00189,752.6
+KM-MAR-CERT-25-03310,Nieuwe Maas Assuradeuren B.V.,2025-08-06,BRSSZ,NLRTM,HS 0901,Coffee,DAP,Institute Cargo Clauses (A),696900,0.00143,996.57
+KM-MAR-CERT-25-03198,Waalhaven Cargo Verzekeringen B.V.,2025-08-07,KRPUS,IEORK,HS 8708,Parts of motor vehicles,CIF,Institute Cargo Clauses (A),85800,0.00185,158.73
+KM-MAR-CERT-25-03450,Waalhaven Cargo Verzekeringen B.V.,2025-08-07,TRMER,NLRTM,HS 2204,Wine of fresh grapes,EXW,Institute Cargo Clauses (A),52000,0.00175,91
+KM-MAR-CERT-25-03261,Delfshaven Makelaardij B.V.,2025-08-09,USNYC,NLRTM,HS 0803,"Bananas, fresh",EXW,Institute Cargo Clauses (A),52000,0.00092,47.84
+KM-MAR-CERT-25-03457,Waalhaven Cargo Verzekeringen B.V.,2025-08-10,USNYC,NLRTM,HS 9403,Furniture,FOB,Institute Cargo Clauses (A),58100,0.00245,142.35
+KM-MAR-CERT-25-03142,Nieuwe Maas Assuradeuren B.V.,2025-08-12,USNYC,NLRTM,HS 8418,Refrigerators and freezers,DAP,Institute Cargo Clauses (A),198100,0.00098,194.14
+KM-MAR-CERT-25-03240,Nieuwe Maas Assuradeuren B.V.,2025-08-12,IEORK,NLRTM,HS 8517,Telephone sets and network equipment,EXW,Institute Cargo Clauses (A),125900,0.00186,234.17
+KM-MAR-CERT-25-03282,Delfshaven Makelaardij B.V.,2025-08-13,BRSSZ,NLRTM,HS 2204,Wine of fresh grapes,FOB,Institute Cargo Clauses (A),176900,0.00107,189.28
+KM-MAR-CERT-25-03275,Waalhaven Cargo Verzekeringen B.V.,2025-08-15,ZADUR,NLRTM,HS 8708,Parts of motor vehicles,FOB,Institute Cargo Clauses (A),93300,0.00234,218.32
+KM-MAR-CERT-25-03226,Waalhaven Cargo Verzekeringen B.V.,2025-08-17,INNSA,NLRTM,HS 0803,"Bananas, fresh",EXW,Institute Cargo Clauses (A),299500,0.00227,679.87
+KM-MAR-CERT-25-03205,Nieuwe Maas Assuradeuren B.V.,2025-08-18,KRPUS,IEDUB,HS 6203,Men's suits and trousers,FCA,Institute Cargo Clauses (A),155500,0.0014,217.7
+KM-MAR-CERT-25-03520,Waalhaven Cargo Verzekeringen B.V.,2025-08-19,DEHAM,NLRTM,HS 0901,Coffee,DAP,Institute Cargo Clauses (A),315300,0.0016,504.48
+KM-MAR-CERT-25-03506,Waalhaven Cargo Verzekeringen B.V.,2025-08-22,DEHAM,NLRTM,HS 2204,Wine of fresh grapes,FOB,Institute Cargo Clauses (A),193800,0.00236,457.37
+KM-MAR-CERT-25-03415,Waalhaven Cargo Verzekeringen B.V.,2025-08-23,KRPUS,DEHAM,HS 8517,Telephone sets and network equipment,FOB,Institute Cargo Clauses (A),139400,0.00132,184.01
+KM-MAR-CERT-25-03324,Waalhaven Cargo Verzekeringen B.V.,2025-08-25,BRSSZ,IEORK,HS 8471,Computers and units thereof,EXW,Institute Cargo Clauses (A),561400,0.00097,544.56
+KM-MAR-CERT-25-03464,Delfshaven Makelaardij B.V.,2025-08-25,USNYC,IEDUB,HS 8471,Computers and units thereof,CIF,Institute Cargo Clauses (A),50100,0.00193,96.69
+KM-MAR-CERT-25-03114,Delfshaven Makelaardij B.V.,2025-08-29,IEDUB,NLRTM,HS 3004,Medicaments in measured doses,FCA,Institute Cargo Clauses (A),36900,0.00157,57.93
+KM-MAR-CERT-25-03128,Delfshaven Makelaardij B.V.,2025-08-30,SGSIN,NLRTM,HS 6203,Men's suits and trousers,FOB,Institute Cargo Clauses (A),210700,0.00116,244.41
+KM-MAR-CERT-25-03156,Waalhaven Cargo Verzekeringen B.V.,2025-08-30,IEORK,IEORK,HS 8471,Computers and units thereof,CIF,Institute Cargo Clauses (A),122400,0.0011,134.64
+KM-MAR-CERT-25-03212,Waalhaven Cargo Verzekeringen B.V.,2025-08-30,INNSA,NLRTM,HS 8471,Computers and units thereof,FOB,Institute Cargo Clauses (A),56400,0.00244,137.62
+KM-MAR-CERT-25-03471,Waalhaven Cargo Verzekeringen B.V.,2025-08-30,CNSHA,NLRTM,HS 2204,Wine of fresh grapes,FCA,Institute Cargo Clauses (A),202800,0.0019,385.32
+KM-MAR-CERT-25-03366,Waalhaven Cargo Verzekeringen B.V.,2025-09-01,IEORK,NLRTM,HS 3004,Medicaments in measured doses,EXW,Institute Cargo Clauses (A),149500,0.001,149.5
+KM-MAR-CERT-25-03352,Delfshaven Makelaardij B.V.,2025-09-03,KRPUS,NLRTM,HS 2204,Wine of fresh grapes,CIF,Institute Cargo Clauses (A),174300,0.00105,183.02
+KM-MAR-CERT-25-03436,Nieuwe Maas Assuradeuren B.V.,2025-09-05,SGSIN,NLRTM,HS 0803,"Bananas, fresh",EXW,Institute Cargo Clauses (A),217200,0.00248,538.66
+KM-MAR-CERT-25-03149,Nieuwe Maas Assuradeuren B.V.,2025-09-06,USNYC,DEHAM,HS 9403,Furniture,DAP,Institute Cargo Clauses (A),136200,0.00222,302.36
+KM-MAR-CERT-25-03170,Waalhaven Cargo Verzekeringen B.V.,2025-09-06,USNYC,DEHAM,HS 9403,Furniture,CIF,Institute Cargo Clauses (A),50300,0.00179,90.04
+KM-MAR-CERT-25-03233,Delfshaven Makelaardij B.V.,2025-09-08,ZADUR,NLRTM,HS 9403,Furniture,FOB,Institute Cargo Clauses (A),46400,0.0013,60.32
+KM-MAR-CERT-25-03331,Waalhaven Cargo Verzekeringen B.V.,2025-09-08,CNSHA,NLRTM,HS 9403,Furniture,DAP,Institute Cargo Clauses (A),158400,0.0018,285.12
+KM-MAR-CERT-25-03191,Nieuwe Maas Assuradeuren B.V.,2025-09-09,USNYC,IEDUB,HS 9403,Furniture,CIP,Institute Cargo Clauses (A),69900,0.002,139.8
+KM-MAR-CERT-25-03338,Waalhaven Cargo Verzekeringen B.V.,2025-09-10,IEORK,NLRTM,HS 6203,Men's suits and trousers,FOB,Institute Cargo Clauses (A),113000,0.00227,256.51
+KM-MAR-CERT-25-03443,Nieuwe Maas Assuradeuren B.V.,2025-09-13,IEDUB,NLRTM,HS 6203,Men's suits and trousers,FOB,Institute Cargo Clauses (A),889900,0.00176,1566.22
+KM-MAR-CERT-25-03387,Waalhaven Cargo Verzekeringen B.V.,2025-09-15,CNSHA,IEORK,HS 8418,Refrigerators and freezers,DAP,Institute Cargo Clauses (A),264300,0.00097,256.37
+KM-MAR-CERT-25-03247,Delfshaven Makelaardij B.V.,2025-09-21,BRSSZ,NLRTM,HS 0803,"Bananas, fresh",CIP,Institute Cargo Clauses (A),755900,0.00187,1413.53
+KM-MAR-CERT-25-03380,Delfshaven Makelaardij B.V.,2025-09-23,TRMER,IEDUB,HS 8471,Computers and units thereof,CIP,Institute Cargo Clauses (A),24900,0.0022,54.78
+KM-MAR-CERT-25-03527,Waalhaven Cargo Verzekeringen B.V.,2025-09-25,ZADUR,NLRTM,HS 0803,"Bananas, fresh",DAP,Institute Cargo Clauses (A),82400,0.0013,107.12
+KM-MAR-CERT-25-03135,Nieuwe Maas Assuradeuren B.V.,2025-09-27,TRMER,NLRTM,HS 0803,"Bananas, fresh",CIP,Institute Cargo Clauses (A),66500,0.00176,117.04
+KM-MAR-CERT-25-03394,Delfshaven Makelaardij B.V.,2025-09-27,TRMER,NLRTM,HS 6203,Men's suits and trousers,EXW,Institute Cargo Clauses (A),232200,0.00225,522.45

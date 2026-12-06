@@ -38,7 +38,7 @@ function types(overrides) {
 const rootRels = (main) => rels([["rId1", "officeDocument", main], ["rId2", "../package/2006/relationships/metadata/core-properties", "docProps/core.xml"]])
   .replace(`${R}/../package/2006/relationships/metadata/core-properties`, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties");
 
-/* Word: blocks are ["h1", text] | ["h2", text] | ["p", text] | ["li", text] | ["table", rows] | ["link", text, target] */
+/* Word: blocks are ["h1", text] | ["h2", text] | ["h3", text] | ["p", text] | ["li", text] | ["table", rows] | ["link", text, target] */
 export function docx(blocks, meta) {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + R + '"';
   const run = (t) => `<w:r><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
@@ -46,6 +46,7 @@ export function docx(blocks, meta) {
   const body = blocks.map((b) => {
     if (b[0] === "h1") return `<w:p><w:pPr><w:pStyle w:val="1"/></w:pPr>${run(b[1])}</w:p>`;
     if (b[0] === "h2") return `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>${run(b[1])}</w:p>`;
+    if (b[0] === "h3") return `<w:p><w:pPr><w:pStyle w:val="Heading3"/></w:pPr>${run(b[1])}</w:p>`;
     if (b[0] === "li") return `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${run(b[1])}</w:p>`;
     if (b[0] === "table") return "<w:tbl>" + b[1].map((row) => "<w:tr>" + row.map((c) => `<w:tc><w:p>${run(c)}</w:p></w:tc>`).join("") + "</w:tr>").join("") + "</w:tbl>";
     if (b[0] === "link") {
@@ -57,7 +58,7 @@ export function docx(blocks, meta) {
     return "<w:p>" + b[1].split("\n").map((line, i) => (i ? "<w:r><w:br/></w:r>" : "") + line.split("\t").map((t, j) => (j ? "<w:r><w:tab/></w:r>" : "") + run(t)).join("")).join("") + "</w:p>";
   }).join("");
   const styles = XML + `<w:styles ${W}><w:style w:type="paragraph" w:styleId="1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>` +
-    `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/></w:style></w:styles>`;
+    `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/></w:style>` + (blocks.some((b) => b[0] === "h3") ? `<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/></w:style>` : "") + "</w:styles>";
   return zipFiles([
     ["[Content_Types].xml", types([["/word/document.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"], ["/word/styles.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"]])],
     ["_rels/.rels", rootRels("word/document.xml")],

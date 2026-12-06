@@ -1,0 +1,372 @@
+{
+ "messageId": "KM-PAY-20251215-001",
+ "created": "2025-12-15T09:30:00",
+ "requestedExecution": "2025-12-16",
+ "debtor": "Kestrelmoor Insurance DAC",
+ "debtorIban": "IE40KMOR99021440271863",
+ "debtorBic": "KMORIE2D",
+ "payments": [
+  {
+   "endToEndId": "KM-MOT-2021-013486-P3",
+   "claim": "KM-MOT-2021-013486",
+   "portfolio": "Private motor",
+   "payee": "Roisin Keane",
+   "iban": "IE92KMBA90010031000000",
+   "bic": "KMBAIE2D",
+   "amount": 25262.33
+  },
+  {
+   "endToEndId": "KM-MOT-2021-013794-P3",
+   "claim": "KM-MOT-2021-013794",
+   "portfolio": "Private motor",
+   "payee": "Brendan McLoughlin",
+   "iban": "IE05KMCU90013731104729",
+   "bic": "KMCUIE2D",
+   "amount": 2950.61
+  },
+  {
+   "endToEndId": "KM-MOT-2022-001516-P3",
+   "claim": "KM-MOT-2022-001516",
+   "portfolio": "Private motor",
+   "payee": "John Daly",
+   "iban": "IE60KMPS90017431209458",
+   "bic": "KMPSIE2D",
+   "amount": 1878.09
+  },
+  {
+   "endToEndId": "KM-MOT-2022-001543-P2",
+   "claim": "KM-MOT-2022-001543",
+   "portfolio": "Private motor",
+   "payee": "John Fitzgerald",
+   "iban": "IE35KMFR90021131314187",
+   "bic": "KMFRIE2D",
+   "amount": 3002.54
+  },
+  {
+   "endToEndId": "KM-MOT-2022-005066-P3",
+   "claim": "KM-MOT-2022-005066",
+   "portfolio": "Private motor",
+   "payee": "Fiona O'Connor",
+   "iban": "IE58KMBA90024831418916",
+   "bic": "KMBAIE2D",
+   "amount": 6301.28
+  },
+  {
+   "endToEndId": "KM-MOT-2022-006247-P3",
+   "claim": "KM-MOT-2022-006247",
+   "portfolio": "Private motor",
+   "payee": "Mark Murray",
+   "iban": "IE68KMCU90028531523645",
+   "bic": "KMCUIE2D",
+   "amount": 4457.57
+  },
+  {
+   "endToEndId": "KM-MOT-2022-006530-P3",
+   "claim": "KM-MOT-2022-006530",
+   "portfolio": "Private motor",
+   "payee": "Mark Fitzgerald",
+   "iban": "IE26KMPS90032231628374",
+   "bic": "KMPSIE2D",
+   "amount": 827.57
+  },
+  {
+   "endToEndId": "KM-MOT-2022-006623-P2",
+   "claim": "KM-MOT-2022-006623",
+   "portfolio": "Private motor",
+   "payee": "Orla Connolly",
+   "iban": "IE98KMFR90035931733103",
+   "bic": "KMFRIE2D",
+   "amount": 11674.93
+  },
+  {
+   "endToEndId": "KM-LIA-2022-000200-P2",
+   "claim": "KM-LIA-2022-000200",
+   "portfolio": "SME liability",
+   "payee": "O'Neill Logistics Ltd",
+   "iban": "IE24KMBA90039631837832",
+   "bic": "KMBAIE2D",
+   "amount": 767.48
+  },
+  {
+   "endToEndId": "KM-MOT-2022-008339-P2",
+   "claim": "KM-MOT-2022-008339",
+   "portfolio": "Private motor",
+   "payee": "Roisin O'Brien",
+   "iban": "IE34KMCU90043331942561",
+   "bic": "KMCUIE2D",
+   "amount": 1094.49
+  },
+  {
+   "endToEndId": "KM-MOT-2022-008520-P2",
+   "claim": "KM-MOT-2022-008520",
+   "portfolio": "Private motor",
+   "payee": "Cian Brennan",
+   "iban": "IE89KMPS90047032047290",
+   "bic": "KMPSIE2D",
+   "amount": 1229.18
+  },
+  {
+   "endToEndId": "KM-MOT-2022-009066-P3",
+   "claim": "KM-MOT-2022-009066",
+   "portfolio": "Private motor",
+   "payee": "Darragh Farrell",
+   "iban": "IE64KMFR90050732152019",
+   "bic": "KMFRIE2D",
+   "amount": 10880.77
+  },
+  {
+   "endToEndId": "KM-MOT-2022-010892-P2",
+   "claim": "KM-MOT-2022-010892",
+   "portfolio": "Private motor",
+   "payee": "Deirdre O'Neill",
+   "iban": "IE87KMBA90054432256748",
+   "bic": "KMBAIE2D",
+   "amount": 12339.45
+  },
+  {
+   "endToEndId": "KM-MOT-2022-013556-P3",
+   "claim": "KM-MOT-2022-013556",
+   "portfolio": "Private motor",
+   "payee": "Kevin Hayes",
+   "iban": "IE97KMCU90058132361477",
+   "bic": "KMCUIE2D",
+   "amount": 30253.62
+  },
+  {
+   "endToEndId": "KM-LIA-2022-000333-P3",
+   "claim": "KM-LIA-2022-000333",
+   "portfolio": "SME liability",
+   "payee": "Kelly Engineering Ltd",
+   "iban": "IE55KMPS90061832466206",
+   "bic": "KMPSIE2D",
+   "amount": 13810.52
+  },
+  {
+   "endToEndId": "KM-MOT-2022-014892-P3",
+   "claim": "KM-MOT-2022-014892",
+   "portfolio": "Private motor",
+   "payee": "John Power",
+   "iban": "IE30KMFR90065532570935",
+   "bic": "KMFRIE2D",
+   "amount": 7245.8
+  },
+  {
+   "endToEndId": "KM-LIA-2023-000044-P3",
+   "claim": "KM-LIA-2023-000044",
+   "portfolio": "SME liability",
+   "payee": "Keane Logistics Ltd",
+   "iban": "IE53KMBA90069232675664",
+   "bic": "KMBAIE2D",
+   "amount": 15154.69
+  },
+  {
+   "endToEndId": "KM-MOT-2023-002573-P3",
+   "claim": "KM-MOT-2023-002573",
+   "portfolio": "Private motor",
+   "payee": "Padraig Daly",
+   "iban": "IE63KMCU90072932780393",
+   "bic": "KMCUIE2D",
+   "amount": 20716.73
+  },
+  {
+   "endToEndId": "KM-MOT-2023-002588-P3",
+   "claim": "KM-MOT-2023-002588",
+   "portfolio": "Private motor",
+   "payee": "Sinead Doyle",
+   "iban": "IE21KMPS90076632885122",
+   "bic": "KMPSIE2D",
+   "amount": 2281.76
+  },
+  {
+   "endToEndId": "KM-MOT-2023-003919-P3",
+   "claim": "KM-MOT-2023-003919",
+   "portfolio": "Private motor",
+   "payee": "Padraig McLoughlin",
+   "iban": "IE93KMFR90080332989851",
+   "bic": "KMFRIE2D",
+   "amount": 8724.11
+  },
+  {
+   "endToEndId": "KM-MOT-2023-004430-P2",
+   "claim": "KM-MOT-2023-004430",
+   "portfolio": "Private motor",
+   "payee": "Fiona McCarthy",
+   "iban": "IE19KMBA90084033094580",
+   "bic": "KMBAIE2D",
+   "amount": 5839.99
+  },
+  {
+   "endToEndId": "KM-MOT-2023-004593-P3",
+   "claim": "KM-MOT-2023-004593",
+   "portfolio": "Private motor",
+   "payee": "Aoife Kelly",
+   "iban": "IE29KMCU90087733199309",
+   "bic": "KMCUIE2D",
+   "amount": 805.13
+  },
+  {
+   "endToEndId": "KM-COM-2023-000312-P3",
+   "claim": "KM-COM-2023-000312",
+   "portfolio": "Commercial property",
+   "payee": "Burke Foods Ltd",
+   "iban": "IE84KMPS90091433304038",
+   "bic": "KMPSIE2D",
+   "amount": 7142.72
+  },
+  {
+   "endToEndId": "KM-MOT-2023-006304-P2",
+   "claim": "KM-MOT-2023-006304",
+   "portfolio": "Private motor",
+   "payee": "Brendan O'Brien",
+   "iban": "IE59KMFR90095133408767",
+   "bic": "KMFRIE2D",
+   "amount": 33.67
+  },
+  {
+   "endToEndId": "KM-MOT-2023-006952-P1",
+   "claim": "KM-MOT-2023-006952",
+   "portfolio": "Private motor",
+   "payee": "Donal O'Sullivan",
+   "iban": "IE82KMBA90098833513496",
+   "bic": "KMBAIE2D",
+   "amount": 41192.88
+  },
+  {
+   "endToEndId": "KM-MOT-2023-007229-P3",
+   "claim": "KM-MOT-2023-007229",
+   "portfolio": "Private motor",
+   "payee": "Mark Brennan",
+   "iban": "IE92KMCU90102533618225",
+   "bic": "KMCUIE2D",
+   "amount": 8876.38
+  },
+  {
+   "endToEndId": "KM-MOT-2023-007972-P3",
+   "claim": "KM-MOT-2023-007972",
+   "portfolio": "Private motor",
+   "payee": "Kevin Ryan",
+   "iban": "IE50KMPS90106233722954",
+   "bic": "KMPSIE2D",
+   "amount": 5551.57
+  },
+  {
+   "endToEndId": "KM-MOT-2023-008372-P3",
+   "claim": "KM-MOT-2023-008372",
+   "portfolio": "Private motor",
+   "payee": "Deirdre McCarthy",
+   "iban": "IE25KMFR90109933827683",
+   "bic": "KMFRIE2D",
+   "amount": 7705.14
+  },
+  {
+   "endToEndId": "KM-MOT-2023-008448-P3",
+   "claim": "KM-MOT-2023-008448",
+   "portfolio": "Private motor",
+   "payee": "Deirdre McLoughlin",
+   "iban": "IE48KMBA90113633932412",
+   "bic": "KMBAIE2D",
+   "amount": 7636.66
+  },
+  {
+   "endToEndId": "KM-LIA-2023-000241-P3",
+   "claim": "KM-LIA-2023-000241",
+   "portfolio": "SME liability",
+   "payee": "Doyle Hardware Ltd",
+   "iban": "IE58KMCU90117334037141",
+   "bic": "KMCUIE2D",
+   "amount": 6333.96
+  },
+  {
+   "endToEndId": "KM-MOT-2023-009662-P2",
+   "claim": "KM-MOT-2023-009662",
+   "portfolio": "Private motor",
+   "payee": "Kevin Hayes",
+   "iban": "IE16KMPS90121034141870",
+   "bic": "KMPSIE2D",
+   "amount": 9705.7
+  },
+  {
+   "endToEndId": "KM-MOT-2023-009863-P3",
+   "claim": "KM-MOT-2023-009863",
+   "portfolio": "Private motor",
+   "payee": "Ciara Kelly",
+   "iban": "IE88KMFR90124734246599",
+   "bic": "KMFRIE2D",
+   "amount": 2330.76
+  },
+  {
+   "endToEndId": "KM-MOT-2023-010355-P2",
+   "claim": "KM-MOT-2023-010355",
+   "portfolio": "Private motor",
+   "payee": "Ciara Connolly",
+   "iban": "IE14KMBA90128434351328",
+   "bic": "KMBAIE2D",
+   "amount": 287.14
+  },
+  {
+   "endToEndId": "KM-LIA-2023-000295-P3",
+   "claim": "KM-LIA-2023-000295",
+   "portfolio": "SME liability",
+   "payee": "Connolly Foods Ltd",
+   "iban": "IE24KMCU90132134456057",
+   "bic": "KMCUIE2D",
+   "amount": 136713.51
+  },
+  {
+   "endToEndId": "KM-LIA-2023-000323-P2",
+   "claim": "KM-LIA-2023-000323",
+   "portfolio": "SME liability",
+   "payee": "O'Sullivan Hardware Ltd",
+   "iban": "IE79KMPS90135834560786",
+   "bic": "KMPSIE2D",
+   "amount": 44651.74
+  },
+  {
+   "endToEndId": "KM-LIA-2023-000327-P3",
+   "claim": "KM-LIA-2023-000327",
+   "portfolio": "SME liability",
+   "payee": "Nolan Pharmacy Ltd",
+   "iban": "IE54KMFR90139534665515",
+   "bic": "KMFRIE2D",
+   "amount": 336115.27
+  },
+  {
+   "endToEndId": "KM-MOT-2023-011935-P2",
+   "claim": "KM-MOT-2023-011935",
+   "portfolio": "Private motor",
+   "payee": "Patrick Doyle",
+   "iban": "IE77KMBA90143234770244",
+   "bic": "KMBAIE2D",
+   "amount": 3401.56
+  },
+  {
+   "endToEndId": "KM-MOT-2023-012713-P2",
+   "claim": "KM-MOT-2023-012713",
+   "portfolio": "Private motor",
+   "payee": "David Murray",
+   "iban": "IE87KMCU90146934874973",
+   "bic": "KMCUIE2D",
+   "amount": 1319.24
+  },
+  {
+   "endToEndId": "KM-MOT-2023-012818-P3",
+   "claim": "KM-MOT-2023-012818",
+   "portfolio": "Private motor",
+   "payee": "Siobhan Keane",
+   "iban": "IE45KMPS90150634979702",
+   "bic": "KMPSIE2D",
+   "amount": 2673.87
+  },
+  {
+   "endToEndId": "KM-MOT-2023-014822-P3",
+   "claim": "KM-MOT-2023-014822",
+   "portfolio": "Private motor",
+   "payee": "Darragh O'Sullivan",
+   "iban": "IE20KMFR90154335084431",
+   "bic": "KMFRIE2D",
+   "amount": 6539.77
+  }
+ ],
+ "count": 40,
+ "controlSum": 815710.18
+}

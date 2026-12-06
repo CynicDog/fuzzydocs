@@ -1,0 +1,3861 @@
+[
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "CUSTOMER",
+  "description": "Policyholders, one row a party",
+  "columns": [
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "Customer Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "CUST_TYP_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Party Type Code"
+   },
+   {
+    "name": "TTL_CD",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "Title"
+   },
+   {
+    "name": "FRST_NM",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "Given Name"
+   },
+   {
+    "name": "LAST_NM",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "Family Name"
+   },
+   {
+    "name": "CO_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Organization Name"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "PPSN",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "National Identifier"
+   },
+   {
+    "name": "EMAIL_ADDR",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Email Address"
+   },
+   {
+    "name": "MBL_NO",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Telephone Number"
+   },
+   {
+    "name": "ADDR_LN1",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "ADDR_LN2",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "County"
+   },
+   {
+    "name": "EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "CTRY_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "VULN_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Vulnerable Customer Indicator"
+   },
+   {
+    "name": "MKTG_CNSNT_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Marketing Consent Indicator"
+   },
+   {
+    "name": "CRT_TS",
+    "type": "TIMESTAMP",
+    "remarks": "Created Timestamp"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "BROKER",
+  "description": "Intermediaries under a terms of business agreement",
+  "columns": [
+   {
+    "name": "BRKR_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "Broker Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "BRKR_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Broker Name"
+   },
+   {
+    "name": "CBI_REF",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Regulator Reference Number"
+   },
+   {
+    "name": "CTRY_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "TOBA_DT",
+    "type": "DATE",
+    "remarks": "Agreement Start Date"
+   },
+   {
+    "name": "BRKR_STAT_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Status"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "POLICY_HDR",
+  "description": "A policy's header, one row a policy term",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "PROD_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Product Code"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "Customer Identifier"
+   },
+   {
+    "name": "BRKR_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "Broker Identifier"
+   },
+   {
+    "name": "CHNL_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Sales Channel"
+   },
+   {
+    "name": "INCPT_DT",
+    "type": "DATE",
+    "remarks": "Inception Date"
+   },
+   {
+    "name": "EXPRY_DT",
+    "type": "DATE",
+    "remarks": "Expiry Date"
+   },
+   {
+    "name": "POL_STAT_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Policy Status Code"
+   },
+   {
+    "name": "CNCL_DT",
+    "type": "DATE",
+    "remarks": "Cancellation Date"
+   },
+   {
+    "name": "CNCL_RSN_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Cancellation Reason Code"
+   },
+   {
+    "name": "GWP_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "LEVY_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Levy"
+   },
+   {
+    "name": "ICF_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Compensation Fund Contribution"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "BR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Branch Code"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "COVER",
+  "description": "The covers a policy term carries",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "CVR_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Cover Code",
+    "keyseq": 3
+   },
+   {
+    "name": "SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Sum Insured"
+   },
+   {
+    "name": "XS_AMT",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "Excess"
+   },
+   {
+    "name": "LMT_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Limit of Indemnity"
+   },
+   {
+    "name": "PREM_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "MOTOR_RISK",
+  "description": "The vehicle a motor policy insures",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "VEH_REG_NO",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Vehicle Registration Number"
+   },
+   {
+    "name": "VIN",
+    "type": "CHAR",
+    "length": 17,
+    "remarks": "Vehicle Identification Number"
+   },
+   {
+    "name": "MAKE_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "Vehicle Make"
+   },
+   {
+    "name": "MODEL_NM",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "Vehicle Model"
+   },
+   {
+    "name": "YR_OF_MFR",
+    "type": "SMALLINT",
+    "remarks": "Year of Manufacture"
+   },
+   {
+    "name": "VEH_GRP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Vehicle Group"
+   },
+   {
+    "name": "NCD_YRS",
+    "type": "SMALLINT",
+    "remarks": "No Claims Discount Years"
+   },
+   {
+    "name": "CVR_TYP_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Motor Cover Type"
+   },
+   {
+    "name": "GARAGE_EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Postal Code"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "MOTOR_DRIVER",
+  "description": "Drivers named on a motor policy",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "DRVR_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Driver Sequence",
+    "keyseq": 3
+   },
+   {
+    "name": "DRVR_NM",
+    "type": "VARCHAR",
+    "length": 100,
+    "remarks": "Person Name"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "LIC_NO",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Driving Licence Number"
+   },
+   {
+    "name": "LIC_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Driving Licence Type"
+   },
+   {
+    "name": "PNLTY_PTS",
+    "type": "SMALLINT",
+    "remarks": "Penalty Points"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "PROPERTY_RISK",
+  "description": "A building insured by a household or commercial property policy",
+  "columns": [
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "RISK_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Risk Sequence",
+    "keyseq": 3
+   },
+   {
+    "name": "RISK_ADDR",
+    "type": "VARCHAR",
+    "length": 160,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "EIRCODE",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "County"
+   },
+   {
+    "name": "NACE_CD",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "Industry Code"
+   },
+   {
+    "name": "CNSTR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Construction Class"
+   },
+   {
+    "name": "BLDG_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Buildings Sum Insured"
+   },
+   {
+    "name": "CNTS_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Contents Sum Insured"
+   },
+   {
+    "name": "BI_SI_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Business Interruption Sum Insured"
+   },
+   {
+    "name": "FLOOD_ZN_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Flood Zone"
+   },
+   {
+    "name": "ROOF_SRVY_DT",
+    "type": "DATE",
+    "remarks": "Roof Survey Date"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "PAS",
+  "table": "PREMIUM_TXN",
+  "description": "Premium transactions: new business, renewal, adjustment, cancellation",
+  "columns": [
+   {
+    "name": "TXN_ID",
+    "type": "BIGINT",
+    "remarks": "Premium Transaction Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "TERM_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence"
+   },
+   {
+    "name": "TXN_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Transaction Type"
+   },
+   {
+    "name": "TXN_DT",
+    "type": "DATE",
+    "remarks": "Transaction Date"
+   },
+   {
+    "name": "EFF_DT",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "GWP_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "LEVY_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Levy"
+   },
+   {
+    "name": "ICF_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Compensation Fund Contribution"
+   },
+   {
+    "name": "COMM_AMT",
+    "type": "DECIMAL",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Commission Amount"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   }
+  ]
+ },
+ {
+  "server": "KMPAS01",
+  "schema": "RTE",
+  "table": "RATE_FACTOR",
+  "description": "Rating engine factors, by version",
+  "columns": [
+   {
+    "name": "RT_VER_NO",
+    "type": "INTEGER",
+    "remarks": "Rating Version",
+    "keyseq": 1
+   },
+   {
+    "name": "FCTR_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Rating Factor",
+    "keyseq": 2
+   },
+   {
+    "name": "FCTR_LVL",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Rating Factor Level",
+    "keyseq": 3
+   },
+   {
+    "name": "RLTVTY",
+    "type": "DECIMAL",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Relativity"
+   },
+   {
+    "name": "EFF_DT",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "party",
+  "description": "Parties: customers, claimants' representatives, brokers' contacts",
+  "columns": [
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "Party Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "party_type",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Party Type Code"
+   },
+   {
+    "name": "given_name",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "Given Name"
+   },
+   {
+    "name": "family_name",
+    "type": "VARCHAR",
+    "length": 80,
+    "remarks": "Family Name"
+   },
+   {
+    "name": "organisation_name",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "Organization Name"
+   },
+   {
+    "name": "date_of_birth",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "national_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "National Identifier"
+   },
+   {
+    "name": "legal_entity_identifier",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "Legal Entity Identifier"
+   },
+   {
+    "name": "legacy_customer_no",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "Customer Identifier"
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMP",
+    "remarks": "Created Timestamp"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "party_contact",
+  "description": "A party's addresses and contact points",
+  "columns": [
+   {
+    "name": "party_contact_id",
+    "type": "BIGINT",
+    "remarks": "Party Contact Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "Party Identifier"
+   },
+   {
+    "name": "contact_type",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Contact Type"
+   },
+   {
+    "name": "email_address",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "Email Address"
+   },
+   {
+    "name": "mobile_number",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Telephone Number"
+   },
+   {
+    "name": "address_line_1",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "address_line_2",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "town",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "City"
+   },
+   {
+    "name": "county",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "County"
+   },
+   {
+    "name": "postal_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "country_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "valid_from",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "valid_to",
+    "type": "DATE",
+    "remarks": "Expiration Date"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "policy",
+  "description": "Policies, one row a policy",
+  "columns": [
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "Policy Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "product_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Product Code"
+   },
+   {
+    "name": "line_of_business",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "policyholder_party_id",
+    "type": "BIGINT",
+    "remarks": "Party Identifier"
+   },
+   {
+    "name": "broker_code",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "Broker Identifier"
+   },
+   {
+    "name": "branch_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Branch Code"
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Policy Status Code"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "policy_version",
+  "description": "A policy's terms and mid-term changes, one row a version",
+  "columns": [
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "Policy Version Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "Policy Identifier"
+   },
+   {
+    "name": "version_no",
+    "type": "INTEGER",
+    "remarks": "Policy Version Number"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "Inception Date"
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "remarks": "Expiry Date"
+   },
+   {
+    "name": "effective_date",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "levy_amount",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Insurance Levy"
+   },
+   {
+    "name": "currency_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "transaction_reason",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Transaction Type"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "coverage",
+  "description": "The covers of a policy version",
+  "columns": [
+   {
+    "name": "coverage_id",
+    "type": "BIGINT",
+    "remarks": "Coverage Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "Policy Version Identifier"
+   },
+   {
+    "name": "coverage_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Cover Code"
+   },
+   {
+    "name": "sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Sum Insured"
+   },
+   {
+    "name": "excess_amount",
+    "type": "NUMERIC",
+    "length": 11,
+    "scale": 2,
+    "remarks": "Excess"
+   },
+   {
+    "name": "limit_amount",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Limit of Indemnity"
+   },
+   {
+    "name": "premium",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "core",
+  "table": "insured_property",
+  "description": "Buildings insured",
+  "columns": [
+   {
+    "name": "insured_property_id",
+    "type": "BIGINT",
+    "remarks": "Insured Object Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_version_id",
+    "type": "BIGINT",
+    "remarks": "Policy Version Identifier"
+   },
+   {
+    "name": "address_line_1",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "postal_code",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "county",
+    "type": "VARCHAR",
+    "length": 40,
+    "remarks": "County"
+   },
+   {
+    "name": "nace_code",
+    "type": "VARCHAR",
+    "length": 6,
+    "remarks": "Industry Code"
+   },
+   {
+    "name": "construction_class",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "Construction Class"
+   },
+   {
+    "name": "buildings_sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Buildings Sum Insured"
+   },
+   {
+    "name": "contents_sum_insured",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Contents Sum Insured"
+   },
+   {
+    "name": "flood_zone",
+    "type": "VARCHAR",
+    "length": 4,
+    "remarks": "Flood Zone"
+   },
+   {
+    "name": "roof_survey_date",
+    "type": "DATE",
+    "remarks": "Roof Survey Date"
+   },
+   {
+    "name": "latitude",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Latitude"
+   },
+   {
+    "name": "longitude",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Longitude"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "billing",
+  "table": "direct_debit_mandate",
+  "description": "SEPA direct debit mandates for instalment premiums",
+  "columns": [
+   {
+    "name": "mandate_reference",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "Mandate Reference",
+    "keyseq": 1
+   },
+   {
+    "name": "party_id",
+    "type": "BIGINT",
+    "remarks": "Party Identifier"
+   },
+   {
+    "name": "debtor_iban",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "Bank Account Number"
+   },
+   {
+    "name": "debtor_bic",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "Bank Identifier Code"
+   },
+   {
+    "name": "signed_date",
+    "type": "DATE",
+    "remarks": "Agreement Start Date"
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Status"
+   }
+  ]
+ },
+ {
+  "server": "LARCH01",
+  "schema": "migration",
+  "table": "policy_xref",
+  "description": "Legacy policy numbers to Larch policies, and each one's reconciliation",
+  "columns": [
+   {
+    "name": "legacy_policy_no",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "legacy_term_seq",
+    "type": "SMALLINT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "policy_id",
+    "type": "BIGINT",
+    "remarks": "Policy Identifier"
+   },
+   {
+    "name": "migrated_at",
+    "type": "TIMESTAMP",
+    "remarks": "Migration Timestamp"
+   },
+   {
+    "name": "recon_status",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Reconciliation Status"
+   },
+   {
+    "name": "premium_difference",
+    "type": "NUMERIC",
+    "length": 13,
+    "scale": 2,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIM",
+  "description": "A claim, one row a claim",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "POL_NO",
+    "type": "VARCHAR",
+    "length": 16,
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "OCRD_DT",
+    "type": "DATE",
+    "remarks": "Occurrence Date"
+   },
+   {
+    "name": "RPTD_DT",
+    "type": "DATE",
+    "remarks": "Notification Date"
+   },
+   {
+    "name": "CLSD_DT",
+    "type": "DATE",
+    "remarks": "Closed Date"
+   },
+   {
+    "name": "CLM_STAT_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Claim Status Code"
+   },
+   {
+    "name": "CAUSE_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Cause of Loss Code"
+   },
+   {
+    "name": "EVENT_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "CNTY_NM",
+    "type": "VARCHAR",
+    "length": 30,
+    "remarks": "County"
+   },
+   {
+    "name": "BR_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Branch Code"
+   },
+   {
+    "name": "TEAM_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Claims Team"
+   },
+   {
+    "name": "HNDLR_ID",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "SIU_REF_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Fraud Referral Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIMANT",
+  "description": "The people and firms claiming under a claim",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "CLMT_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Claimant Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "CLMT_ROLE_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Claimant Role"
+   },
+   {
+    "name": "CLMT_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Person Name"
+   },
+   {
+    "name": "BRTH_DT",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "PPSN",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "National Identifier"
+   },
+   {
+    "name": "ADDR_TXT",
+    "type": "VARCHAR",
+    "length": 200,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "EMAIL_ADDR",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Email Address"
+   },
+   {
+    "name": "REPRESENTATIVE_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Legal Representative Name"
+   },
+   {
+    "name": "VULN_IND",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Vulnerable Customer Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "INJURY",
+  "description": "Injuries claimed: health data (GDPR Article 9)",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "CLMT_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Claimant Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "INJ_SEQ",
+    "type": "SMALLINT",
+    "remarks": "Injury Sequence",
+    "keyseq": 3
+   },
+   {
+    "name": "INJ_TYP_CD",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Injury Type"
+   },
+   {
+    "name": "INJ_DESC",
+    "type": "VARCHAR",
+    "length": 400,
+    "remarks": "Injury Description"
+   },
+   {
+    "name": "MED_RPT_RCVD_DT",
+    "type": "DATE",
+    "remarks": "Medical Report Date"
+   },
+   {
+    "name": "IRB_REF",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Injuries Resolution Board Reference"
+   },
+   {
+    "name": "GUIDELINE_BAND_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Personal Injuries Guidelines Band"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "RESERVE_MVMT",
+  "description": "Every change to a claim's case reserve",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "MVMT_SEQ",
+    "type": "INTEGER",
+    "remarks": "Reserve Movement Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "MVMT_DT",
+    "type": "DATE",
+    "remarks": "Transaction Date"
+   },
+   {
+    "name": "RSV_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Reserve Type"
+   },
+   {
+    "name": "PREV_RSV_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "NEW_RSV_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "RSN_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Reserve Change Reason"
+   },
+   {
+    "name": "AUTH_BY",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "PAYMENT",
+  "description": "Claim payments, by SEPA credit transfer",
+  "columns": [
+   {
+    "name": "PAY_ID",
+    "type": "BIGINT",
+    "remarks": "Claim Payment Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "PAY_DT",
+    "type": "DATE",
+    "remarks": "Payment Date"
+   },
+   {
+    "name": "PAYEE_NM",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "Payee Name"
+   },
+   {
+    "name": "PAYEE_IBAN",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "Bank Account Number"
+   },
+   {
+    "name": "PAYEE_BIC",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "Bank Identifier Code"
+   },
+   {
+    "name": "PAY_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Claim Payment Amount"
+   },
+   {
+    "name": "CCY_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "PAY_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Payment Type"
+   },
+   {
+    "name": "E2E_ID",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "End-to-End Identifier"
+   },
+   {
+    "name": "PAY_RUN_ID",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "Payment Run Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "RECOVERY",
+  "description": "Subrogation and salvage recoveries",
+  "columns": [
+   {
+    "name": "RCVY_ID",
+    "type": "BIGINT",
+    "remarks": "Recovery Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "RCVY_TYP_CD",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Recovery Type"
+   },
+   {
+    "name": "RCVY_FROM_NM",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "Organization Name"
+   },
+   {
+    "name": "EXPCTD_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Amount"
+   },
+   {
+    "name": "RCVD_AMT",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Amount"
+   },
+   {
+    "name": "RCVD_DT",
+    "type": "DATE",
+    "remarks": "Payment Date"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "CLAIM_NOTE",
+  "description": "Handlers' free-text notes on a claim",
+  "columns": [
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "NOTE_SEQ",
+    "type": "INTEGER",
+    "remarks": "Note Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "NOTE_TS",
+    "type": "TIMESTAMP",
+    "remarks": "Created Timestamp"
+   },
+   {
+    "name": "AUTHOR_ID",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "NOTE_TXT",
+    "type": "VARCHAR",
+    "length": 4000,
+    "remarks": "Claim Note"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "ADJUSTER_APPT",
+  "description": "Loss adjusters and surveyors appointed",
+  "columns": [
+   {
+    "name": "APPT_ID",
+    "type": "BIGINT",
+    "remarks": "Appointment Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "FIRM_NM",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Supplier Name"
+   },
+   {
+    "name": "APPT_DT",
+    "type": "DATE",
+    "remarks": "Appointment Date"
+   },
+   {
+    "name": "RPT_DT",
+    "type": "DATE",
+    "remarks": "Report Date"
+   },
+   {
+    "name": "FEE_AMT",
+    "type": "DECIMAL",
+    "length": 11,
+    "scale": 2,
+    "remarks": "Fee Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "SIU_CASE",
+  "description": "Special Investigations Unit cases",
+  "columns": [
+   {
+    "name": "SIU_CASE_ID",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Investigation Case Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "OPENED_DT",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "CLOSED_DT",
+    "type": "DATE",
+    "remarks": "Expiration Date"
+   },
+   {
+    "name": "CASE_NM",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "Case Name"
+   },
+   {
+    "name": "OUTCOME_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Investigation Outcome"
+   },
+   {
+    "name": "GARDA_REF_DT",
+    "type": "DATE",
+    "remarks": "Law Enforcement Referral Date"
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "SIU_LINK",
+  "description": "Claims and the entities they share (address, vehicle, garage, solicitor, device)",
+  "columns": [
+   {
+    "name": "SIU_CASE_ID",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Investigation Case Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number",
+    "keyseq": 2
+   },
+   {
+    "name": "ENTITY_TYP_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Linked Entity Type",
+    "keyseq": 3
+   },
+   {
+    "name": "ENTITY_KEY",
+    "type": "VARCHAR",
+    "length": 120,
+    "remarks": "Linked Entity Key",
+    "keyseq": 4
+   }
+  ]
+ },
+ {
+  "server": "KMCLM01",
+  "schema": "CLM",
+  "table": "COMPLAINT",
+  "description": "Complaints under the Consumer Protection Code",
+  "columns": [
+   {
+    "name": "CMPLT_REF",
+    "type": "CHAR",
+    "length": 15,
+    "remarks": "Complaint Reference",
+    "keyseq": 1
+   },
+   {
+    "name": "RCVD_DT",
+    "type": "DATE",
+    "remarks": "Received Date"
+   },
+   {
+    "name": "CATEGORY",
+    "type": "VARCHAR",
+    "length": 60,
+    "remarks": "Complaint Category"
+   },
+   {
+    "name": "LOB_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "CHNL_CD",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Contact Channel"
+   },
+   {
+    "name": "ACK_DT",
+    "type": "DATE",
+    "remarks": "Acknowledgement Date"
+   },
+   {
+    "name": "FINAL_RSP_DT",
+    "type": "DATE",
+    "remarks": "Final Response Date"
+   },
+   {
+    "name": "OUTCOME_CD",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Complaint Outcome"
+   },
+   {
+    "name": "CLM_NO",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "CUST_NO",
+    "type": "CHAR",
+    "length": 10,
+    "remarks": "Customer Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "account",
+  "description": "Chart of accounts",
+  "columns": [
+   {
+    "name": "account_code",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Account Number",
+    "keyseq": 1
+   },
+   {
+    "name": "account_name",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "Account Name"
+   },
+   {
+    "name": "account_class",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "Account Class"
+   },
+   {
+    "name": "ifrs_line",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "Financial Statement Line"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "journal_header",
+  "description": "Journals",
+  "columns": [
+   {
+    "name": "journal_id",
+    "type": "BIGINT",
+    "remarks": "Journal Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "posting_date",
+    "type": "DATE",
+    "remarks": "Posting Date"
+   },
+   {
+    "name": "fiscal_period",
+    "type": "CHAR",
+    "length": 7,
+    "remarks": "Fiscal Period"
+   },
+   {
+    "name": "source_system",
+    "type": "NVARCHAR",
+    "length": 10,
+    "remarks": "Source System"
+   },
+   {
+    "name": "description",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "Description"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "gl",
+  "table": "journal_line",
+  "description": "Journal lines",
+  "columns": [
+   {
+    "name": "journal_id",
+    "type": "BIGINT",
+    "remarks": "Journal Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "line_no",
+    "type": "INT",
+    "remarks": "Line Number",
+    "keyseq": 2
+   },
+   {
+    "name": "account_code",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Account Number"
+   },
+   {
+    "name": "portfolio_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "debit_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Debit Amount"
+   },
+   {
+    "name": "credit_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Credit Amount"
+   },
+   {
+    "name": "currency_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "contract_group",
+  "description": "IFRS 17 groups of insurance contracts (portfolio, annual cohort, profitability)",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Group of Contracts Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "portfolio_code",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "cohort_year",
+    "type": "SMALLINT",
+    "remarks": "Annual Cohort"
+   },
+   {
+    "name": "measurement_model",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Measurement Model"
+   },
+   {
+    "name": "onerous_flag",
+    "type": "BIT",
+    "remarks": "Onerous Contract Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "lic_balance",
+  "description": "Liability for incurred claims by group and quarter",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Group of Contracts Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "SMALLINT",
+    "remarks": "Accident Year",
+    "keyseq": 3
+   },
+   {
+    "name": "pv_future_cash_flows",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Present Value of Future Cash Flows"
+   },
+   {
+    "name": "risk_adjustment",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Risk Adjustment"
+   },
+   {
+    "name": "discount_rate",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 5,
+    "remarks": "Discount Rate"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ifrs17",
+  "table": "lrc_balance",
+  "description": "Liability for remaining coverage by group and quarter",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Group of Contracts Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 2
+   },
+   {
+    "name": "lrc_excl_loss_component",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Liability for Remaining Coverage"
+   },
+   {
+    "name": "loss_component",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Loss Component"
+   },
+   {
+    "name": "deferred_acquisition",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Insurance Acquisition Cash Flows"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "sii",
+  "table": "qrt_s0501",
+  "description": "Feed of S.05.01.02, by line of business and row code",
+  "columns": [
+   {
+    "name": "reporting_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 1
+   },
+   {
+    "name": "row_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "Template Row Code",
+    "keyseq": 2
+   },
+   {
+    "name": "column_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "Template Column Code",
+    "keyseq": 3
+   },
+   {
+    "name": "amount_eur_k",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 0,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "sii",
+  "table": "qrt_s0201",
+  "description": "Feed of S.02.01.02",
+  "columns": [
+   {
+    "name": "reporting_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 1
+   },
+   {
+    "name": "row_code",
+    "type": "CHAR",
+    "length": 5,
+    "remarks": "Template Row Code",
+    "keyseq": 2
+   },
+   {
+    "name": "solvency_ii_value_eur_k",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 0,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "reinsurer",
+  "description": "Reinsurers on the panel",
+  "columns": [
+   {
+    "name": "reinsurer_id",
+    "type": "INT",
+    "remarks": "Reinsurer Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "reinsurer_name",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "Organization Name"
+   },
+   {
+    "name": "lei",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "Legal Entity Identifier"
+   },
+   {
+    "name": "credit_quality_step",
+    "type": "TINYINT",
+    "remarks": "Credit Quality Step"
+   },
+   {
+    "name": "country_code",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "treaty",
+  "description": "Treaties and layers",
+  "columns": [
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Treaty Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "layer_no",
+    "type": "TINYINT",
+    "remarks": "Layer Number",
+    "keyseq": 2
+   },
+   {
+    "name": "treaty_type",
+    "type": "NVARCHAR",
+    "length": 30,
+    "remarks": "Treaty Type"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "Inception Date"
+   },
+   {
+    "name": "attachment_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Attachment Point"
+   },
+   {
+    "name": "limit_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Limit of Indemnity"
+   },
+   {
+    "name": "rate_on_line",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 5,
+    "remarks": "Rate on Line"
+   },
+   {
+    "name": "deposit_premium_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Reinsurance Premium"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "treaty_share",
+  "description": "Each reinsurer's share of a treaty",
+  "columns": [
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Treaty Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "reinsurer_id",
+    "type": "INT",
+    "remarks": "Reinsurer Identifier",
+    "keyseq": 2
+   },
+   {
+    "name": "share",
+    "type": "DECIMAL",
+    "length": 5,
+    "scale": 4,
+    "remarks": "Reinsurer Share"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "ri",
+  "table": "recovery",
+  "description": "Recoveries claimed and collected under treaties",
+  "columns": [
+   {
+    "name": "recovery_id",
+    "type": "BIGINT",
+    "remarks": "Recovery Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "treaty_id",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Treaty Identifier"
+   },
+   {
+    "name": "layer_no",
+    "type": "TINYINT",
+    "remarks": "Layer Number"
+   },
+   {
+    "name": "event_code",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "claim_number",
+    "type": "CHAR",
+    "length": 18,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "advised_date",
+    "type": "DATE",
+    "remarks": "Notification Date"
+   },
+   {
+    "name": "recovery_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   },
+   {
+    "name": "reinstatement_premium_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Reinstatement Premium"
+   },
+   {
+    "name": "collected_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMFIN01",
+  "schema": "inv",
+  "table": "holding",
+  "description": "Investment holdings at month end",
+  "columns": [
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 1
+   },
+   {
+    "name": "isin",
+    "type": "CHAR",
+    "length": 12,
+    "remarks": "Security Identifier",
+    "keyseq": 2
+   },
+   {
+    "name": "issuer_lei",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "Legal Entity Identifier"
+   },
+   {
+    "name": "asset_class",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "Asset Class"
+   },
+   {
+    "name": "market_value_eur",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Market Value"
+   },
+   {
+    "name": "modified_duration",
+    "type": "DECIMAL",
+    "length": 7,
+    "scale": 3,
+    "remarks": "Duration"
+   },
+   {
+    "name": "credit_quality_step",
+    "type": "TINYINT",
+    "remarks": "Credit Quality Step"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "EMPLOYEE",
+  "description": "Employees",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "FIRST_NAME",
+    "type": "NVARCHAR",
+    "length": 40,
+    "remarks": "Given Name"
+   },
+   {
+    "name": "SURNAME",
+    "type": "NVARCHAR",
+    "length": 60,
+    "remarks": "Family Name"
+   },
+   {
+    "name": "DOB",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "PPS_NUMBER",
+    "type": "CHAR",
+    "length": 9,
+    "remarks": "National Identifier"
+   },
+   {
+    "name": "GENDER_CD",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Gender Code"
+   },
+   {
+    "name": "HOME_ADDRESS",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "Postal Address"
+   },
+   {
+    "name": "PERSONAL_EMAIL",
+    "type": "NVARCHAR",
+    "length": 120,
+    "remarks": "Email Address"
+   },
+   {
+    "name": "BANK_ACCT_NO",
+    "type": "NVARCHAR",
+    "length": 34,
+    "remarks": "Bank Account Number"
+   },
+   {
+    "name": "HIRE_DATE",
+    "type": "DATE",
+    "remarks": "Hire Date"
+   },
+   {
+    "name": "LEAVE_DATE",
+    "type": "DATE",
+    "remarks": "Termination Date"
+   },
+   {
+    "name": "LOCATION_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Location Code"
+   },
+   {
+    "name": "ORG_UNIT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "Department Code"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "POSITION",
+  "description": "Positions held",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "VALID_FROM",
+    "type": "DATE",
+    "remarks": "Effective Date",
+    "keyseq": 2
+   },
+   {
+    "name": "JOB_TITLE",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "Job Title"
+   },
+   {
+    "name": "GRADE_CD",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Pay Grade"
+   },
+   {
+    "name": "FTE",
+    "type": "DECIMAL",
+    "length": 4,
+    "scale": 3,
+    "remarks": "Full-Time Equivalent"
+   },
+   {
+    "name": "ANNUAL_SALARY",
+    "type": "DECIMAL",
+    "length": 12,
+    "scale": 2,
+    "remarks": "Base Salary"
+   },
+   {
+    "name": "MANAGER_EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "IDENTIFIED_STAFF_FLAG",
+    "type": "BIT",
+    "remarks": "Identified Staff Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "ABSENCE",
+  "description": "Absences, sick leave with its reason (health data)",
+  "columns": [
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "START_DATE",
+    "type": "DATE",
+    "remarks": "Start Date",
+    "keyseq": 2
+   },
+   {
+    "name": "END_DATE",
+    "type": "DATE",
+    "remarks": "End Date"
+   },
+   {
+    "name": "ABSENCE_TYPE",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "Absence Type"
+   },
+   {
+    "name": "SICK_REASON",
+    "type": "NVARCHAR",
+    "length": 200,
+    "remarks": "Absence Reason"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "PAYROLL_LINE",
+  "description": "Payroll by employee and period",
+  "columns": [
+   {
+    "name": "PAY_PERIOD",
+    "type": "CHAR",
+    "length": 7,
+    "remarks": "Fiscal Period",
+    "keyseq": 1
+   },
+   {
+    "name": "EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier",
+    "keyseq": 2
+   },
+   {
+    "name": "PAY_ELEMENT",
+    "type": "NVARCHAR",
+    "length": 20,
+    "remarks": "Pay Element",
+    "keyseq": 3
+   },
+   {
+    "name": "AMOUNT",
+    "type": "DECIMAL",
+    "length": 12,
+    "scale": 2,
+    "remarks": "Amount"
+   }
+  ]
+ },
+ {
+  "server": "KMHR01",
+  "schema": "hr",
+  "table": "ORG_UNIT",
+  "description": "Organisation units",
+  "columns": [
+   {
+    "name": "ORG_UNIT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "Department Code",
+    "keyseq": 1
+   },
+   {
+    "name": "ORG_UNIT_NAME",
+    "type": "NVARCHAR",
+    "length": 80,
+    "remarks": "Department Name"
+   },
+   {
+    "name": "FUNCTION_NAME",
+    "type": "NVARCHAR",
+    "length": 60,
+    "remarks": "Business Function"
+   },
+   {
+    "name": "PARENT_CD",
+    "type": "CHAR",
+    "length": 6,
+    "remarks": "Department Code"
+   },
+   {
+    "name": "HEAD_EMP_NO",
+    "type": "CHAR",
+    "length": 8,
+    "remarks": "Employee Identifier"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "policy",
+  "description": "Policies conformed from Db2 and Larch",
+  "columns": [
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number",
+    "keyseq": 1
+   },
+   {
+    "name": "term_seq",
+    "type": "INT",
+    "remarks": "Policy Term Sequence",
+    "keyseq": 2
+   },
+   {
+    "name": "source_system",
+    "type": "STRING",
+    "remarks": "Source System"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "customer_id",
+    "type": "STRING",
+    "remarks": "Customer Identifier"
+   },
+   {
+    "name": "broker_code",
+    "type": "STRING",
+    "remarks": "Broker Identifier"
+   },
+   {
+    "name": "inception_date",
+    "type": "DATE",
+    "remarks": "Inception Date"
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "remarks": "Expiry Date"
+   },
+   {
+    "name": "gross_written_premium",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County"
+   },
+   {
+    "name": "contact_ref",
+    "type": "STRING",
+    "remarks": "Email Address"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim",
+  "description": "Claims conformed",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "policy_number",
+    "type": "STRING",
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "line_of_business",
+    "type": "STRING",
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "occurrence_date",
+    "type": "DATE",
+    "remarks": "Occurrence Date"
+   },
+   {
+    "name": "notification_date",
+    "type": "DATE",
+    "remarks": "Notification Date"
+   },
+   {
+    "name": "closed_date",
+    "type": "DATE",
+    "remarks": "Closed Date"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "Claim Status Code"
+   },
+   {
+    "name": "cause",
+    "type": "STRING",
+    "remarks": "Cause of Loss Code"
+   },
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County"
+   },
+   {
+    "name": "branch",
+    "type": "STRING",
+    "remarks": "Branch Code"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "silver",
+  "table": "claim_financial",
+  "description": "A claim's paid and case reserve at each month end",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 2
+   },
+   {
+    "name": "paid_to_date",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Paid to Date"
+   },
+   {
+    "name": "case_reserve",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Incurred Claims"
+   },
+   {
+    "name": "ri_recoverable",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "claim_triangle",
+  "description": "Cumulative paid and incurred by portfolio, accident year and development year",
+  "columns": [
+   {
+    "name": "portfolio",
+    "type": "STRING",
+    "remarks": "Line of Business Code",
+    "keyseq": 1
+   },
+   {
+    "name": "basis",
+    "type": "STRING",
+    "remarks": "Triangle Basis",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "INT",
+    "remarks": "Accident Year",
+    "keyseq": 3
+   },
+   {
+    "name": "development_year",
+    "type": "INT",
+    "remarks": "Development Year",
+    "keyseq": 4
+   },
+   {
+    "name": "cumulative_amount",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Amount"
+   },
+   {
+    "name": "excludes_event",
+    "type": "STRING",
+    "remarks": "Catastrophe Event Code"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "large_claims",
+  "description": "Claims with gross incurred of EUR 250,000 or more",
+  "columns": [
+   {
+    "name": "claim_number",
+    "type": "STRING",
+    "remarks": "Claim Number",
+    "keyseq": 1
+   },
+   {
+    "name": "portfolio",
+    "type": "STRING",
+    "remarks": "Line of Business Code"
+   },
+   {
+    "name": "occurrence_date",
+    "type": "DATE",
+    "remarks": "Occurrence Date"
+   },
+   {
+    "name": "incurred",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Incurred Claims"
+   },
+   {
+    "name": "ri_recoverable",
+    "type": "DECIMAL",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   },
+   {
+    "name": "status",
+    "type": "STRING",
+    "remarks": "Claim Status Code"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "storm_event_claims",
+  "description": "Claims of a catastrophe event, by county and date",
+  "columns": [
+   {
+    "name": "event_code",
+    "type": "STRING",
+    "remarks": "Catastrophe Event Code",
+    "keyseq": 1
+   },
+   {
+    "name": "county",
+    "type": "STRING",
+    "remarks": "County",
+    "keyseq": 2
+   },
+   {
+    "name": "as_of_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 3
+   },
+   {
+    "name": "claims_reported",
+    "type": "INT",
+    "remarks": "Claim Count"
+   },
+   {
+    "name": "gross_incurred",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Incurred Claims"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "complaints_sla",
+  "description": "Complaints against the Code's timelines",
+  "columns": [
+   {
+    "name": "complaint_reference",
+    "type": "STRING",
+    "remarks": "Complaint Reference",
+    "keyseq": 1
+   },
+   {
+    "name": "received_date",
+    "type": "DATE",
+    "remarks": "Received Date"
+   },
+   {
+    "name": "category",
+    "type": "STRING",
+    "remarks": "Complaint Category"
+   },
+   {
+    "name": "days_to_resolve",
+    "type": "INT",
+    "remarks": "Days to Resolve"
+   },
+   {
+    "name": "breached_40_days",
+    "type": "BOOLEAN",
+    "remarks": "Timeline Breach Indicator"
+   }
+  ]
+ },
+ {
+  "server": "KMDW01",
+  "schema": "gold",
+  "table": "ifrs17_lic_input",
+  "description": "Undiscounted outstanding claims by group, the actuarial input to IFRS 17",
+  "columns": [
+   {
+    "name": "group_id",
+    "type": "STRING",
+    "remarks": "Group of Contracts Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "valuation_date",
+    "type": "DATE",
+    "remarks": "Valuation Date",
+    "keyseq": 2
+   },
+   {
+    "name": "accident_year",
+    "type": "INT",
+    "remarks": "Accident Year",
+    "keyseq": 3
+   },
+   {
+    "name": "case_reserve",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "ibnr",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Incurred But Not Reported Reserve"
+   },
+   {
+    "name": "ri_share",
+    "type": "DECIMAL",
+    "length": 18,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "party",
+  "description": "Party. A person or organisation with which Kestrelmoor has a relationship in any role: policyholder, claimant, third party, payee, broker or reinsurer. One row per party, whatever its roles.",
+  "columns": [
+   {
+    "name": "pty_id",
+    "type": "BIGINT",
+    "remarks": "Party (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "pty_typ_cd",
+    "type": "CHAR",
+    "length": 1,
+    "remarks": "Code: party type"
+   },
+   {
+    "name": "cust_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Customer Identifier"
+   },
+   {
+    "name": "gvn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Given Name"
+   },
+   {
+    "name": "fam_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Family Name"
+   },
+   {
+    "name": "org_nm",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "Organization Name"
+   },
+   {
+    "name": "birth_dt",
+    "type": "DATE",
+    "remarks": "Birth Date"
+   },
+   {
+    "name": "lei_cd",
+    "type": "CHAR",
+    "length": 20,
+    "remarks": "Legal Entity Identifier"
+   },
+   {
+    "name": "brn",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Business Registration Number"
+   },
+   {
+    "name": "email_addr",
+    "type": "VARCHAR",
+    "length": 254,
+    "remarks": "Email Address"
+   },
+   {
+    "name": "pstl_addr_ln1",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Postal Address, first line"
+   },
+   {
+    "name": "pstl_addr_ln2",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Postal Address, second line"
+   },
+   {
+    "name": "city_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "City"
+   },
+   {
+    "name": "rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Region"
+   },
+   {
+    "name": "pstl_cd",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "gone_away_ind",
+    "type": "BOOLEAN",
+    "remarks": "Indicator: gone away"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row created in the mart"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row last updated in the mart"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "broker",
+  "description": "Broker. An insurance intermediary holding an agency agreement with Kestrelmoor, through which policies are placed and serviced.",
+  "columns": [
+   {
+    "name": "brkr_id",
+    "type": "BIGINT",
+    "remarks": "Broker (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "pty_id",
+    "type": "BIGINT",
+    "remarks": "Party"
+   },
+   {
+    "name": "brkr_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Code: broker agency code, as printed on commission statements"
+   },
+   {
+    "name": "rgltr_ref_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Document Number: the broker's reference on the regulator's register (Central Bank of Ireland, or the Netherlands Authority for the Financial Markets)"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "comm_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "Commission Rate"
+   },
+   {
+    "name": "agcy_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Status: of the agency agreement"
+   },
+   {
+    "name": "eff_dt",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "exp_dt",
+    "type": "DATE",
+    "remarks": "Expiration Date"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "policy",
+  "description": "Policy. An insurance contract for one period of cover, usually a year; each renewal is a new row whose prev_pol_id points to the period before.",
+  "columns": [
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "Policy (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "pol_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Policy Number"
+   },
+   {
+    "name": "pol_eff_dt",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "pol_exp_dt",
+    "type": "DATE",
+    "remarks": "Expiration Date"
+   },
+   {
+    "name": "orig_incp_dt",
+    "type": "DATE",
+    "remarks": "Original Inception Date"
+   },
+   {
+    "name": "cust_pty_id",
+    "type": "BIGINT",
+    "remarks": "Customer"
+   },
+   {
+    "name": "brkr_id",
+    "type": "BIGINT",
+    "remarks": "Broker"
+   },
+   {
+    "name": "sls_chnl_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Sales Channel"
+   },
+   {
+    "name": "pfl_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Portfolio"
+   },
+   {
+    "name": "sii_lob_cd",
+    "type": "SMALLINT",
+    "remarks": "Solvency II Line of Business"
+   },
+   {
+    "name": "pol_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Status: of the policy period"
+   },
+   {
+    "name": "gwp_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "lvy_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Tax Amount"
+   },
+   {
+    "name": "comm_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "Commission Rate"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "renw_ntc_dt",
+    "type": "DATE",
+    "remarks": "Document Date: of the renewal notice for the next period"
+   },
+   {
+    "name": "prev_pol_id",
+    "type": "BIGINT",
+    "remarks": "Policy: the previous policy period of the same policy number; null for the first period"
+   },
+   {
+    "name": "canc_dt",
+    "type": "DATE",
+    "remarks": "Cancellation Date"
+   },
+   {
+    "name": "src_sys_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Code: source system"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row created in the mart"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row last updated in the mart"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "vehicle",
+  "description": "Vehicle. A motor vehicle that is the insured risk of a private motor coverage.",
+  "columns": [
+   {
+    "name": "vhcl_id",
+    "type": "BIGINT",
+    "remarks": "Vehicle (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "vhcl_reg_no",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Vehicle Registration Number"
+   },
+   {
+    "name": "vin",
+    "type": "CHAR",
+    "length": 17,
+    "remarks": "Vehicle Identification Number"
+   },
+   {
+    "name": "brand_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Brand"
+   },
+   {
+    "name": "prod_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Product Name"
+   },
+   {
+    "name": "first_reg_dt",
+    "type": "DATE",
+    "remarks": "First Registration Date"
+   },
+   {
+    "name": "reg_ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "property_risk",
+  "description": "Property Risk. A building or premises that is the insured risk of a household or commercial property coverage.",
+  "columns": [
+   {
+    "name": "prop_risk_id",
+    "type": "BIGINT",
+    "remarks": "Property Risk (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "risk_addr_ln1",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Postal Address, first line, of the insured premises"
+   },
+   {
+    "name": "risk_addr_ln2",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Postal Address, second line, of the insured premises"
+   },
+   {
+    "name": "city_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "City"
+   },
+   {
+    "name": "rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Region"
+   },
+   {
+    "name": "pstl_cd",
+    "type": "VARCHAR",
+    "length": 10,
+    "remarks": "Postal Code"
+   },
+   {
+    "name": "ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "lat",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Latitude"
+   },
+   {
+    "name": "lon",
+    "type": "NUMERIC",
+    "length": 9,
+    "scale": 6,
+    "remarks": "Longitude"
+   },
+   {
+    "name": "constr_typ_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Code: construction type, as in the commercial property underwriting guidelines"
+   },
+   {
+    "name": "ocpy_ind_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Industry Code"
+   },
+   {
+    "name": "acml_zn_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Accumulation Zone"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "policy_coverage",
+  "description": "Coverage. One cover granted by a policy period, on one vehicle, one property risk, or (for liability and cargo) the policy as a whole.",
+  "columns": [
+   {
+    "name": "pol_cvg_id",
+    "type": "BIGINT",
+    "remarks": "Coverage (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "Policy"
+   },
+   {
+    "name": "cvg_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Coverage Code"
+   },
+   {
+    "name": "sii_lob_cd",
+    "type": "SMALLINT",
+    "remarks": "Solvency II Line of Business of this cover: MOT_TPL is 4, MOT_OD is 5"
+   },
+   {
+    "name": "vhcl_id",
+    "type": "BIGINT",
+    "remarks": "Vehicle"
+   },
+   {
+    "name": "prop_risk_id",
+    "type": "BIGINT",
+    "remarks": "Property Risk"
+   },
+   {
+    "name": "sum_insd_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Sum Insured"
+   },
+   {
+    "name": "xs_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Excess"
+   },
+   {
+    "name": "gwp_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Gross Written Premium"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "eff_dt",
+    "type": "DATE",
+    "remarks": "Effective Date"
+   },
+   {
+    "name": "exp_dt",
+    "type": "DATE",
+    "remarks": "Expiration Date"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim",
+  "description": "Claim. A demand for payment under a coverage arising from one occurrence, from notification to closure.",
+  "columns": [
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "Claim (its Identifier)",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Claim Number"
+   },
+   {
+    "name": "pol_id",
+    "type": "BIGINT",
+    "remarks": "Policy"
+   },
+   {
+    "name": "pol_cvg_id",
+    "type": "BIGINT",
+    "remarks": "Coverage"
+   },
+   {
+    "name": "clmnt_pty_id",
+    "type": "BIGINT",
+    "remarks": "Party Role: claimant"
+   },
+   {
+    "name": "clm_ocrd_dt",
+    "type": "DATE",
+    "remarks": "Date of Loss"
+   },
+   {
+    "name": "clm_ntfd_dt",
+    "type": "DATE",
+    "remarks": "Notification Date"
+   },
+   {
+    "name": "acdnt_yr",
+    "type": "SMALLINT",
+    "remarks": "Accident Year"
+   },
+   {
+    "name": "peril_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Peril"
+   },
+   {
+    "name": "cat_evt_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "loss_ctry_cd",
+    "type": "CHAR",
+    "length": 2,
+    "remarks": "Country Code"
+   },
+   {
+    "name": "loss_rgn_nm",
+    "type": "VARCHAR",
+    "length": 70,
+    "remarks": "Region"
+   },
+   {
+    "name": "loss_desc_txt",
+    "type": "VARCHAR",
+    "length": 140,
+    "remarks": "Description"
+   },
+   {
+    "name": "clm_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Status: of the claim"
+   },
+   {
+    "name": "clm_cls_dt",
+    "type": "DATE",
+    "remarks": "Date: claim closed, declined or withdrawn; null while open"
+   },
+   {
+    "name": "hndl_team_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Department Code"
+   },
+   {
+    "name": "hndl_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "injury_ind",
+    "type": "BOOLEAN",
+    "remarks": "Indicator: bodily injury"
+   },
+   {
+    "name": "siu_rfrl_ind",
+    "type": "BOOLEAN",
+    "remarks": "Indicator: referred to the Special Investigations Unit"
+   },
+   {
+    "name": "dup_of_clm_id",
+    "type": "BIGINT",
+    "remarks": "Claim: the claim this notification duplicates, when two notifications of the same incident were opened as two claims (as during Storm Fennick)"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row created in the mart"
+   },
+   {
+    "name": "upd_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row last updated in the mart"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim_reserve_movement",
+  "description": "Case Reserve movement. A change to the estimate of the amount still to be paid on a claim, as set by the handler. Incurred But Not Reported reserves are not held here.",
+  "columns": [
+   {
+    "name": "rsrv_mvmt_id",
+    "type": "BIGINT",
+    "remarks": "Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "Claim"
+   },
+   {
+    "name": "mvmt_dt",
+    "type": "DATE",
+    "remarks": "Date: the movement takes effect, for the development period of the triangles"
+   },
+   {
+    "name": "rsrv_typ_cd",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Code: reserve type"
+   },
+   {
+    "name": "mvmt_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Transaction Amount"
+   },
+   {
+    "name": "rsrv_bal_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Case Reserve"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "rsn_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Code: reason for the movement"
+   },
+   {
+    "name": "entd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Employee Identifier"
+   },
+   {
+    "name": "apprd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Approver"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row created in the mart"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "claim_payment",
+  "description": "Claim Payment. An amount paid on a claim to a claimant, repairer, adjuster or other payee.",
+  "columns": [
+   {
+    "name": "clm_pmt_id",
+    "type": "BIGINT",
+    "remarks": "Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "Claim"
+   },
+   {
+    "name": "pmt_dt",
+    "type": "DATE",
+    "remarks": "Payment Date"
+   },
+   {
+    "name": "pmt_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Payment Amount"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "pmt_typ_cd",
+    "type": "CHAR",
+    "length": 4,
+    "remarks": "Code: payment type"
+   },
+   {
+    "name": "pmt_mthd_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Payment Method"
+   },
+   {
+    "name": "payee_pty_id",
+    "type": "BIGINT",
+    "remarks": "Party Role: payee"
+   },
+   {
+    "name": "cdtr_iban",
+    "type": "VARCHAR",
+    "length": 34,
+    "remarks": "IBAN"
+   },
+   {
+    "name": "cdtr_bic",
+    "type": "VARCHAR",
+    "length": 11,
+    "remarks": "BIC"
+   },
+   {
+    "name": "pmt_run_no",
+    "type": "VARCHAR",
+    "length": 20,
+    "remarks": "Document Number: the payment run that carried the payment, as KM-PAY-20251215-001"
+   },
+   {
+    "name": "e2e_id",
+    "type": "VARCHAR",
+    "length": 35,
+    "remarks": "Identifier: end-to-end identification in the pain.001 file, returned by the bank in its status reports"
+   },
+   {
+    "name": "apprd_by_emp_id",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Approver"
+   },
+   {
+    "name": "crt_ts",
+    "type": "TIMESTAMPTZ",
+    "remarks": "Timestamp: row created in the mart"
+   }
+  ]
+ },
+ {
+  "server": "KMMART01",
+  "schema": "claims_mart",
+  "table": "reinsurance_recovery",
+  "description": "Reinsurance Recovery. An amount due to Kestrelmoor from one reinsurer under one treaty layer, for one claim or, under the catastrophe programme, for one event.",
+  "columns": [
+   {
+    "name": "ri_rcvy_id",
+    "type": "BIGINT",
+    "remarks": "Identifier",
+    "keyseq": 1
+   },
+   {
+    "name": "clm_id",
+    "type": "BIGINT",
+    "remarks": "Claim"
+   },
+   {
+    "name": "cat_evt_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Catastrophe Event Code"
+   },
+   {
+    "name": "trty_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Treaty"
+   },
+   {
+    "name": "uwy",
+    "type": "SMALLINT",
+    "remarks": "Year: the treaty year (underwriting year of the reinsurance contract), usually the calendar year from 1 January"
+   },
+   {
+    "name": "lyr_no",
+    "type": "SMALLINT",
+    "remarks": "Layer"
+   },
+   {
+    "name": "rinsr_pty_id",
+    "type": "BIGINT",
+    "remarks": "Reinsurer"
+   },
+   {
+    "name": "rinsr_shr_rt",
+    "type": "NUMERIC",
+    "length": 5,
+    "scale": 4,
+    "remarks": "Reinsurer Share"
+   },
+   {
+    "name": "rcvy_amt",
+    "type": "NUMERIC",
+    "length": 15,
+    "scale": 2,
+    "remarks": "Reinsurance Recovery"
+   },
+   {
+    "name": "ccy_cd",
+    "type": "CHAR",
+    "length": 3,
+    "remarks": "Currency Code"
+   },
+   {
+    "name": "rcvy_stat_cd",
+    "type": "VARCHAR",
+    "length": 12,
+    "remarks": "Status: of the recovery"
+   },
+   {
+    "name": "bill_dt",
+    "type": "DATE",
+    "remarks": "Invoice Date"
+   },
+   {
+    "name": "rcvd_dt",
+    "type": "DATE",
+    "remarks": "Payment Date"
+   }
+  ]
+ }
+]
