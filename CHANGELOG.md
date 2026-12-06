@@ -5,6 +5,25 @@ Semantic Versioning.
 
 ## Unreleased
 
+### Performance
+
+- Opening a folder of many SQL files reads them in up to four metchurial-js workers, not one: the insurer corpus (759
+  documents, 125 queries) is read in about 32 s, not 60 s.
+- The terms of the side panel and the reader's 용어 tab find their documents from the index, with no passage or
+  snippet made for each: the panel opens in about 1.2 s, not 6 s, on the insurer corpus.
+- The space of meaning is not made again for a dictionary told again unchanged (its overview drawn, 1.3 s each time).
+- The proposals of terms for the IT meta's standards measure a name's spelling only where the lengths allow a match,
+  each column's name once, and each word's vector once: loading the schema takes about half the time.
+
+### Fixed
+
+- A term's documents and its count in a document are where one of its names is written as a phrase (Order Date,
+  order_date, ORDER-DATE), not where a near spelling or its words apart are, nor a query's ORDER BY: "Order" was in
+  all 759 documents of the insurer corpus.
+- The graph's arrows show the way the data goes: from a sheet to the query that reads it, from a query to the table it
+  writes, from a query that writes a table to one that reads it. Two queries that only read the same table are joined
+  with no arrow (the arrow pointed at whichever file came later by path).
+
 ### Removed
 
 - The example dictionary of 18 Korean terms, as a start for a new dictionary (it stays as a test fixture).

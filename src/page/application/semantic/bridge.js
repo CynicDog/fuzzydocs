@@ -35,11 +35,11 @@ export function cutWords(name, words) {
   return parts.reduce((out, p) => { const last = out[out.length - 1]; if (!p.abbr && last && !last.abbr) last.word += p.word; else out.push({ ...p }); return out; }, []);
 }
 
-const similarity = (a, b) => {
-  const x = normalName(a), y = normalName(b);
-  if (!x || !y) return 0;
-  if (x === y) return 1;
-  const ja = jamoOf(x), jb = jamoOf(y), n = Math.max(ja.length, jb.length);
+/* 1 − distance ÷ length, of two names cut to jamo; 0 when the lengths alone keep it below `floor` (the distance is at
+   least the difference in length), so most pairs of a dictionary and a schema are not measured at all */
+const closeJamo = (ja, jb, floor) => {
+  const n = Math.max(ja.length, jb.length);
+  if (!n || 1 - Math.abs(ja.length - jb.length) / n < floor) return 0;
   return 1 - jamoDistance(ja, jb, n) / n;
 };
 
@@ -59,9 +59,12 @@ export function proposeBridge(terms, meta, ctx = {}) {
     for (const r of t.rows) { const v = String(r[j] ?? "").trim(); if (v) valuesBy.get(k).add(v); }
   });
   const overlap = (a, b) => { if (!a || !b || !a.size || !b.size) return 0; let n = 0; for (const v of a) if (b.has(v)) n++; return n / Math.min(a.size, b.size); };
+  /* each column's logical name, normalised and cut to jamo once, not once for each term */
+  const logicalOf = new Map(meta.columns.map((c) => { const k = c.logical ? normalName(c.logical) : ""; return [c, { key: k, jamo: k ? jamoOf(k) : null }]; }));
   return terms.map((term) => {
     /* the term's own names, not those of a standard it was given */
     const names = termNames({ ...term, standard: [] }), keys = new Set(names.map(normalName));
+    const nameKeys = names.map((n) => { const k = normalName(n); return { n, k, jamo: k ? jamoOf(k) : null }; });
     /* the term's values in the folder: every column its names head */
     const mine = new Set();
     for (const n of names) for (const v of valuesBy.get(keyOfName(n)) || []) mine.add(v);
@@ -69,13 +72,14 @@ export function proposeBridge(terms, meta, ctx = {}) {
     const links = [];
     for (const c of meta.columns) {
       const signals = [];
-      if (c.logical && keys.has(normalName(c.logical))) signals.push({ name: "name", score: 1, why: c.logical });
+      const lg = logicalOf.get(c);
+      if (c.logical && keys.has(lg.key)) signals.push({ name: "name", score: 1, why: c.logical });
       else if (c.logical) {
-        const begun = names.find((n) => normalName(n).length >= 2 && normalName(c.logical).startsWith(normalName(n)) && normalName(c.logical).length - normalName(n).length <= 2);
-        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun} ⊂ ${c.logical}` });
-        else {
+        const begun = nameKeys.find((x) => x.k.length >= 2 && lg.key.startsWith(x.k) && lg.key.length - x.k.length <= 2);
+        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun.n} ⊂ ${c.logical}` });
+        else if (lg.key) {
           let best = 0, by = "";
-          for (const n of names) { const s = similarity(n, c.logical); if (s > best) { best = s; by = n; } }
+          for (const x of nameKeys) { if (!x.k) continue; const s = x.k === lg.key ? 1 : closeJamo(x.jamo, lg.jamo, 0.85); if (s > best) { best = s; by = x.n; } }
           if (best >= 0.85) signals.push({ name: "spelling", score: Math.min(0.45, (best - 0.8) * 3), why: `${by} ≈ ${c.logical}` });
         }
       }

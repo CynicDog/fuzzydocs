@@ -154,8 +154,9 @@ export function expandWord(s, q, layouts = true) {
  * Searches.
  * @param {ReturnType<typeof searchSetup>} s
  * @param {string} query
- * @param {{ texts: string[], limit?: number, words: (q: string) => string[] }} o
- *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed)
+ * @param {{ texts: string[], limit?: number, words: (q: string) => string[], snippets?: boolean }} o
+ *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed); `snippets`
+ *   false leaves them out, for a caller that only counts or lights the documents
  * @returns {{ doc: number, score: number, positions: number[], field: number, terms: string[], snippet: { text: string, marks: [number, number][] } | null }[]}
  */
 export function searchDocs(s, query, o) {
@@ -246,7 +247,7 @@ export function searchDocs(s, query, o) {
   }
   out.sort((a, b) => b.score - a.score || a.doc - b.doc);
   const limited = o.limit ? out.slice(0, o.limit) : out;
-  for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
+  if (o.snippets !== false) for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
   return limited;
 }
 

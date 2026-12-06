@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// The documents each business term of the dictionary in use is found in, by the folder's search over its names (its
-// name, its Korean name and its synonyms), with the forms the search matched in each document: made once for a folder
+// The documents each business term of the dictionary in use is found in: a document holding every word of one of its
+// names (its name, its Korean name, its synonyms) exactly, not a near spelling, with the names found in each document: made once for a folder
 // and a dictionary, and shared by the side panel's terms and the reader's 용어 tab, so that the two always agree.
 
 import { termNames } from "../../domain/glossary/index.js";
+import { phraseCount, phrasePattern } from "../../domain/text/index.js";
 
 let made = null;
 
@@ -18,17 +19,17 @@ export function termDocs(app) {
   const by = new Map();
   for (const t of g.terms) {
     const docs = new Map();
-    for (const n of termNames(t)) for (const r of c.search(n, 1000)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+    for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
     by.set(t.id, docs);
   }
   made = { g, c, by };
   return by;
 }
 
-/** How often a term's matched forms occur in a document's text. */
+/** How often a term's names (the forms found) are written in a document's text, as phrases: "order" is not counted
+    in "border" or in ORDER BY. */
 export function termCount(text, forms) {
-  const lc = String(text || "").toLowerCase();
   let n = 0;
-  for (const w of forms) if (w) for (let at = lc.indexOf(w); at >= 0 && n < 100000; at = lc.indexOf(w, at + w.length)) n++;
+  for (const w of forms) n += phraseCount(String(text || ""), phrasePattern(w));
   return n;
 }

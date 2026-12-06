@@ -2323,6 +2323,36 @@ function hangulBigrams(word) {
   return out;
 }
 
+// A name as it is written in a text: its words in order, apart, joined, or with "_", "-", "." or "/" between (Order
+// Date, order_date, ORDER-DATE, orderdate), at the start of a word, with any ending after (dates, 일자는). A word
+// followed by "by" is a query's keyword (ORDER BY, GROUP BY, PARTITION BY), not the name.
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * @param {string} name
+ * @returns {RegExp | null} global, case-insensitive; null for a name of no letters or digits
+ */
+function phrasePattern(name) {
+  const words = String(name || "").toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  if (!words) return null;
+  return new RegExp(`(?<![\\p{L}\\p{N}])${words.map(escape).join("[\\s_\\-./]*")}(?![\\p{L}\\p{N}]*\\s+by(?![\\p{L}\\p{N}]))`, "giu");
+}
+
+/**
+ * How often a name is written in a text, as `phrasePattern` reads it.
+ * @param {string} text
+ * @param {RegExp | null} pattern
+ * @param {number} [most] stop counting here
+ */
+function phraseCount(text, pattern, most = 100000) {
+  if (!pattern || !text) return 0;
+  pattern.lastIndex = 0;
+  let n = 0;
+  while (n < most && pattern.exec(text)) n++;
+  return n;
+}
+
 // Text cut into the terms the index counts. Text is normalised (NFKC, so full-width letters and compatibility forms
 // read as their plain forms, then lower case) and cut into words by the language-aware word breaker of
 // `Intl.Segmenter`. A Korean word is cut back to its stem (./korean.js). A word is left out when it is a stop word,
@@ -2421,7 +2451,10 @@ function sqlTokens(text) {
 //   table's name (orders, sales.orders, orders.csv), or whose columns share at least two of the columns the query
 //   names in that table;
 // - to another SQL file that reads or writes a table it does.
-// Each link says which tables it is by, so the graph and the reader can say "reads orders".
+// Each link says which tables it is by, so the graph and the reader can say "reads orders". Its direction, `from`, is
+// the way the data goes, which the graph draws as an arrow: from a sheet to the query that reads it; from a query to a
+// sheet of a table it writes; from a query that writes a table to one that reads it. Two queries that only read the
+// same table share it, and have no direction (`from` −1).
 
 const SQL_MIN_SHARED = 2;
 const bare = (s) => String(s || "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[\s_\-"`[\]]/g, "");
@@ -2432,10 +2465,12 @@ const bare = (s) => String(s || "").toLowerCase().replace(/\.[a-z0-9]+$/, "").re
  */
 function sqlEdges(docs) {
   const out = new Map();
-  const add = (i, j, table) => {
+  /* `from` the document the data comes from, or −1; a pair joined both ways, or once each way, has no direction */
+  const add = (i, j, table, from) => {
     if (i === j) return;
     const a = Math.min(i, j), b = Math.max(i, j), key = a + "-" + b;
-    const e = out.get(key) || { a, b, weight: 0.9, kind: "link", why: [], from: i };
+    const e = out.get(key) || { a, b, weight: 0.9, kind: "link", why: [], from };
+    if (e.from !== from) e.from = -1;
     const t = table.split(".").pop();
     if (!e.why.includes(t)) e.why.push(t);
     out.set(key, e);
@@ -2445,7 +2480,8 @@ function sqlEdges(docs) {
   const usedBy = new Map();
   docs.forEach((d, i) => {
     if (!d.sql) return;
-    const tables = [...d.sql.reads.map((r) => r.full), ...d.sql.writes];
+    const writes = new Set(d.sql.writes);
+    const tables = [...new Set([...d.sql.reads.map((r) => r.full), ...d.sql.writes])];
     for (const full of tables) {
       const last = bare(full.split(".").pop()), whole = bare(full);
       const cols = new Set(d.sql.columns.filter((c) => c.table === full).map((c) => bare(c.column)));
@@ -2454,14 +2490,20 @@ function sqlEdges(docs) {
           const named = t.names.has(last) || t.names.has(whole);
           let shared = 0;
           for (const c of cols) if (t.cols.has(c)) shared++;
-          if (named || shared >= SQL_MIN_SHARED) { add(i, j, full); break; }
+          if (named || shared >= SQL_MIN_SHARED) { add(i, j, full, writes.has(full) ? i : j); break; }
         }
       });
       if (!usedBy.has(whole)) usedBy.set(whole, []);
-      usedBy.get(whole).push(i);
+      usedBy.get(whole).push({ i, writes: writes.has(full) });
     }
   });
-  for (const [whole, users] of usedBy) for (const i of users) for (const j of users) if (i < j) add(i, j, whole);
+  for (const [whole, users] of usedBy) {
+    for (const x of users) for (const y of users) {
+      if (x.i >= y.i) continue;
+      /* the writer to the reader; two writers, or two readers, no direction */
+      add(x.i, y.i, whole, x.writes === y.writes ? -1 : x.writes ? x.i : y.i);
+    }
+  }
   return [...out.values()];
 }
 
@@ -3934,8 +3976,9 @@ function expandWord(s, q, layouts = true) {
  * Searches.
  * @param {ReturnType<typeof searchSetup>} s
  * @param {string} query
- * @param {{ texts: string[], limit?: number, words: (q: string) => string[] }} o
- *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed)
+ * @param {{ texts: string[], limit?: number, words: (q: string) => string[], snippets?: boolean }} o
+ *   `texts` the documents' text, for the snippets; `words` cuts the query into normalised words (stemmed); `snippets`
+ *   false leaves them out, for a caller that only counts or lights the documents
  * @returns {{ doc: number, score: number, positions: number[], field: number, terms: string[], snippet: { text: string, marks: [number, number][] } | null }[]}
  */
 function searchDocs(s, query, o) {
@@ -4026,7 +4069,7 @@ function searchDocs(s, query, o) {
   }
   out.sort((a, b) => b.score - a.score || a.doc - b.doc);
   const limited = o.limit ? out.slice(0, o.limit) : out;
-  for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
+  if (o.snippets !== false) for (const r of limited) r.snippet = snippetOf(o.texts[r.doc] || "", r.terms);
   return limited;
 }
 
@@ -8811,6 +8854,11 @@ class Corpus {
    * @param {{ id: number, name: string }[]} terms
    */
   setDictionary(terms) {
+    /* the same names and definitions make the same space: a dictionary told again (its page drawn, a term's note
+       edited) does not cost the space again */
+    const key = (terms || []).map((t) => `${t.id}\u0001${termNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
+    if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return; }
+    this.dictKey = key;
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.dictTerms = terms || [];
     this.fold = new Map();
@@ -8893,7 +8941,10 @@ class Corpus {
    */
   closeness(word, others) {
     if (!this.lsa) return 0;
-    const vec = (w) => lsaQuery(this.lsa, queryWords(w), this.index.df, this.index.n);
+    /* a word's vector, kept for the space it was made in: the bridge asks for the same names for every column */
+    if (!this.vecCache || this.vecCache.lsa !== this.lsa) this.vecCache = { lsa: this.lsa, by: new Map() };
+    const by = this.vecCache.by;
+    const vec = (w) => { if (!by.has(w)) by.set(w, lsaQuery(this.lsa, queryWords(w), this.index.df, this.index.n)); return by.get(w); };
     const a = vec(word);
     if (!a) return 0;
     const mean = new Float32Array(this.lsa.k);
@@ -8985,6 +9036,7 @@ class Corpus {
    */
   async build(o = {}) {
     this.passageCache = new Map();
+    this.textCache = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -9038,6 +9090,49 @@ class Corpus {
     return this.adjacent.get(d) || [];
   }
 
+  /** The documents' texts, in order, as the searches read them: made once after a build. */
+  texts() {
+    if (!this.textCache || this.textCache.length !== this.docs.length) this.textCache = this.docs.map((d) => d.text);
+    return this.textCache;
+  }
+
+  /**
+   * The documents a name is written in, as a phrase (`phrasePattern`): its words in order, apart or joined, no near
+   * spelling and no word of it alone. A term's documents are counted so: a search's typo tolerance and its any-order
+   * words would find "Order Date" in every query with ORDER BY and a date, which is right for a search box and wrong
+   * for a count. The index narrows the documents to those with every word; the text decides.
+   * @param {string} name
+   * @returns {{ doc: number, terms: string[] }[]}
+   */
+  exactMatches(name) {
+    if (!this.index) return [];
+    const words = termsOf(name), pattern = phrasePattern(name);
+    if (!words.length || !pattern) return [];
+    let docs = null;
+    for (const w of words) {
+      const here = this.index.postings.get(w);
+      if (!here) return [];
+      if (!docs) docs = Array.from(here);
+      else { const set = new Set(here); docs = docs.filter((d) => set.has(d)); }
+      if (!docs.length) return [];
+    }
+    const texts = this.texts(), form = String(name).toLowerCase();
+    return docs.filter((d) => phraseCount(texts[d], pattern, 1) > 0).map((doc) => ({ doc, terms: [form] }));
+  }
+
+  /**
+   * The documents that match a query and the words matched in each, without the passage and snippet a search result
+   * shows: for counting and lighting documents (a term's documents, a keyword's), where finding each document's best
+   * passage would cost far more than the match.
+   * @param {string} query
+   * @param {number} [limit]
+   * @returns {{ doc: number, terms: string[] }[]}
+   */
+  matches(query, limit = 50) {
+    if (!this.searcher) return [];
+    return searchDocs(this.searcher, query, { texts: this.texts(), limit, words: queryWords, snippets: false });
+  }
+
   /**
    * Searches names and contents.
    * @param {string} query
@@ -9045,7 +9140,7 @@ class Corpus {
    */
   search(query, limit = 50) {
     if (!this.searcher) return [];
-    const out = searchDocs(this.searcher, query, { texts: this.docs.map((d) => d.text), limit, words: queryWords });
+    const out = searchDocs(this.searcher, query, { texts: this.texts(), limit, words: queryWords });
     /* each result answers with its passage that holds the most of what matched, and that passage's place */
     for (const r of out) {
       const best = bestPassage(this.passages(r.doc), r.terms);
@@ -9857,7 +9952,7 @@ async function pickFolder() {
 // The files of a folder the person gives the page. Other modules import from here only.
 
 // metchurial-js, run for the page: the bundle (inlined in the page as text, not run, so a folder with no SQL never pays
-// for it) is started in a worker of its own the first time a SQL file is read, with the page's summary of a script
+// for it) is started in workers of its own (up to four, as the machine's cores allow) as SQL files are read, with the page's summary of a script
 // (domain/sql's summarizeSql) beside it, so only the small summary crosses back. A script that takes longer than the
 // time allowed is given up, and the document is kept as text.
 
@@ -9869,31 +9964,45 @@ const SQL_TIMEOUT_MS = 30000;
  * @returns {{ analyze: (sql: string, guess?: string) => Promise<any>, started: () => boolean }}
  */
 function sqlAnalyzer(bundle) {
-  let worker = null, seq = 0;
+  /* a few workers, each started when first needed: a folder of many SQL files is read in parallel, not one at a time;
+     a script goes to the least busy (a worker per dialect was tried: a folder mostly of one dialect then waits on one) */
+  const most = Math.max(1, Math.min(4, ((typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 2) - 1));
+  const workers = [];
+  let seq = 0, url = "";
   const waiting = new Map();
   const start = () => {
     const glue = `\n;const summarizeSql = ${summarizeSql.toString()};\n` +
       "self.onmessage = (e) => { const { id, sql, guess } = e.data; let r; try { r = { ok: summarizeSql(self.Metchurial, sql, guess) }; } catch (err) { r = { error: String((err && err.message) || err) }; } self.postMessage({ id, ...r }); };\n";
-    worker = new Worker(URL.createObjectURL(new Blob([bundle, glue], { type: "text/javascript" })));
-    worker.onmessage = (e) => {
-      const w = waiting.get(e.data.id);
-      if (!w) return;
+    if (!url) url = URL.createObjectURL(new Blob([bundle, glue], { type: "text/javascript" }));
+    const w = { worker: new Worker(url), busy: 0 };
+    w.worker.onmessage = (e) => {
+      const job = waiting.get(e.data.id);
+      if (!job) return;
       waiting.delete(e.data.id);
-      clearTimeout(w.timer);
-      if (e.data.error) w.reject(new Error(e.data.error));
-      else w.resolve(e.data.ok);
+      clearTimeout(job.timer);
+      w.busy--;
+      if (e.data.error) job.reject(new Error(e.data.error));
+      else job.resolve(e.data.ok);
     };
-    worker.onerror = (e) => { for (const w of waiting.values()) w.reject(new Error(e.message || "sql worker")); waiting.clear(); };
+    w.worker.onerror = (e) => { for (const [id, job] of waiting) if (job.w === w) { waiting.delete(id); job.reject(new Error(e.message || "sql worker")); } w.busy = 0; };
+    workers.push(w);
+    return w;
+  };
+  const pick = () => {
+    const idle = workers.find((w) => w.busy === 0);
+    if (idle) return idle;
+    if (workers.length < most) return start();
+    return workers.reduce((a, b) => (b.busy < a.busy ? b : a));
   };
   return {
-    started: () => !!worker,
+    started: () => workers.length > 0,
     analyze(sql, guess) {
-      if (!worker) start();
-      const id = ++seq;
+      const w = pick(), id = ++seq;
+      w.busy++;
       return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => { waiting.delete(id); reject(new Error("timeout")); }, SQL_TIMEOUT_MS);
-        waiting.set(id, { resolve, reject, timer });
-        worker.postMessage({ id, sql, guess: guess || "" });
+        const timer = setTimeout(() => { waiting.delete(id); w.busy--; reject(new Error("timeout")); }, SQL_TIMEOUT_MS);
+        waiting.set(id, { resolve, reject, timer, w });
+        w.worker.postMessage({ id, sql, guess: guess || "" });
       });
     },
   };
@@ -10381,8 +10490,8 @@ function sourceText(app, doc) {
   return [Number.isFinite(when) && when ? dateText(when, app.lang) : "", m.lastModifiedBy || m.creator || ""].filter(Boolean).join(" · ");
 }
 
-// The documents each business term of the dictionary in use is found in, by the folder's search over its names (its
-// name, its Korean name and its synonyms), with the forms the search matched in each document: made once for a folder
+// The documents each business term of the dictionary in use is found in: a document holding every word of one of its
+// names (its name, its Korean name, its synonyms) exactly, not a near spelling, with the names found in each document: made once for a folder
 // and a dictionary, and shared by the side panel's terms and the reader's 용어 tab, so that the two always agree.
 
 
@@ -10399,18 +10508,18 @@ function termDocs(app) {
   const by = new Map();
   for (const t of g.terms) {
     const docs = new Map();
-    for (const n of termNames(t)) for (const r of c.search(n, 1000)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+    for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
     by.set(t.id, docs);
   }
   made = { g, c, by };
   return by;
 }
 
-/** How often a term's matched forms occur in a document's text. */
+/** How often a term's names (the forms found) are written in a document's text, as phrases: "order" is not counted
+    in "border" or in ORDER BY. */
 function termCount(text, forms) {
-  const lc = String(text || "").toLowerCase();
   let n = 0;
-  for (const w of forms) if (w) for (let at = lc.indexOf(w); at >= 0 && n < 100000; at = lc.indexOf(w, at + w.length)) n++;
+  for (const w of forms) n += phraseCount(String(text || ""), phrasePattern(w));
   return n;
 }
 
@@ -12064,7 +12173,7 @@ function mountGraph(app, values) {
       tracePath(g);
       ctx.stroke();
       ctx.setLineDash([]);
-      if (e.kind === "link" && g.kind === "quad") {
+      if (e.kind === "link" && g.kind === "quad" && (e.from === e.a || e.from === e.b)) {
         const to = e.from === e.b ? [ax, ay, e.a] : [bx, by, e.b];
         const ang = Math.atan2(to[1] - g.p[3], to[0] - g.p[2]), rr = screenR(to[2]) + 2;
         const qx = to[0] - Math.cos(ang) * rr, qy = to[1] - Math.sin(ang) * rr;
@@ -13484,7 +13593,7 @@ function mountReader(app) {
     const lit = app.state.query && app.state.matches && app.state.matches.has(d);
     const from = app.state.pickedFrom && app.state.pickedFrom.doc === d ? app.state.pickedFrom.query : "";
     if (!lit && !from) return [];
-    const r = app.corpus.search(lit ? app.state.query : from, 500).find((x) => x.doc === d);
+    const r = app.corpus.matches(lit ? app.state.query : from, 500).find((x) => x.doc === d);
     return r ? r.terms : [];
   };
   const { blocksHtml } = blockRenderer(app);
@@ -13699,7 +13808,7 @@ function mountReader(app) {
       /* in the folder's keywords, a keyword is the one thing lit: a document selected before is let go */
       if (app.state.pane === "keywords" && app.state.selected >= 0) app.select(-1);
       if (app.state.query === term) app.setQuery("", null);
-      else app.setQuery(term, new Set(app.corpus.search(term, 1000).map((r) => r.doc)), { reveal: true });
+      else app.setQuery(term, new Set(app.corpus.matches(term, 1000).map((r) => r.doc)), { reveal: true });
       for (const b of body.querySelectorAll("button[data-term]")) b.setAttribute("aria-pressed", String(app.state.query === b.dataset.term));
       return;
     }
@@ -14575,11 +14684,11 @@ function cutWords(name, words) {
   return parts.reduce((out, p) => { const last = out[out.length - 1]; if (!p.abbr && last && !last.abbr) last.word += p.word; else out.push({ ...p }); return out; }, []);
 }
 
-const similarity = (a, b) => {
-  const x = normalName(a), y = normalName(b);
-  if (!x || !y) return 0;
-  if (x === y) return 1;
-  const ja = jamoOf(x), jb = jamoOf(y), n = Math.max(ja.length, jb.length);
+/* 1 − distance ÷ length, of two names cut to jamo; 0 when the lengths alone keep it below `floor` (the distance is at
+   least the difference in length), so most pairs of a dictionary and a schema are not measured at all */
+const closeJamo = (ja, jb, floor) => {
+  const n = Math.max(ja.length, jb.length);
+  if (!n || 1 - Math.abs(ja.length - jb.length) / n < floor) return 0;
   return 1 - jamoDistance(ja, jb, n) / n;
 };
 
@@ -14599,9 +14708,12 @@ function proposeBridge(terms, meta, ctx = {}) {
     for (const r of t.rows) { const v = String(r[j] ?? "").trim(); if (v) valuesBy.get(k).add(v); }
   });
   const overlap = (a, b) => { if (!a || !b || !a.size || !b.size) return 0; let n = 0; for (const v of a) if (b.has(v)) n++; return n / Math.min(a.size, b.size); };
+  /* each column's logical name, normalised and cut to jamo once, not once for each term */
+  const logicalOf = new Map(meta.columns.map((c) => { const k = c.logical ? normalName(c.logical) : ""; return [c, { key: k, jamo: k ? jamoOf(k) : null }]; }));
   return terms.map((term) => {
     /* the term's own names, not those of a standard it was given */
     const names = termNames({ ...term, standard: [] }), keys = new Set(names.map(normalName));
+    const nameKeys = names.map((n) => { const k = normalName(n); return { n, k, jamo: k ? jamoOf(k) : null }; });
     /* the term's values in the folder: every column its names head */
     const mine = new Set();
     for (const n of names) for (const v of valuesBy.get(keyOfName(n)) || []) mine.add(v);
@@ -14609,13 +14721,14 @@ function proposeBridge(terms, meta, ctx = {}) {
     const links = [];
     for (const c of meta.columns) {
       const signals = [];
-      if (c.logical && keys.has(normalName(c.logical))) signals.push({ name: "name", score: 1, why: c.logical });
+      const lg = logicalOf.get(c);
+      if (c.logical && keys.has(lg.key)) signals.push({ name: "name", score: 1, why: c.logical });
       else if (c.logical) {
-        const begun = names.find((n) => normalName(n).length >= 2 && normalName(c.logical).startsWith(normalName(n)) && normalName(c.logical).length - normalName(n).length <= 2);
-        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun} ⊂ ${c.logical}` });
-        else {
+        const begun = nameKeys.find((x) => x.k.length >= 2 && lg.key.startsWith(x.k) && lg.key.length - x.k.length <= 2);
+        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun.n} ⊂ ${c.logical}` });
+        else if (lg.key) {
           let best = 0, by = "";
-          for (const n of names) { const s = similarity(n, c.logical); if (s > best) { best = s; by = n; } }
+          for (const x of nameKeys) { if (!x.k) continue; const s = x.k === lg.key ? 1 : closeJamo(x.jamo, lg.jamo, 0.85); if (s > best) { best = s; by = x.n; } }
           if (best >= 0.85) signals.push({ name: "spelling", score: Math.min(0.45, (best - 0.8) * 3), why: `${by} ≈ ${c.logical}` });
         }
       }

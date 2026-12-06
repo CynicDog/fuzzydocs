@@ -3,4 +3,5 @@
 // here only.
 
 export { hangulBigrams, isHangul, koreanStem } from "./korean.js";
+export { phraseCount, phrasePattern } from "./phrase.js";
 export { normalise, termOf, termsOf } from "./terms.js";
