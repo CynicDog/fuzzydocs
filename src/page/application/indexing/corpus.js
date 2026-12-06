@@ -11,7 +11,7 @@ import { termNames } from "../../domain/glossary/index.js";
 import { buildIndex, buildLsa, fuseRanks, keywordsOf, linkEdges, lsaExplain, lsaNearest, lsaNearestByPassage, lsaNearTerms, lsaQuery, lsaTopics, similarEdges } from "../../domain/relevance/index.js";
 import { searchDocs, searchSetup, snippetOf } from "../../domain/search/index.js";
 import { sqlEdges } from "../../domain/sql/index.js";
-import { hangulBigrams, isHangul, normalise, termsOf } from "../../domain/text/index.js";
+import { hangulBigrams, isHangul, normalise, phraseCount, phrasePattern, termsOf } from "../../domain/text/index.js";
 import { traceFor } from "../ports/index.js";
 
 const meaningTrace = traceFor("meaning");
@@ -61,6 +61,11 @@ export class Corpus {
    * @param {{ id: number, name: string }[]} terms
    */
   setDictionary(terms) {
+    /* the same names and definitions make the same space: a dictionary told again (its page drawn, a term's note
+       edited) does not cost the space again */
+    const key = (terms || []).map((t) => `${t.id}\u0001${termNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
+    if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return; }
+    this.dictKey = key;
     meaningTrace.on && meaningTrace.info("dictionary:", (terms || []).length, "terms");
     this.dictTerms = terms || [];
     this.fold = new Map();
@@ -143,7 +148,10 @@ export class Corpus {
    */
   closeness(word, others) {
     if (!this.lsa) return 0;
-    const vec = (w) => lsaQuery(this.lsa, queryWords(w), this.index.df, this.index.n);
+    /* a word's vector, kept for the space it was made in: the bridge asks for the same names for every column */
+    if (!this.vecCache || this.vecCache.lsa !== this.lsa) this.vecCache = { lsa: this.lsa, by: new Map() };
+    const by = this.vecCache.by;
+    const vec = (w) => { if (!by.has(w)) by.set(w, lsaQuery(this.lsa, queryWords(w), this.index.df, this.index.n)); return by.get(w); };
     const a = vec(word);
     if (!a) return 0;
     const mean = new Float32Array(this.lsa.k);
@@ -235,6 +243,7 @@ export class Corpus {
    */
   async build(o = {}) {
     this.passageCache = new Map();
+    this.textCache = null;
     this.vectors = new Map();
     /* a stable order, whatever order the workers finished in: by path */
     const order = this.docs.map((_d, i) => i).sort((a, b) => (this.docs[a].path < this.docs[b].path ? -1 : this.docs[a].path > this.docs[b].path ? 1 : 0));
@@ -288,6 +297,49 @@ export class Corpus {
     return this.adjacent.get(d) || [];
   }
 
+  /** The documents' texts, in order, as the searches read them: made once after a build. */
+  texts() {
+    if (!this.textCache || this.textCache.length !== this.docs.length) this.textCache = this.docs.map((d) => d.text);
+    return this.textCache;
+  }
+
+  /**
+   * The documents a name is written in, as a phrase (`phrasePattern`): its words in order, apart or joined, no near
+   * spelling and no word of it alone. A term's documents are counted so: a search's typo tolerance and its any-order
+   * words would find "Order Date" in every query with ORDER BY and a date, which is right for a search box and wrong
+   * for a count. The index narrows the documents to those with every word; the text decides.
+   * @param {string} name
+   * @returns {{ doc: number, terms: string[] }[]}
+   */
+  exactMatches(name) {
+    if (!this.index) return [];
+    const words = termsOf(name), pattern = phrasePattern(name);
+    if (!words.length || !pattern) return [];
+    let docs = null;
+    for (const w of words) {
+      const here = this.index.postings.get(w);
+      if (!here) return [];
+      if (!docs) docs = Array.from(here);
+      else { const set = new Set(here); docs = docs.filter((d) => set.has(d)); }
+      if (!docs.length) return [];
+    }
+    const texts = this.texts(), form = String(name).toLowerCase();
+    return docs.filter((d) => phraseCount(texts[d], pattern, 1) > 0).map((doc) => ({ doc, terms: [form] }));
+  }
+
+  /**
+   * The documents that match a query and the words matched in each, without the passage and snippet a search result
+   * shows: for counting and lighting documents (a term's documents, a keyword's), where finding each document's best
+   * passage would cost far more than the match.
+   * @param {string} query
+   * @param {number} [limit]
+   * @returns {{ doc: number, terms: string[] }[]}
+   */
+  matches(query, limit = 50) {
+    if (!this.searcher) return [];
+    return searchDocs(this.searcher, query, { texts: this.texts(), limit, words: queryWords, snippets: false });
+  }
+
   /**
    * Searches names and contents.
    * @param {string} query
@@ -295,7 +347,7 @@ export class Corpus {
    */
   search(query, limit = 50) {
     if (!this.searcher) return [];
-    const out = searchDocs(this.searcher, query, { texts: this.docs.map((d) => d.text), limit, words: queryWords });
+    const out = searchDocs(this.searcher, query, { texts: this.texts(), limit, words: queryWords });
     /* each result answers with its passage that holds the most of what matched, and that passage's place */
     for (const r of out) {
       const best = bestPassage(this.passages(r.doc), r.terms);

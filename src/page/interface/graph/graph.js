@@ -534,7 +534,7 @@ export function mountGraph(app, values) {
       tracePath(g);
       ctx.stroke();
       ctx.setLineDash([]);
-      if (e.kind === "link" && g.kind === "quad") {
+      if (e.kind === "link" && g.kind === "quad" && (e.from === e.a || e.from === e.b)) {
         const to = e.from === e.b ? [ax, ay, e.a] : [bx, by, e.b];
         const ang = Math.atan2(to[1] - g.p[3], to[0] - g.p[2]), rr = screenR(to[2]) + 2;
         const qx = to[0] - Math.cos(ang) * rr, qy = to[1] - Math.sin(ang) * rr;
