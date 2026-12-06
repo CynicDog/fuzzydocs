@@ -36,6 +36,11 @@ Semantic Versioning.
 
 ### Fixed
 
+- The graph in 3D: selecting a document no longer makes the documents and links away from it vanish; they stay as a
+  dim field (2D's dimming times the fade of depth had rounded to nothing).
+- The graph in 3D: a document clicked is brought forward: the camera flies to it, nearer, and the drag then turns
+  round it.
+- The 2D/3D switch sits beside the sliders at the foot of the graph, not in the toolbar.
 - 스키마 › 표준 컬럼's list of standards no longer scrolls sideways: long names are cut short and descriptions wrap, at
   any width.
 

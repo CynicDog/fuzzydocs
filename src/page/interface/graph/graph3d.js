@@ -15,6 +15,8 @@
 import { createCamera, layoutDepth, lerpCamera, perspective, projection, projectPoints, sceneBounds, zoomAbout } from "../../domain/graph/index.js";
 import { bindOrbit, drawGizmo, lessMotion } from "../orbit/index.js";
 
+/* the least a document or link away from the selection is drawn with in 3D, before the fade of depth */
+const DIM3 = 0.25;
 const TURN_MS = 650, FLY3_MS = 450, DEPTH_MS = 420, IDLE_MS = 140;
 const BANDS = 8;
 /* links behind the lit ones, at rest and while moving: the most drawn, and the most a document keeps */
@@ -210,7 +212,7 @@ export function createGraph3d(h) {
       if (at[e.a] >= per && at[e.b] >= per) continue;
       const ax = P.sx[e.a], ay = P.sy[e.a], bx = P.sx[e.b], by = P.sy[e.b];
       if ((ax < 0 && bx < 0) || (ax > w && bx > w) || (ay < 0 && by < 0) || (ay > hh && by > hh)) continue;
-      const fade = Math.min(alpha[e.a], alpha[e.b]) * Math.min(h.grow(e.a), h.grow(e.b)) * depthFade((P.f[e.a] + P.f[e.b]) / 2);
+      const fade = Math.max(Math.min(alpha[e.a], alpha[e.b]), DIM3) * Math.min(h.grow(e.a), h.grow(e.b)) * depthFade((P.f[e.a] + P.f[e.b]) / 2);
       const a = (0.07 + 0.33 * e.weight) * fade * (dark ? 0.7 : 1);
       if (a < 0.02) continue;
       at[e.a]++;
@@ -284,8 +286,9 @@ export function createGraph3d(h) {
       if (i === sel || i === hov) continue;
       const x = P.sx[i], y = P.sy[i], r = nodeR(i);
       if (r <= 0.3 || x < -r - 20 || y < -r - 20 || x > w + r + 20 || y > hh + r + 20) continue;
-      const unreadable = !!docs[i].unreadable, a = Math.round(alpha[i] * depthFade(P.f[i]) * 10) / 10;
-      if (a <= 0) continue;
+      /* a document away from the selection is dimmed, never gone: 2D's dimming (0.1) times the fade of depth would
+         round to nothing, and the documents behind the selection would vanish with their links */
+      const unreadable = !!docs[i].unreadable, a = Math.max(0.05, Math.round(Math.max(alpha[i], DIM3) * depthFade(P.f[i]) * 20) / 20);
       const key = (unreadable ? "none" : docs[i].family) + "|" + a, band = bands[bandOf(P.f[i])];
       let bk = band.get(key);
       if (!bk) { bk = { path: new Path2D(), fam: unreadable ? "none" : docs[i].family, unreadable, a, marks: null }; band.set(key, bk); }
@@ -433,6 +436,18 @@ export function createGraph3d(h) {
     }
   };
 
+  /**
+   * Brings a picked document forward: the camera flies to look at it, so it is the middle the drag turns round, near
+   * enough that its neighbours (`ids`) fill the view, and nearer than before if it was far.
+   */
+  const focusOn = (i, ids) => {
+    if (i < 0 || P.sx.length !== h.L().n || Y.length !== h.L().n) return;
+    const near = frameOf(ids && ids.length ? ids : [i]);
+    if (!near) return;
+    const { w } = size();
+    fly({ ...cam, tx: h.px()[i], ty: Y[i], tz: Z[i], zoom: Math.min(6, Math.max(near.zoom, cam.zoom * 1.6)), panX: -Math.min(h.coveredRight() / 2, w * 0.2), panY: 0 }, true);
+  };
+
   /** Brings documents into view: the camera flies to look at their middle, near enough to tell them apart. */
   const reveal = (ids) => {
     if (!ids.length || P.sx.length !== h.L().n) return;
@@ -469,6 +484,7 @@ export function createGraph3d(h) {
     turning: () => !!turn,
     zoomBy: (by) => { const v = view(); zoomAbout(cam, v, v.cx, v.cy, by, 0.02, 12); moved(); },
     screenOf: (i) => (P.sx.length > i ? [P.sx[i], P.sy[i]] : null),
+    focus: focusOn,
     camera: () => ({ ...cam }),
     /** Each document's depth (before the lift), for the tests. */
     depths: () => (depth ? Array.from(depth.z) : []),

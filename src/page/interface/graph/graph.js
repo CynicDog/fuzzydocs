@@ -1394,7 +1394,7 @@ export function mountGraph(app, values) {
 
   const reveal = (i) => {
     if (!L || i < 0 || hidden[i]) return;
-    if (is3d()) { g3.reveal([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc)].filter((j) => app.visible(j))); return; }
+    if (is3d()) { g3.focus(i, [i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc)].filter((j) => app.visible(j))); return; }
     revealIds([i, ...app.corpus.neighbours(i).slice(0, FOCUS_NEIGHBOURS).map((x) => x.doc).filter((j) => !hidden[j])]);
   };
   const revealIds = (ids) => {
