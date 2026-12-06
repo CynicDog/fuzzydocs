@@ -172,9 +172,25 @@ export function tableHtml(app, spec) {
   }
   if (spec.key !== undefined && st.key !== spec.key) Object.assign(st, { page: 0, q: "", filters: {}, key: spec.key, revealed: undefined });
   st.open = null;
+  tableRefocus(spec.id);
   const drawn = { ...spec, app, st };
   tableDrawn.set(spec.id, drawn);
   return `<div class="dt" data-dt="${esc(spec.id)}">${tableInner(drawn)}</div>`;
+}
+
+/** A table drawn again whole while its box was being typed in (the page drawn again for another reason): the new
+    box given the focus and the caret, once the page is in place. */
+function tableRefocus(id) {
+  if (typeof document === "undefined") return;
+  const a = document.activeElement, host = a && a.matches && a.matches("[data-dt-find]") && a.closest("[data-dt]");
+  if (!host || host.dataset.dt !== id) return;
+  const at = a.selectionStart;
+  queueMicrotask(() => {
+    const box = document.querySelector(`[data-dt="${CSS.escape(id)}"] [data-dt-find]`);
+    if (!box || box === a) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(at, at);
+  });
 }
 
 /** The table a node is in, with what it was drawn with; null when none. */

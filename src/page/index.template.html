@@ -1101,8 +1101,9 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   #termsview .gpane-top{flex:none;padding:14px 16px 6px;border-bottom:1px solid var(--line2)}
   #termsview .gpane-top .gcoltools{margin-bottom:4px}
   #termsview .gpane-body{flex:1 1 0;min-height:0;overflow:auto;padding:0 16px 16px}
-  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;margin:0;padding:10px 0 8px;background:var(--panel)}
-  #termsview .gcat .gcols{max-height:none}
+  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
+  #termsview .gcat .gcols{max-height:none;overflow:visible}
+  #termsview .gcat .gcols thead th{top:48px;z-index:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>

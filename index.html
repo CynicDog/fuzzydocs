@@ -1102,8 +1102,9 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   #termsview .gpane-top{flex:none;padding:14px 16px 6px;border-bottom:1px solid var(--line2)}
   #termsview .gpane-top .gcoltools{margin-bottom:4px}
   #termsview .gpane-body{flex:1 1 0;min-height:0;overflow:auto;padding:0 16px 16px}
-  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;margin:0;padding:10px 0 8px;background:var(--panel)}
-  #termsview .gcat .gcols{max-height:none}
+  #termsview .gpane-body>.dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
+  #termsview .gcat .gcols{max-height:none;overflow:visible}
+  #termsview .gcat .gcols thead th{top:48px;z-index:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -13766,9 +13767,25 @@ function tableHtml(app, spec) {
   }
   if (spec.key !== undefined && st.key !== spec.key) Object.assign(st, { page: 0, q: "", filters: {}, key: spec.key, revealed: undefined });
   st.open = null;
+  tableRefocus(spec.id);
   const drawn = { ...spec, app, st };
   tableDrawn.set(spec.id, drawn);
   return `<div class="dt" data-dt="${esc(spec.id)}">${tableInner(drawn)}</div>`;
+}
+
+/** A table drawn again whole while its box was being typed in (the page drawn again for another reason): the new
+    box given the focus and the caret, once the page is in place. */
+function tableRefocus(id) {
+  if (typeof document === "undefined") return;
+  const a = document.activeElement, host = a && a.matches && a.matches("[data-dt-find]") && a.closest("[data-dt]");
+  if (!host || host.dataset.dt !== id) return;
+  const at = a.selectionStart;
+  queueMicrotask(() => {
+    const box = document.querySelector(`[data-dt="${CSS.escape(id)}"] [data-dt-find]`);
+    if (!box || box === a) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(at, at);
+  });
 }
 
 /** The table a node is in, with what it was drawn with; null when none. */
