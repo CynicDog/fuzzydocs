@@ -27,10 +27,13 @@ export function createApp() {
     ai: { kind: "off", label: "", conf: null, provider: null, answers: false, hasKey: false },
     /** what the dictionary marks sensitive (bootstrap fills it): the headers, the values' masker; `on` for the session */
     privacy: { on: false, masker: null, forms: null, columns: 0, matches: [], suspects: [], registry: { index: null, strict: false, files: {} } },
-    /** Text with the sensitive values in it masked, while masking is on. */
-    mask(s) {
+    /**
+     * Text with the sensitive values in it masked, while masking is on, or `always`: text that leaves the page (to an AI
+     * model or service) is masked whether or not the screen's masking is on.
+     */
+    mask(s, always = false) {
       const p = app.privacy;
-      if (!p.on) return String(s ?? "");
+      if (!p.on && !always) return String(s ?? "");
       const v = p.masker && p.masker.size ? p.masker.text(s) : String(s ?? "");
       return p.forms && p.forms.kinds.length ? p.forms.text(v) : v;
     },

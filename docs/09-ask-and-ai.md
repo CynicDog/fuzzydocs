@@ -107,7 +107,7 @@ company gateway must allow the `null` origin too. The key is kept for the sessio
 ## In Ask
 
 When an answer provider is on, an Ask turn that found documents gets a block below the page's own answer:
-- **Hand off:** the prompt (the question and up to 6 passages, numbered, with their places, personal data masked while masking is on),
+- **Hand off:** the prompt (the question and up to 6 passages, numbered, with their places, personal data always masked),
   to copy or save as `.md`; the AI's reply pasted back has its `[n]` turned into links to the passages.
 - **This PC's server or an API:** what will be sent is shown, and sent only on **Send**. With an embedding model, up
   to 20 passages are embedded and the 6 nearest the question (blended with the search's order) go to the answer. The
@@ -127,8 +127,9 @@ Then:
 - **Seen before sent.** The first request of a session, and every answer request, shows what will be sent: the
   question and the passages.
 - **Masked before sent.** Personal data, as the registry and the IT meta say ([Data
-  governance](08-data-governance.md#personal-data-and-masking)), is masked before it is sent, as the page masks what it
-  shows (#53): only while masking is on (Settings › Personal data › Mask), which it is not when the page opens.
+  governance](08-data-governance.md#personal-data-and-masking)), is masked before it is sent, always: the question,
+  the passages and the texts embedded (`app.mask(s, true)`). The screen's masking (Settings › Personal data › Mask), off
+  when the page opens, governs only what the page shows.
 - **Keys stay local.** An API key is kept in memory for the session, or in this browser if the person chooses. It is
   never put in an export.
 

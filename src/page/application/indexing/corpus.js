@@ -73,7 +73,7 @@ export class Corpus {
   setDictionary(terms, o = {}) {
     /* the same names and definitions make the same space: a dictionary told again (its page drawn, a term's note
        edited, its standards given) does not cost the space again */
-    const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.definition || ""}`).join("\u0003");
+    const key = (terms || []).map((t) => `${t.id}\u0001${ownNames(t).join("\u0002")}\u0001${t.about || ""}`).join("\u0003");
     if (key === this.dictKey && (this.lsa || !this.index)) { this.dictTerms = terms || []; return false; }
     this.dictKey = key;
     /* the word pairs of the dictionary's names written in Latin letters (order date: order → date): a document's are

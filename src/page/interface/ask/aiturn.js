@@ -27,11 +27,11 @@ export function aiTurnsOf(app, changed) {
       const ps = c.passages(r.doc);
       const p = (r.passage && ps.find((x) => x.at === r.passage.at && x.place.kind === r.passage.place.kind)) || ps[0];
       if (!p) continue;
-      out.push({ doc: r.doc, at: p.at, file: c.docs[r.doc].path, place: placeText(app, p.place), text: app.mask(p.text.slice(0, AI_PASSAGE_CHARS)) });
+      out.push({ doc: r.doc, at: p.at, file: c.docs[r.doc].path, place: placeText(app, p.place), text: app.mask(p.text.slice(0, AI_PASSAGE_CHARS), true) });
     }
     return out;
   };
-  const prompt = (t, list) => promptFor(app.mask(t.question), list);
+  const prompt = (t, list) => promptFor(app.mask(t.question, true), list);
   const download = (text, name) => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" })), a = document.createElement("a");
     a.href = url;
@@ -71,7 +71,7 @@ export function aiTurnsOf(app, changed) {
     try {
       let list = t.cands;
       if (p.embed && list.length > AI_ANSWER_PASSAGES) {
-        const [q] = await p.embed([app.mask(t.question)], "query"), vs = await p.embed(list.map((x) => x.text), "passage");
+        const [q] = await p.embed([app.mask(t.question, true)], "query"), vs = await p.embed(list.map((x) => x.text), "passage");
         list = blendByVectors(list, q, vs);
       }
       t.sent = list.slice(0, AI_ANSWER_PASSAGES);
