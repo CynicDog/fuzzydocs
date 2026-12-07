@@ -35,6 +35,12 @@ test("links are found and rewritten outside code, a code span in a link's text k
   assert.equal(rewriteLinks(md, (u) => u.toUpperCase()).split("\n")[0], "See [`closeness`](04-MEANING-SPACE.MD#QUERIES) and `[x](not-a-link.md)`.");
 });
 
+test("a link whose text wraps onto the next line is found and rewritten, its line the target's; a paragraph ends it", () => {
+  const md = "One ([Search and\nrelevance](03-search-and-relevance.md), [The meaning space](04-meaning-space.md)).\n\n[open\n\nnot](x.md)";
+  assert.deepEqual(linksOf(md).map((l) => [l.line, l.url]), [[2, "03-search-and-relevance.md"], [2, "04-meaning-space.md"]]);
+  assert.equal(rewriteLinks(md, (u) => u.toUpperCase()), md.replace("03-search-and-relevance.md", "03-SEARCH-AND-RELEVANCE.MD").replace("04-meaning-space.md", "04-MEANING-SPACE.MD"));
+});
+
 test("a doc's page name: its number dropped, its first letter and known acronyms in capitals", () => {
   assert.equal(pageName("docs/01-overview.md"), "Overview");
   assert.equal(pageName("docs/09-ask-and-ai.md"), "Ask-and-AI");

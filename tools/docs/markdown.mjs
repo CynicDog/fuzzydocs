@@ -52,28 +52,45 @@ export function codeSpansOf(text) {
 
 const LINK = /(!?)\[((?:[^\]\\]|\\.)*)\]\(([^()\s]+)(\s+"[^"]*")?\)/g;
 
+/* The runs of lines a link can span: a paragraph's lines, outside fenced code (a link's text may wrap; a blank line or
+   a fence ends it). Each run: its first line's number, its text joined, and the lines it is, in order. */
+function runsOf(md) {
+  const runs = [], all = linesOf(md);
+  let run = null;
+  all.forEach((l, i) => {
+    if (l.code || !l.text.trim()) { run = null; runs.push({ i, keep: l.text }); return; }
+    if (!run) { run = { i, line: l.line, texts: [] }; runs.push(run); }
+    run.texts.push(l.text);
+  });
+  return runs;
+}
+
 /** Every inline link outside fenced code and code spans: its line, its text and its target. */
 export function linksOf(md) {
   const out = [];
-  for (const l of linesOf(md)) {
-    if (l.code) continue;
-    for (const m of masked(l.text).matchAll(LINK)) out.push({ line: l.line, url: m[3], at: m.index });
+  for (const r of runsOf(md)) {
+    if (!r.texts) continue;
+    const text = r.texts.join("\n");
+    for (const m of masked(text).matchAll(LINK)) {
+      const urlAt = m.index + m[0].lastIndexOf("](") + 2;
+      out.push({ line: r.line + (text.slice(0, urlAt).match(/\n/g) || []).length, url: m[3], at: m.index });
+    }
   }
   return out;
 }
 
 /** The Markdown with each link's target replaced by `to(target)` (unchanged when it returns the same). */
 export function rewriteLinks(md, to) {
-  return linesOf(md).map((l) => {
-    if (l.code) return l.text;
-    const mask = masked(l.text);
+  return runsOf(md).map((r) => {
+    if (!r.texts) return r.keep;
+    const text = r.texts.join("\n");
     let out = "", last = 0;
-    for (const m of mask.matchAll(LINK)) {
+    for (const m of masked(text).matchAll(LINK)) {
       const urlAt = m.index + m[0].lastIndexOf("](") + 2;
-      out += l.text.slice(last, urlAt) + to(m[3]);
+      out += text.slice(last, urlAt) + to(m[3]);
       last = urlAt + m[3].length;
     }
-    return out + l.text.slice(last);
+    return out + text.slice(last);
   }).join("\n");
 }
 
