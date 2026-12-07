@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { formulaColumns, parseFormula } from "../../../../src/page/domain/formula/index.js";
 import { dictionaryTerms, normalName } from "../../../../src/page/domain/glossary/index.js";
-import { ENTERPRISE_COUNT, ENTERPRISE_PARTS, ENTERPRISE_SHAPE, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme } from "../../../../src/page/interface/terms/enterprise.js";
+import { ENTERPRISE_COUNT, ENTERPRISE_PARTS, ENTERPRISE_SHAPE, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, upgradeEnterprise } from "../../../../src/page/interface/terms/enterprise.js";
 
 const terms = dictionaryTerms(enterpriseDictionary("Enterprise", 1));
 const namesOf = (t) => [t.name, t.korean, ...t.synonyms].map(normalName);
@@ -204,16 +204,16 @@ test("the Korean-standard terms: Korea's identifiers, personal data, tax, insura
   assert.ok(term("Tax Invoice").sourcesKo.includes("부가가치세법 제32조제1항"));
 });
 
-test("no term has a data type: a column's type is the IT meta's; a reference names the standards", () => {
-  for (const t of terms) assert.equal(t.type, "", t.name);
-  assert.equal(term("Currency Code").extra.Reference, "ISO 4217");
-  assert.match(term("Annual Cohort").extra.Reference, /^IFRS 17 paragraph 22$/);
-  assert.match(term("Solvency Capital Requirement").extra.Reference, /Directive 2009\/138\/EC/);
-  assert.equal(term("12-month Expected Credit Loss").extra.Reference, "IFRS 9 Appendix A; paragraph 5.5.5");
-  assert.match(term("Volatility Adjustment").extra.Reference, /^Directive 2009\/138\/EC Article 77d/);
-  assert.match(term("Coverage Units").extra.Reference, /B119/);
-  assert.match(term("Liquidity Coverage Ratio").extra.Reference, /LCR20/);
-  assert.match(term("Cape Cod Method").extra.Reference, /Friedland \(2010\) chapter 10/);
+test("no term has a data type: a column's type is the IT meta's; its sources name the standards, a list", () => {
+  for (const t of terms) { assert.equal(t.type, "", t.name); assert.equal(t.extra.Reference, undefined, t.name); }
+  assert.deepEqual(term("Currency Code").sources, ["ISO 4217"]);
+  assert.match(term("Annual Cohort").sources.join("; "), /^IFRS 17 paragraph 22$/);
+  assert.match(term("Solvency Capital Requirement").sources.join("; "), /Directive 2009\/138\/EC/);
+  assert.deepEqual(term("12-month Expected Credit Loss").sources, ["IFRS 9 Appendix A; paragraph 5.5.5"], "a part of the same source kept with it");
+  assert.match(term("Volatility Adjustment").sources.join("; "), /^Directive 2009\/138\/EC Article 77d/);
+  assert.match(term("Coverage Units").sources.join("; "), /B119/);
+  assert.match(term("Liquidity Coverage Ratio").sources.join("; "), /LCR20/);
+  assert.match(term("Cape Cod Method").sources.join("; "), /Friedland \(2010\) chapter 10/);
 });
 
 test("each formula parses and names only terms of the dictionary", () => {
@@ -300,4 +300,14 @@ test("the README counts the dictionary's own terms and draws its tree", () => {
   assert.match(readme, /^## 한국어로 읽기$/m);
   assert.match(readme, /국가개인식별번호/);
   assert.equal(enterpriseDictionary("Enterprise", 1).readme, readme);
+});
+
+test("a built-in dictionary kept with its references as one line: upgraded to sources, a list; one already upgraded kept", () => {
+  const now = enterpriseDictionary("E", 1);
+  const old = { ...now, fields: now.fields.map((f) => (f.key === "reference" ? { key: "reference", name: "Reference", type: "string", role: "" } : f)), records: now.records.map((r) => (Array.isArray(r.values.reference) ? { ...r, values: { ...r.values, reference: r.values.reference.join("; ") } } : r)) };
+  const up = upgradeEnterprise(old);
+  assert.deepEqual(up.fields.find((f) => f.key === "reference"), { key: "reference", name: "Sources", type: "array", role: "sources" });
+  assert.deepEqual(up.records, now.records);
+  assert.equal(upgradeEnterprise(now), now);
+  assert.deepEqual(dictionaryTerms(up).find((t) => t.name === "12-month Expected Credit Loss").sources, ["IFRS 9 Appendix A; paragraph 5.5.5"]);
 });

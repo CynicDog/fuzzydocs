@@ -15,7 +15,7 @@ test("records are put into the shape and read as the page's terms, by their fiel
   assert.deepEqual(d.records[0].values.synonyms, ["매출", "sales", "revenue"]);
   assert.equal(d.records[0].values.nothing, undefined, "a value of no field is dropped");
   const terms = dictionaryTerms(d);
-  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, note: "", aboutKo: "", noteKo: "", sourcesKo: [], commonStd: null, extra: {} });
+  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, note: "", sources: [], aboutKo: "", noteKo: "", sourcesKo: [], commonStd: null, extra: {} });
   /* replaced by id; removed */
   d = putRecord(d, { id: 0, path: ["영업", "매출"], name: "매출 금액", values: {} }, 4);
   assert.equal(d.records.find((r) => r.id === 0).name, "매출 금액");

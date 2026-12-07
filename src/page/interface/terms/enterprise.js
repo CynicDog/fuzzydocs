@@ -24,7 +24,7 @@
 //   domain a column for it takes. The page shows the Korean definition and note first when it speaks Korean.
 // enterpriseReadme() writes the scope, the tree and the sources as the dictionary's README, which its README tab shows.
 
-import { COMMON_STD_FIELDS, newDictionary, putRecord } from "../../domain/glossary/index.js";
+import { COMMON_STD_FIELDS, newDictionary, putRecord, splitSources } from "../../domain/glossary/index.js";
 import { ACTUARIAL_AREA } from "./enterprise/actuarial.js";
 import { BILLING_AREA } from "./enterprise/billing.js";
 import { CATASTROPHE_AREA } from "./enterprise/catastrophe.js";
@@ -58,7 +58,7 @@ export const ENTERPRISE_SHAPE = {
     { key: "synonyms", name: "Synonyms", type: "array", role: "synonyms" },
     { key: "formula", name: "Formula", type: "string", role: "formula" },
     { key: "korean", name: "Korean name", type: "string", role: "korean" },
-    { key: "reference", name: "Reference", type: "string", role: "" },
+    { key: "reference", name: "Sources", type: "array", role: "sources" },
     { key: "aboutKo", name: "Korean definition", type: "string", role: "aboutKo" },
     { key: "noteKo", name: "Korean note", type: "string", role: "noteKo" },
     { key: "sourcesKo", name: "Korean sources", type: "array", role: "sourcesKo" },
@@ -100,7 +100,7 @@ export function enterpriseDictionary(name, now = Date.now()) {
       for (const [term, korean, synonyms, about, formula, reference, note, ko] of terms) {
         const values = { about, synonyms: synonyms ? synonyms.split("; ") : [], korean };
         if (formula) values.formula = formula;
-        if (reference) values.reference = reference;
+        if (reference) values.reference = splitSources(reference);
         if (note) values.note = note;
         if (ko) {
           values.aboutKo = ko.about;
@@ -304,4 +304,15 @@ const baseKeys = (fields) => fields.map((f) => f.key).filter((k) => !LATER_FIELD
  * built-in ones, the insurance and finance and actuarial dictionaries among them) shows that one.
  * @param {any} d
  */
+/**
+ * A built-in dictionary kept before its references were sources: the field given its role, each term's line of
+ * references made a list (split at its semicolons). Others, and one already so, are returned as they are.
+ * @param {any} d
+ */
+export function upgradeEnterprise(d) {
+  const f = isEnterprise(d) && d.fields.find((x) => x.key === "reference");
+  if (!f || f.role === "sources") return d;
+  const split = (v) => (typeof v === "string" ? splitSources(v) : v);
+  return { ...d, fields: d.fields.map((x) => (x === f ? { ...x, name: "Sources", type: "array", role: "sources" } : x)), records: d.records.map((r) => (r.values && r.values.reference !== undefined ? { ...r, values: { ...r.values, reference: split(r.values.reference) } } : r)) };
+}
 export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && baseKeys(d.fields) === baseKeys(ENTERPRISE_SHAPE.fields);
