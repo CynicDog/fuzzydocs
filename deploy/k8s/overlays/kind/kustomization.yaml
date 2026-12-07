@@ -1,0 +1,39 @@
+# fuzzydocs on a kind cluster (deploy/k8s/kind/cluster.yaml): the image built here and loaded into the node, never
+# pulled; PostgreSQL in the cluster, one pod and its volume on the node's disk; the Service on the node port the
+# cluster maps to the host's 127.0.0.1:30081. Before applying, write the password (not committed):
+#   cp deploy/k8s/overlays/kind/db.env.example deploy/k8s/overlays/kind/db.env    # then set PGPASSWORD in it
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fuzzydocs
+resources:
+  - ../../base
+  - postgres.yaml
+images:
+  - name: fuzzydocs
+    newName: fuzzydocs
+    newTag: dev
+# the database's address and its user for both, the server and PostgreSQL; its password from db.env
+secretGenerator:
+  - name: fuzzydocs-db
+    envs:
+      - db.env
+    literals:
+      - PGHOST=fuzzydocs-postgres
+      - PGPORT=5432
+      - PGUSER=fuzzydocs
+      - PGDATABASE=fuzzydocs
+      - PGSSLMODE=disable
+patches:
+  - target: {kind: Deployment, name: fuzzydocs}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+  - target: {kind: Service, name: fuzzydocs}
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30081

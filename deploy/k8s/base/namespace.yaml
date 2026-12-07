@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fuzzydocs
+  labels:
+    # the pods run as the restricted Pod Security Standard asks: not root, no privilege, no capability
+    pod-security.kubernetes.io/enforce: restricted

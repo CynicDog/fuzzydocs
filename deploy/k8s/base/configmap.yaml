@@ -1,0 +1,14 @@
+# The environment's defaults. Where the database is and its password are not here: they are the Secret fuzzydocs-db's
+# (the kind overlay generates it; on AKS it is made by hand, docs/12-deploying.md), and the API's token is the Secret
+# fuzzydocs-token's
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fuzzydocs-env
+data:
+  # where it listens: every address of the pod, on the port the Service sends to
+  FUZZYDOCS_HOST: "0.0.0.0"
+  FUZZYDOCS_PORT: "8080"
+  # the schema the repository's tables are made in (each dictionary's views in a schema of their own beside it)
+  FUZZYDOCS_DB_SCHEMA: fuzzydocs
+  NODE_ENV: production

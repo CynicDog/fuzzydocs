@@ -1,0 +1,13 @@
+# A local cluster to run fuzzydocs as AKS runs it:
+#   kind create cluster --name fuzzydocs --config deploy/k8s/kind/cluster.yaml
+# The Service's node port 30081 is the host's 30081: http://127.0.0.1:30081/ (not 8080, where a server started on the
+# laptop listens, nor 30080, metchurial's cluster's)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30081
+        hostPort: 30081
+        listenAddress: 127.0.0.1
+        protocol: TCP

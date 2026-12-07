@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "node tools/build/compose.mjs",
+    "start:local": "node --env-file=deploy/local/.env src/server/main.mjs",
     "check:build": "node tools/build/compose.mjs --check",
     "fixtures": "node tools/fixtures/make.mjs",
     "lint": "biome check src/ tests/ tools/ && node tools/build/check-comments.mjs && node tools/docs/check.mjs",

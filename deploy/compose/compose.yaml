@@ -1,0 +1,74 @@
+# fuzzydocs and its PostgreSQL on one machine (docs/12-deploying.md, level 3). From the repository's root:
+#
+#   cp deploy/compose/.env.example deploy/compose/.env      # then set POSTGRES_PASSWORD in it
+#   docker compose -f deploy/compose/compose.yaml up -d --build --wait
+#   open http://127.0.0.1:8080/
+#
+# The database's files are in the volume fuzzydocs-pgdata, kept across `down` (`down -v` deletes them). Both ports are
+# this machine's only: 8080 the page, 55432 the database (for psql and a BI tool; drop it where nothing needs it).
+name: fuzzydocs
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fuzzydocs
+      POSTGRES_USER: fuzzydocs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/compose/.env}
+      # SCRAM, not md5, for every password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fuzzydocs -d fuzzydocs"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    shm_size: 128mb
+
+  fuzzydocs:
+    build:
+      context: ../..
+      dockerfile: deploy/container/Dockerfile
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-node:22-slim}
+    image: ${FUZZYDOCS_IMAGE:-fuzzydocs:dev}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # the database by the libpq variables: a password with any character in it, no URL to escape
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: fuzzydocs
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: fuzzydocs
+      PGSSLMODE: disable
+      FUZZYDOCS_DB_SCHEMA: fuzzydocs
+      FUZZYDOCS_TOKEN: ${FUZZYDOCS_TOKEN:-}
+    ports:
+      - "127.0.0.1:${FUZZYDOCS_PORT:-8080}:8080"
+    # nothing written but /tmp; an init passes SIGTERM on and reaps
+    read_only: true
+    tmpfs:
+      - /tmp
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    # ready once its database is reached and migrated; the image has no curl, so Node asks
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  pgdata:
+    name: fuzzydocs-pgdata

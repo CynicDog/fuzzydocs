@@ -1,0 +1,5 @@
+# the build context is the repository's root; the image takes the page, the package's description and the sources
+*
+!package.json
+!index.html
+!src/

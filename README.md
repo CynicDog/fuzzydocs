@@ -82,6 +82,8 @@ the same files, to the [wiki](https://github.com/CynicDog/fuzzydocs/wiki) on eve
 10. [Keeping](docs/10-keeping.md): what the page keeps in the browser, and what it exports.
 11. [The repository (PostgreSQL)](docs/11-repository.md): the server's repository, a dictionary of any shape kept as
     typed tables (no jsonb), its views, revisions, and the API.
+12. [Deploying](docs/12-deploying.md): the levels it runs at, the file, a local process, a container, compose and
+    Kubernetes (kind, AKS), the repository in PostgreSQL.
 
 ## License
 

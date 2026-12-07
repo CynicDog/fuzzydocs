@@ -1,0 +1,13 @@
+# The page and the API, port 80 to the pods' 8080. A pod is in it while /readyz answers
+apiVersion: v1
+kind: Service
+metadata:
+  name: fuzzydocs
+spec:
+  selector:
+    app.kubernetes.io/name: fuzzydocs
+    app.kubernetes.io/component: server
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
