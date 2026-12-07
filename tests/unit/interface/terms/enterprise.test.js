@@ -28,7 +28,7 @@ test("every term is made, under a subject area and a subject, in three parts", (
   assert.deepEqual(ENTERPRISE_TERMS.map(([area]) => area), [
     "Party", "Product and service", "Sales and marketing", "Agreements and orders", "Logistics and inventory", "Work and projects", "Billing and payment", "Human resources", "Strategy and performance", "Reference",
     "Finance and accounting", "Treasury and investments", "Risk and capital",
-    "Policy and cover", "Underwriting", "Claims", "Distribution and conduct", "Reinsurance", "Catastrophe", "Actuarial",
+    "Policy and cover", "Underwriting", "Claims", "Life and health", "Distribution and conduct", "Reinsurance", "Catastrophe", "Actuarial",
   ]);
   assert.deepEqual(enterpriseDictionary("E", 1).levels, ENTERPRISE_SHAPE.levels);
 });
@@ -204,6 +204,31 @@ test("the Korean-standard terms: Korea's identifiers, personal data, tax, insura
   assert.ok(term("Tax Invoice").sourcesKo.includes("부가가치세법 제32조제1항"));
 });
 
+/* a life and health insurer's terms: its products, riders, application, premium payment, persistency and agency force,
+   each by the name 상법, 보험업법 or 보험업감독규정 gives it; the rider is 특약, the reinsurance treaty 재보험특약 */
+test("the life and health terms, in Korean by the law's names: 특약, 청약, 해지와 해약, 유지율, 위촉과 해촉", () => {
+  const at = (name) => term(name).path.join(" › ");
+  for (const [name, korean, where] of [
+    ["Rider", "특약", "Life and health › Riders and benefits"], ["Base Policy", "주계약", "Life and health › Riders and benefits"],
+    ["Application", "청약", "Life and health › Application and issue"], ["Application Acceptance", "승낙", "Life and health › Application and issue"],
+    ["Policy Surrender", "해약", "Life and health › Persistency and lapse"], ["Persistency Rate", "계약유지율", "Life and health › Persistency and lapse"],
+    ["Lapse Rate", "해지율", "Life and health › Persistency and lapse"], ["Policy Replacement", "승환계약", "Life and health › Persistency and lapse"],
+    ["Third-sector Insurance", "제3보험", "Life and health › Health products"], ["Whole Life Insurance", "종신보험", "Life and health › Life products"],
+    ["Agent Appointment", "위촉", "Distribution and conduct › Agency force"], ["Agent Termination", "해촉", "Distribution and conduct › Agency force"],
+    ["Agent Retention Rate", "설계사정착률", "Distribution and conduct › Agency force"], ["Commission Chargeback", "수수료환수", "Distribution and conduct › Intermediaries"],
+  ]) {
+    assert.equal(term(name).korean, korean, name);
+    assert.equal(at(name), where, name);
+  }
+  for (const [word, want] of [["특약", "Rider"], ["유지율", "Persistency Rate"], ["13회차 유지율", "Persistency Rate"], ["해지", "Cancellation"], ["재보험특약", "Treaty"], ["특약재보험", "Treaty"], ["보험설계사", "Insurance Agent"], ["GA", "Corporate Insurance Agency"]]) assert.equal(owner.get(normalName(word)), want, word);
+  assert.match(term("Rider").noteKo, /보험업감독규정 제1-2조제9호/);
+  assert.match(term("Policy Replacement").noteKo, /보험업법 제97조/);
+  assert.match(term("Policy Surrender").note, /Cancellation/);
+  assert.equal(term("New Business Margin").formula, "[Value of New Business] ÷ [Annualised Premium Equivalent] × 100");
+  assert.deepEqual(term("Agent Appointment Date").commonStd, { term: "위촉일자", abbr: "ENTRST_YMD", domain: "연월일C8", basis: "registered" });
+  assert.ok(term("Policy Replacement").sources.includes("NAIC Life Insurance and Annuities Replacement Model Regulation (#613)"));
+});
+
 test("no term has a data type: a column's type is the IT meta's; its sources name the standards, a list", () => {
   for (const t of terms) { assert.equal(t.type, "", t.name); assert.equal(t.extra.Reference, undefined, t.name); }
   assert.deepEqual(term("Currency Code").sources, ["ISO 4217"]);
@@ -324,4 +349,5 @@ test("most terms cite an international or another country's source, shown before
   assert.deepEqual(term("Special Investigations Unit").sources, ["NAIC Insurance Fraud Prevention Model Act (#680)", "NAIC Antifraud Plan Guideline (GDL-1690)"]);
   assert.deepEqual(term("Aging Bucket").sources, ["IFRS 9 paragraph B5.5.35", "IFRS 7 paragraph 35N"]);
   assert.match(enterpriseReadme(), /^52\. A\. J\. Mata/m, "the README lists the bodies cited");
+  assert.match(enterpriseReadme(), /^53\. K\. Black Jr\./m, "and the life and health texts");
 });

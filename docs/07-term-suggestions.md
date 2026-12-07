@@ -22,9 +22,9 @@ The code is `src/page/application/glossary/suggestions.js`; `src/page/interface/
 
 ## What is measured
 
-**Gold.** The built-in Enterprise Business Dictionary: 758 terms in 20 subject areas and 101 subjects, in three parts,
-Business (244 terms, 10 subject areas, 36 subjects), Finance and risk (275, 3, 32) and Insurance (239, 7, 33). Every
-term has its place and its synonyms, and its place is predicted among all 101 subjects.
+**Gold.** The built-in Enterprise Business Dictionary: 838 terms in 21 subject areas and 111 subjects, in three parts,
+Business (244 terms, 10 subject areas, 36 subjects), Finance and risk (275, 3, 32) and Insurance (319, 8, 43). Every
+term has its place and its synonyms, and its place is predicted among all 111 subjects.
 
 **Corpus.** The insurer folder as `tools/eval/corpus.mjs` reads it (`fixtures/insurer`: the English and Korean drives
 and documents, not the browser tests' test drive): 1,381 documents read by the page's own readers in Node (images are
@@ -72,7 +72,7 @@ them into one click, and a right subject area chip fills one field.
 
 ### Synonyms
 
-The 271 terms that have a synonym the folder has: a word in two documents or more, or a column name of the folder or
+The 272 terms that have a synonym the folder has: a word in two documents or more, or a column name of the folder or
 the schema. Excluded: the name written another way (`branch_code` for Branch Code), the name's own words, and Korean.
 Their synonyms are hidden, and the name is typed (cold). The metrics:
 
@@ -102,35 +102,36 @@ fitted on the other two parts (0.5–0.6 for a subject, 0.7–0.75 for a subject
 
 | level | condition | method | top-1 | top-3 | MRR | coverage | selective accuracy |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| subject | cold | before | 0.338 | 0.538 | 0.472 | 99.3% (cos > 0.2) | 34.0% |
-| subject | cold | **after** | **0.533** | **0.741** | **0.652** | **48.0%** | **73.6%** |
-| subject | warm | before | 0.338 | 0.538 | 0.472 | 99.3% | 34.0% |
-| subject | warm | **after** | **0.689** | **0.876** | **0.790** | **59.2%** | **85.5%** |
-| subject area | cold | before | 0.509 | 0.739 | 0.652 | 99.3% | 51.3% |
-| subject area | cold | **after** | **0.661** | **0.865** | **0.775** | **49.2%** | **84.5%** |
-| subject area | warm | before | 0.509 | 0.739 | 0.652 | 99.3% | 51.3% |
-| subject area | warm | **after** | **0.805** | **0.959** | **0.883** | **56.6%** | **94.6%** |
+| subject | cold | before | 0.328 | 0.519 | 0.460 | 99.3% (cos > 0.2) | 33.1% |
+| subject | cold | **after** | **0.494** | **0.700** | **0.616** | **44.0%** | **73.2%** |
+| subject | warm | before | 0.328 | 0.519 | 0.460 | 99.3% | 33.1% |
+| subject | warm | **after** | **0.674** | **0.864** | **0.779** | **58.5%** | **85.5%** |
+| subject area | cold | before | 0.488 | 0.732 | 0.638 | 99.3% | 49.2% |
+| subject area | cold | **after** | **0.621** | **0.844** | **0.749** | **45.7%** | **81.2%** |
+| subject area | warm | before | 0.488 | 0.732 | 0.638 | 99.3% | 49.2% |
+| subject area | warm | **after** | **0.801** | **0.961** | **0.880** | **57.0%** | **94.8%** |
 
 Baselines: the most frequent group is right at most 8% of the time for a subject (Insurance), and random about 3%. The
 [report](07-term-suggestions-report.md#per-part-held-out) has the numbers per part.
 
 **The gain held as the dictionary grew.** With three dictionaries a term's subject was one of 22 to 43; in one
-dictionary it is one of 99, then 101 with the Korean-standard terms. The page as it was lost each time: cold subject
-top-1 0.461, then 0.372 (699 terms), then 0.338 (758 terms). The fusion held: 0.619, then 0.534, then 0.533. What it
-adds over the page as it was grew: +0.195 cold subject top-1 and +0.18 MRR (0.472 to 0.652). Fewer terms reach the
-sure threshold than with three dictionaries (48.0% cold and 59.2% warm, from 60.5% and 80.8%), and those that do are
-right as often (73.6% and 85.5%, from 76.5% and 83.3%).
+dictionary it is one of 99, then 101 with the Korean-standard terms, then 111 with the life and health terms. The page
+as it was lost each time: cold subject top-1 0.461, then 0.372 (699 terms), then 0.338 (758 terms), then 0.328 (838
+terms). The fusion lost less: 0.619, then 0.534, then 0.533, then 0.494, ten more subjects to tell apart, most of them
+near the non-life insurance ones. What it adds over the page as it was: +0.166 cold subject top-1 and +0.156 MRR (0.460
+to 0.616). Fewer terms reach the sure threshold than with three dictionaries (44.0% cold and 58.5% warm, from 60.5%
+and 80.8%), and those that do are right as often (73.2% and 85.5%, from 76.5% and 83.3%).
 
 **Utility (held out).**
 
 | condition | method | one-click placement | right subject among the chips | first chip sure (of which wrong) | clicks saved per term |
 | --- | --- | ---: | ---: | ---: | ---: |
-| cold | before | 33.8% | 57.8% | – | 0.58 |
-| cold | after | **50.0%** | **71.0%** | 53.3% (13.3%) | **0.71** |
-| warm | before | 33.8% | 57.8% | – | 0.58 |
-| warm | after | **67.0%** | **86.0%** | 62.0% (8.7%) | **0.86** |
+| cold | before | 32.8% | 56.4% | – | 0.56 |
+| cold | after | **47.4%** | **67.4%** | 48.8% (12.9%) | **0.67** |
+| warm | before | 32.8% | 56.4% | – | 0.56 |
+| warm | after | **65.8%** | **84.4%** | 61.8% (8.6%) | **0.84** |
 
-Before, about two first chips in three were wrong (65.6%), and nothing said which ones to trust. After, 45% of the
+Before, about two first chips in three were wrong (66.5%), and nothing said which ones to trust. After, 49% of the
 first chips are wrong when cold, and those are mostly the unmarked ones. (With the three dictionaries: one-click
 placement 60.2% cold and 74.2% warm.)
 
@@ -138,8 +139,8 @@ placement 60.2% cold and 74.2% warm.)
 
 | | P@5 | P@10 | shown P@10 | R@10 | any right in 10 | unrecognised | words shown |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| before | 0.004 | 0.005 | 0.005 | 0.042 | 5.2% | 86.2% | 9.8 |
-| after (held out) | **0.142** | **0.071** | **0.692** | **0.579** | **62.4%** | **11.6%** | 1.2 |
+| before | 0.005 | 0.004 | 0.004 | 0.035 | 4.4% | 86.8% | 9.8 |
+| after (held out) | **0.142** | **0.071** | **0.686** | **0.577** | **62.1%** | **12.1%** | 1.2 |
 
 For Branch Code, before: netherlands, contemplation, extracts.marinebordereau2025q3, verhagen, kuijpers, sander,
 joost, counsel, advocaten, rijnhaven. After: BR_CD, branch, bc. Before took only the name's first word ("branch")
@@ -171,18 +172,18 @@ Each signal gives every group a score, and the weighted sum ranks them (`GROUP_W
 
 | signal | what it is | alone, MRR subject cold / warm | the fusion without it, held out |
 | --- | --- | ---: | ---: |
-| before (centroid of names) | | 0.472 / 0.499 | |
-| **words** | TF-IDF over each term's name (×2), synonyms and definition (×1), class words ×0.5; the 7 nearest terms vote for their groups | 0.581 / 0.724 | 0.484 / 0.669 |
-| **Korean** | the same over the Korean names' two-letter pieces | – / 0.504 | 0.652 / 0.792 |
-| **meaning** | the LSA cosine with the mean of the group's terms (names, synonyms, definitions) | 0.455 / 0.567 | 0.622 / 0.766 |
-| **tables** | the columns it names (by name, REMARKS or abbreviation) in the schema and the folder's tables; the groups of the terms naming the other columns there | 0.151 / 0.153 (it speaks for a third of the terms) | 0.631 / 0.792 |
-| all four | weights 1, 0.25, 0.5, 0.25 shipped; 1, 0 to 0.25, 0.25, 0.25 fitted held out | **0.652 / 0.790** | |
+| before (centroid of names) | | 0.460 / 0.476 | |
+| **words** | TF-IDF over each term's name (×2), synonyms and definition (×1), class words ×0.5; the 7 nearest terms vote for their groups | 0.557 / 0.706 | 0.461 / 0.673 |
+| **Korean** | the same over the Korean names' two-letter pieces | – / 0.500 | 0.616 / 0.778 |
+| **meaning** | the LSA cosine with the mean of the group's terms (names, synonyms, definitions) | 0.436 / 0.562 | 0.591 / 0.753 |
+| **tables** | the columns it names (by name, REMARKS or abbreviation) in the schema and the folder's tables; the groups of the terms naming the other columns there | 0.137 / 0.139 (it speaks for a third of the terms) | 0.607 / 0.782 |
+| all four | weights 1, 0.25, 0.5, 0.25 shipped; 1, 0 to 0.25, 0.25, 0.25 fitted held out | **0.616 / 0.779** | |
 
 **What helped:**
 
-- **Words over the dictionary itself.** This is the largest gain: the fusion without it drops to 0.484 cold. The
-  terms' definitions count: leaving them out drops cold MRR from 0.562 to 0.509; weighing them more raises it to
-  0.588.
+- **Words over the dictionary itself.** This is the largest gain: the fusion without it drops to 0.461 cold. The
+  terms' definitions count: leaving them out drops cold MRR from 0.543 to 0.497; weighing them more raises it to
+  0.570.
 - **Class words weighed down.** Code, Date, Number, Amount, Rate, Identifier and the like are shared by groups that
   have little else in common. Weighing them ×2 loses (0.519); ×0.5 wins (0.581).
 - **Votes from several neighbours.** One nearest term (k = 1) scores 0.467; 7 to 15 score 0.56 to 0.59.
@@ -204,14 +205,14 @@ Each signal gives every group a score, and the weighted sum ranks them (`GROUP_W
 
 The fused best score and its margin over the second are turned into a probability by a logistic fit,
 $\sigma(a + b \cdot \mathrm{best} + c \cdot (\mathrm{best} - \mathrm{second}))$, for each level
-(`GROUP_CALIBRATION`). Held out, it is close to calibrated: in the bucket 0.5–0.6, 55% are right; in 0.7–0.8, 77%; in
+(`GROUP_CALIBRATION`). Held out, it is close to calibrated: in the bucket 0.5–0.6, 54% are right; in 0.7–0.8, 75%; in
 0.9–1.0, 94% (the report has every bucket).
 
 - **Sure subject: confidence ≥ 0.5** (`GROUP_SHOW`). The lowest threshold whose selective accuracy reaches **0.8** on
-  the parts fitted on. Held out it gives 73.6% cold and 85.5% warm, at 48% and 59% coverage. A subject marked sure is
+  the parts fitted on. Held out it gives 73.2% cold and 85.5% warm, at 44% and 59% coverage. A subject marked sure is
   wrong about one time in four cold, one in seven warm.
 - **Sure subject area: ≥ 0.7.** The target is **0.9**: the subject area alone is shown when the subject is not sure,
-  so it must be the safer claim. Held out it gives 84.5% cold and 94.6% warm.
+  so it must be the safer claim. Held out it gives 81.2% cold and 94.8% warm.
 - **Floor: 0.1.** A chip less likely than one in ten is clutter. Above it the chips are useful (the right subject among
   them, or the right subject area first) for more than half the terms shown them. That held at every floor tried, so
   the lowest was taken.
@@ -244,7 +245,7 @@ score of 0.3. Scored on the same held-out records, name only, on the three dicti
 - a place filled in for 99% of the terms, right for 57%.
 
 The fusion gave top-1 0.619 and MRR 0.725 on the same records, and its sure places were right 76.5% of the time, at
-60% coverage. On the 758 terms it gives 0.533 and 0.652, and 73.6% at 48%. That comparison is approximate: the page's
+60% coverage. On the 838 terms it gives 0.494 and 0.616, and 73.2% at 44%. That comparison is approximate: the page's
 own cosine of the whole name stands in for that of the specific words, and the tables' votes are scaled by the best.
 
 ### Synonyms

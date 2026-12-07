@@ -279,7 +279,7 @@ export const TERMS_KO = {
   "Transaction Amount": "거래금액",
   "Transaction Date": "거래일자",
   "Transaction Type": "거래유형",
-  Treaty: "특약",
+  Treaty: "재보험특약",
   "Treaty Identifier": "특약 ID",
   "Treaty Type": "특약유형",
   "Triangle Basis": "삼각형 기준(지급·발생)",

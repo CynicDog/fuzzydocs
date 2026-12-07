@@ -666,7 +666,7 @@ KMMART01,claims_mart,claim_payment,crt_ts,TIMESTAMPTZ,,,일시: 마트 행 생�
 KMMART01,claims_mart,reinsurance_recovery,ri_rcvy_id,BIGINT,,,식별자,1
 KMMART01,claims_mart,reinsurance_recovery,clm_id,BIGINT,,,사고,
 KMMART01,claims_mart,reinsurance_recovery,cat_evt_cd,VARCHAR,12,,자연재해사건코드,
-KMMART01,claims_mart,reinsurance_recovery,trty_cd,VARCHAR,12,,특약,
+KMMART01,claims_mart,reinsurance_recovery,trty_cd,VARCHAR,12,,재보험특약,
 KMMART01,claims_mart,reinsurance_recovery,uwy,SMALLINT,,,"연도: 특약연도(재보험계약의 인수연도), 대개 1월 1일부터의 역년",
 KMMART01,claims_mart,reinsurance_recovery,lyr_no,SMALLINT,,,레이어,
 KMMART01,claims_mart,reinsurance_recovery,rinsr_pty_id,BIGINT,,,재보험자,
