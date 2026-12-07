@@ -1,0 +1,102 @@
+# The page and its repository API. Stateless: every pod reads and writes the one database, so any pod answers any call
+# and there are two of them, more on AKS by their load (overlays/aks/hpa.yaml). At start each pod migrates the
+# database's schema under an advisory lock, so pods started together wait for one another instead of racing
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fuzzydocs
+  labels:
+    app.kubernetes.io/name: fuzzydocs
+    app.kubernetes.io/component: server
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fuzzydocs
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fuzzydocs
+        app.kubernetes.io/component: server
+    spec:
+      # SIGTERM, then this long before the pod is killed: the server finishes its calls and closes its connections
+      # within ten seconds
+      terminationGracePeriodSeconds: 20
+      # the server calls nothing of Kubernetes
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # the two pods on two nodes where there are two
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: fuzzydocs
+              app.kubernetes.io/component: server
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fuzzydocs
+          image: fuzzydocs:dev
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: fuzzydocs-env
+            # the database: DATABASE_URL, or PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE and PGSSLMODE
+            - secretRef:
+                name: fuzzydocs-db
+          env:
+            # the token the API's writes carry. Without the Secret, writes are open to whoever reaches the Service
+            - name: FUZZYDOCS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: fuzzydocs-token
+                  key: FUZZYDOCS_TOKEN
+                  optional: true
+          # healthz answers while the process does, with no database; readyz once the database is reached and migrated,
+          # so a pod whose database is away is taken out of the Service, not restarted
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          # the page (one 12 MB file, sent as it is) and the API's calls, each a few queries
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

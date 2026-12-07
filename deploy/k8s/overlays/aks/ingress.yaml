@@ -1,0 +1,24 @@
+# The page and its API at one host of the internal network, through AKS's application routing (its managed NGINX;
+# az aks approuting enable). Any pod answers any call (the repository is the database's), so no affinity. A
+# dictionary saved is one request of a few megabytes at most. Set the host; add tls (a secret of the internal CA's
+# certificate) where the network asks for HTTPS
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fuzzydocs
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 32m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+spec:
+  ingressClassName: webapprouting.kubernetes.azure.com
+  rules:
+    - host: fuzzydocs.example.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: fuzzydocs
+                port:
+                  name: http

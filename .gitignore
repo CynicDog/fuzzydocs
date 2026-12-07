@@ -5,3 +5,7 @@ build/
 
 # agents' worktrees
 .claude/worktrees/
+
+# deployment secrets: written by hand from the .env.example beside them, never committed
+deploy/**/.env
+deploy/k8s/overlays/kind/db.env

@@ -1,0 +1,15 @@
+# fuzzydocs on AKS: the image from the cluster's registry; the database an Azure Database for PostgreSQL Flexible
+# Server, named by the Secret fuzzydocs-db (made by hand, never a file of the repository: docs/12-deploying.md); an
+# ingress through application routing; the pods by their load. Before applying, set the image (below) and the
+# ingress's host (ingress.yaml)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fuzzydocs
+resources:
+  - ../../base
+  - ingress.yaml
+  - hpa.yaml
+images:
+  - name: fuzzydocs
+    newName: myregistry.azurecr.io/fuzzydocs   # the registry the cluster pulls from (ACR, or an internal one)
+    newTag: "0.3.0"

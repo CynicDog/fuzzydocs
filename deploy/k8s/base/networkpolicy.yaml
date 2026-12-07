@@ -1,0 +1,29 @@
+# The server's pods take calls on 8080 and make two kinds: PostgreSQL's (5432, in the cluster on kind, a Flexible
+# Server outside it on AKS) and the names they look up to find it. Nothing else: the documents are read in the
+# browser and never sent, and the server calls no other service. Enforced on kind (kindnet) and on AKS with network
+# policy on (Azure, Calico or Cilium)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fuzzydocs
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: fuzzydocs
+      app.kubernetes.io/component: server
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    - ports:
+        - port: 5432
+          protocol: TCP
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

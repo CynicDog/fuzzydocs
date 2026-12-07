@@ -1,0 +1,11 @@
+# A node drained (an upgrade, a scale-down) takes one pod at a time: one always answers
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fuzzydocs
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fuzzydocs
+      app.kubernetes.io/component: server

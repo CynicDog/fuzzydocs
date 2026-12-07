@@ -1,0 +1,17 @@
+# fuzzydocs on Kubernetes: what every cluster has. The overlays add what differs: overlays/kind (a laptop, its
+# PostgreSQL in the cluster), overlays/aks (Azure, its PostgreSQL a Flexible Server). Applied as:
+#   kubectl apply -k deploy/k8s/overlays/<kind|aks>
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fuzzydocs
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: fuzzydocs
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - pdb.yaml
+  - service.yaml
+  - networkpolicy.yaml

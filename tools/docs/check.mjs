@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Holds the Markdown documentation to the repository, so that it does not go stale unseen:
 // - every relative link names a file or folder that exists, and every anchor a heading of its target (GitHub's ids);
-// - every path written in a code span that starts at the repository's root (src/, tests/, tools/, docs/, fixtures/,
-//   vendor/, .github/) or at the file's own folder (./, ../) exists;
+// - every path written in a code span that starts at the repository's root (src/, tests/, tools/, docs/, deploy/,
+//   fixtures/, vendor/, .github/) or at the file's own folder (./, ../) exists;
 // - a number written beside a constant's name (`FILES_MAX`, 20,000; 300 MB (`FILE_MAX`)) is the constant's value in
 //   src/page, where one literal value is assigned to that name;
 // - the key counts the docs quote are the code's and the data's: the built-in dictionary's terms, subject areas,
@@ -22,7 +22,7 @@ import { anchorsOf, codeSpansOf, isExternal, linesOf, linksOf, splitTarget } fro
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const DOCS = readdirSync(join(ROOT, "docs")).filter((f) => f.endsWith(".md")).sort().map((f) => `docs/${f}`);
 const FILES = [...DOCS, "README.md", "PROVENANCE.md", "fixtures/insurer/README.md", "fixtures/insurer/WORLD.md", "fixtures/insurer/WRITING.md", "fixtures/insurer/STANDARDS.md", "fixtures/insurer/ko/WRITING.ko.md"];
-const ROOTED = /^(src|tests|tools|docs|fixtures|vendor|\.github)\//;
+const ROOTED = /^(src|tests|tools|docs|deploy|fixtures|vendor|\.github)\//;
 
 const problems = [];
 const say = (file, line, what) => problems.push(`${file}:${line}: ${what}`);
