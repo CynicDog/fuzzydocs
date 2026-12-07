@@ -313,7 +313,11 @@ test("a built-in dictionary kept with its references as one line: upgraded to so
 });
 
 test("most terms cite an international or another country's source, shown before the Korean ones", () => {
-  assert.ok(terms.filter((t) => t.sources.length).length >= 680, `${terms.filter((t) => t.sources.length).length} terms with sources`);
+  assert.ok(terms.filter((t) => t.sources.length).length >= 620, `${terms.filter((t) => t.sources.length).length} terms with sources`);
+  /* a Korean law or standard is a Korean source, never an international one */
+  for (const t of terms) for (const x of t.sources) assert.doesNotMatch(x, /[가-힣]|\(Korea\)|\(MOIS\)/, `${t.name}: ${x}`);
+  assert.deepEqual(term("Resident Registration Number").sources, []);
+  assert.ok(term("Korean Insurance Capital Standard").sourcesKo.includes("보험업법 제123조"));
   assert.deepEqual(term("Invoice Number").sources, ["EN 16931-1 BT-1"]);
   assert.deepEqual(term("Expense").sources, ["Conceptual Framework for Financial Reporting (2018) paragraph 4.69"]);
   assert.deepEqual(term("Chain Ladder").sources, ["Friedland (2010) chapter 7", "Mack (1993)"]);
