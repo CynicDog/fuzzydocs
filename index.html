@@ -455,7 +455,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tsamples span{font:11px var(--mono);padding:0 6px;border-radius:5px;background:var(--line2)}
 #termsview .tdoc{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
 #termsview .tdoc:hover{color:var(--accent);text-decoration:underline}
-#termsview .tmentions{display:flex;flex-wrap:wrap;gap:6px 14px}
+#termsview .tmentions,#termsview .mmd-docs{display:flex;flex-wrap:wrap;gap:6px 14px}
 #termsview .tmentions .n{font:10.5px var(--mono);color:var(--faint);margin-left:2px}
 #termsview .thint,#termsview .tnone{color:var(--faint);font-size:12px}
 #termsview .ttree>.tnone{margin:10px 18px}
@@ -824,6 +824,16 @@ table.docs td .why{color:var(--warn)}
 #termsview .rtable tr.redit td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 #termsview .gpriv-pivot{margin-bottom:14px}
 /* the map and its words, 6:4; the words as tall as the map (their size does not count toward the row's), scrolling */
+/* under the map of meaning, the focal word: its nearest terms, where it is used, its IT meta, a card each */
+#termsview .mmdetail{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+#termsview .mmd-card{margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#termsview .mmd-card h4{margin:14px 0 6px;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--dim)}
+#termsview .mmd-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#termsview .mmd-head .mmd-name{margin:2px 0 0;font:700 20px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);letter-spacing:0;text-transform:none}
+#termsview .mmd-head .tko{font-size:14px;font-weight:500;color:var(--dim)}
+#termsview .mmd-about{margin:8px 0 0;font-size:13px;line-height:1.55}
+#termsview .mmd-near .tchip .n{font:10.5px var(--mono);color:var(--dim);margin-left:6px}
+#termsview .mmd-stds{display:flex;flex-direction:column;gap:6px}
 #termsview .spgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(200px,2fr);gap:16px;align-items:stretch}
 #termsview .spmap{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:18px 18px}
 #termsview .spmap .sppt{cursor:pointer;outline:none}
@@ -11550,7 +11560,7 @@ const EN = Object.freeze({
   "settings.related": "Related documents", "settings.min": "How alike", "settings.min.why": "Two documents are linked when their words are at least this alike, from 0 to 1. Higher shows fewer, closer links.",
   "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
-  "graph.dims": "2D or 3D", "graph.dims.2d": "The network on a plane", "graph.dims.3d": "The network in 3D: drag to turn it, right-drag or Shift-drag to move it, the wheel or a pinch to zoom", "graph.tree.noTerm": "(no term)", "dict.tab.map": "Map of meaning", "map.find": "Find a word", "map.hint": "Every word of the folder's space of meaning, placed by its three main directions. Drag to turn round the word in the middle, right-drag or Shift-drag to move, the wheel to zoom; a word clicked becomes the middle, joined to its nearest with their cosines. A term double-clicked opens.", "map.none": "Open a folder to see its space of meaning.", "map.notFound": "\u201c{word}\u201d is not in the folder's space of meaning.",
+  "graph.dims": "2D or 3D", "graph.dims.2d": "The network on a plane", "graph.dims.3d": "The network in 3D: drag to turn it, right-drag or Shift-drag to move it, the wheel or a pinch to zoom", "graph.tree.noTerm": "(no term)", "dict.tab.map": "Map of meaning", "map.find": "Find a word", "map.d.open": "Open the term's page", "map.d.word": "A word of the folder, not in the dictionary", "map.d.near": "Nearest terms", "map.d.used": "Where it is used", "map.d.metaOf": "Not a term of the dictionary: the standard columns of the nearest term, {name}.", "map.d.tables": "Tables with these standard columns", "map.hint": "Every word of the folder's space of meaning, placed by its three main directions. Drag to turn round the word in the middle, right-drag or Shift-drag to move, the wheel to zoom; a word clicked becomes the middle, joined to its nearest with their cosines. A term double-clicked opens.", "map.none": "Open a folder to see its space of meaning.", "map.notFound": "\u201c{word}\u201d is not in the folder's space of meaning.",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
   "table.find": "Find in {n} rows", "table.shown": "{n} of {total} rows", "table.noMatch": "No row matches.", "table.sortWhy": "Sort by this column: descending, then ascending, then as it was", "table.filterOf": "Filter {col}", "table.filterOn": "Filter {col} (on)", "table.contains": "Text it holds", "table.every": "All", "table.nothing": "None", "table.blank": "(blank)", "table.clear": "Clear", "table.close": "Close", "table.clearAll": "Clear filters", "more.more": "Show more ({n})", "more.less": "Show less",
   "gov.rel.from": "Table", "gov.rel.to": "Joined to", "gov.rel.toCols": "Its column", "gov.rel.how": "Found by", "gov.rel.confirmed": "Queries", "gov.server": "Server", "gov.meta.usedIn": "Where it is used", "gov.exposed.out": "Put out as", "gov.exposed.from": "Read from", "terms.c.times": "×{n}", "reader.sql.target": "Into", "reader.sql.from": "From",
@@ -11609,7 +11619,7 @@ const KO = Object.freeze({
   "settings.related": "관련 문서", "settings.min": "비슷한 정도", "settings.min.why": "두 문서의 단어가 이 값 이상 비슷하면 연결합니다(0부터 1). 높을수록 더 가까운 연결만 적게 보입니다.",
   "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
-  "graph.dims": "2D 또는 3D", "graph.dims.2d": "네트워크를 평면에", "graph.dims.3d": "네트워크를 3D로: 끌어서 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠이나 핀치로 확대합니다", "graph.tree.noTerm": "(용어 없음)", "dict.tab.map": "의미 지도", "map.find": "단어 찾기", "map.hint": "폴더의 의미 공간에 있는 모든 단어를 세 주된 방향에 놓았습니다. 끌어서 가운데 단어를 중심으로 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠로 확대합니다. 단어를 누르면 그 단어가 가운데가 되고, 가장 가까운 단어들과 코사인으로 이어집니다. 용어를 두 번 누르면 열립니다.", "map.none": "폴더를 열면 그 폴더의 의미 공간이 보입니다.", "map.notFound": "\u201c{word}\u201d는 이 폴더의 의미 공간에 없습니다.",
+  "graph.dims": "2D 또는 3D", "graph.dims.2d": "네트워크를 평면에", "graph.dims.3d": "네트워크를 3D로: 끌어서 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠이나 핀치로 확대합니다", "graph.tree.noTerm": "(용어 없음)", "dict.tab.map": "의미 지도", "map.find": "단어 찾기", "map.d.open": "용어 페이지 열기", "map.d.word": "사전에 없는 폴더의 단어", "map.d.near": "가까운 용어", "map.d.used": "쓰인 곳", "map.d.metaOf": "사전에 없는 단어라서, 가장 가까운 용어인 {name}의 표준 컬럼을 보여 줍니다.", "map.d.tables": "이 표준 컬럼이 있는 테이블", "map.hint": "폴더의 의미 공간에 있는 모든 단어를 세 주된 방향에 놓았습니다. 끌어서 가운데 단어를 중심으로 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠로 확대합니다. 단어를 누르면 그 단어가 가운데가 되고, 가장 가까운 단어들과 코사인으로 이어집니다. 용어를 두 번 누르면 열립니다.", "map.none": "폴더를 열면 그 폴더의 의미 공간이 보입니다.", "map.notFound": "\u201c{word}\u201d는 이 폴더의 의미 공간에 없습니다.",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
   "table.find": "행 {n}개에서 찾기", "table.shown": "행 {total}개 중 {n}개", "table.noMatch": "맞는 행이 없습니다.", "table.sortWhy": "이 열로 정렬합니다: 내림차순, 오름차순, 원래 순서", "table.filterOf": "{col} 필터", "table.filterOn": "{col} 필터 (켜짐)", "table.contains": "들어 있는 글자", "table.every": "모두", "table.nothing": "없음", "table.blank": "(빈 값)", "table.clear": "지우기", "table.close": "닫기", "table.clearAll": "필터 모두 지우기", "more.more": "더 보기 ({n})", "more.less": "접기",
   "gov.rel.from": "테이블", "gov.rel.to": "조인 대상", "gov.rel.toCols": "대상 컬럼", "gov.rel.how": "찾은 방식", "gov.rel.confirmed": "확인한 쿼리", "gov.server": "서버", "gov.meta.usedIn": "쓰이는 곳", "gov.exposed.out": "내보내는 컬럼", "gov.exposed.from": "원천 컬럼", "terms.c.times": "×{n}", "reader.sql.target": "대상", "reader.sql.from": "원천",
@@ -19651,6 +19661,90 @@ function governanceView(app, o) {
   };
 }
 
+// Under the dictionary's map of meaning (./meaningmap.js), the word at its focal point: what can be told of it from the
+// folder, the dictionary and the IT meta, in three cards:
+// - the word: a term's path and definition, and a way to its page; then the dictionary's terms nearest it in the space
+//   of meaning, with their cosines, each turning the map to it;
+// - where it is used: the documents that name it (a term's from the folder's term index, app/termdocs; a word's by the
+//   corpus's exact match) and the columns it heads (the folder's column index);
+// - the IT meta: the standard columns of the term (of the nearest term, for a word that is none) and the servers'
+//   tables that have them, each opening in 스키마.
+// A word's documents and columns are found once a folder and a dictionary, kept by the word.
+
+
+/* a word's uses, by the corpus and the dictionary they were found for */
+const mapUses = new WeakMap();
+
+/** A word's documents (named in their text) and columns (headed by it): a term by all its names. */
+function mapUsesOf(app, ix, key, word, term) {
+  const c = app.corpus, g = app.state.glossary;
+  let kept = mapUses.get(c);
+  if (!kept || kept.g !== g || kept.ix !== ix) { kept = { g, ix, by: new Map() }; mapUses.set(c, kept); }
+  if (kept.by.has(key)) return kept.by.get(key);
+  let docs;
+  if (term) docs = [...docsOfTerm(app, term)].map(([doc, forms]) => ({ doc, forms: forms.size }));
+  else docs = (c.exactMatches(word) || []).map((r) => ({ doc: r.doc, forms: 1 }));
+  docs.sort((a, b) => b.forms - a.forms || (c.docs[a.doc].path < c.docs[b.doc].path ? -1 : 1));
+  const columns = !ix ? [] : term ? columnsOf(term, ix) : (ix.get(normalName(word)) || []).map((u) => ({ ...u, by: word }));
+  const got = { docs, columns };
+  kept.by.set(key, got);
+  return got;
+}
+
+
+/**
+ * The cards under the map, for its focal word.
+ * @param {ReturnType<import("../app/app.js").createApp>} app
+ * @param {ReturnType<import("./semantic.js").createSemantic>} sem
+ * @param {{ key: string, name: string, term: any, near: { term: any, cos: number }[] }} w the focal word, its nearest terms
+ * @param {{ docLink: (d: number) => string, ix: Map<string, any[]> | null, kindName: (k: string) => string }} h
+ */
+function mapDetailHtml(app, sem, w, h) {
+  const t = w.term, ko = app.lang === "ko";
+  /* the word */
+  const about = t ? (ko ? t.aboutKo || t.about : t.about || t.aboutKo) : "";
+  let html = `<section class="mmd-card mmd-word">` +
+    (t && t.path.length ? `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div>` : "") +
+    `<div class="mmd-head"><h3 class="mmd-name">${esc(w.name)}${t && t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h3><span class="grow"></span>` +
+    (t ? `<button type="button" class="asklink" data-mm-open="${t.id}">${esc(app.t("map.d.open"))} ↗</button>` : `<span class="tsub">${esc(app.t("map.d.word"))}</span>`) + "</div>" +
+    (about ? `<p class="mmd-about">${esc(about)}</p>` : "") +
+    `<h4>${esc(app.t("map.d.near"))}</h4>` +
+    (w.near.length ? `<div class="tchips mmd-near">${w.near.map((x) => `<button type="button" class="tchip" data-mm-focus="${x.term.id}" title="${esc(x.term.path.join(" › "))}">${esc(x.term.name)}<span class="n">${x.cos.toFixed(2)}</span></button>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
+    "</section>";
+
+  /* where it is used */
+  if (!app.corpus) return html;
+  const u = mapUsesOf(app, h.ix, w.key, w.name, t);
+  html += `<section class="mmd-card mmd-used"><h3>${esc(app.t("map.d.used"))}</h3>` +
+    `<h4>${esc(app.t("terms.mentions"))} <small class="tsub">${u.docs.length.toLocaleString(app.lang)}</small></h4>` +
+    (u.docs.length ? moreHtml(app, { id: "map.docs", key: w.key, first: 16, step: 40, chips: true, cls: "mmd-docs dt-card", items: u.docs.map((x) => h.docLink(x.doc)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
+    `<h4>${esc(app.t("terms.columns"))} <small class="tsub">${u.columns.length.toLocaleString(app.lang)}</small></h4>` +
+    (u.columns.length ? tableHtml(app, { id: "map.cols", key: w.key, rows: u.columns, cols: [
+      { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name, html: (c) => h.docLink(c.doc) },
+      { key: "where", label: app.t("terms.c.where"), text: (c) => c.where || "—" },
+      { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>` },
+      { key: "kind", label: app.t("terms.c.kind"), text: (c) => h.kindName(c.kind), html: (c) => `<span class="tkind">${esc(h.kindName(c.kind))}</span>` },
+    ] }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+
+  /* the IT meta: the term's standards (the nearest term's, for a word), and the tables that have them */
+  html += `<section class="mmd-card mmd-meta"><h3>${esc(app.t("std.title"))}</h3>`;
+  if (!app.meta || !sem.ready()) return html + `<p class="thint">${esc(app.t("std.noMeta"))}</p></section>`;
+  const of = t || (w.near[0] && w.near[0].term);
+  if (!t && of) html += `<p class="thint">${esc(app.t("map.d.metaOf", { name: of.name }))}</p>`;
+  const rows = of ? sem.standardsOf(of) : [];
+  if (!rows.length) return html + `<p class="tnone">${esc(app.t("std.noneFound"))}</p></section>`;
+  html += `<div class="mmd-stds">${rows.map((r) => `<div class="tstd-main"><button type="button" class="mphys gname" data-goto-std="${esc(r.column.physical)}" title="${esc(app.t("std.goto"))}">${esc(r.column.physical)}</button><span>${esc(r.column.logical)}</span><code>${esc(stdType(r.column))}</code><span class="tchip">${esc(app.t("std.role." + r.role))}</span></div>`).join("")}</div>`;
+  const uses = rows.flatMap((r) => sem.usesOf(r.column.physical).map((x) => ({ ...x, std: r.column.physical })));
+  html += `<h4>${esc(app.t("map.d.tables"))} <small class="tsub">${uses.length.toLocaleString(app.lang)}</small></h4>` +
+    (uses.length ? tableHtml(app, { id: "map.tables", key: w.key, rows: uses, cols: [
+      { key: "server", label: app.t("gov.server"), text: (x) => x.server || "—" },
+      { key: "table", label: app.t("schema.table"), text: (x) => [x.schema, x.table].filter(Boolean).join("."), html: (x) => `<button type="button" class="gname gtablego" data-mm-table="${esc([x.server, x.schema, x.table].join("|"))}" title="${esc(app.t("gov.toCatalog"))}">${esc([x.schema, x.table].filter(Boolean).join("."))}</button>` },
+      { key: "column", label: app.t("schema.column"), text: (x) => x.column, html: (x) => `<b>${esc(x.column)}</b>` },
+      { key: "std", label: app.t("gov.standard"), text: (x) => x.std, html: (x) => `<code>${esc(x.std)}</code>` },
+    ] }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`);
+  return html + "</section>";
+}
+
 // A dictionary's README, Markdown drawn as HTML: ATX headings, paragraphs, bullet and numbered lists (a line indented
 // under an item goes on with it), pipe tables, fenced code, quotes and rules; inline, `code`, **bold**, *italic* and
 // [links](https://...), which open in a new tab. Everything is escaped first, so a README writes no markup of its own,
@@ -19904,7 +19998,8 @@ function howHtml(app, ex, pick) {
 // it, the wheel zooms); its nearest glow, joined to it by faint spokes with their cosines, drawn as a term's map draws
 // them; every other star is fainter and smaller the less alike it is to the focal word and the farther from the
 // camera. A word clicked becomes the focal point: the camera's pivot flies to it, and only the light changes. A word
-// typed is jumped to; a term double-clicked opens its page.
+// typed is jumped to; a term double-clicked opens its page. Under the map, what is known of the focal word
+// (./mapdetail.js, drawn by the page's `detail`): its nearest terms, where it is used, its IT meta.
 //
 // A frame projects every word at once into typed arrays (domain/graph's projectPoints) and draws them far to near in
 // MAP_BANDS slices of depth, each slice's words gathered by colour into one path: a few dozen calls for thousands of
@@ -19913,7 +20008,7 @@ function howHtml(app, ex, pick) {
 
 /* the folder's words placed beside the dictionary's terms; the nearest a focal point is joined to; the words named
    nearest the camera at rest */
-const MAP_WORDS = 1800, MAP_NEAR = 12, MAP_NAMED = 6;
+const MAP_WORDS = 1800, MAP_NEAR = 12, MAP_NAMED = 6, MAP_TERMS = 10;
 const MAP_FLY_MS = 600, MAP_IDLE_MS = 140, MAP_BANDS = 6, MAP_HUES = 11, MAP_GLOW = 4;
 const MAP_SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const MAP_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
@@ -20017,15 +20112,17 @@ function sceneNearest(scene, i, limit = MAP_NEAR) {
  * Mounts the map in `host`.
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ terms: any[], open: (id: number) => void }} o the dictionary's terms; a term's page opened
+ * @param {{ terms: any[], open: (id: number) => void, detail?: (el: HTMLElement, w: { key: string, name: string, term: any, near: { term: any, cos: number }[] }) => void }} o
+ *   the dictionary's terms; a term's page opened; the focal word's cards drawn under the map
  */
 function mountMeaningMap(host, app, o) {
   const c = app.corpus, S = c ? meaningScene(c, o.terms) : null;
   if (!S || !S.N) { host.innerHTML = `<p class="thint">${esc(app.t("map.none"))}</p>`; return; }
   host.innerHTML = `<div class="tmap"><div class="mmbar"><span class="thint mmsay" aria-live="polite"></span><span class="grow"></span>` +
     `<form class="mmfind"><input type="search" placeholder="${esc(app.t("map.find"))}" aria-label="${esc(app.t("map.find"))}"></form></div>` +
-    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><p class="thint">${esc(app.t("map.hint"))}</p></div>`;
+    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><p class="thint">${esc(app.t("map.hint"))}</p><div class="mmdetail" aria-live="polite"></div></div>`;
   const canvas = /** @type {HTMLCanvasElement} */ (host.querySelector(".mmcanvas")), ctx = canvas.getContext("2d"), say = host.querySelector(".mmsay");
+  const detailEl = /** @type {HTMLElement} */ (host.querySelector(".mmdetail"));
   let { N, X, Y, Z, C, nodes } = S, P = projection(N);
   /* the scene's arrays again, after a word was put on it */
   const sync = () => { ({ N, X, Y, Z, C, nodes } = S); if (P.sx.length !== N) P = projection(N); };
@@ -20051,7 +20148,25 @@ function mountMeaningMap(host, app, o) {
     say.textContent = "";
     remember();
     request();
+    showDetail();
   };
+  /* the focal word's cards: the dictionary's terms nearest it first */
+  const showDetail = () => {
+    if (!o.detail) return;
+    const terms = [];
+    for (let j = 0; j < N; j++) if (j !== focus && nodes[j].term) terms.push(j);
+    terms.sort((a, b) => sim[b] - sim[a]);
+    const nd = nodes[focus];
+    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
+  };
+  /* a term among the cards: the map turned to it */
+  detailEl.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-mm-focus]");
+    if (!b) return;
+    e.stopPropagation();
+    const i = S.index.get(CONCEPT + b.dataset.mmFocus);
+    if (i !== undefined && i !== focus) { setFocus(i); canvas.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }); }
+  });
 
   function tick() {
     frame = 0;
@@ -21399,7 +21514,11 @@ function mountTerms(app, store, dicts) {
     }
     if (tab === "map") {
       main.innerHTML = bar + '<div class="tmap-host"></div>';
-      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; } });
+      mountMeaningMap(main.querySelector(".tmap-host"), app, {
+        terms: glossary ? glossary.terms : [],
+        open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; },
+        detail: (el, w) => { el.innerHTML = mapDetailHtml(app, sem, w, { docLink, ix: cols(), kindName }); el.dataset.mmTerm = w.term ? String(w.term.id) : ""; },
+      });
       return;
     }
     if (tab === "entry") {
@@ -21592,7 +21711,16 @@ function mountTerms(app, store, dicts) {
     }
     const doc = e.target.closest("[data-doc]");
     /* a document that mentions the term: read at the mention */
-    if (doc) { app.state.termAt = doc.closest(".tmentions") && picked >= 0 ? { doc: Number(doc.dataset.doc), term: picked } : null; app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
+    if (doc) {
+      /* named under the map of meaning: read at the focal term's mention */
+      const mm = doc.closest(".mmd-docs") && doc.closest("[data-mm-term]"), mmTerm = mm ? mm.dataset.mmTerm : "";
+      app.state.termAt = doc.closest(".tmentions") && picked >= 0 ? { doc: Number(doc.dataset.doc), term: picked } : mmTerm ? { doc: Number(doc.dataset.doc), term: Number(mmTerm) } : null;
+      app.setView("graph");
+      app.select(Number(doc.dataset.doc));
+      return;
+    }
+    const mo = e.target.closest("button[data-mm-open]");
+    if (mo) { tab = "overview"; picked = Number(mo.dataset.mmOpen); reveal(picked); render(); main.scrollTop = 0; return; }
     const term = e.target.closest("[data-term]");
     /* a term named from the schema view opens in the dictionary in use */
     if (term && current === "governance") { app.actions.openTerm(Number(term.dataset.term)); return; }
@@ -21669,6 +21797,9 @@ function mountTerms(app, store, dicts) {
     }
     const go = e.target.closest("button[data-goto-std]");
     if (go) { e.stopPropagation(); current = "governance"; governancePage.setTab("meta"); governancePage.setFilter("all"); governancePage.pickStandard(go.dataset.gotoStd); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
+    /* a table named under the map of meaning: to 카탈로그, that table picked */
+    const mt = e.target.closest("button[data-mm-table]");
+    if (mt) { e.stopPropagation(); current = "governance"; governancePage.setTab("catalog"); governancePage.pickTable(mt.dataset.mmTable); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
     const as = e.target.closest("button[data-assign]");
     if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;

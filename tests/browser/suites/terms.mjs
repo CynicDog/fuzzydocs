@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { dictionaryJson } from "../../../src/page/domain/glossary/index.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary } from "../../../src/page/interface/terms/enterprise.js";
+import { KESTRELMOOR_SCHEMA } from "../../../src/page/interface/terms/kestrelmoor.js";
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
@@ -355,6 +356,46 @@ export const tests = [
     await page.mouse.dblclick(box.x + c[0], box.y + c[1]);
     await page.waitForSelector("#termsview .tname1");
     assert.match(await page.textContent("#termsview .tname1"), /수입보험료/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Terms: under the map of meaning, the focal word's cards: its nearest terms (one clicked turns the map to it), the documents and columns that use it, its standard columns and their tables (one opens in 카탈로그)", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    assert.equal(await page.evaluate((text) => FUZZYDOCS.app.actions.loadRegistry("schema", "kestrelmoor-schema.json", text), KESTRELMOOR_SCHEMA), "");
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="standard"]');
+    await page.click('#termsview button[data-act="standard"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click('#termsview button[data-tab="map"]');
+    /* before any click: the focal word, its three cards */
+    await page.waitForSelector("#termsview .mmdetail .mmd-word");
+    const focal = () => page.evaluate(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus);
+    assert.equal((await page.textContent("#termsview .mmd-name")).trim().startsWith(await focal()), true);
+    assert.equal(await page.locator("#termsview .mmdetail .mmd-card").count(), 3);
+    /* a term found: its definition, its nearest terms, where it is used, its standards and their tables */
+    await page.fill("#termsview .mmfind input", "Claim Number");
+    await page.press("#termsview .mmfind input", "Enter");
+    await page.waitForFunction(() => /^Claim Number/.test(document.querySelector("#termsview .mmd-name").textContent.trim()));
+    assert.ok((await page.textContent("#termsview .mmd-about")).length > 20, "its definition");
+    assert.ok((await page.locator("#termsview .mmd-near [data-mm-focus]").count()) >= 5, "its nearest terms");
+    assert.ok((await page.locator("#termsview .mmd-used .tdoc").count()) >= 1, "documents that use it");
+    assert.ok((await page.locator("#termsview .mmd-meta .mmd-stds [data-goto-std]").count()) >= 1, "its standard columns");
+    assert.ok((await page.locator("#termsview .mmd-meta [data-mm-table]").count()) >= 1, "their tables");
+    /* a nearest term clicked: the map turns to it, the cards follow */
+    const chip = page.locator("#termsview .mmd-near [data-mm-focus]").first(), name = (await chip.textContent()).replace(/\d\.\d\d$/, "").trim();
+    await chip.click();
+    await page.waitForFunction((n) => document.querySelector("#termsview .mmd-name").textContent.trim().startsWith(n), name);
+    assert.equal(await focal(), name);
+    /* back to Claim Number; a table of its standard opens in 카탈로그 */
+    await page.fill("#termsview .mmfind input", "Claim Number");
+    await page.press("#termsview .mmfind input", "Enter");
+    await page.waitForFunction(() => /^Claim Number/.test(document.querySelector("#termsview .mmd-name").textContent.trim()));
+    const table = await page.locator("#termsview .mmd-meta [data-mm-table]").first().getAttribute("data-mm-table");
+    await page.click("#termsview .mmd-meta [data-mm-table] >> nth=0");
+    await page.waitForSelector("#termsview .gitem.on");
+    assert.equal(await page.getAttribute("#termsview .gitem.on", "data-gtable"), table);
     assert.deepEqual(errors, []);
     await context.close();
   }],
