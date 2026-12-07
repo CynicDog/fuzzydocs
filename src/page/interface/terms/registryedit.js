@@ -3,7 +3,7 @@
 // SYSCAT's; an entry of the sensitive file). A row is added, edited in place, copied or deleted; each change is written
 // back as the file kept in this browser (as CSV), and the IT meta is made again from it. The rows are the page's table
 // (../table): found, filtered, sorted and shown a page at a time, for a schema of many thousands, and kept on their
-// page while a row is edited or deleted; the whole is saved as CSV.
+// page while a row is edited or deleted; the whole is saved as CSV or JSON.
 
 import { esc } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
@@ -23,7 +23,7 @@ export function registryEditor(app) {
       ...cols.map(([k, h]) => ({ key: k, label: h, text: ([r]) => String(r[k] ?? ""), html: k === "column" ? ([r]) => `<b>${esc(r[k])}</b>` : undefined })),
       { key: "", label: "", sort: false, filter: false, cls: "enacts", html: acts },
     ];
-    return `<div class="rtools"><button type="button" data-reg-add="${kind}">+ ${esc(app.t("reg.add"))}</button><span class="grow"></span>${rows.length ? `<button type="button" data-reg-csv="${kind}">${esc(app.t("reg.csv"))}</button>` : ""}</div>` +
+    return `<div class="rtools"><button type="button" data-reg-add="${kind}">+ ${esc(app.t("reg.add"))}</button><span class="grow"></span>${rows.length ? `<button type="button" data-reg-csv="${kind}">${esc(app.t("reg.csv"))}</button><button type="button" data-reg-json="${kind}">${esc(app.t("reg.json"))}</button>` : ""}</div>` +
       tableHtml(app, { id: "reg." + kind, cols: tcols, rows, cls: "rtable", per: 25, lead: s.editing === -1 ? editRow(-1) : "", row: (x, cells) => (s.editing === x[1] ? editRow(x[1]) : `<tr>${cells(x)}</tr>`) });
   };
   const write = async (kind, rows) => { const why = await app.actions.saveRegistryRows(kind, rows); if (why) app.actions.error(why); };
@@ -34,7 +34,7 @@ export function registryEditor(app) {
       const b = e.target.closest("button");
       if (!b) return false;
       const d = b.dataset;
-      const kind = d.regAdd || d.regEdit || d.regCopy || d.regDel || d.regSave || d.regCancel || d.regCsv;
+      const kind = d.regAdd || d.regEdit || d.regCopy || d.regDel || d.regSave || d.regCancel || d.regCsv || d.regJson;
       if (!kind || !st[kind]) return false;
       const s = st[kind], rows = rowsOf(kind);
       if (d.regAdd) { s.editing = -1; s.draft = {}; }
@@ -43,6 +43,7 @@ export function registryEditor(app) {
       else if (d.regDel) { await write(kind, rows.filter((_r, i) => i !== Number(d.i))); }
       else if (d.regCancel) { s.editing = null; s.draft = {}; }
       else if (d.regCsv) { app.actions.download(app.actions.registryCsv(kind, rows), "text/csv", kind + ".csv"); return true; }
+      else if (d.regJson) { app.actions.download(app.actions.registryJson(kind, rows), "application/json", kind + ".json"); return true; }
       else if (d.regSave) {
         /* a column is needed, and a table for the schema */
         const draft = Object.fromEntries(Object.entries(s.draft).map(([k, v]) => [k, String(v ?? "").trim()]));

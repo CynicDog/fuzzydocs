@@ -933,7 +933,7 @@ export const tests = [
     await context.close();
   }],
   ["Governance: the sensitive file opened in the view; columns by name and near name, suspects marked as personal data, what a query exposes", async ({ browser }) => {
-    const { mkdirSync, mkdtempSync, writeFileSync } = await import("node:fs");
+    const { mkdirSync, mkdtempSync, readFileSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
     const root = mkdtempSync(path.join(tmpdir(), "fuzzydocs-gov-")), dir = path.join(root, "hr");
     mkdirSync(dir);
@@ -958,6 +958,15 @@ export const tests = [
     assert.match(text, /Near names[\s\S]*Suspects[\s\S]*contact[\s\S]*What the folder's queries expose[\s\S]*mart\.people\.jumin/i);
     assert.match(text, /rrmo[\s\S]*≈[\s\S]*RRNO/);
     assert.match(text, /900101-•••••••/);
+    /* the columns' table above their pivot; the sensitive file a click from its editor in 관리, saved as JSON too */
+    assert.ok(await page.evaluate(() => { const t = document.querySelector("#termsview .tmain table.gprivt"), p = document.querySelector("#termsview .gpriv-pivot"); return !!(t && p && t.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING); }), "the pivot under the table");
+    await page.click('#termsview .tmain button[data-govsub="files"]');
+    await page.waitForSelector('#termsview .rsec[data-kind="sensitive"] button[data-reg-json="sensitive"]');
+    const download = page.waitForEvent("download");
+    await page.click('#termsview button[data-reg-json="sensitive"]');
+    const saved = JSON.parse(readFileSync(await (await download).path(), "utf8"));
+    assert.deepEqual(saved[0], { schema: "MYSCHEMA", table: "TBACCT", column: "RRNO", enc_type: "주민번호", rule: "BACK7" });
+    await page.click('#termsview button[data-govsub="privacy"]');
     assert.match(text, /mart\.people\.jumin[\s\S]*myschema\.tbacct\.rrno/i);
     /* a suspect marked as personal data in the page: masked at once, no longer a suspect */
     await page.click('#termsview button[data-gov-mark="0"]');

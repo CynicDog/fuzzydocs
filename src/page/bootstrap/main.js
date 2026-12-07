@@ -164,6 +164,20 @@ const registryCsv = (kind, rows) => {
   return cols.map(([, h]) => h).join(",") + "\n" + rows.map((r) => cols.map(([k]) => q(r[k] ?? "")).join(",")).join("\n") + "\n";
 };
 app.actions.registryCsv = registryCsv;
+/* the same rows as JSON, in a shape the page reads again: the schema as tables with their columns, the sensitive file as
+   its entries; empty cells left out */
+app.actions.registryJson = (kind, rows) => {
+  const some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v !== undefined));
+  const n = (v) => (v === "" || v === undefined ? undefined : Number(v));
+  if (kind === "sensitive") return JSON.stringify(rows.map((r) => some({ server: r.server, catalog: r.catalog, schema: r.schema, table: r.table, column: r.column, enc_type: r.encType, rule: r.rule })), null, 2) + "\n";
+  const tables = new Map();
+  for (const r of rows) {
+    const k = [r.server, r.schema, r.table].join("\u0000");
+    if (!tables.has(k)) tables.set(k, { ...some({ server: r.server, schema: r.schema, table: r.table }), columns: [] });
+    tables.get(k).columns.push(some({ name: r.column, type: r.type, length: n(r.length), scale: n(r.scale), remarks: r.remarks, keyseq: n(r.key) }));
+  }
+  return JSON.stringify([...tables.values()], null, 2) + "\n";
+};
 /** Rows edited in the page, written back as the file kept in this browser (its name kept, as CSV). */
 app.actions.saveRegistryRows = async (kind, rows) => {
   const was = app.privacy.registry.files[kind], name = was ? was.name.replace(/\.(json|tsv|txt)$/i, ".csv") : kind + ".csv";
