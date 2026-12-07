@@ -156,7 +156,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms UI: the progress card tells the phase, how far, for how long; minimised to the bar and back; done, it lets the pointer through and goes; a dictionary switched puts it up at once", async ({ browser }) => {
+  ["Terms UI: the progress card tells the phase, how far, for how long; done, it lets the pointer through and goes; a dictionary switched puts it up at once", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page);
     const card = page.locator(".fdprog");
@@ -168,11 +168,8 @@ export const tests = [
     const box = await card.boundingBox(), view = page.viewportSize();
     assert.ok(box.x + box.width > view.width - 40 && box.y + box.height > view.height - 40, "bottom right");
     assert.equal(await page.evaluate(() => document.elementFromPoint(20, innerHeight - 20) === document.querySelector(".fdprog")), false);
-    /* in the background: the bar's button brings it back */
-    await card.locator("[data-fdp-min]").click();
-    assert.ok(await card.isHidden());
-    await page.click("#loadbar .fdp-restore");
-    assert.ok(await card.isVisible());
+    /* no button to send it to the background */
+    assert.equal(await card.locator("button").count(), 0);
     /* done: said, the pointer let through, then gone */
     await page.evaluate(() => { FUZZYDOCS.app.emit("busy", null); FUZZYDOCS.app.emit("corpus", FUZZYDOCS.app.corpus); });
     await page.waitForFunction(() => document.querySelector(".fdprog").classList.contains("done"));

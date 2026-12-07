@@ -97,7 +97,7 @@ export function mountShell(app) {
     loadtext.textContent = b.text || "";
   });
   /* and in a card, for work that takes a while */
-  mountProgress(app, loadbar);
+  mountProgress(app);
 
   /* errors, said once, until dismissed */
   const err = $("err");
