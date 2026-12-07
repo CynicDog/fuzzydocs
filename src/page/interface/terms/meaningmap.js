@@ -147,7 +147,7 @@ export function mountMeaningMap(host, app, o) {
   if (!S || !S.N) { host.innerHTML = `<p class="thint">${esc(app.t("map.none"))}</p>`; return; }
   host.innerHTML = `<div class="tmap"><div class="mmbar"><span class="thint mmsay" aria-live="polite"></span><span class="grow"></span>` +
     `<form class="mmfind"><input type="search" placeholder="${esc(app.t("map.find"))}" aria-label="${esc(app.t("map.find"))}"></form></div>` +
-    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><p class="thint">${esc(app.t("map.hint"))}</p><div class="mmdetail" aria-live="polite"></div></div>`;
+    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><div class="mmdetail" aria-live="polite"></div></div>`;
   const canvas = /** @type {HTMLCanvasElement} */ (host.querySelector(".mmcanvas")), ctx = canvas.getContext("2d"), say = host.querySelector(".mmsay");
   const detailEl = /** @type {HTMLElement} */ (host.querySelector(".mmdetail"));
   let { N, X, Y, Z, C, nodes } = S, P = projection(N);
@@ -258,7 +258,7 @@ export function mountMeaningMap(host, app, o) {
         ctx.fill(path);
       }
       /* a term placed by its names and definitions, not named in the folder: a ring */
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 0.9;
       for (const [key, path] of rings[b]) {
         const g = Math.floor(key / MAP_HUES);
         ctx.globalAlpha = fog * (0.45 + (0.55 * g) / (MAP_GLOW - 1));
