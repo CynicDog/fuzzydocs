@@ -259,6 +259,10 @@ export const tests = [
     const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === "수입보험료").id);
     await page.click(`#termsview .ttree [data-term="${id}"]`);
     assert.ok((await page.locator("#termsview .tspace .spmap .sppt").count()) >= 3);
+    /* the map and its words 6:4, the words as tall as the map, scrolling within */
+    const [map, words] = [await page.locator("#termsview .spmap").boundingBox(), await page.locator("#termsview .splist").boundingBox()];
+    assert.ok(Math.abs(map.height - words.height) <= 1, `as tall: ${map.height} ${words.height}`);
+    assert.ok(Math.abs(map.width / (map.width + words.width) - 0.6) < 0.02, `6:4: ${map.width} ${words.width}`);
     /* the second word picked: its cosine is the one worked out, the same as in its row */
     const second = page.locator("#termsview .spword").nth(1);
     const name = (await second.locator(".spname").textContent()).trim(), cos = Number((await second.locator(".spcos").textContent()).trim());
