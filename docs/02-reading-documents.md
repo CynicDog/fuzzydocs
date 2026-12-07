@@ -25,8 +25,8 @@ file over 300 MB (`FILE_MAX` in `src/page/infrastructure/workers/read-one.js`) i
 
 In the worker, `extractFile` (`src/page/infrastructure/extract/extract.js`) reads the file by its kind. The text
 indexed is cut at `TEXT_MAX`, 2,000,000 characters. The progress card shows the phase (listing, reading, relating),
-a bar, the time taken and the counts by kind of file; it can be sent to the background and closes when the work is
-done.
+a bar, the time taken and the counts by kind of file; it takes no clicks (only its own box takes the pointer) and closes
+when the work is done.
 
 ## Each kind of file
 
