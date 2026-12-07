@@ -235,7 +235,14 @@ The sensitive columns: `server, catalog, schema, table, column, enc_type, rule`.
 
 ```json
 [
-  {"server": "bronze", "schema": "MYSCHEMA", "table": "TBACCT", "column": "RRNO", "enc_type": "주민번호", "rule": "BACK7"},
+  {
+    "server": "bronze",
+    "schema": "MYSCHEMA",
+    "table": "TBACCT",
+    "column": "RRNO",
+    "enc_type": "주민번호",
+    "rule": "BACK7"
+  },
   {"column": "MYSCHEMA.TBACCT.EMAIL", "enc_type": "이메일"},
   {"column": "ADDR", "enc_type": "주소"},
   {"table": "TBSECRET", "column": "*", "enc_type": "기밀"}
