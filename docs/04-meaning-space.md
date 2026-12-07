@@ -218,16 +218,18 @@ from the console.
   common a word is. The focal word's 12 nearest (`MAP_NEAR`) glow, with spokes and their cosines. The places are the
   same each time.
 
-  **Every term is on it.** A term whose names the folder's text never writes as one word of the space has no column
+  **Show all terms** (a checkbox above the map, off at first). A term whose names the folder's text never writes as one word of the space has no column
   of its own: its names are absent from the documents (Bancassurance in a non-life insurer's folder), or are several
   words (Order Date), or are in fewer than two rows. Such a term is placed as a query is (`placeTerm` in
   `src/page/application/indexing/corpus.js`): its names, as one query, and its definitions, English and Korean, as
   another, each placed by `lsaQuery` and weighed alike (`PLACE_NAMES`, 1, as names and definition are alike in the
-  term's own row), the sum scaled to 1. That is a row of $V\Sigma$'s kind, so it sits among the words and takes part
-  in the PCA. It is drawn as a ring, not a dot, and its card under the map says it was placed so: its neighbours say
-  what it is near in meaning, not where it is written. A term none of whose words is in the space has no place. On
-  the insurer corpus with the built-in dictionary (the suggestion evaluation's folder), 466 of the 838 terms have a
-  column and the other 372 are placed: the map has every term, 2,638 stars in all, made in about 140 ms in Node.
+  term's own row), the sum scaled to 1. That is a row of $V\Sigma$'s kind, so it sits among the words; with the box
+  ticked it is put on the folder's map by the map's own directions (`placeOnAxes`), so every other star stays where it
+  was. It is drawn as a ring, not a dot, and its card under the map says it was placed so: its neighbours say what it
+  is near in meaning, not where it is written. A term none of whose words is in the space has no place; a term looked
+  for with the box off is said to be not in the folder's text. On the insurer corpus with the built-in dictionary (the
+  suggestion evaluation's folder), 466 of the 838 terms have a column: the folder's map has 2,266 stars, and the box
+  adds the other 372 terms in 74 ms in Node.
   Placed by names and definition, a term leans on its definition's words and on its class word: Agent Termination's
   nearest are Agent Appointment (0.92) and Agent Termination Date; Bancassurance's, Insurance Agent (0.82); Lapse Rate's
   are other rates.
