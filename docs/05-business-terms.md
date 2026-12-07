@@ -350,9 +350,10 @@ results, the database columns its names head, the folder's columns it names with
 the documents that mention it (20 at first, then the rest on asking), its spread by folder and kind, and its map: the
 words nearest it in the space of meaning ([The meaning space](04-meaning-space.md#what-uses-it)).
 
-**Map of meaning** (의미 지도) shows every concept of the dictionary and the folder's strongest words as a field of
+**Map of meaning** (의미 지도) shows every term of the dictionary and the folder's strongest words as a field of
 stars ([The meaning space](04-meaning-space.md#what-uses-it)): a drag turns it round the focal word, a click makes
-another word the focus, a typed word is jumped to, a term double-clicked opens its page.
+another word the focus, a typed word or term is jumped to, a term double-clicked opens its page. A term the folder's
+text does not name is there too, placed by its names and definition and drawn as a ring.
 
 Every table in these views is the shared table (`src/page/interface/table`): 10, 25, 50 or 100 rows a page; a header
 clicked sorts descending, then ascending, then as the rows came; one box finds rows in any column; each column filtered

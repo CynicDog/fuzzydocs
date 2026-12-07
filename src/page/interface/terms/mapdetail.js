@@ -39,7 +39,8 @@ function mapUsesOf(app, ix, key, word, term) {
  * The cards under the map, for its focal word.
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {ReturnType<import("./semantic.js").createSemantic>} sem
- * @param {{ key: string, name: string, term: any, near: { term: any, cos: number }[] }} w the focal word, its nearest terms
+ * @param {{ key: string, name: string, term: any, placed?: boolean, near: { term: any, cos: number }[] }} w the focal word
+ *   (`placed`: a term the folder's text does not name, placed by its names and definitions), its nearest terms
  * @param {{ docLink: (d: number) => string, ix: Map<string, any[]> | null, kindName: (k: string) => string }} h
  */
 export function mapDetailHtml(app, sem, w, h) {
@@ -51,6 +52,7 @@ export function mapDetailHtml(app, sem, w, h) {
     `<div class="mmd-head"><h3 class="mmd-name">${esc(w.name)}${t && t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h3><span class="grow"></span>` +
     (t ? `<button type="button" class="asklink" data-mm-open="${t.id}">${esc(app.t("map.d.open"))} ↗</button>` : `<span class="tsub">${esc(app.t("map.d.word"))}</span>`) + "</div>" +
     (about ? `<p class="mmd-about">${esc(about)}</p>` : "") +
+    (w.placed ? `<p class="thint mmd-placed">${esc(app.t("map.d.placed"))}</p>` : "") +
     `<h4>${esc(app.t("map.d.near"))}</h4>` +
     (w.near.length ? `<div class="tchips mmd-near">${w.near.map((x) => `<button type="button" class="tchip" data-mm-focus="${x.term.id}" title="${esc(x.term.path.join(" › "))}">${esc(x.term.name)}<span class="n">${x.cos.toFixed(2)}</span></button>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
     "</section>";

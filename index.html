@@ -10041,6 +10041,10 @@ const SLICE = 150;
 /** The most rows of the space of meaning one document gives (about 77,000 characters of passages, one each). */
 const ROWS_PER_DOC = 64;
 
+/** How a term's names weigh against its definitions when it is placed in the space by them (placeTerm): alike, as in
+    the term's own row of the space. */
+const PLACE_NAMES = 1;
+
 /** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
 const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
 
@@ -10179,6 +10183,29 @@ class Corpus {
     const out = q ? (this.semanticPool === "mean" ? lsaNearest : lsaNearestByPassage)(this.lsa, q, limit, 0.2) : [];
     if (meaningTrace.on) meaningTrace.info(`"${query}" → words [${words.map((w) => (this.fold.has(w) ? w + "→" + this.conceptNames.get(this.fold.get(w)) : w)).join(", ")}]: ${out.length} near in ${(performance.now() - t0).toFixed(1)} ms` + (out.length ? "; " + out.slice(0, 5).map((r) => `${this.docs[r.doc].name} ${r.score.toFixed(2)}`).join(", ") : q ? "" : " (no word of it is in the space)"));
     return out;
+  }
+
+  /**
+   * A dictionary term's place in the space of meaning when no column of the space is its own (its names are not in
+   * the folder's text, or not as one word): its names placed as a query and its definitions (English and Korean) as
+   * another, the two weighed alike (PLACE_NAMES), the sum scaled to 1; the row of V Σ a word of the space has, so it sits among
+   * them. Null when none of its words is in the space.
+   * @param {any} t the term
+   * @returns {Float32Array | null}
+   */
+  placeTerm(t) {
+    if (!this.lsa || !t) return null;
+    const at = (text) => (text ? lsaQuery(this.lsa, queryWords(text), this.index.df, this.index.n) : null);
+    const names = at(ownNames(t).join(" ")), about = at([t.about, t.aboutKo].filter(Boolean).join(" "));
+    if (!names && !about) return null;
+    const v = new Float32Array(this.lsa.k);
+    for (let i = 0; i < v.length; i++) v[i] = PLACE_NAMES * (names ? names[i] : 0) + (about ? about[i] : 0);
+    let s = 0;
+    for (let i = 0; i < v.length; i++) s += v[i] * v[i];
+    if (!s) return null;
+    const l = Math.sqrt(s);
+    for (let i = 0; i < v.length; i++) v[i] /= l;
+    return v;
   }
 
   /**
@@ -11581,7 +11608,7 @@ const EN = Object.freeze({
   "settings.related": "Related documents", "settings.min": "How alike", "settings.min.why": "Two documents are linked when their words are at least this alike, from 0 to 1. Higher shows fewer, closer links.",
   "settings.k": "Links each", "settings.k.why": "The most links drawn from one document to its closest ones; at the end, no limit: every document as alike as the threshold.", "settings.k.none": "no limit",
   "settings.developer": "Developer", "settings.trace": "Trace", "settings.trace.why": "Writes what the page does to the browser's DevTools console. Nothing is written while it is off.",
-  "graph.dims": "2D or 3D", "graph.dims.2d": "The network on a plane", "graph.dims.3d": "The network in 3D: drag to turn it, right-drag or Shift-drag to move it, the wheel or a pinch to zoom", "graph.tree.noTerm": "(no term)", "dict.tab.map": "Map of meaning", "map.find": "Find a word", "map.d.open": "Open the term's page", "map.d.word": "A word of the folder, not in the dictionary", "map.d.near": "Nearest terms", "map.d.used": "Where it is used", "map.d.metaOf": "Not a term of the dictionary: the standard columns of the nearest term, {name}.", "map.d.tables": "Tables with these standard columns", "map.hint": "Every word of the folder's space of meaning, placed by its three main directions. Drag to turn round the word in the middle, right-drag or Shift-drag to move, the wheel to zoom; a word clicked becomes the middle, joined to its nearest with their cosines. A term double-clicked opens.", "map.none": "Open a folder to see its space of meaning.", "map.notFound": "\u201c{word}\u201d is not in the folder's space of meaning.",
+  "graph.dims": "2D or 3D", "graph.dims.2d": "The network on a plane", "graph.dims.3d": "The network in 3D: drag to turn it, right-drag or Shift-drag to move it, the wheel or a pinch to zoom", "graph.tree.noTerm": "(no term)", "dict.tab.map": "Map of meaning", "map.find": "Find a word", "map.d.open": "Open the term's page", "map.d.word": "A word of the folder, not in the dictionary", "map.d.near": "Nearest terms", "map.d.used": "Where it is used", "map.d.metaOf": "Not a term of the dictionary: the standard columns of the nearest term, {name}.", "map.d.tables": "Tables with these standard columns", "map.hint": "Every word of the folder's space of meaning, placed by its three main directions. Drag to turn round the word in the middle, right-drag or Shift-drag to move, the wheel to zoom; a word clicked becomes the middle, joined to its nearest with their cosines. A term double-clicked opens. A ring is a term the folder's text does not name: it is placed by its names and definition.", "map.d.placed": "The folder's text does not name this term, so it is placed by its names and definition: the words of the space they use. Its neighbours say what it is near in meaning, not where it is written.", "map.none": "Open a folder to see its space of meaning.", "map.notFound": "\u201c{word}\u201d is not in the folder's space of meaning.",
   "error.dismiss": "Dismiss", "error.open": "The folder could not be opened: {why}",
   "table.find": "Find in {n} rows", "table.shown": "{n} of {total} rows", "table.noMatch": "No row matches.", "table.sortWhy": "Sort by this column: descending, then ascending, then as it was", "table.filterOf": "Filter {col}", "table.filterOn": "Filter {col} (on)", "table.contains": "Text it holds", "table.every": "All", "table.nothing": "None", "table.blank": "(blank)", "table.clear": "Clear", "table.close": "Close", "table.clearAll": "Clear filters", "more.more": "Show more ({n})", "more.less": "Show less",
   "gov.rel.from": "Table", "gov.rel.to": "Joined to", "gov.rel.toCols": "Its column", "gov.rel.how": "Found by", "gov.rel.confirmed": "Queries", "gov.server": "Server", "gov.meta.usedIn": "Where it is used", "gov.exposed.out": "Put out as", "gov.exposed.from": "Read from", "terms.c.times": "×{n}", "reader.sql.target": "Into", "reader.sql.from": "From",
@@ -11640,7 +11667,7 @@ const KO = Object.freeze({
   "settings.related": "관련 문서", "settings.min": "비슷한 정도", "settings.min.why": "두 문서의 단어가 이 값 이상 비슷하면 연결합니다(0부터 1). 높을수록 더 가까운 연결만 적게 보입니다.",
   "settings.k": "문서당 연결", "settings.k.why": "한 문서에서 가장 가까운 문서로 그리는 연결의 최대 개수입니다. 맨 끝은 제한 없음: 기준만큼 비슷한 문서를 모두 잇습니다.", "settings.k.none": "제한 없음",
   "settings.developer": "개발자", "settings.trace": "기록", "settings.trace.why": "페이지가 하는 일을 브라우저 개발자 도구의 콘솔에 씁니다. 꺼져 있으면 아무것도 쓰지 않습니다.",
-  "graph.dims": "2D 또는 3D", "graph.dims.2d": "네트워크를 평면에", "graph.dims.3d": "네트워크를 3D로: 끌어서 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠이나 핀치로 확대합니다", "graph.tree.noTerm": "(용어 없음)", "dict.tab.map": "의미 지도", "map.find": "단어 찾기", "map.d.open": "용어 페이지 열기", "map.d.word": "사전에 없는 폴더의 단어", "map.d.near": "가까운 용어", "map.d.used": "쓰인 곳", "map.d.metaOf": "사전에 없는 단어라서, 가장 가까운 용어인 {name}의 표준 컬럼을 보여 줍니다.", "map.d.tables": "이 표준 컬럼이 있는 테이블", "map.hint": "폴더의 의미 공간에 있는 모든 단어를 세 주된 방향에 놓았습니다. 끌어서 가운데 단어를 중심으로 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠로 확대합니다. 단어를 누르면 그 단어가 가운데가 되고, 가장 가까운 단어들과 코사인으로 이어집니다. 용어를 두 번 누르면 열립니다.", "map.none": "폴더를 열면 그 폴더의 의미 공간이 보입니다.", "map.notFound": "\u201c{word}\u201d는 이 폴더의 의미 공간에 없습니다.",
+  "graph.dims": "2D 또는 3D", "graph.dims.2d": "네트워크를 평면에", "graph.dims.3d": "네트워크를 3D로: 끌어서 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠이나 핀치로 확대합니다", "graph.tree.noTerm": "(용어 없음)", "dict.tab.map": "의미 지도", "map.find": "단어 찾기", "map.d.open": "용어 페이지 열기", "map.d.word": "사전에 없는 폴더의 단어", "map.d.near": "가까운 용어", "map.d.used": "쓰인 곳", "map.d.metaOf": "사전에 없는 단어라서, 가장 가까운 용어인 {name}의 표준 컬럼을 보여 줍니다.", "map.d.tables": "이 표준 컬럼이 있는 테이블", "map.hint": "폴더의 의미 공간에 있는 모든 단어를 세 주된 방향에 놓았습니다. 끌어서 가운데 단어를 중심으로 돌리고, 오른쪽 끌기나 Shift 끌기로 옮기고, 휠로 확대합니다. 단어를 누르면 그 단어가 가운데가 되고, 가장 가까운 단어들과 코사인으로 이어집니다. 용어를 두 번 누르면 열립니다. 고리 모양은 폴더의 글에 나오지 않는 용어로, 이름과 정의로 자리를 잡았습니다.", "map.d.placed": "폴더의 글에 나오지 않는 용어라서 이름과 정의에 쓰인 의미 공간의 단어로 자리를 잡았습니다. 가까운 용어는 뜻이 가까운 것이지, 이 용어가 쓰인 곳은 아닙니다.", "map.none": "폴더를 열면 그 폴더의 의미 공간이 보입니다.", "map.notFound": "\u201c{word}\u201d는 이 폴더의 의미 공간에 없습니다.",
   "error.dismiss": "닫기", "error.open": "폴더를 열지 못했습니다: {why}",
   "table.find": "행 {n}개에서 찾기", "table.shown": "행 {total}개 중 {n}개", "table.noMatch": "맞는 행이 없습니다.", "table.sortWhy": "이 열로 정렬합니다: 내림차순, 오름차순, 원래 순서", "table.filterOf": "{col} 필터", "table.filterOn": "{col} 필터 (켜짐)", "table.contains": "들어 있는 글자", "table.every": "모두", "table.nothing": "없음", "table.blank": "(빈 값)", "table.clear": "지우기", "table.close": "닫기", "table.clearAll": "필터 모두 지우기", "more.more": "더 보기 ({n})", "more.less": "접기",
   "gov.rel.from": "테이블", "gov.rel.to": "조인 대상", "gov.rel.toCols": "대상 컬럼", "gov.rel.how": "찾은 방식", "gov.rel.confirmed": "확인한 쿼리", "gov.server": "서버", "gov.meta.usedIn": "쓰이는 곳", "gov.exposed.out": "내보내는 컬럼", "gov.exposed.from": "원천 컬럼", "terms.c.times": "×{n}", "reader.sql.target": "대상", "reader.sql.from": "원천",
@@ -19985,7 +20012,8 @@ function mapUsesOf(app, ix, key, word, term) {
  * The cards under the map, for its focal word.
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {ReturnType<import("./semantic.js").createSemantic>} sem
- * @param {{ key: string, name: string, term: any, near: { term: any, cos: number }[] }} w the focal word, its nearest terms
+ * @param {{ key: string, name: string, term: any, placed?: boolean, near: { term: any, cos: number }[] }} w the focal word
+ *   (`placed`: a term the folder's text does not name, placed by its names and definitions), its nearest terms
  * @param {{ docLink: (d: number) => string, ix: Map<string, any[]> | null, kindName: (k: string) => string }} h
  */
 function mapDetailHtml(app, sem, w, h) {
@@ -19997,6 +20025,7 @@ function mapDetailHtml(app, sem, w, h) {
     `<div class="mmd-head"><h3 class="mmd-name">${esc(w.name)}${t && t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h3><span class="grow"></span>` +
     (t ? `<button type="button" class="asklink" data-mm-open="${t.id}">${esc(app.t("map.d.open"))} ↗</button>` : `<span class="tsub">${esc(app.t("map.d.word"))}</span>`) + "</div>" +
     (about ? `<p class="mmd-about">${esc(about)}</p>` : "") +
+    (w.placed ? `<p class="thint mmd-placed">${esc(app.t("map.d.placed"))}</p>` : "") +
     `<h4>${esc(app.t("map.d.near"))}</h4>` +
     (w.near.length ? `<div class="tchips mmd-near">${w.near.map((x) => `<button type="button" class="tchip" data-mm-focus="${x.term.id}" title="${esc(x.term.path.join(" › "))}">${esc(x.term.name)}<span class="n">${x.cos.toFixed(2)}</span></button>`).join("")}</div>` : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) +
     "</section>";
@@ -20277,7 +20306,9 @@ function howHtml(app, ex, pick) {
 
 // The dictionary's map of meaning: every word of the folder's space of meaning (LSA) worth a place, at once, in 3D.
 // The words are the dictionary's concepts (a term's names folded into one) and the folder's strongest words (the
-// longest rows of V Σ), MAP_WORDS of them; their vectors are seen along their three main directions (domain/relevance's
+// longest rows of V Σ), MAP_WORDS of them. Every term of the dictionary is there: one the folder's text does not name
+// as a word of the space (its names absent, or of several words) is placed by its names and definitions (the corpus's
+// placeTerm, a query's place) and drawn as a ring, not a dot; their vectors are seen along their three main directions (domain/relevance's
 // principalAxes, a PCA of the words' unit vectors, which spreads them better than the space's own first three
 // directions, the first of which is mostly how common a word is), a fourth direction as each word's colour (blue −,
 // red +), as a term's own map of its words colours them (./space.js). The places are the same each time.
@@ -20329,12 +20360,19 @@ function meaningScene(c, terms) {
     if (key.startsWith(CONCEPT)) { const t = byId.get(Number(key.slice(1))); if (t) concepts.push({ key, j, name: t.name, term: t, len: lengthOf(j) }); }
     else if (mapWordKept(key)) words.push({ key, j, name: key, term: null, len: lengthOf(j) });
   }
+  /* the terms the space has no column of: placed by their names and definitions */
+  const have = new Set(concepts.map((n) => n.term.id)), placed = [];
+  for (const t of terms || []) {
+    if (have.has(t.id)) continue;
+    const vec = c.placeTerm ? c.placeTerm(t) : null;
+    if (vec) placed.push({ key: CONCEPT + t.id, j: -1, vec, name: t.name, term: t, len: 0, placed: true });
+  }
   const strongest = (a, b) => b.len - a.len || (a.key < b.key ? -1 : 1);
-  const nodes = [...concepts.sort(strongest), ...words.sort(strongest).slice(0, MAP_WORDS)];
+  const nodes = [...concepts.sort(strongest), ...placed, ...words.sort(strongest).slice(0, MAP_WORDS)];
   const N = nodes.length, V = new Float32Array(N * k);
   nodes.forEach((nd, i) => {
     let s = 0;
-    for (let x = 0; x < k; x++) { const v = lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
+    for (let x = 0; x < k; x++) { const v = nd.vec ? nd.vec[x] : lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
     const l = Math.sqrt(s) || 1;
     for (let x = 0; x < k; x++) V[i * k + x] /= l;
   });
@@ -20446,7 +20484,7 @@ function mountMeaningMap(host, app, o) {
     for (let j = 0; j < N; j++) if (j !== focus && nodes[j].term) terms.push(j);
     terms.sort((a, b) => sim[b] - sim[a]);
     const nd = nodes[focus];
-    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
+    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, placed: !!nd.placed, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
   };
   /* a term among the cards: the map turned to it */
   detailEl.addEventListener("click", (e) => {
@@ -20498,15 +20536,15 @@ function mountMeaningMap(host, app, o) {
     const motion = moving(), lit = new Set([focus, ...near.map((x) => x.i)]);
     /* every other word a star, far to near in slices of depth, each slice's gathered by colour and by how alike it is
        to the focal word: fainter and smaller the farther in depth (a fog) and the less alike */
-    const bands = Array.from({ length: MAP_BANDS }, () => new Map());
+    const bands = Array.from({ length: MAP_BANDS }, () => new Map()), rings = Array.from({ length: MAP_BANDS }, () => new Map());
     for (let i = 0; i < N; i++) {
       if (!seen(i) || lit.has(i)) continue;
       const x = P.sx[i], y = P.sy[i];
       if (x < -10 || y < -10 || x > size.w + 10 || y > size.h + 10) continue;
       const b = frange < 1e-4 ? MAP_BANDS - 1 : Math.min(MAP_BANDS - 1, Math.floor(((P.f[i] - fmin) / frange) * MAP_BANDS)), q = Math.round(((C[i] + 1) / 2) * (MAP_HUES - 1));
-      const g = glowStep(i), key = g * MAP_HUES + q;
-      let path = bands[b].get(key);
-      if (!path) { path = new Path2D(); bands[b].set(key, path); }
+      const g = glowStep(i), key = g * MAP_HUES + q, into = nodes[i].placed ? rings : bands;
+      let path = into[b].get(key);
+      if (!path) { path = new Path2D(); into[b].set(key, path); }
       const r = dotR(i) * (0.8 + (0.6 * g) / (MAP_GLOW - 1));
       path.moveTo(x + r, y);
       path.arc(x, y, r, 0, Math.PI * 2);
@@ -20518,6 +20556,14 @@ function mountMeaningMap(host, app, o) {
         ctx.globalAlpha = fog * (0.35 + (0.6 * g) / (MAP_GLOW - 1));
         ctx.fillStyle = hueOf(key % MAP_HUES);
         ctx.fill(path);
+      }
+      /* a term placed by its names and definitions, not named in the folder: a ring */
+      ctx.lineWidth = 1.5;
+      for (const [key, path] of rings[b]) {
+        const g = Math.floor(key / MAP_HUES);
+        ctx.globalAlpha = fog * (0.45 + (0.55 * g) / (MAP_GLOW - 1));
+        ctx.strokeStyle = hueOf(key % MAP_HUES);
+        ctx.stroke(path);
       }
     });
     /* the spokes from the focal point to its nearest, nearer the stronger, as a term's map draws them */
@@ -20674,7 +20720,7 @@ function mountMeaningMap(host, app, o) {
   new ResizeObserver(() => request()).observe(canvas);
   setFocus(focus, false);
   /* for the tests: the focal point, its nearest on the screen, the camera, a frame's cost */
-  canvas.mapProbe = () => ({ n: N, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
+  canvas.mapProbe = () => ({ n: N, terms: nodes.filter((x) => x.term).length, placed: nodes.filter((x) => x.placed).length, firstPlaced: (nodes.find((x) => x.placed) || { name: "" }).name, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, focusPlaced: !!nodes[focus].placed, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
 }
 
 // Terms put into a dictionary, by hand, helped by the folder:

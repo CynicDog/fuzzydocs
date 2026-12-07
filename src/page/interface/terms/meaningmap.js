@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // The dictionary's map of meaning: every word of the folder's space of meaning (LSA) worth a place, at once, in 3D.
 // The words are the dictionary's concepts (a term's names folded into one) and the folder's strongest words (the
-// longest rows of V Σ), MAP_WORDS of them; their vectors are seen along their three main directions (domain/relevance's
+// longest rows of V Σ), MAP_WORDS of them. Every term of the dictionary is there: one the folder's text does not name
+// as a word of the space (its names absent, or of several words) is placed by its names and definitions (the corpus's
+// placeTerm, a query's place) and drawn as a ring, not a dot; their vectors are seen along their three main directions (domain/relevance's
 // principalAxes, a PCA of the words' unit vectors, which spreads them better than the space's own first three
 // directions, the first of which is mostly how common a word is), a fourth direction as each word's colour (blue −,
 // red +), as a term's own map of its words colours them (./space.js). The places are the same each time.
@@ -58,12 +60,19 @@ export function meaningScene(c, terms) {
     if (key.startsWith(CONCEPT)) { const t = byId.get(Number(key.slice(1))); if (t) concepts.push({ key, j, name: t.name, term: t, len: lengthOf(j) }); }
     else if (mapWordKept(key)) words.push({ key, j, name: key, term: null, len: lengthOf(j) });
   }
+  /* the terms the space has no column of: placed by their names and definitions */
+  const have = new Set(concepts.map((n) => n.term.id)), placed = [];
+  for (const t of terms || []) {
+    if (have.has(t.id)) continue;
+    const vec = c.placeTerm ? c.placeTerm(t) : null;
+    if (vec) placed.push({ key: CONCEPT + t.id, j: -1, vec, name: t.name, term: t, len: 0, placed: true });
+  }
   const strongest = (a, b) => b.len - a.len || (a.key < b.key ? -1 : 1);
-  const nodes = [...concepts.sort(strongest), ...words.sort(strongest).slice(0, MAP_WORDS)];
+  const nodes = [...concepts.sort(strongest), ...placed, ...words.sort(strongest).slice(0, MAP_WORDS)];
   const N = nodes.length, V = new Float32Array(N * k);
   nodes.forEach((nd, i) => {
     let s = 0;
-    for (let x = 0; x < k; x++) { const v = lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
+    for (let x = 0; x < k; x++) { const v = nd.vec ? nd.vec[x] : lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
     const l = Math.sqrt(s) || 1;
     for (let x = 0; x < k; x++) V[i * k + x] /= l;
   });
@@ -175,7 +184,7 @@ export function mountMeaningMap(host, app, o) {
     for (let j = 0; j < N; j++) if (j !== focus && nodes[j].term) terms.push(j);
     terms.sort((a, b) => sim[b] - sim[a]);
     const nd = nodes[focus];
-    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
+    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, placed: !!nd.placed, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
   };
   /* a term among the cards: the map turned to it */
   detailEl.addEventListener("click", (e) => {
@@ -227,15 +236,15 @@ export function mountMeaningMap(host, app, o) {
     const motion = moving(), lit = new Set([focus, ...near.map((x) => x.i)]);
     /* every other word a star, far to near in slices of depth, each slice's gathered by colour and by how alike it is
        to the focal word: fainter and smaller the farther in depth (a fog) and the less alike */
-    const bands = Array.from({ length: MAP_BANDS }, () => new Map());
+    const bands = Array.from({ length: MAP_BANDS }, () => new Map()), rings = Array.from({ length: MAP_BANDS }, () => new Map());
     for (let i = 0; i < N; i++) {
       if (!seen(i) || lit.has(i)) continue;
       const x = P.sx[i], y = P.sy[i];
       if (x < -10 || y < -10 || x > size.w + 10 || y > size.h + 10) continue;
       const b = frange < 1e-4 ? MAP_BANDS - 1 : Math.min(MAP_BANDS - 1, Math.floor(((P.f[i] - fmin) / frange) * MAP_BANDS)), q = Math.round(((C[i] + 1) / 2) * (MAP_HUES - 1));
-      const g = glowStep(i), key = g * MAP_HUES + q;
-      let path = bands[b].get(key);
-      if (!path) { path = new Path2D(); bands[b].set(key, path); }
+      const g = glowStep(i), key = g * MAP_HUES + q, into = nodes[i].placed ? rings : bands;
+      let path = into[b].get(key);
+      if (!path) { path = new Path2D(); into[b].set(key, path); }
       const r = dotR(i) * (0.8 + (0.6 * g) / (MAP_GLOW - 1));
       path.moveTo(x + r, y);
       path.arc(x, y, r, 0, Math.PI * 2);
@@ -247,6 +256,14 @@ export function mountMeaningMap(host, app, o) {
         ctx.globalAlpha = fog * (0.35 + (0.6 * g) / (MAP_GLOW - 1));
         ctx.fillStyle = hueOf(key % MAP_HUES);
         ctx.fill(path);
+      }
+      /* a term placed by its names and definitions, not named in the folder: a ring */
+      ctx.lineWidth = 1.5;
+      for (const [key, path] of rings[b]) {
+        const g = Math.floor(key / MAP_HUES);
+        ctx.globalAlpha = fog * (0.45 + (0.55 * g) / (MAP_GLOW - 1));
+        ctx.strokeStyle = hueOf(key % MAP_HUES);
+        ctx.stroke(path);
       }
     });
     /* the spokes from the focal point to its nearest, nearer the stronger, as a term's map draws them */
@@ -403,5 +420,5 @@ export function mountMeaningMap(host, app, o) {
   new ResizeObserver(() => request()).observe(canvas);
   setFocus(focus, false);
   /* for the tests: the focal point, its nearest on the screen, the camera, a frame's cost */
-  canvas.mapProbe = () => ({ n: N, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
+  canvas.mapProbe = () => ({ n: N, terms: nodes.filter((x) => x.term).length, placed: nodes.filter((x) => x.placed).length, firstPlaced: (nodes.find((x) => x.placed) || { name: "" }).name, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, focusPlaced: !!nodes[focus].placed, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
 }
