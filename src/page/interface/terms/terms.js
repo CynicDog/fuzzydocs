@@ -230,6 +230,26 @@ export function mountTerms(app, store, dicts) {
       }
     }
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
+    if (revealing >= 0) {
+      const row = tree.querySelector(`.tterm[data-term="${revealing}"]`);
+      revealing = -1;
+      if (row) {
+        /* out of the index's view (or at its edge): to its middle */
+        const a = row.getBoundingClientRect(), b = tree.getBoundingClientRect();
+        if (a.top < b.top + 8 || a.bottom > b.bottom - 8) tree.scrollTop += a.top - b.top - (tree.clientHeight - a.height) / 2;
+        row.classList.add("flash");
+      }
+    }
+  };
+  /* a term opened from elsewhere (the reader, a chip on a page, the map, search): its groups opened in the index, a
+     search that hides it cleared, and its row brought into view and lit for a moment once the tree is drawn */
+  let revealing = -1;
+  const reveal = (id) => {
+    const t = glossary && glossary.terms.find((x) => x.id === id);
+    if (!t) return;
+    for (let k = 1; k <= t.path.length; k++) open.add(t.path.slice(0, k).join("\u0000"));
+    if (filter && !matches(t)) { filter = ""; find.value = ""; }
+    revealing = id;
   };
 
   /* bars, a long list of them (one a folder) shown a part at a time under the id given */
@@ -251,14 +271,15 @@ export function mountTerms(app, store, dicts) {
     const counts = terms.map((t) => [t, colCount(t)]);
     const used = counts.filter(([, n]) => n > 0);
     const top = used.sort((a, b) => b[1] - a[1]).slice(0, 12);
-    html += `<div class="tgrid"><section><h3>${esc(app.t("terms.most"))}</h3>${bars(top.map(([t, n]) => [t.name, n]), top.length ? top[0][1] : 1, (k) => k, top.map(([t]) => t.id))}</section>`;
+    /* the most used terms, then the use by subject: one card, a row each */
+    html += `<div class="tuse"><section><h3>${esc(app.t("terms.most"))}</h3>${bars(top.map(([t, n]) => [t.name, n]), top.length ? top[0][1] : 1, (k) => k, top.map(([t]) => t.id))}</section>`;
     const byMajor = new Map();
     for (const [t, n] of counts) { const m = t.path[0] || "—", v = byMajor.get(m) || [0, 0]; v[0]++; if (n) v[1]++; byMajor.set(m, v); }
     html += `<section><h3>${esc(app.t("terms.coverage"))}</h3><div class="tbars">${[...byMajor].map(([m, [total, u]]) => `<div class="tbar"><span class="k">${esc(m)}</span><span class="b"><i style="width:${Math.max(3, Math.round((u / total) * 100))}%"></i></span><span class="v">${u}/${total}</span></div>`).join("")}</div></section></div>`;
     const unknown = unknownColumns(terms, ix, 200);
-    html += `<section><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? moreHtml(app, { id: "terms.unknown", key: current, first: 25, step: 50, chips: true, cls: "tchips", items: unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
+    html += `<section class="tbox"><h3>${esc(app.t("terms.unknown"))}</h3><p class="thint">${esc(app.t("terms.unknown.why"))}</p>${unknown.length ? moreHtml(app, { id: "terms.unknown", key: current, first: 25, step: 50, chips: true, cls: "tchips", items: unknown.map((u) => (u.nearest ? `<button type="button" class="tchip near" data-term="${u.nearest.term.id}" title="${esc(app.t("terms.nearTip", { name: u.nearest.name, d: u.nearest.distance }))}">${esc(u.header)}<span class="n">${u.columns}</span><span class="tto">→ ${esc(u.nearest.term.name)}</span></button>` : `<button type="button" class="tchip" data-register="${esc(u.header)}" title="${esc(app.t("terms.register", { name: u.header }))}">${esc(u.header)}<span class="n">${u.columns}</span></button>`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`}</section>`;
     const unusedList = counts.filter(([, n]) => !n);
-    if (unusedList.length) html += `<section><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
+    if (unusedList.length) html += `<section class="tbox"><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
     main.innerHTML = html;
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
     const d = dictOf(current);
@@ -503,7 +524,7 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "map") {
       main.innerHTML = bar + '<div class="tmap-host"></div>';
-      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; render(); main.scrollTop = 0; } });
+      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; } });
       return;
     }
     if (tab === "entry") {
@@ -514,7 +535,7 @@ export function mountTerms(app, store, dicts) {
         use(next);
         /* a term added or saved: its page, not the form again */
         const saved = info && info.saved, t = saved && glossary ? glossary.terms.filter((x) => x.name === saved.name.trim()).sort((a, b) => Number(b.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) - Number(a.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) || b.record - a.record)[0] : null;
-        if (t) { tab = "overview"; picked = t.id; main.scrollTop = 0; }
+        if (t) { tab = "overview"; picked = t.id; reveal(t.id); main.scrollTop = 0; }
         render();
       } });
       return;
@@ -700,7 +721,7 @@ export function mountTerms(app, store, dicts) {
     const term = e.target.closest("[data-term]");
     /* a term named from the schema view opens in the dictionary in use */
     if (term && current === "governance") { app.actions.openTerm(Number(term.dataset.term)); return; }
-    if (term) { picked = Number(term.dataset.term); render(); }
+    if (term) { picked = Number(term.dataset.term); reveal(picked); render(); }
   });
   /* a new dictionary's name, typed, is in its definition at once */
   /* the 3D view turned by a drag: yaw across, pitch up and down, only its inside drawn again */
@@ -876,6 +897,6 @@ export function mountTerms(app, store, dicts) {
     render();
     main.scrollTop = y;
   };
-  app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; render(); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; render(); }, ready, list: () => list, saved: () => writing };
+  app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; reveal(id); render(); };
+  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, list: () => list, saved: () => writing };
 }

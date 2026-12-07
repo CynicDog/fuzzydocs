@@ -93,6 +93,15 @@ export const tests = [
     assert.ok(tags.length > 3, "standard columns shown");
     assert.equal(new Set(tags.map((t) => t.x)).size, 1, "every chip starts at the same x");
     assert.ok(tags.every((t) => t.border === "solid" && (t.bg === "rgba(0, 0, 0, 0)" || t.bg === "transparent")), "bordered, uncoloured");
+    /* a term opened from elsewhere, deep in a closed subject: its groups opened, its row in the index's view, lit */
+    await page.click('#termsview button[data-tree="shut"]');
+    const deep = await page.evaluate(() => { const ts = FUZZYDOCS.app.state.glossary.terms; return ts[ts.length - 5].id; });
+    await page.evaluate((id) => FUZZYDOCS.app.actions.openTerm(id), deep);
+    const row = page.locator(`#termsview .ttree .tterm[data-term="${deep}"]`);
+    assert.equal(await row.getAttribute("aria-selected"), "true");
+    assert.ok(await row.evaluate((e) => e.classList.contains("flash")));
+    const [rb, tb] = [await row.boundingBox(), await page.locator("#termsview .ttree").boundingBox()];
+    assert.ok(rb.y >= tb.y && rb.y + rb.height <= tb.y + tb.height, "the row in the index's view");
     await page.click('#termsview button[data-tab="entry"]');
     const chip = page.locator('#termsview .enpool [data-take="POL_NO"]');
     assert.equal(await chip.getAttribute("draggable"), "true");
