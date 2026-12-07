@@ -5,7 +5,9 @@ schema, and joins the three: documents found and related by their words and thei
 the documents and the columns, and each standard column of the company's data given its business term. This document
 follows the whole chain once and points to the document that explains each part.
 
-Nothing leaves the browser. No AI model takes part unless one is turned on ([Ask and AI](09-ask-and-ai.md)): the
+Nothing leaves the browser, except that when fuzzydocs's own server serves the page, the dictionaries and registry
+files are kept in its repository ([The repository](11-repository.md)); the documents never are. No AI model takes part
+unless one is turned on ([Ask and AI](09-ask-and-ai.md)): the
 reading, the index, the space of meaning and the matching are the page's own code, and every rule and threshold is a
 number the code sets.
 

@@ -576,7 +576,9 @@ export function mountTerms(app, store, dicts) {
       /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
       `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
-      `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>`;
+      `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>` +
+      /* where they are kept: this browser, or the server's repository */
+      `<p class="tdwhere">${esc(app.t("dict.where." + dicts.where()))}</p>`;
   };
 
   const render = () => {
@@ -892,7 +894,7 @@ export function mountTerms(app, store, dicts) {
 
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
      text) becomes a dictionary of the list */
-  const ready = (async () => {
+  const load = async () => {
     list = (await dicts.list()).map(upgrade).map(upgradeEnterprise);
     const old = store.remembered(OLD_KEY, "");
     if (old) {
@@ -902,7 +904,8 @@ export function mountTerms(app, store, dicts) {
     const kept = dictOf(store.remembered(ACTIVE_KEY, "")) || list[list.length - 1] || null;
     if (kept) { current = kept.id; use(kept); }
     render();
-  })();
+  };
+  const ready = load();
   render();
   /** A standard column's business term chosen (a term's key, "" for none), kept with the dictionary in use by the
       standard's physical name; "?" shows the choice, inside the standard's card. */
@@ -922,5 +925,8 @@ export function mountTerms(app, store, dicts) {
     main.scrollTop = y;
   };
   app.actions.openTerm = (id) => { const d = dictOf(store.remembered(ACTIVE_KEY, "")); if (d) current = d.id; tab = "overview"; picked = id; reveal(id); render(); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, list: () => list, saved: () => writing };
+  /* the dictionaries read again from where they are kept: another's save since this page read them (the server's
+     repository), shown as it now is */
+  const reload = () => { const was = current; return load().then(() => { if (dictOf(was)) current = was; render(); }); };
+  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, reload, list: () => list, saved: () => writing };
 }

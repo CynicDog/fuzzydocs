@@ -31,7 +31,9 @@ at most one business term, and a term may be several standards, each in a role. 
 fuzzydocs reads the same registry files the company's SQL masking (metchurial) does, so what is hidden in a database
 query is hidden in the page too, and by the same rules. **Settings › Personal data** (개인정보) opens each: the
 schema, and the sensitive columns. Each is read as JSON (text opening with `[` or `{`) or as CSV with a header row, and
-kept in this browser (IndexedDB, `fuzzydocs-registry`), never sent anywhere. The IT meta has no file of its own.
+kept in this browser (IndexedDB, `fuzzydocs-registry`), never sent anywhere; or, when fuzzydocs's server serves the
+page, in its repository as tables of tables, columns and entries ([The repository](11-repository.md#the-tables)).
+The IT meta has no file of its own.
 
 **Built-in example** loads the registry of the fictional insurer Kestrelmoor (`src/page/interface/terms/kestrelmoor.js`,
 written by `tools/fixtures/insurer/simulate.mjs` from the same data as
