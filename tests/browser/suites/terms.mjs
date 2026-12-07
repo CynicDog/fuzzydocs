@@ -463,7 +463,7 @@ export const tests = [
     /* a dictionary of 700 terms opens at its subjects: a subject's terms shown on asking */
     await page.click('#termsview .ttree .tcat:has-text("Income statement") .tchev');
     await page.click(`#termsview .ttree [data-term="${gm.id}"]`);
-    assert.match(await page.textContent("#termsview .tdef"), /ReferenceCFA Institute/, "the dictionary's own field on the term page");
+    assert.match(await page.textContent("#termsview .tdef"), /SourcesCFA Institute/, "the dictionary's sources on the term page");
     await page.click('#termsview button[data-act="delete"]');
     assert.match(await page.textContent('#termsview button[data-act="delete"]'), /sure/);
     await page.click('#termsview button[data-act="delete"]');
@@ -845,7 +845,8 @@ export const tests = [
     const def = await ko.page.textContent("#termsview .tdef");
     assert.match(def, /정의\s*기업 안에서 한 고객을 다른 모든 고객과 구별하는 식별자/);
     assert.match(def, /공통표준\s*CUST_NO 고객번호 · 번호V10\s*등록된 표준용어/);
-    assert.match(def, /출처\s*공통표준용어\(8차\) 「고객번호」/);
+    /* 출처: the international sources, then the Korean */
+    assert.match(def, /출처\s*국제·해외\s*ISO\/IEC 11179-5 naming\s*국내\s*공통표준용어\(8차\) 「고객번호」/);
     /* the K-ICS ratio by its legal name, its earlier name a synonym */
     await addAndOpen(ko.page, "K-ICS Ratio");
     assert.match(await ko.page.textContent("#termsview .tname1"), /지급여력비율/);

@@ -169,7 +169,7 @@ standards, laws and texts it agrees with: by paragraph, article or chapter for I
 - **Notes.** What ISO 704 keeps out of a definition goes in the Note field (6.5): typical members, common scales, values
   in force, the convention other sources use where it differs, and the broader or neighbouring term a concept is told
   apart from.
-- **Fields.** Definition, note, synonyms, formula, Korean name and reference: the attributes DAMA-DMBOK [7], SBVR [8]
+- **Fields.** Definition, note, synonyms, formula, Korean name and sources: the attributes DAMA-DMBOK [7], SBVR [8]
   and SKOS [9] give a glossary entry (preferred name, definition, synonyms, source), with the formula the page runs for
   a metric; and the Korean fields above. No data type and no personal-data flag: those are the IT meta's, as for any
   dictionary.
@@ -332,7 +332,7 @@ tab, opens Content at the first mention, marked, with ‹ › through the others
 The number beside each term in the dictionary's index is its columns.
 
 **A term's page** shows its place, names, type (by its standard), synonyms, formula, definition and note (in the
-page's language first), its other fields (a reference, the Korean sources, the 공통표준 mapping), whether it is
+page's language first), its other fields (its sources under 출처, the international ones first and then the Korean, and the 공통표준 mapping), whether it is
 personal data, the standard columns it is ([Data governance](08-data-governance.md#a-persons-choice)), its formula's
 results, the database columns its names head, the folder's columns it names with their type agreement, near names,
 the documents that mention it (20 at first, then the rest on asking), its spread by folder and kind, and its map: the

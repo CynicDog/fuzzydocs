@@ -13,7 +13,8 @@
 //
 // A field has a JSON **type** (string, number, boolean, date, array, object) and may have a **role** that tells the
 // page what it means: synonyms, Korean name, formula, data type, definition, owner, sensitive; a note beside the
-// definition; the definition, note and sources in Korean, which the page shows first when it speaks Korean; and the
+// definition; the sources the definition follows (standards, laws, regulators, textbooks: international ones, and those
+// of any country but Korea); the definition, note and sources in Korean, which the page shows first when it speaks Korean; and the
 // 공공데이터 공통표준 the term maps to (its standard term, abbreviation, domain, and whether the term is registered or
 // composed of standard words). A field with no role is the person's own (a custom field): kept, shown and exported,
 // but not read for meaning.
@@ -24,11 +25,11 @@
 // saying which value is the synonyms, the formula, and so on.
 
 /** What a field can mean to the page. */
-export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "note", "aboutKo", "noteKo", "sourcesKo", "commonStd"]);
+export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "note", "sources", "aboutKo", "noteKo", "sourcesKo", "commonStd"]);
 /** The JSON types of a field's values. */
 export const FIELD_TYPES = Object.freeze(["string", "number", "boolean", "date", "array", "object"]);
 /** The type a role's values have. */
-export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean", note: "string", aboutKo: "string", noteKo: "string", sourcesKo: "array", commonStd: "object" });
+export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean", note: "string", sources: "array", aboutKo: "string", noteKo: "string", sourcesKo: "array", commonStd: "object" });
 /** The parts of a 공통표준 field (role commonStd): the standard term, its abbreviation, its domain, and the basis. */
 export const COMMON_STD_FIELDS = Object.freeze([
   { key: "term", name: "term", type: "string", role: "" },
@@ -230,11 +231,27 @@ export function dictionaryTerms(dict) {
       formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
       owner: String(get(r, "owner") || ""), sensitive: get(r, "sensitive") === true, record: r.id,
       note: String(get(r, "note") || ""), aboutKo: String(get(r, "aboutKo") || ""), noteKo: String(get(r, "noteKo") || ""),
-      sourcesKo: Array.isArray(get(r, "sourcesKo")) ? get(r, "sourcesKo") : [], commonStd: commonStdOf(get(r, "commonStd")),
+      sources: sourcesOf(get(r, "sources")), sourcesKo: sourcesOf(get(r, "sourcesKo")), commonStd: commonStdOf(get(r, "commonStd")),
       extra: Object.fromEntries(custom.filter((f) => r.values[f.key] !== undefined).map((f) => [f.name, r.values[f.key]])),
     };
   });
 }
+
+/**
+ * A line of sources as a list: split at its semicolons, a part that goes on the source before it (written in lower case:
+ * "IFRS 9 Appendix A; paragraph 5.5.5") kept with that one.
+ * @param {string} line
+ */
+export function splitSources(line) {
+  const out = [];
+  for (const p of String(line || "").split(/;\s*/).map((x) => x.trim()).filter(Boolean)) {
+    if (out.length && /^[a-z0-9(§]/.test(p)) out[out.length - 1] += "; " + p;
+    else out.push(p);
+  }
+  return out;
+}
+/* a list of sources as a term carries it: a list, or a line of them */
+const sourcesOf = (v) => (Array.isArray(v) ? v.map(String).filter((x) => x.trim()) : typeof v === "string" ? splitSources(v) : []);
 
 /* a 공통표준 value as a term carries it: its term and abbreviation, or none */
 const commonStdOf = (v) => (v && typeof v === "object" && (v.term || v.abbr) ? { term: String(v.term || ""), abbr: String(v.abbr || ""), domain: String(v.domain || ""), basis: String(v.basis || "") } : null);

@@ -31,7 +31,7 @@ import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.j
 import { moreHtml, tableHtml } from "../table/index.js";
 import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
-import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
+import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
 import { mapDetailHtml } from "./mapdetail.js";
@@ -262,6 +262,13 @@ export function mountTerms(app, store, dicts) {
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
+  /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there */
+  const sourcesRow = (t) => {
+    const sets = [["intl", t.sources || []], ["ko", t.sourcesKo || []]].filter(([, xs]) => xs.length);
+    if (!sets.length) return "";
+    const list = (xs) => `<ul class="tsources">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs)}</div>`).join("") : list(sets[0][1])}</dd>`;
+  };
   const renderOverview = () => {
     const terms = glossary.terms, ix = cols();
     let html = "";
@@ -343,7 +350,7 @@ export function mountTerms(app, store, dicts) {
       definitionRows(t) +
       /* the dictionary's own fields (a reference, an owner's note...), as written */
       Object.entries(t.extra || {}).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && typeof v !== "object")).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : String(v))}</dd>`).join("") +
-      (t.sourcesKo && t.sourcesKo.length ? `<dt>${esc(app.t("terms.f.sourcesKo"))}</dt><dd><ul class="tsources">${t.sourcesKo.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></dd>` : "") +
+      sourcesRow(t) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       termSensitiveRow(app, sem, t) + "</dl>";
     html += termStandardHtml(app, sem, t);
@@ -886,7 +893,7 @@ export function mountTerms(app, store, dicts) {
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
      text) becomes a dictionary of the list */
   const ready = (async () => {
-    list = (await dicts.list()).map(upgrade);
+    list = (await dicts.list()).map(upgrade).map(upgradeEnterprise);
     const old = store.remembered(OLD_KEY, "");
     if (old) {
       try { list.push(fromText(old, app.t("dict.sampleName"))); await dicts.put(list[list.length - 1]); } catch (_e) { /* not a dictionary */ }
