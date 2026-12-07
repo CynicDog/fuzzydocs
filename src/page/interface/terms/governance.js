@@ -268,7 +268,9 @@ export function governanceView(app, o) {
       { key: "how", label: app.t("gov.how"), text: howOf, html: (m) => esc(howOf(m)) },
       { key: "sample", label: app.t("gov.sample"), text: sampleOf, html: (m) => `<code>${esc(sampleOf(m))}</code>` },
     ];
-    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${tableHtml(app, { id: "gov.priv", cols: pcols, rows: matches, tableCls: "gprivt" })}` : r.index && r.index.size ? `<p class="tnone">${esc(app.t("gov.noColumns"))}</p>` : `<div class="govempty"><p>${esc(app.t("gov.noFile"))}</p>${openFile("sensitive")}</div>`) + "</section>";
+    /* the columns found, a row each, then their pivot under them; the sensitive file edited in 관리, a click away */
+    const editFile = r.files.sensitive ? `<div class="trel"><span class="trel-ev">${esc(r.files.sensitive.name)} · ${esc(app.t("registry.entries", { n: r.files.sensitive.entries.toLocaleString(app.lang) }))}</span><span class="grow"></span><button type="button" data-govsub="files">${esc(app.t("gov.editSensitive"))}</button></div>` : "";
+    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>${editFile}` + (matches.length ? `${tableHtml(app, { id: "gov.priv", cols: pcols, rows: matches, tableCls: "gprivt" })}<div class="gpriv-pivot"></div>` : r.index && r.index.size ? `<p class="tnone">${esc(app.t("gov.noColumns"))}</p>` : `<div class="govempty"><p>${esc(app.t("gov.noFile"))}</p>${openFile("sensitive")}</div>`) + "</section>";
     /* the lists under it: their first rows, then more of them on asking */
     const count = (n) => ` <small class="tsub">${n.toLocaleString(app.lang)}</small>`;
     if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}${count(near.length)}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${moreHtml(app, { id: "gov.near", items: near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`) })}</section>`;
