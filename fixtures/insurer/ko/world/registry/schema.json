@@ -4562,7 +4562,7 @@
     "name": "trty_cd",
     "type": "VARCHAR",
     "length": 12,
-    "remarks": "특약"
+    "remarks": "재보험특약"
    },
    {
     "name": "uwy",

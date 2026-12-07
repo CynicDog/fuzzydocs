@@ -98,8 +98,8 @@ used by the tests.
 
 ## The built-in dictionary
 
-**The Enterprise Business Dictionary** is the one built-in dictionary: an English business dictionary of 758 terms in
-20 subject areas and 101 subjects, with 90 formulas, each term in Korean too, for a company's corpus before it has a
+**The Enterprise Business Dictionary** is the one built-in dictionary: an English business dictionary of 838 terms in
+21 subject areas and 111 subjects, with 91 formulas, each term in Korean too, for a company's corpus before it has a
 dictionary of its own (`ENTERPRISE_COUNT` and `enterpriseReadme()` in `src/page/interface/terms/enterprise.js` count
 them). It was three dictionaries (the enterprise standard, the non-life insurance dictionary, and the finance and
 actuarial one, 재무·계리), made into one taxonomy in three parts (`ENTERPRISE_PARTS`):
@@ -109,8 +109,11 @@ actuarial one, 재무·계리), made into one taxonomy in three parts (`ENTERPRI
 - **Finance and risk** (275 terms): Finance and accounting (the ledger and the statements, budget, tax and fixed assets,
   IFRS 9, fair value, IFRS 17, reporting frameworks); Treasury and investments; Risk and capital (risk management and
   measures, risk categories, credit risk, Solvency II, K-ICS, Basel III).
-- **Insurance** (239 terms): Policy and cover; Underwriting; Claims; Distribution and conduct; Reinsurance;
-  Catastrophe; Actuarial (reserving, ratemaking, credibility, life contingencies, financial mathematics).
+- **Insurance** (319 terms): Policy and cover; Underwriting; Claims; Life and health (life and health products,
+  riders and benefits, the application and the issue of a policy, premium payment, persistency and lapse, life
+  underwriting, the value of new business); Distribution and conduct (with the agency force: 보험설계사, 위촉, 해촉,
+  설계사정착률, and its channels and commission); Reinsurance; Catastrophe; Actuarial (reserving, ratemaking,
+  credibility, life contingencies, financial mathematics).
 
 Its README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
 corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Personal data › Built-in example loads
@@ -182,18 +185,19 @@ standards, laws and texts it agrees with: by paragraph, article or chapter for I
 - **Korean names.** One style: a compound noun is joined, as Korean data standards and the IT meta's logical names
   write a term (고객번호, 계약상태코드); a phrase with a particle or a verb form keeps its spaces as K-IFRS writes it
   (신용이 손상된 금융자산); a space beside Latin letters or digits stays (K-ICS 비율).
-- **Formulas.** The 90 formulas are over the dictionary's own terms (a test holds them to that), as published by the
+- **Formulas.** The 91 formulas are over the dictionary's own terms (a test holds them to that), as published by the
   CFA Institute and OpenStax (margins, turnover, DSO, DPO, current ratio), SHRM and the BLS (employee turnover), PMI
   (earned value), Farris et al. (churn, market share), and for the insurance and finance terms the loss, expense and
   combined ratios, rate on line, the solvency, CET1 and liquidity ratios and the loss ratio method's indicated rate
   change. Where sources differ, the definition or the note says which convention is used.
 - **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms
   2020, UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IFRS and IAS paragraphs, EU and
-  Korean regulations by article); no text is copied from them. 622 of the 758 terms cite an international or another
+  Korean regulations by article); no text is copied from them. 674 of the 838 terms cite an international or another
   country's source, shown first under 출처 (국제·해외): EN 16931-1 business terms, UN/EDIFACT and ISO 20022 messages,
   the XBRL Global Ledger taxonomy, the IASB's Conceptual Framework, the ILO's classifications, the BLS, the SEC's and
-  the NAIC's publications, and the CAS texts among them. Korean laws and standards are only ever Korean sources (국내):
-  93 terms are Korean concepts cited by them alone (resident registration number, K-ICS, 부가가치세). The 43 with no
+  the NAIC's publications and model laws, the CAS texts, and the life insurance texts of Black, Skipper and Black
+  and of Dickson, Hardy and Waters among them. Korean laws and standards are only ever Korean sources (국내):
+  117 terms are Korean concepts cited by them alone (resident registration number, K-ICS, 부가가치세, 보장성보험). The 47 with no
   source are mostly a company's own codes, identifiers and housekeeping fields and metrics no standard defines; a few
   common insurance words (underwriting, sum insured, excess, hours clause, bordereau) wait for a source that could be
   checked.

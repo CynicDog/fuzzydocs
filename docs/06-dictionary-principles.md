@@ -7,7 +7,7 @@ term's place and synonyms is in [Term suggestions](07-term-suggestions.md).
 
 Previous: [Business terms](05-business-terms.md). Next: [Term suggestions](07-term-suggestions.md).
 
-The dictionary has 758 terms in 20 subject areas and 101 subjects, with 90 formulas, each term in Korean too
+The dictionary has 838 terms in 21 subject areas and 111 subjects, with 91 formulas, each term in Korean too
 ([Business terms](05-business-terms.md#the-built-in-dictionary)). It was built first as three dictionaries
 (enterprise, insurance, finance and actuarial) and then merged into one. The work was about a company's data, but most
 of what it taught is older than computers and wider than IT. Librarians, terminologists, lexicographers and data
@@ -80,6 +80,13 @@ names, synonyms and definition words and against how the insurer's corpus uses i
 concept the documents mean by it (Net Retention, Valuation Discount Rate, Claim Severity, Line of Business Code), and
 the price discount was renamed Price Discount Rate. A word that means different things in different parts of the
 business and none in particular (estimate, outstanding, turnover, model, to date) is no term's synonym.
+
+The life and health terms met the same rule in Korean. 특약 was a synonym of the reinsurance Treaty, and a life
+insurer's 특약 is a rider, the 특별약관 added to a 주계약 (보험업감독규정 제1-2조제9호). The rider has the bare word
+now, since policy conditions, product codes and an agent's screens all say it that way. The treaty keeps 재보험특약
+and 특약재보험, and the Korean registry's treaty column says 재보험특약. In the same way 해지 stays the Cancellation of
+either party, and the policyholder's surrender of a long-term policy is 해약, a term of its own whose note says it is a
+kind of Cancellation.
 
 ### 3. Every term must earn its place
 
