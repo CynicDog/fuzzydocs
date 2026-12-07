@@ -130,3 +130,13 @@ test("the term on any layer, not only the last; fields holding fields of their o
   assert.equal(back.fields[1].children[1].children[0].name, "이름");
   assert.equal(back.top[0].name, "버전");
 });
+
+test("the inferred forms dismissed for a term are kept with its dictionary, in its JSON and back", () => {
+  let d = newDictionary("D", defaultShape(), 1);
+  d = putRecord(d, { path: ["A", "B", "C"], name: "Accounts Receivable", values: { synonyms: [] } }, 1);
+  d = putRecord(d, { path: ["A", "B", "C"], name: "Invoice", values: {} }, 1);
+  const json = dictionaryJson({ ...d, dismissed: { 0: ["ar"], 1: [] } });
+  assert.deepEqual(json.dismissed, { 0: ["ar"] }, "an empty list is not written");
+  assert.deepEqual(dictionaryFromJson(JSON.parse(JSON.stringify(json)), 2).dismissed, { 0: ["ar"] });
+  assert.equal(dictionaryJson(d).dismissed, undefined, "none written when none dismissed");
+});

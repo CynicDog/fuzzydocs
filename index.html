@@ -562,6 +562,22 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 #homecards .card.kept p{margin:4px 0 10px;color:var(--dim);font-size:13px}
 .doc .ocrfix{text-decoration:underline dotted var(--accent);text-underline-offset:3px;cursor:help}
 #termsview .tocr{font:600 10px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;margin-left:4px}
+#termsview .tinf{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+#termsview .tinf-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#termsview .tinf-head .grow{flex:1}
+#termsview .tinf-form{font:600 13px var(--mono);padding:1px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+#termsview .tinf-conf{display:inline-flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--dim)}
+#termsview .tinf-conf i{display:inline-block;width:54px;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}
+#termsview .tinf-conf b{display:block;height:100%;background:var(--accent)}
+#termsview .tinf-why{flex-basis:100%;order:9}
+#termsview .tinf-places{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+#termsview .tinf-places li{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:2px 12px;align-items:baseline}
+#termsview .tinf-snip{font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+#termsview .tinf-snip mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+#termsview .tinf-ev{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
+#termsview .tinf-chip{font:10.5px var(--mono);padding:0 6px;border-radius:999px;background:var(--line2);color:var(--faint)}
+#termsview .tinf-undo{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:6px 0;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:12px}
+@media (max-width:640px){#termsview .tinf-places li{grid-template-columns:1fr}#termsview .tinf-ev{grid-column:1}}
 .askai{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 .askaihead{font:600 10.5px var(--mono);color:var(--accent);letter-spacing:.06em;margin-bottom:4px}
 .askprose{line-height:1.55}
@@ -7194,7 +7210,9 @@ const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"],
  * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
  * @typedef {{ id: string, name: string, version: 3, levels: Level[], top: Field[], termAt: number, termLabel: string, fields: Field[],
- *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string }} Dictionary
+ *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string,
+ *   dismissed?: Record<string, string[]> }} Dictionary dismissed: by a record's id, the inferred forms (as normalName
+ *   compares them) dismissed for its term
  */
 
 let keySeq = 0;
@@ -7468,8 +7486,9 @@ function shapeJson(shape) {
  */
 function dictionaryJson(dict) {
   dict = upgrade(dict);
-  /* its README, Markdown, when it has one */
-  return { ...definitionJson(dict.name, dict), ...(dict.readme ? { readme: dict.readme } : {}), records: dict.records, groups: dict.groups };
+  /* its README, Markdown, when it has one; the inferred forms dismissed for its terms, by record, when any */
+  const dismissed = Object.fromEntries(Object.entries(dict.dismissed || {}).filter(([, v]) => Array.isArray(v) && v.length));
+  return { ...definitionJson(dict.name, dict), ...(dict.readme ? { readme: dict.readme } : {}), records: dict.records, groups: dict.groups, ...(Object.keys(dismissed).length ? { dismissed } : {}) };
 }
 
 /**
@@ -7494,6 +7513,10 @@ function dictionaryFromJson(json, now = Date.now()) {
   if (typeof json.readme === "string" && json.readme.trim()) dict = { ...dict, readme: json.readme };
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
   for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
+  if (json.dismissed && typeof json.dismissed === "object") {
+    const dismissed = Object.fromEntries(Object.entries(json.dismissed).filter(([id, v]) => dict.records.some((r) => String(r.id) === id) && Array.isArray(v)).map(([id, v]) => [id, v.map(String)]));
+    if (Object.keys(dismissed).length) dict = { ...dict, dismissed };
+  }
   return dict;
 }
 
@@ -7709,591 +7732,287 @@ function formulaRuns(term, docs, terms) {
   return { names, runs, ...(nearest && !runs.length ? { nearest: { doc: nearest.doc, table: nearest.table, missing: nearest.missing } } : {}) };
 }
 
-// YAML for an Apache Ossie semantic model (formerly Open Semantic Interchange, OSI; core-spec 0.1.1), the vendor-neutral
-// file a semantic layer, a BI tool or an AI agent reads. The model itself is made from the IT meta (application/
-// semantic's semanticModel).
+// Whether a form found (./forms.js) is the term where it is written: its context, and a calibrated confidence of form
+// and context together. A form needs a context to be put forward at all; the confidence then says how often a form
+// put forward so was the term, as measured (tools/eval/inferred.mjs, docs/07-term-suggestions.md).
+//
+// The context of one place a form is written in:
+// - meaning: the cosine of the passage around it (its words, the form's own left out) with the term's names, in the
+//   folder's space of meaning (LSA);
+// - near: one of the term's own names in the same passage (1), or in the same section, 3,000 characters either side (0.5);
+// - subject: names of other terms of the term's subject in the same passage (0.5 for one, 1 for two or more);
+// - column: a column header's siblings named by terms of the term's subject (or, half, its subject area), and its
+//   values of the kind the term declares.
 
-/** A value as YAML: maps and lists in block style, strings quoted when they need to be. */
-function toYaml(v, indent = 0) {
-  const pad = " ".repeat(indent);
-  const scalar = (x) => {
-    if (x === null || x === undefined) return "null";
-    if (typeof x === "number" || typeof x === "boolean") return String(x);
-    const s = String(x);
-    return /^[\p{L}\p{N}_][\p{L}\p{N}_ .\-/]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.-]+$/.test(s) && !/\s$/.test(s) ? s : JSON.stringify(s);
-  };
-  if (Array.isArray(v)) {
-    if (!v.length) return "[]";
-    return v.map((x) => {
-      if (x && typeof x === "object" && !Array.isArray(x)) {
-        const body = toYaml(x, indent + 2);
-        return pad + "- " + body.slice(indent + 2);
-      }
-      return pad + "- " + (Array.isArray(x) ? "\n" + toYaml(x, indent + 2) : scalar(x));
-    }).join("\n");
-  }
-  if (v && typeof v === "object") {
-    return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => {
-      if (x && typeof x === "object" && (!Array.isArray(x) || x.length)) return `${pad}${k}:\n${toYaml(x, indent + 2)}`;
-      return `${pad}${k}: ${Array.isArray(x) ? "[]" : scalar(x)}`;
-    }).join("\n");
-  }
-  return pad + scalar(v);
-}
+/** How the place's signals make its context, from 0 to 1: the passage's meaning counted from MEANING_FROM. */
+const MEANING_FROM = 0.2, MEANING_SPAN = 0.5;
+/** The context a place needs to be shown as one, and a form to be put forward. */
+const CONTEXT_MIN = 0.25;
 
-// The corpus counted by the dictionary, as a pivot table in the manner of Power BI's matrix:
-// - **Rows** are the dictionary's own layers, outermost first, down to its terms: 대분류 › 중분류 › … › 용어. A row opens
-//   to the layer under it and folds back (drill down and up).
-// - **Columns** are a dimension of the corpus: the folders (a folder opens to its subfolders), the kinds of file, or the
-//   year a file was changed (a year opens to its months).
-// - **Cells** count, for the terms under the row and the files under the column: the documents that use them (as a
-//   column's name or in their text), the columns they name, or the documents whose text mentions them.
-// A row is a set of terms; its documents are the union of theirs, so a document using two terms of a 소분류 counts once
-// for it. The columns are ranked by their totals, the first `maxCols` shown and the rest gathered in one.
-
+/** The kinds of form, each with a weight of its own in the confidence. */
+const FORM_KINDS = Object.freeze(["initialism", "abbreviation", "truncation", "standard", "typo"]);
 
 /**
- * How each term is used: the documents naming it as a column (and how many such columns each has), and those whose
- * text holds one of its names (each name's words all in the document, through the index's postings).
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms
- * @param {{ docs: any[], index: { postings: Map<string, Int32Array> } }} corpus
- * @param {Map<string, { doc: number }[]>} colIndex application/glossary's columnIndex
- * @returns {Map<number, { columns: Map<number, number>, mentions: Set<number> }>}
+ * The weights of the confidence, a logistic of the form's kind and its best place's context, fitted on the insurer
+ * corpus (tools/eval/inferred.mjs).
  */
-function termUses(terms, corpus, colIndex) {
-  const out = new Map();
-  for (const t of terms) {
-    const columns = new Map(), mentions = new Set();
-    for (const name of termNames(t)) {
-      for (const c of colIndex.get(normalName(name)) || []) columns.set(c.doc, (columns.get(c.doc) || 0) + 1);
-      const words = [...new Set(termsOf(name))];
-      if (!words.length || !corpus.index) continue;
-      let docs = null;
-      for (const w of words) {
-        const p = corpus.index.postings.get(w);
-        if (!p) { docs = new Set(); break; }
-        docs = docs ? new Set([...p].filter((d) => docs.has(d))) : new Set(p);
-      }
-      for (const d of docs || []) mentions.add(d);
+const INFERRED_WEIGHTS = Object.freeze({ initialism: -1.74, abbreviation: -0.54, truncation: -2.56, standard: 1.28, typo: 1.34, short: -2.74, meaning: 1.09, near: 1.87, subject: 1.16, column: 1.24, places: 0.68 });
+/** The confidence from which a form is shown on a term's page: the lowest whose held-out shown precision was 0.9 or
+    more (docs/07-term-suggestions.md). */
+const INFERRED_SHOW = 0.35;
+
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/**
+ * A place's context, from 0 to 1: its signals as independent evidence (1 − Π(1 − s)).
+ * @param {{ meaning?: number, near?: number, subject?: number, column?: number }} s
+ */
+function placeContext(s) {
+  const m = clamp01(((s.meaning || 0) - MEANING_FROM) / MEANING_SPAN);
+  return 1 - (1 - m) * (1 - clamp01(s.near || 0)) * (1 - clamp01(s.subject || 0)) * (1 - clamp01(s.column || 0));
+}
+
+/**
+ * The features the confidence weighs, by name: the kind (one of FORM_KINDS, 1 or 0), whether the form is of two letters
+ * or fewer (AR, PR: many things are), the best place's signals, and the places with a context (its logarithm).
+ * @param {string} kind
+ * @param {{ meaning: number, near: number, subject: number, column: number }} best
+ * @param {number} places
+ * @param {string} [key] the form as compared (normalName)
+ */
+function inferredFeatures(kind, best, places, key = "") {
+  const f = {};
+  for (const k of FORM_KINDS) f[k] = k === kind ? 1 : 0;
+  f.short = [...key].length <= 2 ? 1 : 0;
+  f.meaning = Math.max(0, best.meaning || 0);
+  f.near = best.near || 0;
+  f.subject = best.subject || 0;
+  f.column = best.column || 0;
+  f.places = Math.log1p(places);
+  return f;
+}
+
+/**
+ * How likely a form is the term, from its features (`inferredFeatures`): σ(Σ w × f).
+ * @param {Record<string, number>} features
+ * @param {Record<string, number>} [weights]
+ */
+function inferredConfidence(features, weights = INFERRED_WEIGHTS) {
+  let x = 0;
+  for (const [k, v] of Object.entries(features)) x += (weights[k] || 0) * v;
+  return 1 / (1 + Math.exp(-x));
+}
+
+// The forms a business term may be written in that its dictionary does not list: what makes a word of the folder
+// possibly the term, from its letters alone (the form signal). Whether it is the term where it is written is the
+// context's to say (./decide.js, application/glossary/inferred.js).
+// - **Initialism:** the first letters of the name's words (AR for Accounts Receivable, IBNR, CSM), stop words aside;
+//   in Hangul, the initial consonants (초성) of a name of three syllables or more (ㄱㄱㅂㅎ for 고객번호).
+// - **Abbreviation:** each word of the name, in order, cut to a prefix (recv, cust), to its consonants after a prefix
+//   (rcvbl, acct, amt, dept), to a convention (no for number, txn for transaction), or to its first letter; the pieces
+//   joined or written apart by "_", "-" or a space (cust_no, custno, GWP_AMT); a prefix of four letters at most. A name of one word is cut to three
+//   letters at least, three left out (a truncation); two letters only as a piece of a longer form.
+// - **Standard:** the IT meta's standard words joined by their abbreviations (고객 + 번호 → CUST_NO), and the term's
+//   공통표준 abbreviation.
+// - **Typo:** one edit from a word of the name, two from a word of nine letters or more (a letter put in, left out,
+//   changed, or two swapped), the first letter kept, of five letters or more, never the word inflected (orders,
+//   ordered) nor changed in its last two letters only (complain, treats); in Hangul, three syllables or more, as many,
+//   the last kept, one letter (jamo) apart, the letters people mix up (ㅐ/ㅔ) half.
+//   Whether the word is rare in the folder, and no other term's name, is the caller's to check.
+
+
+/* words a name's initials and abbreviations leave out */
+const FORM_STOP = new Set(["of", "the", "and", "a", "an", "to", "for", "in", "on", "by", "per", "or", "at", "with", "from"]);
+/* abbreviations by convention, that the letters' order cannot find */
+const FORM_CONVENTIONS = { no: ["number", "identifier"], nbr: ["number"], num: ["number"], id: ["identifier", "identification"], ind: ["indicator"], yr: ["year"], pct: ["percent", "percentage"], ccy: ["currency"], qty: ["quantity"], ref: ["reference"], txn: ["transaction"], tx: ["transaction"], xfer: ["transfer"], xref: ["cross"] };
+/* what may follow a word written out in full and leave it the same word: an inflection is not a typo */
+const INFLECTIONS = ["s", "es", "ed", "d", "ing", "er", "ers", "ly", "al", "ion", "ions", "ment", "ments"];
+const VOWEL = /[aeiou]/;
+/* a query's keywords and types, and words a query writes in capitals: never a term's abbreviation (INT is no
+   Identifier, SET no Settlement, END no Endorsement) */
+const FORM_RESERVED = new Set(("all and any as asc avg between bigint bit bool boolean by case cast char check count create date datetime dec decimal " +
+  "default delete desc distinct double else end exists false float from full group having in index inner insert int integer into is join key left " +
+  "like limit max min not null num number numeric on or order outer over primary real right row select set smallint string sum table text then " +
+  "time timestamp tinyint top true union update use values varchar view when where with").split(" "));
+
+/**
+ * The words of a name written in Latin letters, lower case, cut at spaces, punctuation and camelCase, stop words left
+ * out; [] for a name holding Hangul.
+ * @param {string} name
+ * @returns {string[]}
+ */
+function nameWords(name) {
+  const s = String(name || "");
+  if (/[가-힣]/.test(s)) return [];
+  return s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !FORM_STOP.has(w));
+}
+
+/**
+ * The initials of a name of two words or more (ar for Accounts Receivable); "" otherwise. With `all`, the stop words'
+ * too (dob for date of birth, roe for return on equity).
+ */
+function initialsOf(name, all = false) {
+  const s = String(name || "");
+  const ws = (all && !/[가-힣]/.test(s) ? s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean) : nameWords(s)).filter((w) => /^[a-z]/.test(w));
+  return ws.length >= 2 && ws.length <= 6 ? ws.map((w) => w[0]).join("") : "";
+}
+
+/**
+ * How `part` shortens `word`: "word" (it is the word), "convention", "prefix" (recv), "skeleton" (a prefix, then only
+ * consonants: rcvbl, acct, amt, dept), "initial" (its first letter), or "" when it does not.
+ * @param {string} part lower case
+ * @param {string} word lower case
+ */
+function shortening(part, word) {
+  if (!part || !word) return "";
+  if (part === word) return "word";
+  if ((FORM_CONVENTIONS[part] || []).includes(word)) return "convention";
+  if (part[0] !== word[0] || part.length >= word.length) return "";
+  if (part.length === 1) return "initial";
+  /* two letters: the first and the last consonant (dt, cd, nm, yr), not any two (co of competitor, rn of reinsurance) */
+  if (part.length === 2) return part[1] === lastConsonant(word) ? "skeleton" : "";
+  /* a prefix of five letters or more is most often a word of its own (broke of brokerage, claim of claimant) */
+  if (word.startsWith(part)) return part.length <= 4 ? "prefix" : "";
+  /* the first letter then only consonants, in order, of the rest of the word (acct, amt, rcvbl), or a prefix of three
+     letters or more and one consonant (dept); not a prefix of two then a consonant (cut of customer, art of
+     arrangement), nor of three then two (court of counterparty): words */
+  let p = 1;
+  while (p < part.length && part[p] === word[p]) p++;
+  for (let k = p; k >= 1; k--) {
+    if (k === 2 || (k >= 3 && part.length !== k + 1)) continue;
+    const rest = part.slice(k);
+    if (VOWEL.test(rest)) continue;
+    /* after the first letter alone, half the word's consonants at least (act is no skeleton of acknowledgement) */
+    if (k === 1 && rest.length * 2 < word.slice(1).replace(/[aeiou]/g, "").length) continue;
+    let j = k;
+    let ok = true;
+    for (const ch of rest) { j = word.indexOf(ch, j); if (j < 0) { ok = false; break; } j++; }
+    if (ok) return "skeleton";
+  }
+  return "";
+}
+
+const lastConsonant = (word) => { for (let i = word.length - 1; i > 0; i--) if (!VOWEL.test(word[i])) return word[i]; return ""; };
+
+/**
+ * Whether a written form abbreviates a name: its pieces, in order, each shortening one of the name's words, every word
+ * shortened, the form's own separators ("_", "-", " ") between pieces; a dotted form (a query's alias.column) never, nor
+ * a query's keyword. A form that is the name's initials is an initialism; a name of one word is cut to three letters
+ * at least (a truncation); a piece of two letters that is not an initial or a convention is written apart.
+ * @param {string} form as written (CUST_NO, rcvbl, IBNR)
+ * @param {string} name
+ * @returns {{ kind: "initialism" | "abbreviation" | "truncation", pieces: string[], cover: number } | null} cover: the share of the name's
+ *   letters the form keeps
+ */
+function abbreviationForm(form, name) {
+  const words = nameWords(name);
+  if (!words.length) return null;
+  /* a dotted form is a query's qualified column (c.clsd_dt): its alias is no piece of the name */
+  if (/[./]/.test(String(form || ""))) return null;
+  const segs = String(form || "").toLowerCase().split(/[\s_-]+/).filter(Boolean);
+  if (!segs.length || segs.some((s) => !/^[a-z0-9]+$/.test(s))) return null;
+  const flat = segs.join(""), whole = words.join("");
+  if (flat === whole || flat.length >= whole.length || FORM_RESERVED.has(flat) || FORM_RESERVED.has(segs.join("_"))) return null;
+  /* where a separator falls: a piece ends there */
+  const cuts = new Set();
+  let at = 0;
+  for (const s of segs) { at += s.length; cuts.add(at); }
+  if (words.length === 1) {
+    /* three letters at least, and three left out: a word cut by one or two letters (custom of customer, poli of
+       policy) is most often a word of its own */
+    if (segs.length !== 1 || flat.length < 3 || whole.length - flat.length < 3) return null;
+    const how = shortening(flat, words[0]);
+    return how && how !== "initial" && how !== "word" ? { kind: "truncation", pieces: [flat], cover: flat.length / whole.length } : null;
+  }
+  /* the pieces covering the words from w on: a search over (place in the form, word), each piece within a segment, and
+     a segment either initials only (GWP of GWP_AMT) or none (cust, no of custno): a run of initials ending in a piece
+     (arc: a + rc for Accounts Receivable) is how ordinary words are spelled */
+  const memo = new Map();
+  const solve = (i, w, mode) => {
+    if (i === flat.length && w === words.length) return [];
+    if (i === flat.length || w === words.length) return null;
+    const key = (i * 64 + w) * 3 + mode;
+    if (memo.has(key)) return memo.get(key);
+    let out = null;
+    let end = i + 1;
+    while (end < flat.length && !cuts.has(end)) end++;
+    for (let j = Math.min(end, i + words[w].length); j > i && !out; j--) {
+      const piece = flat.slice(i, j), how = shortening(piece, words[w]);
+      if (!how) continue;
+      /* a piece of two letters, unless an initial or a convention, is written apart (ord_dt), not run into a word
+         (traders: trade + rs) */
+      if (piece.length < 3 && (how === "prefix" || how === "skeleton") && !((i === 0 || cuts.has(i)) && j === end)) continue;
+      const m = how === "initial" ? 1 : 2;
+      if (mode && mode !== m) continue;
+      const rest = solve(j, w + 1, j === end ? 0 : m);
+      if (rest) out = [piece, ...rest];
     }
-    out.set(t.id, { columns, mentions });
-  }
-  return out;
-}
-
-/**
- * A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. With
- * `files`, the folders end in the file itself (a folder opens to its subfolders and its files).
- */
-function columnPath(doc, dim, files = false) {
-  if (dim === "family") return [doc.family || "none"];
-  if (dim === "year") {
-    if (!doc.modified) return ["—"];
-    const d = new Date(doc.modified);
-    return [String(d.getFullYear()), `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`];
-  }
-  const parts = doc.path.split("/").slice(0, -1);
-  const folders = parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
-  return files ? [...folders, doc.path] : folders;
-}
-
-/**
- * The pivot table.
- * @param {{ levels: { name: string }[], terms: import("../../domain/glossary/glossary.js").Term[], uses: ReturnType<typeof termUses>, docs: any[],
- *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number, files?: boolean }} o
- */
-function pivotTable(o) {
-  const measure = o.measure || "docs", dim = o.dim || "folder", rowsOpen = o.rowsOpen || new Set(), colsOpen = o.colsOpen || new Set(), maxCols = o.maxCols ?? 12;
-  const depthOf = o.levels.length;
-  /* a document's weight for one term: 1 when it uses the term (docs), its columns naming it (columns), 1 when it mentions it */
-  const weightOf = (u) => {
-    const w = new Map();
-    if (measure === "columns") for (const [d, n] of u.columns) w.set(d, n);
-    else if (measure === "mentions") for (const d of u.mentions) w.set(d, 1);
-    else { for (const d of u.columns.keys()) w.set(d, 1); for (const d of u.mentions) w.set(d, 1); }
-    return w;
+    memo.set(key, out);
+    return out;
   };
-  const termWeights = new Map(o.terms.map((t) => [t.id, weightOf(o.uses.get(t.id) || { columns: new Map(), mentions: new Set() })]));
-  /* a row's documents: the union of its terms' (a document once, at its largest weight; columns add up) */
-  const rowWeights = (terms) => {
-    const w = new Map();
-    for (const t of terms) for (const [d, n] of termWeights.get(t.id)) w.set(d, measure === "columns" ? (w.get(d) || 0) + n : Math.max(w.get(d) || 0, n));
-    return w;
-  };
-
-  /* the rows: the layers' groups in the dictionary's order (as first met), then the terms, as far as they are open */
-  const rows = [];
-  const walk = (prefix, terms, depth) => {
-    if (depth >= depthOf || terms.every((t) => (t.path[depth] || "") === "")) {
-      for (const t of terms.filter((x) => (x.path[depth] || "") === "" || depth >= depthOf)) rows.push({ key: "t:" + t.id, depth, label: t.name, term: t.id, terms: [t], kids: false, open: false });
-      if (depth >= depthOf) return;
+  const pieces = solve(0, 0, 0);
+  if (!pieces) return null;
+  const hows = pieces.map((p, k) => shortening(p, words[k]));
+  if (hows.every((h) => h === "initial")) return { kind: "initialism", pieces, cover: flat.length / whole.length };
+  /* pieces run together in one segment hold a skeleton or a convention (custno, clmno), not only prefixes and words:
+     holi + day, date + add are words */
+  let from = 0, run = [];
+  for (let k = 0; k <= pieces.length; k++) {
+    if (k === pieces.length || cuts.has(from)) {
+      if (run.length >= 2 && run.every((h) => h === "prefix" || h === "word")) return null;
+      run = [];
     }
-    const groups = new Map();
-    for (const t of terms) { const g = t.path[depth] || ""; if (!g) continue; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
-    for (const [g, ts] of groups) {
-      const key = [...prefix, g].join("\u0000"), open = rowsOpen.has(key);
-      rows.push({ key, depth, label: g, level: o.levels[depth] ? o.levels[depth].name : "", terms: ts, kids: true, open });
-      if (open) walk([...prefix, g], ts, depth + 1);
-    }
-  };
-  walk([], o.terms, 0);
-
-  /* the columns: the dimension's top values by their totals over every term, the open ones with their children */
-  const all = rowWeights(o.terms);
-  const paths = new Map();
-  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim, o.files));
-  const totals = new Map();
-  for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
-  /* each column's children, from the documents' paths once (a path's steps are keys of their own: folder/sub) */
-  const children = new Map();
-  for (const p of paths.values()) for (let i = 0; i < p.length; i++) { const parent = i ? p[i - 1] : ""; if (!children.has(parent)) children.set(parent, new Set()); children.get(parent).add(p[i]); }
-  const kidsOf = (parent) => [...(children.get(parent) || [])];
-  const label = (k) => (dim === "folder" ? k.split("/").pop() : k);
-  const cols = [];
-  const top = kidsOf("").sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
-  const shown = top.slice(0, maxCols), rest = top.slice(maxCols);
-  const addCol = (k, depth) => {
-    const open = colsOpen.has(k), kids = children.has(k);
-    cols.push({ key: k, depth, label: label(k), kids, open });
-    if (open && kids) for (const c of kidsOf(k).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
-  };
-  for (const k of shown) addCol(k, 0);
-  if (rest.length) cols.push({ key: "\u0001rest", depth: 0, label: "", rest: rest.length, keys: rest, kids: false, open: false });
-  const restSet = new Set(rest);
-
-  /* the cells: a row's documents counted under each column (a column is its documents whose path passes through it) */
-  const fill = (w) => {
-    const values = new Map();
-    let total = 0;
-    for (const [d, n] of w) {
-      total += n;
-      const p = paths.get(d) || columnPath(o.docs[d], dim, o.files);
-      for (const k of p) values.set(k, (values.get(k) || 0) + n);
-      if (restSet.has(p[0])) values.set("\u0001rest", (values.get("\u0001rest") || 0) + n);
-    }
-    return { values, total };
-  };
-  for (const r of rows) Object.assign(r, fill(rowWeights(r.terms)));
-  const grand = fill(all);
-  let max = 0;
-  for (const r of rows) for (const c of cols) max = Math.max(max, r.values.get(c.key) || 0);
-  return { rows, cols, total: grand, max, measure, dim };
-}
-
-/**
- * The documents of one cell: the row's terms' documents under the column (null for every column), most used first.
- * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string, files?: boolean }} o
- * @param {{ terms: { id: number }[] }} row
- * @param {{ key: string, keys?: string[] } | null} col
- */
-function pivotCell(o, row, col) {
-  const docs = new Map(), add = (d, n) => docs.set(d, (docs.get(d) || 0) + n);
-  for (const term of row.terms) {
-    const u = o.uses.get(term.id);
-    if (!u) continue;
-    if (o.measure !== "mentions") for (const [d, n] of u.columns) add(d, n);
-    if (o.measure !== "columns") for (const d of u.mentions) add(d, 0.5);
+    if (k < pieces.length) { if (hows[k] !== "initial") run.push(hows[k]); from += pieces[k].length; }
   }
-  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder", o.files); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
-  return [...docs].filter(([d]) => under(d)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
+  return { kind: "abbreviation", pieces, cover: flat.length / whole.length };
 }
 
-// Masking by what a value is: a value the dictionary's sensitive terms name (a customer's name in a column the
-// dictionary calls 고객명) is masked wherever it is shown or exported, not only in its column.
-// - `maskValue` keeps a value's first character and its length, every other letter or digit a dot: 김민수 → 김••,
-//   010-1234-5678 → 0••-••••-••••. The length is kept so the places marked in a snippet stay where they were.
-// - `masker` finds every occurrence of the values in a text (case aside) and masks it. Values shorter than two
-//   characters are masked in their own column only: in running text they would mask every such letter.
-
-const MASK_DOT = "•";
-
-/** A value masked: its first character kept, every other letter or digit a dot, its length kept. */
-function maskValue(v) {
-  const s = String(v ?? "");
-  let first = true, out = "";
-  for (const ch of s) {
-    if (/[\p{L}\p{N}]/u.test(ch)) { out += first ? ch : MASK_DOT; first = false; }
-    else out += ch;
-  }
-  return out;
+/** Whether `form` is `word` inflected (orders, ordered, ordering), or `word` is `form` inflected. */
+function inflects(form, word) {
+  const [short, long] = form.length <= word.length ? [form, word] : [word, form];
+  if (!long.startsWith(short.replace(/e$/, ""))) return false;
+  const rest = long.slice(short.length), restE = long.slice(short.replace(/e$/, "").length);
+  return INFLECTIONS.includes(rest) || INFLECTIONS.includes(restE) || (short.endsWith("y") && /^(ies|ied)$/.test(long.slice(short.length - 1)));
 }
 
 /**
- * Masks the values wherever they occur in a text: each as its own type and rule say when given (a Map of value to
- * `{ encType, rule }`, masked by `maskOf`), else by `maskValue`.
- * @param {Iterable<string> | Map<string, { encType: string, rule: string }>} values
- * @param {(v: string, encType: string, rule: string) => string} [maskOf]
- * @returns {{ size: number, text: (s: string) => string, has: (v: string) => boolean }}
+ * How many edits a word of the folder is from a word of a name, as a typo of it: 1, or 2 for a word of nine letters or
+ * more; -1 when it is not a typo (shorter than five letters, another first letter, an inflection, the word itself, too
+ * far).
+ * @param {string} form lower case
+ * @param {string} word lower case
  */
-function masker(values, maskOf) {
-  const set = new Set(), how = new Map();
-  for (const item of values) {
-    const [v, info] = Array.isArray(item) ? item : [item, null];
-    const t = String(v ?? "").trim().toLowerCase();
-    if (!t) continue;
-    set.add(t);
-    if (info && maskOf) how.set(t, info);
-  }
-  const long = [...set].filter((v) => [...v].length >= 2).sort((a, b) => b.length - a.length);
-  const re = long.length ? new RegExp(long.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu") : null;
-  return {
-    size: set.size,
-    text: (s) => (re && s ? String(s).replace(re, (m) => { const info = how.get(m.toLowerCase()); return info ? maskOf(m, info.encType, info.rule) : maskValue(m); }) : String(s ?? "")),
-    has: (v) => set.has(String(v ?? "").trim().toLowerCase()),
-  };
-}
-
-// A sensitive value masked as its type and rule say, as metchurial's UDF is told to (`udf(col, enc_type, rule)`).
-// Here the page masks it itself, each masked letter or digit a dot, the value's length and separators kept:
-// - a rule: `BACK<n>` the last n letters and digits, `FRONT<n>` the first n, `ALL` every one;
-// - else by its type: 주민번호 and 외국인번호 the last 7 (900101-1••••••), 계좌번호 the last 6, 여권번호 and 전화번호 the
-//   last 4, 운전자번호 the last 6, 이메일 its local part but the first letter (k••@corp.com), 이름 all but the first
-//   letter, 주소 all after its first two words;
-// - a type the page does not know: all but the first letter.
-
-
-const MASK = "•";
-const isUnit = (ch) => /[\p{L}\p{N}]/u.test(ch);
-
-/* masks the letters and digits at the positions `pick` chooses, counted among letters and digits only */
-const maskUnits = (s, pick) => {
-  const chars = [...s], n = chars.filter(isUnit).length;
-  let k = 0;
-  return chars.map((ch) => (isUnit(ch) ? (pick(k++, n) ? MASK : ch) : ch)).join("");
-};
-
-const BY_TYPE = {
-  주민번호: "BACK7", 외국인번호: "BACK7", 주민등록번호: "BACK7", 계좌번호: "BACK6", 여권번호: "BACK4", 운전자번호: "BACK6", 운전면허번호: "BACK6", 전화번호: "BACK4", 휴대폰번호: "BACK4",
-  SSN: "BACK4", RRN: "BACK7", ACCOUNT: "BACK6", PHONE: "BACK4", PASSPORT: "BACK4", TAX: "BACK4",
-};
-
-/**
- * @param {string} value
- * @param {string} [encType]
- * @param {string} [rule]
- */
-function maskByRule(value, encType = "", rule = "") {
-  const s = String(value ?? "");
-  const r = String(rule || BY_TYPE[encType] || BY_TYPE[String(encType).toUpperCase()] || "").toUpperCase();
-  let m = /^BACK(\d+)$/.exec(r);
-  if (m) { const k = Number(m[1]); return maskUnits(s, (i, n) => i >= n - k); }
-  m = /^FRONT(\d+)$/.exec(r);
-  if (m) { const k = Number(m[1]); return maskUnits(s, (i) => i < k); }
-  if (r === "ALL") return maskUnits(s, () => true);
-  if (/^(이메일|EMAIL|E-MAIL)$/i.test(encType) && s.includes("@")) { const at = s.indexOf("@"); return maskValue(s.slice(0, at)) + s.slice(at); }
-  if (/^(주소|ADDRESS|ADDR)$/i.test(encType)) {
-    const words = s.split(/(\s+)/);
-    let seen = 0;
-    return words.map((w) => (/\s/.test(w) || !w ? w : seen++ < 2 ? w : maskUnits(w, () => true))).join("");
-  }
-  return maskValue(s);
-}
-
-// Sensitive values known by their form, wherever they are written: a 주민번호 in a Word paragraph is as sensitive as
-// one in the column a sensitive file names.
-// - `FORMS`: each kind's pattern, and the enc_type names that mean it (as companies write them: 주민번호, 주민등록번호,
-//   RRN; 이메일, EMAIL; …). Account numbers have no form of their own and are known by their columns only.
-// - `formMasker(encTypes)`: the kinds the sensitive file lists are found in running text and masked by their type.
-// - `formOf(values)`: the kind most of a column's values have, for columns that look sensitive but no entry names.
-
-
-const FORMS = [
-  { kind: "주민번호", names: ["주민번호", "주민등록번호", "RRN", "RRNO", "JUMIN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[1-4]\d{6}(?![\d-])/g },
-  { kind: "외국인번호", names: ["외국인번호", "외국인등록번호", "FRN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[5-8]\d{6}(?![\d-])/g },
-  { kind: "이메일", names: ["이메일", "메일", "EMAIL", "E-MAIL", "MAIL"], re: /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
-  { kind: "전화번호", names: ["전화번호", "휴대폰번호", "휴대전화", "연락처", "PHONE", "MOBILE", "TEL"], re: /(?<![\d-])(?:01[016789]-?\d{3,4}-?\d{4}|0(?:2|[3-6][1-5])-\d{3,4}-\d{4})(?![\d-])/g },
-  { kind: "여권번호", names: ["여권번호", "PASSPORT"], re: /(?<![A-Z\d])[MSRODG]\d{8}(?![A-Z\d])|(?<![A-Z\d])[MSRODG]\d{3}[A-Z]\d{4}(?![A-Z\d])/g },
-  { kind: "운전자번호", names: ["운전자번호", "운전면허번호", "면허번호", "DRIVER", "LICENSE"], re: /(?<![\d-])\d{2}-\d{2}-\d{6}-\d{2}(?![\d-])/g },
-  { kind: "SSN", names: ["SSN"], re: /(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])/g },
-];
-const KIND_OF = new Map(FORMS.flatMap((f) => f.names.map((n) => [n.toUpperCase(), f])));
-
-/** The form an enc_type names, or null when it has none (an account number, a name). */
-const formFor = (encType) => KIND_OF.get(String(encType || "").trim().toUpperCase()) || null;
-
-/**
- * The values of the kinds the given enc_types name, found in running text and masked by their type.
- * @param {Iterable<string>} encTypes
- * @returns {{ kinds: string[], text: (s: string) => string }}
- */
-function formMasker(encTypes) {
-  const forms = [...new Set([...encTypes].map(formFor).filter(Boolean))];
-  return {
-    kinds: forms.map((f) => f.kind),
-    text: (s) => {
-      let out = String(s ?? "");
-      for (const f of forms) out = out.replace(f.re, (m) => maskByRule(m, f.kind, ""));
-      return out;
-    },
-  };
+function typoEdits(form, word) {
+  if (form === word || form.length < 5 || word.length < 5 || form[0] !== word[0]) return -1;
+  if (!/^[a-z]+$/.test(form) || !/^[a-z]+$/.test(word) || inflects(form, word)) return -1;
+  /* a change only in the last two letters makes another form of the word, as often as a slip: complain, complainant
+     and complaint; treat, treats and treaty; reinsured and reinsurer. The last two swapped (ordre) are a slip */
+  let p = 0;
+  while (p < form.length && p < word.length && form[p] === word[p]) p++;
+  if (p >= word.length - 2 && !(form.length === word.length && form.slice(-2) === word.slice(-2).split("").reverse().join(""))) return -1;
+  const allowed = word.length >= 9 ? 2 : 1;
+  const d = editDistance(form, word, allowed);
+  return d <= allowed ? d : -1;
 }
 
 /**
- * The kind most of a column's values have: at least three values, and four in five of them; null when none.
- * @param {string[]} values
- * @returns {{ kind: string, share: number, sample: string } | null}
+ * How far a Hangul word is from a Hangul name, as a typo of it, in letters (jamo; the letters people mix up half):
+ * as many syllables, three or more, the last the same, and at most one letter; -1 otherwise.
+ * @param {string} form
+ * @param {string} name without spaces
  */
-function formOf(values) {
-  const vs = values.map((v) => String(v ?? "").trim()).filter(Boolean);
-  if (vs.length < 3) return null;
-  let best = null;
-  for (const f of FORMS) {
-    const whole = new RegExp("^(?:" + f.re.source + ")$");
-    const hits = vs.filter((v) => whole.test(v));
-    const share = hits.length / vs.length;
-    if (share >= 0.8 && (!best || share > best.share)) best = { kind: f.kind, share, sample: hits[0] };
-  }
-  return best;
+function koreanTypo(form, name) {
+  if (form === name || !/^[가-힣]{3,}$/.test(form) || !/^[가-힣]{3,}$/.test(name) || form.length !== name.length) return -1;
+  /* the last syllable kept: a compound's last is its class (사고일, 사고월: a day, a month), another word when it changes */
+  if (form[form.length - 1] !== name[name.length - 1]) return -1;
+  const a = jamoOf(form), b = jamoOf(name);
+  if (a.length < 5) return -1;
+  const d = jamoDistance(a, b, 1);
+  return d > 0 && d <= 1 ? d : -1;
 }
 
-// The company's governance files, as metchurial reads them (its docs/reshape/README.md), read the same way here:
-// - **sensitive**: the sensitive columns, `server, catalog, schema, table, column, enc_type, rule`. `column` is
-//   required; `*` is any column of its table; a dotted column (`MYSCHEMA.TBACCT.RRNO`) fills the empty parts.
-// A file is given as JSON (text opening with `[` or `{`) or as CSV with a header row.
-// A column is sensitive wherever it is read, matched by its name alone: case, `_` and `-` don't count. The entry that
-// agrees best with the column's table gives its `enc_type` and `rule`. A column one letter off a sensitive name (four
-// Latin letters or digits or more) is near it, and masked too: what is meant to be hidden is not shown by a typo; a
-// Hangul syllable apart is another word, not a typo. Strictly, an entry matches only where its table agrees too.
-
-
-/** A name as entries compare it: case, `_`, `-`, quotes, backticks and brackets aside. */
-const keyOfName = (s) => String(s ?? "").trim().replace(/^[`"[]|[`"\]]$/g, "").toLowerCase().replace(/[_\-\s]/g, "");
-
-/* a CSV or TSV text's rows as objects keyed by their header, quotes understood */
-function csvRows(text) {
-  const lines = [];
-  let row = [], cell = "", q = false;
-  const sep = text.split("\n", 1)[0].includes("\t") ? "\t" : ",";
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
-    if (c === '"') q = true;
-    else if (c === sep) { row.push(cell); cell = ""; }
-    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); lines.push(row); row = []; cell = ""; }
-    else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); lines.push(row); }
-  const rows = lines.filter((r) => r.some((x) => x.trim()));
-  if (!rows.length) return [];
-  const head = rows[0].map((h) => h.trim().toLowerCase());
-  return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
-}
-
-/**
- * A governance file's rows, from JSON or CSV, each an object with lower-case keys.
- * @param {string} text
- * @returns {Record<string, any>[]}
- */
-function registryRows(text) {
-  const t = String(text ?? "").replace(/^﻿/, "").trim();
-  if (!t) return [];
-  if (t[0] === "[" || t[0] === "{") {
-    const v = JSON.parse(t), list = Array.isArray(v) ? v : [v];
-    return list.filter((x) => x && typeof x === "object").map((x) => Object.fromEntries(Object.entries(x).map(([k, val]) => [k.toLowerCase(), val])));
-  }
-  return csvRows(t);
-}
-
-const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
-
-/**
- * @typedef {{ server: string, catalog: string, schema: string, table: string, column: string, encType: string, rule: string }} SensitiveEntry
- * @param {string} text
- * @returns {{ entries: SensitiveEntry[], skipped: number }}
- */
-function readSensitive(text) {
-  const rows = registryRows(text);
-  const entries = [];
-  let skipped = 0;
-  for (const r of rows) {
-    const parts = str(r.column).split(".").filter(Boolean);
-    if (!parts.length) { skipped++; continue; }
-    const column = parts.pop();
-    /* a dotted column fills the parts the entry leaves empty, from the table back */
-    const table = str(r.table) || parts.pop() || "", schema = str(r.schema) || parts.pop() || "", catalog = str(r.catalog) || parts.pop() || "";
-    entries.push({ server: str(r.server), catalog, schema, table, column, encType: str(r.enc_type ?? r.enctype), rule: str(r.rule) });
-  }
-  return { entries, skipped };
-}
-
-/* the names a name is one deletion from: the index a near name is looked up by (a symmetric deletion index) */
-const deletions = (k) => { const out = [k]; for (let i = 0; i < k.length; i++) out.push(k.slice(0, i) + k.slice(i + 1)); return out; };
-
-/**
- * The entries indexed for matching columns.
- * @param {SensitiveEntry[]} entries
- * @param {{ known?: Iterable<string> }} [o] names known as columns of their own (CUST_NO is not a typo of CUST_NM)
- */
-function sensitiveIndex(entries, o = {}) {
-  const byName = new Map(), byDeletion = new Map(), anyOf = new Map();
-  /* names known as columns of their own (the IT meta's standards): never a typo of a sensitive one */
-  const known = new Set([...(o.known || [])].map(keyOfName));
-  for (const e of entries) {
-    if (e.column === "*") { const t = keyOfName(e.table); if (!anyOf.has(t)) anyOf.set(t, []); anyOf.get(t).push(e); continue; }
-    const k = keyOfName(e.column);
-    if (!k) continue;
-    if (!byName.has(k)) {
-      byName.set(k, []);
-      if (k.length >= 4) for (const d of deletions(k)) { if (!byDeletion.has(d)) byDeletion.set(d, new Set()); byDeletion.get(d).add(k); }
-    }
-    byName.get(k).push(e);
-  }
-  return { size: entries.length, byName, byDeletion, anyOf, known };
-}
-
-/* how well an entry agrees with where a column is: its table most, then its schema, catalog and server */
-const agreement = (e, at) => {
-  let s = 0;
-  const same = (a, b) => a && b && keyOfName(a) === keyOfName(b);
-  if (e.table) { if ((at.tables || []).some((t) => same(e.table, t))) s += 8; else if ((at.tables || []).length) s -= 8; }
-  if (same(e.schema, at.schema)) s += 4;
-  if (same(e.catalog, at.catalog) || same(e.server, at.server)) s += 2;
-  return s;
-};
-
-/**
- * The entry a column gets, and how it was matched; null when it is not sensitive.
- * @param {ReturnType<typeof sensitiveIndex>} index
- * @param {string} column
- * @param {{ tables?: string[], schema?: string, catalog?: string, server?: string }} [at] where the column is: the names
- *   its table goes by (a file's, a sheet's, a table's title), and for a query's table its schema
- * @param {{ strict?: boolean }} [o]
- * @returns {{ entry: SensitiveEntry, how: "name" | "near" | "table" } | null}
- */
-function matchColumn(index, column, at = {}, o = {}) {
-  const k = keyOfName(column);
-  if (!k || !index.size) return null;
-  const pick = (list, how) => {
-    let best = null, score = -Infinity;
-    for (const e of list) {
-      const s = agreement(e, at);
-      /* strictly, an entry naming a table matches only there; one naming none matches anywhere */
-      if (o.strict && e.table && s < 8) continue;
-      if (s > score) { best = e; score = s; }
-    }
-    return best ? { entry: best, how } : null;
-  };
-  const exact = index.byName.get(k);
-  if (exact) { const r = pick(exact, "name"); if (r) return r; }
-  /* every column of a table an entry names with `*` */
-  for (const t of at.tables || []) { const any = index.anyOf.get(keyOfName(t)); if (any) return { entry: any[0], how: "table" }; }
-  /* near names are for identifiers written in Latin letters (rrmo for rrno): a Hangul syllable apart is another word
-     (주문번호 is not 주민번호) */
-  if (k.length >= 4 && /^[a-z0-9]+$/.test(k) && !(index.known && index.known.has(k))) {
-    const near = new Set();
-    for (const d of deletions(k)) for (const n of index.byDeletion.get(d) || []) if (n !== k && editDistance(n, k, 1) <= 1) near.add(n);
-    const list = [...near].flatMap((n) => index.byName.get(n));
-    if (list.length) return pick(list, "near");
-  }
-  return null;
-}
-
-// Who may see what: values the dictionary marks sensitive, masked where shown. Other modules import from here only.
-
-// What is sensitive in the folder, as the company's registry says (domain/privacy's index, after metchurial): the
-// sensitive file, the IT meta's standards and the business terms' names they carry, and the columns marked in the page;
-// a column matched by name, near name or strictly, with the entry's enc_type and rule. The business dictionary does
-// not say what is sensitive: the IT meta does.
-// Every value in a sensitive column is a sensitive value, masked wherever it is shown or exported, by its column's
-// type and rule.
-
-
-/**
- * The names a table goes by, where its columns are matched: its file's name (without its extension), its sheet, its
- * title; a query's table by its own name, with its schema.
- * @returns {{ tables: string[], schema?: string }}
- */
-function placeOfTable(doc, t) {
-  if (t.sql) { const parts = String(t.title).split("."); return { tables: [parts[parts.length - 1]], ...(parts.length > 1 ? { schema: parts[parts.length - 2] } : {}) }; }
-  /* an extract of a database table (application/schema) goes by that table's name too, in its schema */
-  return { tables: [doc.name.replace(/\.[^.]+$/, ""), t.sheet, t.title, t.db && t.db.table].filter(Boolean), ...(t.db && t.db.schema ? { schema: t.db.schema } : {}) };
-}
-
-/**
- * @param {{ name: string, tables?: { columns: { name: string }[], rows: any[][], sheet?: string, title?: string, sql?: boolean }[] }[]} docs
- * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean}} [registry]
- * @returns {{ values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
- */
-function sensitiveOf(docs, registry = {}) {
-  const values = new Map(), matches = [], suspects = [];
-  const ix = registry.index && registry.index.size ? registry.index : null;
-  docs.forEach((d, i) => {
-    (d.tables || []).forEach((t, k) => {
-      const at = placeOfTable(d, t);
-      t.columns.forEach((c, j) => {
-        let m = null;
-        const r = ix ? matchColumn(ix, c.name, at, { strict: registry.strict }) : null;
-        if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry };
-        if (!m) {
-          /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
-          const f = formOf((t.rows || []).slice(0, 200).map((r) => r[j]));
-          if (f) suspects.push({ doc: i, table: k, col: j, header: c.name, ...f, place: at });
-          return;
-        }
-        matches.push({ doc: i, table: k, col: j, header: c.name, ...m });
-        for (const r of t.rows || []) { const v = String(r[j] ?? "").trim(); if (v && !values.has(v)) values.set(v, { encType: m.encType, rule: m.rule }); }
-      });
-    });
-  });
-  return { values, columns: matches.length, matches, suspects };
-}
-
-/**
- * Suspects as entries of a sensitive file, to be added to it: each column by its table (its database table when it is
- * an extract of one) and the kind its values have.
- * @param {ReturnType<typeof sensitiveOf>["suspects"]} suspects
- */
-function suspectEntries(suspects) {
-  const seen = new Set(), out = [];
-  for (const s of suspects) {
-    const table = s.place.tables[s.place.tables.length - 1] || "", key = [s.place.schema, table, s.header, s.kind].join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ ...(s.place.schema ? { schema: s.place.schema } : {}), table, column: s.header, enc_type: s.kind });
-  }
-  return out;
-}
-
-/**
- * What the folder's queries expose: each output column whose lineage comes from a sensitive column (the final
- * projection a query returns, as metchurial's reshape sees it).
- * @param {{ path: string, sql?: { lineage: { statement: number, target: string, columns: { name: string, from: string[] }[] }[] } }[]} docs
- * @param {(column: string, at: { tables: string[], schema?: string }) => { encType: string, rule: string } | null} ruleOf
- * @returns {{ doc: number, statement: number, target: string, output: string, from: string, encType: string, rule: string }[]}
- */
-function queryExposures(docs, ruleOf) {
-  const out = [];
-  docs.forEach((d, i) => {
-    if (!d.sql) return;
-    for (const l of d.sql.lineage || []) {
-      for (const c of l.columns) {
-        for (const f of c.from) {
-          const parts = f.split("."), col = parts.pop(), table = parts.pop() || "", schema = parts.pop() || "";
-          if (!col || col === "*") continue;
-          const r = ruleOf(col, { tables: table && table !== "?" ? [table] : [], ...(schema ? { schema } : {}) });
-          if (r) out.push({ doc: i, statement: l.statement, target: l.target, output: c.name, from: f, encType: r.encType, rule: r.rule });
-        }
-      }
-    }
-  });
-  return out;
-}
-
-/**
- * Entries of the sensitive file that name a column their table does not have in the company's schema: stale, or
- * misspelt.
- * @param {{ table: string, schema: string, column: string }[]} entries
- * @param {{ find: (name: string) => { columns: { name: string }[] }[] } | null} schema
- * @param {(s: string) => string} key how names are compared
- */
-function staleEntries(entries, schema, key) {
-  if (!schema) return [];
-  return entries.filter((e) => {
-    if (!e.table || e.column === "*") return false;
-    const ts = schema.find(e.schema ? e.schema + "." + e.table : e.table);
-    return ts.length > 0 && !ts.some((t) => t.columns.some((c) => key(c.name) === key(e.column)));
-  });
-}
+// Inferred mentions: the forms a term may be written in that its dictionary does not list, and whether a place is the
+// term, apart from the exact names. Other modules import from here only.
 
 // Many vectors seen along their main directions, fast enough for thousands: the rows of a flat array (n rows of k),
 // each scaled to length 1 (so that what shows is their angles, as a cosine sees them), centred, and projected on their
@@ -8896,6 +8615,1354 @@ function linkEdges(docs) {
 
 // How much a term says about a document (TF-IDF), and which documents are related (cosine similarity, and their own
 // links), and the latent space of their words (LSA). Other modules import from here only.
+
+// Masking by what a value is: a value the dictionary's sensitive terms name (a customer's name in a column the
+// dictionary calls 고객명) is masked wherever it is shown or exported, not only in its column.
+// - `maskValue` keeps a value's first character and its length, every other letter or digit a dot: 김민수 → 김••,
+//   010-1234-5678 → 0••-••••-••••. The length is kept so the places marked in a snippet stay where they were.
+// - `masker` finds every occurrence of the values in a text (case aside) and masks it. Values shorter than two
+//   characters are masked in their own column only: in running text they would mask every such letter.
+
+const MASK_DOT = "•";
+
+/** A value masked: its first character kept, every other letter or digit a dot, its length kept. */
+function maskValue(v) {
+  const s = String(v ?? "");
+  let first = true, out = "";
+  for (const ch of s) {
+    if (/[\p{L}\p{N}]/u.test(ch)) { out += first ? ch : MASK_DOT; first = false; }
+    else out += ch;
+  }
+  return out;
+}
+
+/**
+ * Masks the values wherever they occur in a text: each as its own type and rule say when given (a Map of value to
+ * `{ encType, rule }`, masked by `maskOf`), else by `maskValue`.
+ * @param {Iterable<string> | Map<string, { encType: string, rule: string }>} values
+ * @param {(v: string, encType: string, rule: string) => string} [maskOf]
+ * @returns {{ size: number, text: (s: string) => string, has: (v: string) => boolean }}
+ */
+function masker(values, maskOf) {
+  const set = new Set(), how = new Map();
+  for (const item of values) {
+    const [v, info] = Array.isArray(item) ? item : [item, null];
+    const t = String(v ?? "").trim().toLowerCase();
+    if (!t) continue;
+    set.add(t);
+    if (info && maskOf) how.set(t, info);
+  }
+  const long = [...set].filter((v) => [...v].length >= 2).sort((a, b) => b.length - a.length);
+  const re = long.length ? new RegExp(long.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "giu") : null;
+  return {
+    size: set.size,
+    text: (s) => (re && s ? String(s).replace(re, (m) => { const info = how.get(m.toLowerCase()); return info ? maskOf(m, info.encType, info.rule) : maskValue(m); }) : String(s ?? "")),
+    has: (v) => set.has(String(v ?? "").trim().toLowerCase()),
+  };
+}
+
+// A sensitive value masked as its type and rule say, as metchurial's UDF is told to (`udf(col, enc_type, rule)`).
+// Here the page masks it itself, each masked letter or digit a dot, the value's length and separators kept:
+// - a rule: `BACK<n>` the last n letters and digits, `FRONT<n>` the first n, `ALL` every one;
+// - else by its type: 주민번호 and 외국인번호 the last 7 (900101-1••••••), 계좌번호 the last 6, 여권번호 and 전화번호 the
+//   last 4, 운전자번호 the last 6, 이메일 its local part but the first letter (k••@corp.com), 이름 all but the first
+//   letter, 주소 all after its first two words;
+// - a type the page does not know: all but the first letter.
+
+
+const MASK = "•";
+const isUnit = (ch) => /[\p{L}\p{N}]/u.test(ch);
+
+/* masks the letters and digits at the positions `pick` chooses, counted among letters and digits only */
+const maskUnits = (s, pick) => {
+  const chars = [...s], n = chars.filter(isUnit).length;
+  let k = 0;
+  return chars.map((ch) => (isUnit(ch) ? (pick(k++, n) ? MASK : ch) : ch)).join("");
+};
+
+const BY_TYPE = {
+  주민번호: "BACK7", 외국인번호: "BACK7", 주민등록번호: "BACK7", 계좌번호: "BACK6", 여권번호: "BACK4", 운전자번호: "BACK6", 운전면허번호: "BACK6", 전화번호: "BACK4", 휴대폰번호: "BACK4",
+  SSN: "BACK4", RRN: "BACK7", ACCOUNT: "BACK6", PHONE: "BACK4", PASSPORT: "BACK4", TAX: "BACK4",
+};
+
+/**
+ * @param {string} value
+ * @param {string} [encType]
+ * @param {string} [rule]
+ */
+function maskByRule(value, encType = "", rule = "") {
+  const s = String(value ?? "");
+  const r = String(rule || BY_TYPE[encType] || BY_TYPE[String(encType).toUpperCase()] || "").toUpperCase();
+  let m = /^BACK(\d+)$/.exec(r);
+  if (m) { const k = Number(m[1]); return maskUnits(s, (i, n) => i >= n - k); }
+  m = /^FRONT(\d+)$/.exec(r);
+  if (m) { const k = Number(m[1]); return maskUnits(s, (i) => i < k); }
+  if (r === "ALL") return maskUnits(s, () => true);
+  if (/^(이메일|EMAIL|E-MAIL)$/i.test(encType) && s.includes("@")) { const at = s.indexOf("@"); return maskValue(s.slice(0, at)) + s.slice(at); }
+  if (/^(주소|ADDRESS|ADDR)$/i.test(encType)) {
+    const words = s.split(/(\s+)/);
+    let seen = 0;
+    return words.map((w) => (/\s/.test(w) || !w ? w : seen++ < 2 ? w : maskUnits(w, () => true))).join("");
+  }
+  return maskValue(s);
+}
+
+// Sensitive values known by their form, wherever they are written: a 주민번호 in a Word paragraph is as sensitive as
+// one in the column a sensitive file names.
+// - `FORMS`: each kind's pattern, and the enc_type names that mean it (as companies write them: 주민번호, 주민등록번호,
+//   RRN; 이메일, EMAIL; …). Account numbers have no form of their own and are known by their columns only.
+// - `formMasker(encTypes)`: the kinds the sensitive file lists are found in running text and masked by their type.
+// - `formOf(values)`: the kind most of a column's values have, for columns that look sensitive but no entry names.
+
+
+const FORMS = [
+  { kind: "주민번호", names: ["주민번호", "주민등록번호", "RRN", "RRNO", "JUMIN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[1-4]\d{6}(?![\d-])/g },
+  { kind: "외국인번호", names: ["외국인번호", "외국인등록번호", "FRN"], re: /(?<![\d-])\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-?[5-8]\d{6}(?![\d-])/g },
+  { kind: "이메일", names: ["이메일", "메일", "EMAIL", "E-MAIL", "MAIL"], re: /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
+  { kind: "전화번호", names: ["전화번호", "휴대폰번호", "휴대전화", "연락처", "PHONE", "MOBILE", "TEL"], re: /(?<![\d-])(?:01[016789]-?\d{3,4}-?\d{4}|0(?:2|[3-6][1-5])-\d{3,4}-\d{4})(?![\d-])/g },
+  { kind: "여권번호", names: ["여권번호", "PASSPORT"], re: /(?<![A-Z\d])[MSRODG]\d{8}(?![A-Z\d])|(?<![A-Z\d])[MSRODG]\d{3}[A-Z]\d{4}(?![A-Z\d])/g },
+  { kind: "운전자번호", names: ["운전자번호", "운전면허번호", "면허번호", "DRIVER", "LICENSE"], re: /(?<![\d-])\d{2}-\d{2}-\d{6}-\d{2}(?![\d-])/g },
+  { kind: "SSN", names: ["SSN"], re: /(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])/g },
+];
+const KIND_OF = new Map(FORMS.flatMap((f) => f.names.map((n) => [n.toUpperCase(), f])));
+
+/** The form an enc_type names, or null when it has none (an account number, a name). */
+const formFor = (encType) => KIND_OF.get(String(encType || "").trim().toUpperCase()) || null;
+
+/**
+ * The values of the kinds the given enc_types name, found in running text and masked by their type.
+ * @param {Iterable<string>} encTypes
+ * @returns {{ kinds: string[], text: (s: string) => string }}
+ */
+function formMasker(encTypes) {
+  const forms = [...new Set([...encTypes].map(formFor).filter(Boolean))];
+  return {
+    kinds: forms.map((f) => f.kind),
+    text: (s) => {
+      let out = String(s ?? "");
+      for (const f of forms) out = out.replace(f.re, (m) => maskByRule(m, f.kind, ""));
+      return out;
+    },
+  };
+}
+
+/**
+ * The kind most of a column's values have: at least three values, and four in five of them; null when none.
+ * @param {string[]} values
+ * @returns {{ kind: string, share: number, sample: string } | null}
+ */
+function formOf(values) {
+  const vs = values.map((v) => String(v ?? "").trim()).filter(Boolean);
+  if (vs.length < 3) return null;
+  let best = null;
+  for (const f of FORMS) {
+    const whole = new RegExp("^(?:" + f.re.source + ")$");
+    const hits = vs.filter((v) => whole.test(v));
+    const share = hits.length / vs.length;
+    if (share >= 0.8 && (!best || share > best.share)) best = { kind: f.kind, share, sample: hits[0] };
+  }
+  return best;
+}
+
+// The company's governance files, as metchurial reads them (its docs/reshape/README.md), read the same way here:
+// - **sensitive**: the sensitive columns, `server, catalog, schema, table, column, enc_type, rule`. `column` is
+//   required; `*` is any column of its table; a dotted column (`MYSCHEMA.TBACCT.RRNO`) fills the empty parts.
+// A file is given as JSON (text opening with `[` or `{`) or as CSV with a header row.
+// A column is sensitive wherever it is read, matched by its name alone: case, `_` and `-` don't count. The entry that
+// agrees best with the column's table gives its `enc_type` and `rule`. A column one letter off a sensitive name (four
+// Latin letters or digits or more) is near it, and masked too: what is meant to be hidden is not shown by a typo; a
+// Hangul syllable apart is another word, not a typo. Strictly, an entry matches only where its table agrees too.
+
+
+/** A name as entries compare it: case, `_`, `-`, quotes, backticks and brackets aside. */
+const keyOfName = (s) => String(s ?? "").trim().replace(/^[`"[]|[`"\]]$/g, "").toLowerCase().replace(/[_\-\s]/g, "");
+
+/* a CSV or TSV text's rows as objects keyed by their header, quotes understood */
+function csvRows(text) {
+  const lines = [];
+  let row = [], cell = "", q = false;
+  const sep = text.split("\n", 1)[0].includes("\t") ? "\t" : ",";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
+    if (c === '"') q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); lines.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); lines.push(row); }
+  const rows = lines.filter((r) => r.some((x) => x.trim()));
+  if (!rows.length) return [];
+  const head = rows[0].map((h) => h.trim().toLowerCase());
+  return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
+
+/**
+ * A governance file's rows, from JSON or CSV, each an object with lower-case keys.
+ * @param {string} text
+ * @returns {Record<string, any>[]}
+ */
+function registryRows(text) {
+  const t = String(text ?? "").replace(/^﻿/, "").trim();
+  if (!t) return [];
+  if (t[0] === "[" || t[0] === "{") {
+    const v = JSON.parse(t), list = Array.isArray(v) ? v : [v];
+    return list.filter((x) => x && typeof x === "object").map((x) => Object.fromEntries(Object.entries(x).map(([k, val]) => [k.toLowerCase(), val])));
+  }
+  return csvRows(t);
+}
+
+const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
+
+/**
+ * @typedef {{ server: string, catalog: string, schema: string, table: string, column: string, encType: string, rule: string }} SensitiveEntry
+ * @param {string} text
+ * @returns {{ entries: SensitiveEntry[], skipped: number }}
+ */
+function readSensitive(text) {
+  const rows = registryRows(text);
+  const entries = [];
+  let skipped = 0;
+  for (const r of rows) {
+    const parts = str(r.column).split(".").filter(Boolean);
+    if (!parts.length) { skipped++; continue; }
+    const column = parts.pop();
+    /* a dotted column fills the parts the entry leaves empty, from the table back */
+    const table = str(r.table) || parts.pop() || "", schema = str(r.schema) || parts.pop() || "", catalog = str(r.catalog) || parts.pop() || "";
+    entries.push({ server: str(r.server), catalog, schema, table, column, encType: str(r.enc_type ?? r.enctype), rule: str(r.rule) });
+  }
+  return { entries, skipped };
+}
+
+/* the names a name is one deletion from: the index a near name is looked up by (a symmetric deletion index) */
+const deletions = (k) => { const out = [k]; for (let i = 0; i < k.length; i++) out.push(k.slice(0, i) + k.slice(i + 1)); return out; };
+
+/**
+ * The entries indexed for matching columns.
+ * @param {SensitiveEntry[]} entries
+ * @param {{ known?: Iterable<string> }} [o] names known as columns of their own (CUST_NO is not a typo of CUST_NM)
+ */
+function sensitiveIndex(entries, o = {}) {
+  const byName = new Map(), byDeletion = new Map(), anyOf = new Map();
+  /* names known as columns of their own (the IT meta's standards): never a typo of a sensitive one */
+  const known = new Set([...(o.known || [])].map(keyOfName));
+  for (const e of entries) {
+    if (e.column === "*") { const t = keyOfName(e.table); if (!anyOf.has(t)) anyOf.set(t, []); anyOf.get(t).push(e); continue; }
+    const k = keyOfName(e.column);
+    if (!k) continue;
+    if (!byName.has(k)) {
+      byName.set(k, []);
+      if (k.length >= 4) for (const d of deletions(k)) { if (!byDeletion.has(d)) byDeletion.set(d, new Set()); byDeletion.get(d).add(k); }
+    }
+    byName.get(k).push(e);
+  }
+  return { size: entries.length, byName, byDeletion, anyOf, known };
+}
+
+/* how well an entry agrees with where a column is: its table most, then its schema, catalog and server */
+const agreement = (e, at) => {
+  let s = 0;
+  const same = (a, b) => a && b && keyOfName(a) === keyOfName(b);
+  if (e.table) { if ((at.tables || []).some((t) => same(e.table, t))) s += 8; else if ((at.tables || []).length) s -= 8; }
+  if (same(e.schema, at.schema)) s += 4;
+  if (same(e.catalog, at.catalog) || same(e.server, at.server)) s += 2;
+  return s;
+};
+
+/**
+ * The entry a column gets, and how it was matched; null when it is not sensitive.
+ * @param {ReturnType<typeof sensitiveIndex>} index
+ * @param {string} column
+ * @param {{ tables?: string[], schema?: string, catalog?: string, server?: string }} [at] where the column is: the names
+ *   its table goes by (a file's, a sheet's, a table's title), and for a query's table its schema
+ * @param {{ strict?: boolean }} [o]
+ * @returns {{ entry: SensitiveEntry, how: "name" | "near" | "table" } | null}
+ */
+function matchColumn(index, column, at = {}, o = {}) {
+  const k = keyOfName(column);
+  if (!k || !index.size) return null;
+  const pick = (list, how) => {
+    let best = null, score = -Infinity;
+    for (const e of list) {
+      const s = agreement(e, at);
+      /* strictly, an entry naming a table matches only there; one naming none matches anywhere */
+      if (o.strict && e.table && s < 8) continue;
+      if (s > score) { best = e; score = s; }
+    }
+    return best ? { entry: best, how } : null;
+  };
+  const exact = index.byName.get(k);
+  if (exact) { const r = pick(exact, "name"); if (r) return r; }
+  /* every column of a table an entry names with `*` */
+  for (const t of at.tables || []) { const any = index.anyOf.get(keyOfName(t)); if (any) return { entry: any[0], how: "table" }; }
+  /* near names are for identifiers written in Latin letters (rrmo for rrno): a Hangul syllable apart is another word
+     (주문번호 is not 주민번호) */
+  if (k.length >= 4 && /^[a-z0-9]+$/.test(k) && !(index.known && index.known.has(k))) {
+    const near = new Set();
+    for (const d of deletions(k)) for (const n of index.byDeletion.get(d) || []) if (n !== k && editDistance(n, k, 1) <= 1) near.add(n);
+    const list = [...near].flatMap((n) => index.byName.get(n));
+    if (list.length) return pick(list, "near");
+  }
+  return null;
+}
+
+// Who may see what: values the dictionary marks sensitive, masked where shown. Other modules import from here only.
+
+// The semantic bridge (#136): each business term linked to the standard columns (IT meta) it is. A link is proposed
+// by signals, each from 0 to 1, fused as independent evidence (1 − Π(1 − s)), and explained by the signals that made it:
+// - name: a name of the term (its name, 한글명, synonyms) is the standard's logical name, spaces aside (1);
+// - the logical name begun by a name of the term (고객등급 of 고객등급코드: a term for a coded column) (0.6);
+// - spelling: the nearest of them to the logical name, by letters (jamo for Hangul), only when nearly the same: in
+//   Hangul a syllable apart is another word (주민번호 is not 주문번호), so spelling alone never makes a link (0.45 at most);
+// - words: a name cut into the standard words (고객번호 → 고객 + 번호) and joined by their abbreviations (CUST_NO): the
+//   physical name itself (0.9); the physical name but for a last part of its domain (CUST_GRD for CUST_GRD_CD) (0.75);
+//   else the share of its parts it has (0.6 at most);
+// - meaning: how near the term's names and the logical name sit in the folder's space of meaning (LSA), when a folder is
+//   open (0.5 at most);
+// - context: the values of a folder's column the term names, found in a column the standard names (0.8 at most).
+// Links under MIN_LINK are left out; a term keeps its three best. A link is sure when it is at SURE_LINK or more and
+// the next is well below it, or when it alone names the standard exactly: 부서명 is the standard 부서명, while 부서,
+// which only begins it, is its neighbour (in Korean a compound begun by another term's name is the rule, not a doubt).
+
+
+const MIN_LINK = 0.5, SURE_LINK = 0.9;
+/* a link whose term names the standard's logical name exactly */
+const exact = (l) => !!l && l.signals.some((s) => s.name === "name" && s.score === 1);
+/* sure: at SURE_LINK or more, and the next well below it or not an exact name when this one is */
+const sureOver = (top, next, gap) => !!top && top.score >= SURE_LINK && (!next || next.score < top.score - gap || (exact(top) && !exact(next)));
+
+/* the parts a name is cut into, by the standard words, longest first; a part no word is stays a part of its own */
+function cutWords(name, words) {
+  /* the longest word first, however the list came */
+  if (words.some((w, i) => i && normalName(w.word).length > normalName(words[i - 1].word).length)) words = [...words].sort((a, b) => normalName(b.word).length - normalName(a.word).length);
+  const s = normalName(name), parts = [];
+  let i = 0;
+  while (i < s.length) {
+    const w = words.find((x) => s.startsWith(normalName(x.word), i));
+    if (w) { parts.push(w); i += normalName(w.word).length; }
+    else { parts.push({ word: s[i], abbr: "" }); i++; }
+  }
+  /* a run of letters no word is: one unknown part */
+  return parts.reduce((out, p) => { const last = out[out.length - 1]; if (!p.abbr && last && !last.abbr) last.word += p.word; else out.push({ ...p }); return out; }, []);
+}
+
+/* 1 − distance ÷ length, of two names cut to jamo; 0 when the lengths alone keep it below `floor` (the distance is at
+   least the difference in length), so most pairs of a dictionary and a schema are not measured at all */
+const closeJamo = (ja, jb, floor) => {
+  const n = Math.max(ja.length, jb.length);
+  if (!n || 1 - Math.abs(ja.length - jb.length) / n < floor) return 0;
+  return 1 - jamoDistance(ja, jb, n) / n;
+};
+
+/**
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @param {{ columns: import("../../domain/meta/meta.js").StandardColumn[], words: { word: string, abbr: string }[] }} meta
+ * @param {{ docs?: { tables?: { columns: { name: string }[], rows: any[][] }[] }[], meaning?: (a: string[], b: string) => number }} [ctx]
+ * @returns {{ term: any, links: { column: any, score: number, signals: { name: string, score: number, why: string }[] }[], sure: boolean }[]}
+ */
+function proposeBridge(terms, meta, ctx = {}) {
+  /* the folder's columns' values, by the name heading them: for the context signal */
+  const valuesBy = new Map();
+  for (const d of ctx.docs || []) for (const t of d.tables || []) t.columns.forEach((c, j) => {
+    const k = keyOfName(c.name);
+    if (!k || !t.rows || !t.rows.length) return;
+    if (!valuesBy.has(k)) valuesBy.set(k, new Set());
+    for (const r of t.rows) { const v = String(r[j] ?? "").trim(); if (v) valuesBy.get(k).add(v); }
+  });
+  const overlap = (a, b) => { if (!a || !b || !a.size || !b.size) return 0; let n = 0; for (const v of a) if (b.has(v)) n++; return n / Math.min(a.size, b.size); };
+  /* each column's logical name, normalised and cut to jamo once, not once for each term */
+  const logicalOf = new Map(meta.columns.map((c) => { const k = c.logical ? normalName(c.logical) : ""; return [c, { key: k, jamo: k ? jamoOf(k) : null }]; }));
+  return terms.map((term) => {
+    /* the term's own names, not those of a standard it was given */
+    const names = termNames({ ...term, standard: [] }), keys = new Set(names.map(normalName));
+    const nameKeys = names.map((n) => { const k = normalName(n); return { n, k, jamo: k ? jamoOf(k) : null }; });
+    /* the term's values in the folder: every column its names head */
+    const mine = new Set();
+    for (const n of names) for (const v of valuesBy.get(keyOfName(n)) || []) mine.add(v);
+    const cut = names.map((n) => cutWords(n, meta.words || [])).filter((p) => p.every((x) => x.abbr) && p.length);
+    const links = [];
+    for (const c of meta.columns) {
+      const signals = [];
+      const lg = logicalOf.get(c);
+      if (c.logical && keys.has(lg.key)) signals.push({ name: "name", score: 1, why: c.logical });
+      else if (c.logical) {
+        const begun = nameKeys.find((x) => x.k.length >= 2 && lg.key.startsWith(x.k) && lg.key.length - x.k.length <= 2);
+        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun.n} ⊂ ${c.logical}` });
+        else if (lg.key) {
+          let best = 0, by = "";
+          for (const x of nameKeys) { if (!x.k) continue; const s = x.k === lg.key ? 1 : closeJamo(x.jamo, lg.jamo, 0.85); if (s > best) { best = s; by = x.n; } }
+          if (best >= 0.85) signals.push({ name: "spelling", score: Math.min(0.45, (best - 0.8) * 3), why: `${by} ≈ ${c.logical}` });
+        }
+      }
+      const phys = c.physical.toUpperCase().split(/[_\s]+/).filter(Boolean);
+      let words = 0, wordsWhy = "";
+      for (const p of cut) {
+        const joined = p.map((x) => x.abbr).join("_");
+        if (keyOfName(joined) === keyOfName(c.physical)) { words = 0.9; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + "); break; }
+        /* the physical name but for its last part, a domain's (CD, NM, NO, DT, AMT, …): a term for a coded column */
+        if (phys.length > 1 && keyOfName(joined) === keyOfName(phys.slice(0, -1).join("_")) && 0.75 > words) { words = 0.75; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + ") + " + " + phys[phys.length - 1]; continue; }
+        const mineParts = new Set(joined.split("_")), share = phys.filter((x) => mineParts.has(x)).length / Math.max(phys.length, mineParts.size);
+        if (share * 0.6 > words) { words = share * 0.6; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + ") + " ~ " + c.physical; }
+      }
+      if (words >= 0.3) signals.push({ name: "words", score: words, why: wordsWhy });
+      if (ctx.meaning && c.logical) { const m = ctx.meaning(names, c.logical); if (m > 0.3) signals.push({ name: "meaning", score: Math.min(0.5, m * 0.5), why: m.toFixed(2) }); }
+      const ov = overlap(mine, valuesBy.get(keyOfName(c.physical)) || (c.logical ? valuesBy.get(keyOfName(c.logical)) : null));
+      if (ov >= 0.3) signals.push({ name: "context", score: Math.min(0.8, ov), why: `${Math.round(ov * 100)}%` });
+      if (!signals.length) continue;
+      const score = 1 - signals.reduce((p, s) => p * (1 - s.score), 1);
+      if (score >= MIN_LINK) links.push({ column: c, score, signals });
+    }
+    links.sort((a, b) => b.score - a.score || (a.column.physical < b.column.physical ? -1 : 1));
+    const top = links.slice(0, 3);
+    return { term, links: top, sure: sureOver(top[0], top[1], 0.2) };
+  });
+}
+
+/**
+ * The role a standard column plays for its business term: the key (a code, a number, an identifier), the label (a
+ * name), or a value. 부서 is DEPT_CD as its key and DEPT_NM as its label.
+ * @param {{ physical: string, domain?: string }} c
+ * @returns {"key" | "label" | "value"}
+ */
+function roleOf(c) {
+  const p = String(c.physical || "").toUpperCase(), d = String(c.domain || "");
+  if (/(_CD|_NO|_ID|_KEY|_SN|_SEQ)$/.test(p) || /코드|번호|식별/.test(d)) return "key";
+  if (/(_NM|_NAME)$/.test(p) || /^명$|이름|명칭/.test(d)) return "label";
+  return "value";
+}
+
+/**
+ * The IT meta as the source of truth, the business terms left-joined to it: every standard column, with at most one
+ * term. A term may be several standards (its key and its label). Each standard's candidates are the terms that proposed
+ * it (proposeBridge), best first; its term is the person's choice (kept by the standard's physical name: a term's key,
+ * or "" for none), else the best candidate where it is sure (SURE_LINK or more, the next well below or, the best naming
+ * the standard exactly, the next not), else none: to be
+ * chosen when it has candidates.
+ * @param {ReturnType<typeof proposeBridge>} bridge
+ * @param {import("../../domain/meta/meta.js").StandardColumn[]} columns
+ * @param {Record<string, string>} [choices] by physical name
+ * @param {(t: any) => string} [keyOf] a term's key in the choices
+ * @param {(key: string) => any} [termOf] a term by its key, for a choice no proposal made
+ */
+function assignStandards(bridge, columns, choices = {}, keyOf = (t) => String(t.record ?? t.name), termOf = () => null) {
+  const cands = new Map();
+  for (const b of bridge) for (const l of b.links) {
+    const k = l.column.physical.toUpperCase();
+    if (!cands.has(k)) cands.set(k, []);
+    cands.get(k).push({ term: b.term, score: l.score, signals: l.signals });
+  }
+  return columns.map((column) => {
+    const candidates = (cands.get(column.physical.toUpperCase()) || []).sort((a, b) => b.score - a.score), role = roleOf(column);
+    const chosen = choices[column.physical];
+    if (chosen === "") return { column, term: null, how: "none", declined: true, candidates, role };
+    if (chosen) {
+      const c = candidates.find((x) => keyOf(x.term) === chosen), t = c ? c.term : termOf(chosen);
+      if (t) return { column, term: t, how: "chosen", link: c || null, candidates, role };
+    }
+    const [top, next] = candidates;
+    if (sureOver(top, next, 0.15)) return { column, term: top.term, how: "sure", link: top, candidates, role };
+    return { column, term: null, how: candidates.length ? "ask" : "none", candidates, role };
+  });
+}
+
+/**
+ * Where a term and its standard disagree on the type.
+ * @param {any} term
+ * @param {import("../../domain/meta/meta.js").StandardColumn} column
+ * @param {(t: string) => string} kindOf a type's kind (domain/glossary's typeKind)
+ */
+function bridgeIssues(term, column, kindOf) {
+  const out = [];
+  const tk = kindOf(term.type), ck = kindOf(column.type);
+  if (tk && ck && tk !== ck) out.push({ what: "type", term: term.type, column: column.type + (column.length !== null && column.length !== undefined ? `(${column.length}${column.scale !== null && column.scale !== undefined ? "," + column.scale : ""})` : "") });
+  return out;
+}
+
+// The schema measured against the IT meta (#135): each database column against the standard column its physical name
+// is, and each standard column with where it is used across the servers.
+// - standard: the name is a standard's, its type, length and scale as the standard says (a length the schema gives
+//   for a type the standard gives none, such as DATE or INTEGER, is not a difference);
+// - deviates: the name is a standard's, but its type, length or scale differ;
+// - non-standard: no standard is named so; one spelt the same but for `_` and case (MBL_TELNO for MBL_TEL_NO), or
+//   whose logical name is the column's description in the DDL (REMARKS: the Korean name of the English one, by the
+//   company's convention), is given as near it.
+
+
+const exactKey = (s) => String(s || "").trim().toUpperCase();
+
+/**
+ * @param {{ tables: { server: string, schema: string, table: string, columns: { name: string, type: string, length: number | null, scale: number | null }[] }[] }} schema
+ * @param {{ columns: import("../../domain/meta/meta.js").StandardColumn[] }} meta
+ */
+function conformance(schema, meta) {
+  const exact = new Map(meta.columns.map((c) => [exactKey(c.physical), c])), loose = new Map(meta.columns.map((c) => [keyOfName(c.physical), c]));
+  const byLogical = new Map(meta.columns.filter((c) => c.logical).map((c) => [keyOfName(c.logical), c]));
+  const columns = [], uses = new Map();
+  for (const t of schema.tables) {
+    for (const c of t.columns) {
+      const std = exact.get(exactKey(c.name));
+      let status = "nonstandard", diffs = [], near = null;
+      if (std) {
+        if (std.type && c.type && std.type !== exactKey(c.type)) diffs.push({ what: "type", standard: std.type, actual: exactKey(c.type) });
+        if (std.length !== null && c.length !== null && std.length !== c.length) diffs.push({ what: "length", standard: std.length, actual: c.length });
+        if (std.scale !== null && c.scale !== null && std.scale !== c.scale) diffs.push({ what: "scale", standard: std.scale, actual: c.scale });
+        status = diffs.length ? "deviates" : "standard";
+        if (!uses.has(std.physical)) uses.set(std.physical, []);
+        uses.get(std.physical).push({ server: t.server, schema: t.schema, table: t.table, status });
+      } else near = loose.get(keyOfName(c.name)) || (c.remarks ? byLogical.get(keyOfName(c.remarks)) : null) || null;
+      columns.push({ server: t.server, schema: t.schema, table: t.table, column: c.name, remarks: c.remarks || "", type: c.type, length: c.length, scale: c.scale, status, standard: std || null, diffs, near, nearBy: near ? (loose.get(keyOfName(c.name)) === near ? "name" : "remarks") : "" });
+    }
+  }
+  const count = (s) => columns.filter((c) => c.status === s).length;
+  return { columns, uses, standard: count("standard"), deviates: count("deviates"), nonstandard: count("nonstandard"), unused: meta.columns.filter((c) => !uses.has(c.physical)) };
+}
+
+// The company's data as an Apache Ossie semantic model (core spec 0.1.1), read from the IT meta, the source of truth:
+// - datasets: the tables of the schema (SYSCAT), each by its server, schema and name;
+// - fields: each column, its label the column's description in the DDL (REMARKS, its Korean name) or its standard's
+//   logical name; through its standard (as named, or near), the business term it is, with its names as synonyms and
+//   its definition, its role (key, label, value), and whether it is personal data under which rule;
+// - relationships: where a table holds a key standard whose home is another table of the same server (the table whose
+//   primary key, KEYSEQ, is that standard alone), the table points to it; a join the folder's queries make between
+//   two tables of the schema confirms one, or adds one;
+// - metrics: the business terms' formulas, and the aggregates the folder's queries compute.
+// What is written is what the page read; nothing is invented.
+
+
+/* a name for the model: lower case, its underscores kept (CUST_NO is cust_no), anything else between words an underscore */
+const modelIdent = (s) => String(s || "").trim().toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
+const modelQuoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+const typeOf = (c) => (c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "");
+
+/**
+ * @param {{
+ *   name: string,
+ *   schema: { tables: { server: string, schema: string, table: string, columns: { name: string, type: string, length: number | null, scale: number | null, remarks?: string, key?: number }[] }[] },
+ *   standards: { column: any, term: any, role: string }[],
+ *   conformance: { columns: { server: string, schema: string, table: string, column: string, status: string, standard: any, near: any }[] } | null,
+ *   terms?: any[],
+ *   docs?: { path: string, sql?: { joins: { on: [string, string][] }[], aggregates: { fn: string, over: string, as: string }[] } }[],
+ * }} o
+ */
+function semanticModel(o) {
+  const tables = o.schema.tables, byStd = new Map(o.standards.map((r) => [r.column.physical.toUpperCase(), r]));
+  const confOf = new Map((o.conformance ? o.conformance.columns : []).map((c) => [[c.server, c.schema, c.table, c.column].join("|"), c]));
+  /* a dataset a table, named by its schema and table, its server added where two servers have the same */
+  const twice = new Set(), seen = new Set();
+  for (const t of tables) { const k = keyOfName(t.schema + "." + t.table); if (seen.has(k)) twice.add(k); seen.add(k); }
+  const dsName = (t) => modelIdent((twice.has(keyOfName(t.schema + "." + t.table)) ? t.server + "_" : "") + t.schema + "_" + t.table);
+  const tableKey = (t) => [t.server, t.schema, t.table].join("|");
+  /* a column's standard, as named or near, and its row (term, role) */
+  const standardOf = (t, c) => { const k = confOf.get([t.server, t.schema, t.table, c.name].join("|")); const std = k ? k.standard || k.near : null; return { k, std, row: std ? byStd.get(std.physical.toUpperCase()) || null : null }; };
+  let named = 0;
+  const datasets = tables.map((t) => {
+    const fields = t.columns.map((c) => {
+      const { k, std, row } = standardOf(t, c), term = row && row.term;
+      const field = { name: modelIdent(c.name), expression: { dialects: [{ dialect: "ANSI_SQL", expression: modelQuoted(c.name) }] }, label: c.remarks || (std && std.logical) || c.name };
+      if (/^(DATE|TIMESTAMP|TIME)/i.test(c.type || "")) field.dimension = { is_time: true };
+      const notes = [];
+      if (term) {
+        named++;
+        field.description = term.korean || term.name;
+        notes.push(`Term ${term.name}${term.path && term.path.length ? " (" + term.path.join(" > ") + ")" : ""}${row.role !== "value" ? ", its " + row.role : ""}`);
+        if (term.about) notes.push(term.about);
+      }
+      if (std && std.sensitive) notes.push(`Personal data${std.encType ? " (" + std.encType + (std.rule ? ", " + std.rule : "") + ")" : ""}: mask it as the company's rule says; do not return it unmasked.`);
+      const synonyms = [...new Set([...(term ? termNames({ ...term, standard: [] }) : []), ...(std ? [std.physical, std.logical] : []), c.remarks].filter(Boolean))];
+      if (notes.length || synonyms.length) field.ai_context = { ...(notes.length ? { instructions: notes.join("; ") } : {}), ...(synonyms.length ? { synonyms } : {}) };
+      const ext = { type: typeOf(c) || null, ...(c.remarks ? { remarks: c.remarks } : {}), ...(c.key ? { primary_key: c.key } : {}) };
+      if (std) Object.assign(ext, { standard: std.physical, conformance: k ? k.status : null, ...(k && k.near ? { near: k.near.physical } : {}) });
+      if (row) ext.role = row.role;
+      if (term) ext.term = term.name;
+      if (std && std.sensitive) ext.sensitive = { enc_type: std.encType || null, rule: std.rule || null };
+      field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify(ext) }];
+      return field;
+    });
+    const pk = t.columns.filter((c) => c.key).sort((a, b) => a.key - b.key).map((c) => c.name);
+    return {
+      name: dsName(t),
+      source: [t.server, t.schema, t.table].filter(Boolean).join("."),
+      ...(pk.length ? { primary_key: pk.map(modelIdent) } : {}),
+      description: `${t.schema}.${t.table} on ${t.server || "the server"}`,
+      fields,
+      custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ server: t.server, schema: t.schema, table: t.table }) }],
+    };
+  });
+  /* the relationships: key standards to their home tables, server by server */
+  const relationships = [], relKey = new Set();
+  const addRel = (from, to, fromCols, toCols, why, how) => {
+    const k = tableKey(from) + ">" + tableKey(to) + ":" + fromCols.join(",");
+    if (relKey.has(k)) return null;
+    relKey.add(k);
+    const r = { name: modelIdent(dsName(from) + "_" + dsName(to)), from: dsName(from), to: dsName(to), from_columns: fromCols.map(modelIdent), to_columns: toCols.map(modelIdent), ai_context: { instructions: why }, custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ how, confirmed_by: [] }) }] };
+    relationships.push(r);
+    return r;
+  };
+  const byServer = new Map();
+  for (const t of tables) { if (!byServer.has(t.server)) byServer.set(t.server, []); byServer.get(t.server).push(t); }
+  for (const ts of byServer.values()) {
+    for (const row of o.standards.filter((r) => r.role === "key")) {
+      const p = row.column.physical.toUpperCase();
+      const colOf = (t) => t.columns.find((c) => { const s = standardOf(t, c).std; return s && s.physical.toUpperCase() === p; });
+      const homes = ts.filter((t) => { const pk = t.columns.filter((c) => c.key); const c = colOf(t); return c && pk.length === 1 && pk[0] === c; });
+      if (homes.length !== 1) continue;
+      const home = homes[0], hc = colOf(home);
+      for (const t of ts) {
+        const c = t === home ? null : colOf(t);
+        if (c) addRel(t, home, [c.name], [hc.name], `${c.name} is the standard ${row.column.physical}${row.term ? " (" + row.term.name + ")" : ""}, the primary key of ${home.schema}.${home.table}.`, "key");
+      }
+    }
+  }
+  /* the folder's queries: their joins between tables of the schema confirm a relationship, or add one */
+  const tableByName = new Map();
+  for (const t of tables) { tableByName.set(keyOfName(t.schema + "." + t.table), t); if (!tableByName.has(keyOfName(t.table))) tableByName.set(keyOfName(t.table), t); }
+  const find = (qualified) => { const parts = String(qualified).split("."); const col = parts.pop(); const name = parts.slice(-2).join("."); return { t: tableByName.get(keyOfName(name)) || tableByName.get(keyOfName(parts[parts.length - 1] || "")), col }; };
+  const metricsFromQueries = [];
+  for (const d of o.docs || []) {
+    if (!d.sql) continue;
+    for (const j of d.sql.joins) for (const [l, r] of j.on) {
+      const a = find(l), b = find(r);
+      if (!a.t || !b.t || a.t === b.t) continue;
+      const hit = relationships.find((x) => (x.from === dsName(a.t) && x.to === dsName(b.t)) || (x.from === dsName(b.t) && x.to === dsName(a.t)));
+      const ext = (x) => JSON.parse(x.custom_extensions[0].data);
+      if (hit) { const e = ext(hit); if (!e.confirmed_by.includes(d.path)) e.confirmed_by.push(d.path); hit.custom_extensions[0].data = JSON.stringify(e); }
+      else { const nr = addRel(a.t, b.t, [a.col], [b.col], `Joined so in ${d.path}.`, "query"); if (nr) { const e = ext(nr); e.confirmed_by.push(d.path); nr.custom_extensions[0].data = JSON.stringify(e); } }
+    }
+    for (const a of d.sql.aggregates) {
+      const col = a.over ? a.over.split(".").pop() : "*", name = modelIdent(a.as || a.fn.toLowerCase() + "_" + col);
+      if (metricsFromQueries.some((m) => m.name === name)) continue;
+      metricsFromQueries.push({ name, expression: { dialects: [{ dialect: "ANSI_SQL", expression: `${a.fn}(${col === "*" ? "*" : modelQuoted(col)})` }] }, description: `${a.fn} over ${a.over || "*"}, in ${d.path}` });
+    }
+  }
+  const metrics = (o.terms || []).filter((t) => t.formula).map((t) => ({
+    name: modelIdent(t.name),
+    expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
+    description: (t.korean || t.name) + (t.about ? ": " + t.about : ""),
+    ai_context: { instructions: "The business dictionary's formula, in its terms' names.", synonyms: termNames({ ...t, standard: [] }) },
+  }));
+  const allMetrics = [...metrics, ...metricsFromQueries.filter((m) => !metrics.some((x) => x.name === m.name))];
+  return {
+    semantic_model: [{
+      name: modelIdent(o.name || "company"),
+      description: "The company's tables as the IT meta defines them, their columns named by the business dictionary.",
+      ai_context: { instructions: "Built by fuzzydocs from the schema (SYSCAT), the IT meta (the standard columns: types, personal data) and the business dictionary joined to it; a field's synonyms are its term's names." },
+      datasets,
+      ...(relationships.length ? { relationships } : {}),
+      ...(allMetrics.length ? { metrics: allMetrics } : {}),
+    }],
+    stats: { datasets: datasets.length, fields: datasets.reduce((n, d) => n + d.fields.length, 0), named, relationships: relationships.length, metrics: allMetrics.length },
+  };
+}
+
+// The semantic layer: the bridge between the business dictionary and the IT meta, and the schema measured against
+// the meta. Other modules import from here only.
+
+// A term's inferred mentions: the places in the folder that write it in a form its dictionary does not list (an
+// initialism, an abbreviation, a standard abbreviation, a typo; domain/inferred), where the context says it is the term.
+// They are the exact names' second tier: never counted with them, never lighting a document or joining the bridge or
+// the pivot. A form is confirmed by adding it to the term's synonyms, after which it is an exact name.
+//
+// Found for one term at a time, when its page is opened, and kept for the folder and the dictionary:
+// 1. the forms, from the index's vocabulary (its words grouped once by their first letter, and Hangul words by their
+//    last syllable too) and the folder's column headers, never by reading every text for every name;
+// 2. the places of each form: its documents from the index's postings (the most frequent first, MAX_DOCS of them),
+//    and in each the first places it is written, found with indexOf and checked as a whole word;
+// 3. each place's context (domain/inferred's placeContext): the passage's meaning, the term's own names near, the names
+//    of its subject's terms near; for a column, its siblings and its values' kind. A typo's place needs the term's name
+//    in its document, and is another term's when the typo corrected writes that term's longer name there;
+// 4. the confidence of each form, from its kind and its best place; shown from INFERRED_SHOW.
+
+
+/** How many forms are looked for in the text, the strongest first; how many documents of each; places in each. */
+const MAX_FORMS = 30, MAX_DOCS = 6, PLACES_PER_DOC = 2;
+/** The characters either side of a place read as its passage, and shown as its snippet. */
+const WINDOW = 300, SNIPPET = 80;
+/** The characters either side of a place read as its section: where the term's own name counts as near it. */
+const SECTION = 3000;
+/** The kinds of form in the order they are looked into, and the one a form found two ways is said to be. */
+const KIND_RANK = { standard: 0, initialism: 1, abbreviation: 2, truncation: 3, typo: 4 };
+
+/* the index's words by their first letter, and Hangul words by their last syllable, made once for an index */
+const vocabMade = new WeakMap();
+function vocabularyOf(index) {
+  let v = vocabMade.get(index);
+  if (v) return v;
+  const byFirst = new Map(), byLast = new Map();
+  const put = (m, k, w) => { const list = m.get(k); if (list) list.push(w); else m.set(k, [w]); };
+  for (const w of index.df.keys()) {
+    const c = w.charCodeAt(0);
+    const latin = c >= 97 && c <= 122, hangul = c >= 0xac00 && c <= 0xd7a3;
+    if (!latin && !hangul) continue;
+    put(byFirst, w[0], w);
+    const e = w.charCodeAt(w.length - 1);
+    if (hangul && e >= 0xac00 && e <= 0xd7a3) put(byLast, w[w.length - 1], w);
+  }
+  v = { byFirst, byLast };
+  vocabMade.set(index, v);
+  return v;
+}
+
+/* the dictionary's names, each to the terms it names; its terms by subject, with their names' patterns */
+const namesMade = new WeakMap();
+function dictionaryOf(terms) {
+  let made = namesMade.get(terms);
+  if (made) return made;
+  const byName = new Map(), bySubject = new Map();
+  for (const t of terms) {
+    for (const n of termNames(t)) { const k = normalName(n); if (!byName.has(k)) byName.set(k, new Set()); byName.get(k).add(t.id); }
+    const s = t.path.join("\u0000");
+    if (!bySubject.has(s)) bySubject.set(s, []);
+    bySubject.get(s).push(t);
+  }
+  /* the names of several words, by each of their words: where a typo corrected makes another term's longer name */
+  const byWord = new Map();
+  for (const t of terms) for (const n of termNames(t)) {
+    const ws = nameWords(n);
+    if (ws.length < 2) continue;
+    /* the pattern made when first asked for: a dictionary has thousands of names, a page asks for a few */
+    const x = { id: t.id, name: n, pattern: null };
+    for (const w of new Set(ws)) { if (!byWord.has(w)) byWord.set(w, []); byWord.get(w).push(x); }
+  }
+  made = { byName, bySubject, byWord, byId: new Map(terms.map((t) => [t.id, t])), patterns: new Map() };
+  namesMade.set(terms, made);
+  return made;
+}
+/* a term's names as the index cuts them, each with its pattern: a passage's words are looked at first, its text only
+   when they hold every word of a name */
+const patternsOf = (dict, t) => {
+  if (!dict.patterns.has(t.id)) dict.patterns.set(t.id, termNames(t).filter((n) => normalName(n).length >= 2).map((n) => ({ words: termsOf(n), pattern: phrasePattern(n) })).filter((x) => x.pattern && x.words.length));
+  return dict.patterns.get(t.id);
+};
+const holds = (text, words, names) => names.some((x) => { if (!x.words.every((w) => words.has(w))) return false; x.pattern.lastIndex = 0; return x.pattern.test(text); });
+
+/* whether a passage, a word put back in it, writes the name of another term holding that word and longer than this
+   term's names */
+function longerName(dict, term, word, text, at, len) {
+  const from = Math.max(0, at - 60), fixed = text.slice(from, at) + word + text.slice(at + len, at + len + 60), pos = at - from;
+  for (const x of dict.byWord.get(word) || []) {
+    if (x.id === term.id) continue;
+    if (!x.pattern) x.pattern = phrasePattern(x.name);
+    x.pattern.lastIndex = 0;
+    for (let m = x.pattern.exec(fixed); m; m = x.pattern.exec(fixed)) if (m.index <= pos && m.index + m[0].length >= pos + word.length) return true;
+  }
+  return false;
+}
+
+/* whether a sorted list of documents holds one */
+const hasDoc = (list, d) => {
+  let lo = 0, hi = list.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (list[m] === d) return true; if (list[m] < d) lo = m + 1; else hi = m - 1; }
+  return false;
+};
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * The places a form is written in one document's text, at most `most`: [at, length] each. A token of the index is
+ * looked for as written in lower case, capitalised and in capitals (some only in capitals: `inCapitals`), and kept
+ * where it is a whole word; a phrase (a name with one word mistyped) by its pattern.
+ */
+function placesIn(text, cand, most) {
+  const out = [];
+  if (cand.phrase) {
+    const p = phrasePattern(cand.phrase);
+    if (!p) return out;
+    p.lastIndex = 0;
+    for (let m = p.exec(text); m && out.length < most; m = p.exec(text)) out.push([m.index, m[0].length]);
+    return out;
+  }
+  const token = cand.token, caps = inCapitals(cand);
+  if (!cand.sticky) cand.sticky = stickyOf(token, caps);
+  const sticky = cand.sticky;
+  if (!sticky) return out;
+  const variants = caps ? [token.toUpperCase()] : [...new Set([token, capital(token), token.toUpperCase()])];
+  for (const v of variants) {
+    let tries = 0;
+    for (let at = text.indexOf(v); at >= 0 && out.length < most * 4 && tries < 4000; at = text.indexOf(v, at + 1), tries++) {
+      const before = text.charCodeAt(at - 1);
+      if (before === 95) continue;
+      sticky.lastIndex = at;
+      const m = sticky.exec(text);
+      if (!m || text.charCodeAt(at + m[0].length) === 95) continue;
+      if (caps && token.length <= 3 && notTheForm(text, at, m[0].length)) continue;
+      if ((cand.kind === "truncation" || (cand.kind === "standard" && caps)) && !codeLike(text, at, m[0].length)) continue;
+      out.push([at, m[0].length]);
+    }
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, most);
+}
+/* the forms counted only where written in capitals, as codes are: an initialism (AR, never "ar" or "are"), a word cut
+   short (CUS, BRK, CMP: in lower case, set, act, pre and art are words), a standard abbreviation of one word (GIVE) */
+const inCapitals = (cand) => /^[a-z0-9]+$/.test(cand.token) && (cand.kind === "initialism" || cand.kind === "truncation" || cand.kind === "standard");
+/* where a few capitals are something else: a query's alias (HD.FIRST_NAME), the end of a path or a reference
+   (2009/138/EC), a person's initials after a date in a change log (2025-03-14 DL First version) */
+const notTheForm = (text, at, len) => /^\.[A-Za-z_]/.test(text.slice(at + len, at + len + 2)) || text[at - 1] === "/" || /\d{4}-\d{2}-\d{2}[ \t]+$/.test(text.slice(Math.max(0, at - 14), at));
+/* a word cut short is a code where it is the term: quoted ('CUS', "BRK"), a part of a reference (KM-CAT-2025), a
+   query's qualified column (L.CHNL); in running text (SRV records, MIT, a CON) it is an acronym of its own */
+const ALNUM = /[A-Za-z0-9]/;
+const codeLike = (text, at, len) => {
+  const before = text[at - 1] || "", after = text[at + len] || "";
+  return (/['"`]/.test(before) && /['"`]/.test(after)) || (before === "-" && ALNUM.test(text[at - 2] || "")) || (after === "-" && ALNUM.test(text[at + len + 1] || "")) || before === ".";
+};
+
+/**
+ * What a document defines an acronym as, written "the words (FORM)": the words before it whose initials spell it
+ * (content delivery network (CDN)), or "" when it defines none.
+ */
+function acronymDefined(text, form) {
+  const upper = form.toUpperCase();
+  for (let at = text.indexOf("(" + upper + ")"), tries = 0; at >= 0 && tries < 20; at = text.indexOf("(" + upper + ")", at + 1), tries++) {
+    const words = text.slice(Math.max(0, at - 120), at).split(/[^\p{L}\p{N}]+/u).filter(Boolean).filter((w) => !/^(of|and|the|for|a|an|to|in|on|or)$/i.test(w));
+    const tail = words.slice(-upper.length);
+    if (tail.length === upper.length && tail.map((w) => w[0].toUpperCase()).join("") === upper) return tail.join(" ");
+  }
+  return "";
+}
+
+/* a token checked where it is found: a whole word, in capitals as written when it must be */
+function stickyOf(token, caps) {
+  if (caps) return new RegExp(`(?<![\\p{L}\\p{N}])${token.toUpperCase()}s?(?![\\p{L}\\p{N}])`, "uy");
+  const p = phrasePattern(token);
+  return p ? new RegExp(p.source, p.flags.replace("g", "") + "y") : null;
+}
+
+/** A snippet of a place: the form marked, a few words either side, on one line. */
+function snippetAt(text, at, len) {
+  let from = Math.max(0, at - SNIPPET), to = Math.min(text.length, at + len + SNIPPET);
+  const sp = text.lastIndexOf(" ", at - SNIPPET / 2);
+  if (from > 0 && sp > from) from = sp + 1;
+  const ep = text.indexOf(" ", at + len + SNIPPET / 2);
+  if (to < text.length && ep > 0 && ep < to) to = ep;
+  const pre = (from > 0 ? "…" : "") + text.slice(from, at).replace(/\s+/g, " ");
+  const form = text.slice(at, at + len), post = text.slice(at + len, to).replace(/\s+/g, " ") + (to < text.length ? "…" : "");
+  return { text: pre + form + post, marks: [[pre.length, pre.length + form.length]] };
+}
+
+/**
+ * The forms a term may be written in, found in the index's words and the folder's columns: each with its kind, why it
+ * is one, and where to look (an index token, a phrase, column headers).
+ */
+function formsOf(term, corpus, ctx, dict) {
+  const index = corpus.index, df = index.df, vocab = vocabularyOf(index), n = index.n;
+  const names = termNames(term), own = new Set(names.map(normalName));
+  /* the names abbreviations and typos are made from: words, not codes, and not themselves a shortening of another */
+  const base = names.filter((x) => !/[_\d]/.test(x) && !names.some((y) => y !== x && abbreviationForm(x, y)));
+  const cands = new Map();
+  const taken = (key) => own.has(key) || dict.byName.has(key) || (ctx.dismissed && ctx.dismissed.has(key));
+  const add = (key, o) => {
+    if (!key || taken(key)) return null;
+    const was = cands.get(key);
+    if (was && KIND_RANK[was.kind] <= KIND_RANK[o.kind]) return was;
+    const c = { key, columns: was ? was.columns : [], ...o };
+    cands.set(key, c);
+    return c;
+  };
+  const rareDf = Math.max(2, Math.ceil(0.002 * n));
+  /* a typo is rare in the folder: in few documents, and in a fifth as many as the word it mistypes at most (spare is
+     no typo of share: it is written in too many documents) */
+  const rare = (v, word) => { const d = df.get(v) || 0, w = df.get(word) || 0; return d > 0 && d <= rareDf && d * 5 <= Math.max(w, 5); };
+  const columns = ctx.columns || new Map();
+  for (const name of base) {
+    const words = nameWords(name);
+    if (words.length) {
+      const whole = words.join("");
+      const ini = initialsOf(name);
+      for (const x of new Set([ini, initialsOf(name, true)])) if (x && (df.has(x) || columns.has(x))) add(x, { kind: "initialism", token: df.has(x) ? x : "", form: x.toUpperCase(), from: name, why: x.toUpperCase() });
+      /* abbreviations: the words of the first letter, their letters in the name's order */
+      for (const v of vocab.byFirst.get(words[0][0]) || []) {
+        if (v.length >= whole.length || v === ini || /\d/.test(v)) continue;
+        let j = 0;
+        for (let i = 0; i < v.length && j >= 0; i++) { const ch = v[i]; if (ch === "_" || ch === "-" || ch === "." || ch === "/") continue; j = whole.indexOf(ch, j); if (j >= 0) j++; }
+        if (j < 0) continue;
+        const a = abbreviationForm(v, name);
+        if (a) add(normalName(v), { kind: a.kind, token: v, form: v, from: name, why: a.pieces.join(" + ") });
+      }
+      /* typos of each word of five letters or more: a word alone, or the name with that word mistyped */
+      const raw = String(name).match(/[\p{L}\p{N}]+/gu) || [];
+      for (const w of new Set(words)) {
+        if (w.length < 5) continue;
+        for (const v of vocab.byFirst.get(w[0]) || []) {
+          if (Math.abs(v.length - w.length) > 2 || !rare(v, w)) continue;
+          const e = typoEdits(v, w);
+          if (e < 0) continue;
+          if (raw.length === 1) { add(normalName(v), { kind: "typo", token: v, word: w, form: v, from: name, why: `${w} → ${v}`, edits: e }); continue; }
+          const phrase = raw.map((x) => (x.toLowerCase() === w ? v : x)).join(" ");
+          const others = termsOf(phrase).filter((x) => x !== v);
+          add(normalName(phrase), { kind: "typo", token: "", phrase, others, typo: v, form: phrase.toLowerCase(), from: name, why: `${w} → ${v}`, edits: e });
+        }
+      }
+    }
+    /* Hangul: a typo of the whole name, as many syllables; its initial consonants */
+    const k = normalName(name);
+    if (/^[가-힣]{2,}$/.test(k)) {
+      for (const v of new Set([...(vocab.byFirst.get(k[0]) || []), ...(vocab.byLast.get(k[k.length - 1]) || [])])) {
+        if (v.length !== k.length || !rare(v, k)) continue;
+        const e = koreanTypo(v, k);
+        if (e >= 0) add(v, { kind: "typo", token: v, form: v, from: name, why: `${k} → ${v}`, edits: e });
+      }
+      if (k.length >= 3) { const cs = chosungOf(k); if (df.has(cs)) add(cs, { kind: "initialism", token: cs, form: cs, from: name, why: cs }); }
+    }
+  }
+  /* standard abbreviations: the term's 공통표준, and its names cut into the IT meta's standard words */
+  const standards = new Map();
+  if (term.commonStd && term.commonStd.abbr) standards.set(term.commonStd.abbr, "공통표준");
+  if (ctx.words && ctx.words.length) for (const name of base) {
+    const parts = cutWords(name, ctx.words);
+    if (parts.length && parts.every((p) => p.abbr)) standards.set(parts.map((p) => p.abbr).join("_"), parts.map((p) => `${p.word}=${p.abbr}`).join(" + "));
+  }
+  for (const [abbr, why] of standards) {
+    const token = abbr.toLowerCase(), key = normalName(abbr);
+    if (df.has(token) || columns.has(key)) add(key, { kind: "standard", token: df.has(token) ? token : "", form: abbr, from: term.name, why });
+  }
+  /* column headers: abbreviations and initialisms of a name (a misspelled header is the near names' section's) */
+  for (const [key, uses] of columns) {
+    if (taken(key)) continue;
+    const c = cands.get(key);
+    if (c && c.kind !== "typo") { c.columns = uses; continue; }
+    if (c) continue;
+    const header = uses[0].header;
+    for (const name of base) {
+      const a = nameWords(name).length && key[0] === nameWords(name)[0][0] ? abbreviationForm(header, name) : null;
+      if (a) { const x = add(key, { kind: a.kind, token: "", form: header, from: name, why: a.pieces.join(" + ") }); if (x) x.columns = uses; break; }
+    }
+  }
+  return [...cands.values()];
+}
+
+/**
+ * A term's inferred mentions: its forms put forward, each with its places, its context and a confidence.
+ * @param {import("../../domain/glossary/glossary.js").Term} term
+ * @param {any} corpus application/indexing's Corpus, built
+ * @param {{ terms: any[], columns?: Map<string, any[]>, words?: { word: string, abbr: string }[], dismissed?: Set<string>,
+ *   all?: boolean, show?: number }} ctx the dictionary's terms; the folder's column index (columnIndex); the IT meta's
+ *   standard words; the forms dismissed for this term (by normalName); `all`: every form with a context, shown or not
+ * @returns {{ form: string, key: string, kind: string, from: string, why: string, confidence: number, shown: boolean,
+ *   features: Record<string, number>, docs: number, places: any[] }[]}
+ */
+function inferredMentions(term, corpus, ctx) {
+  if (!corpus || !corpus.index) return [];
+  const index = corpus.index, dict = dictionaryOf(ctx.terms || [term]), show = ctx.show ?? INFERRED_SHOW;
+  const cands = formsOf(term, corpus, ctx, dict).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || (index.df.get(b.token || b.typo) || 0) - (index.df.get(a.token || a.typo) || 0) || (a.key < b.key ? -1 : 1));
+  const lsa = corpus.lsa, names = termNames(term);
+  /* the term's place in the space of meaning, when the folder writes it: a term it never writes has none worth the
+     name (its words, apart, are near anything) */
+  let termVec;
+  const vectorOf = () => {
+    if (termVec === undefined) termVec = lsa && names.some((x) => normalName(x).length >= 2 && corpus.exactMatches(x).length) ? lsaQuery(lsa, termsOf(names.join(" ")), index.df, index.n) : null;
+    return termVec;
+  };
+  const ownPatterns = patternsOf(dict, term);
+  /* the subject's other terms, by their names that say something: a name whose words are in a quarter of the folder's
+     documents or more (Code, Date, Name) is near anything */
+  const common = Math.max(2, index.n / 4);
+  const subject = (dict.bySubject.get(term.path.join("\u0000")) || []).filter((t) => t.id !== term.id).slice(0, 40)
+    .map((t) => patternsOf(dict, t).filter((x) => x.words.some((w) => (index.df.get(w) || 0) <= common))).filter((list) => list.length);
+  /* whether a document holds one of the term's names, by the index (every word of the name in it) */
+  const texts = corpus.texts();
+  const out = [];
+  let looked = 0;
+  for (const c of cands) {
+    const places = [];
+    /* in text */
+    let docs = [];
+    if (c.token && index.postings.has(c.token)) {
+      const p = index.postings.get(c.token), tf = index.tf.get(c.token);
+      docs = Array.from(p, (d, i) => [d, tf[i]]);
+    } else if (c.phrase) {
+      const lists = [c.typo, ...c.others].map((w) => index.postings.get(w));
+      if (lists.every(Boolean)) docs = Array.from(lists[0], (d) => [d, 1]).filter(([d]) => lists.every((l) => hasDoc(l, d)));
+    }
+    const docCount = docs.length;
+    if (docs.length && looked < MAX_FORMS) {
+      looked++;
+      docs.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      const own = new Set(termsOf(c.form));
+      for (const [d] of docs.slice(0, MAX_DOCS)) {
+        const text = texts[d] || "";
+        if (corpus.docs[d].unreadable || !text) continue;
+        /* an acronym the document spells out as other words is not this term there */
+        if (c.token && /^[a-z0-9]{2,6}$/.test(c.token) && c.kind !== "typo") {
+          const defined = acronymDefined(text, c.token);
+          if (defined && !names.some((x) => normalName(x) === normalName(defined))) continue;
+        }
+        let best = null;
+        for (const [at, len] of placesIn(text, c, PLACES_PER_DOC)) {
+          const window = text.slice(Math.max(0, at - WINDOW), at + len + WINDOW);
+          /* a typo corrected that makes another term's longer name there (Email Addjress, Sum Insqured) is that term's */
+          if (c.kind === "typo" && c.word && longerName(dict, term, c.word, text, at, len)) continue;
+          const words = termsOf(window), wordSet = new Set(words);
+          let meaning = 0;
+          if (vectorOf()) {
+            const q = lsaQuery(lsa, words.filter((w) => !own.has(w)), index.df, index.n);
+            if (q) { let s = 0; for (let i = 0; i < q.length; i++) s += q[i] * termVec[i]; meaning = s; }
+          }
+          /* the term's own names in the passage, or in its section (a book's chapter is not one place) */
+          const section = text.slice(Math.max(0, at - SECTION), at + len + SECTION);
+          const near = holds(window, wordSet, ownPatterns) ? 1 : ownPatterns.some((x) => { x.pattern.lastIndex = 0; return x.pattern.test(section); }) ? 0.5 : 0;
+          /* a typo is a slip in a document that writes the word right elsewhere: alone, it is most often another word
+             (older of order, assumed of assured) */
+          if (c.kind === "typo" && !near) continue;
+          let named = 0;
+          for (const list of subject) { if (holds(window, wordSet, list)) named++; if (named >= 2) break; }
+          const signals = { meaning, near, subject: named >= 2 ? 1 : named ? 0.5 : 0, column: 0 };
+          const ctxScore = placeContext(signals);
+          if (!best || ctxScore > best.context) best = { doc: d, at, length: len, written: text.slice(at, at + len), ...signals, context: ctxScore };
+        }
+        if (best) places.push({ ...best, snippet: snippetAt(text, best.at, best.length) });
+      }
+    }
+    /* in columns */
+    const declared = typeKind(term.type), seen = new Set();
+    for (const u of c.columns || []) {
+      const k = u.doc + "\u0000" + u.header;
+      if (seen.has(k) || seen.size >= MAX_DOCS) continue;
+      seen.add(k);
+      const table = corpus.docs[u.doc].tables && corpus.docs[u.doc].tables[u.table];
+      let named = 0, same = 0;
+      if (table) table.columns.forEach((col, j) => {
+        if (j === u.col) return;
+        const ids = dict.byName.get(normalName(col.name));
+        if (!ids) return;
+        named++;
+        let s = 0;
+        for (const id of ids) { const t = dict.byId.get(id); if (!t || id === term.id) continue; s = Math.max(s, t.path.join("\u0000") === term.path.join("\u0000") ? 1 : t.path[0] === term.path[0] ? 0.5 : 0); }
+        same += s;
+      });
+      const siblings = named ? same / named : 0, agrees = !declared || !u.kind || u.kind === declared;
+      const column = agrees ? siblings : siblings / 2;
+      const signals = { meaning: 0, near: 0, subject: 0, column };
+      places.push({ doc: u.doc, table: u.table, col: u.col, header: u.header, where: u.where, kind: u.kind, agrees, siblings: named, ...signals, context: placeContext(signals) });
+    }
+    const good = places.filter((p) => p.context >= CONTEXT_MIN).sort((a, b) => b.context - a.context || a.doc - b.doc);
+    if (!good.length) {
+      if (ctx.all && (places.length || docCount)) out.push({ ...result(c, 0, places, null, docCount), context: false });
+      continue;
+    }
+    const best = good[0];
+    const features = inferredFeatures(c.kind, best, good.length, c.key);
+    const confidence = inferredConfidence(features, ctx.weights);
+    if (confidence < show && !ctx.all) continue;
+    out.push({ ...result(c, confidence, good, features, docCount), context: true, shown: confidence >= show });
+  }
+  return out.sort((a, b) => b.confidence - a.confidence || (a.key < b.key ? -1 : 1));
+}
+
+const result = (c, confidence, places, features, docs) => ({ form: c.form, key: c.key, kind: c.kind, from: c.from, why: c.why, edits: c.edits || 0, confidence, shown: false, features, docs: docs + new Set((c.columns || []).map((u) => u.doc)).size, places });
+
+/* found once a term, for a folder and a dictionary: the cache follows the space of meaning and the dictionary's terms */
+const inferredMade = new WeakMap();
+
+/**
+ * A term's inferred mentions as its page shows them: found once for the folder, the dictionary and the standard words,
+ * kept, and the forms dismissed for it left out.
+ * @param {any} term
+ * @param {any} corpus
+ * @param {Parameters<typeof inferredMentions>[2]} ctx
+ */
+function inferredOf(term, corpus, ctx) {
+  if (!corpus || !corpus.index || !ctx.terms) return [];
+  const anchor = corpus.lsa || corpus.index;
+  let byTerms = inferredMade.get(anchor);
+  if (!byTerms) { byTerms = new WeakMap(); inferredMade.set(anchor, byTerms); }
+  let byId = byTerms.get(ctx.terms);
+  if (!byId || byId.columns !== ctx.columns || byId.words !== ctx.words) { byId = { columns: ctx.columns, words: ctx.words, map: new Map() }; byTerms.set(ctx.terms, byId); }
+  if (!byId.map.has(term.id)) byId.map.set(term.id, inferredMentions(term, corpus, { ...ctx, dismissed: null }));
+  const dismissed = ctx.dismissed;
+  return byId.map.get(term.id).filter((m) => !dismissed || !dismissed.has(m.key));
+}
+
+// YAML for an Apache Ossie semantic model (formerly Open Semantic Interchange, OSI; core-spec 0.1.1), the vendor-neutral
+// file a semantic layer, a BI tool or an AI agent reads. The model itself is made from the IT meta (application/
+// semantic's semanticModel).
+
+/** A value as YAML: maps and lists in block style, strings quoted when they need to be. */
+function toYaml(v, indent = 0) {
+  const pad = " ".repeat(indent);
+  const scalar = (x) => {
+    if (x === null || x === undefined) return "null";
+    if (typeof x === "number" || typeof x === "boolean") return String(x);
+    const s = String(x);
+    return /^[\p{L}\p{N}_][\p{L}\p{N}_ .\-/]*$/u.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.-]+$/.test(s) && !/\s$/.test(s) ? s : JSON.stringify(s);
+  };
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    return v.map((x) => {
+      if (x && typeof x === "object" && !Array.isArray(x)) {
+        const body = toYaml(x, indent + 2);
+        return pad + "- " + body.slice(indent + 2);
+      }
+      return pad + "- " + (Array.isArray(x) ? "\n" + toYaml(x, indent + 2) : scalar(x));
+    }).join("\n");
+  }
+  if (v && typeof v === "object") {
+    return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => {
+      if (x && typeof x === "object" && (!Array.isArray(x) || x.length)) return `${pad}${k}:\n${toYaml(x, indent + 2)}`;
+      return `${pad}${k}: ${Array.isArray(x) ? "[]" : scalar(x)}`;
+    }).join("\n");
+  }
+  return pad + scalar(v);
+}
+
+// The corpus counted by the dictionary, as a pivot table in the manner of Power BI's matrix:
+// - **Rows** are the dictionary's own layers, outermost first, down to its terms: 대분류 › 중분류 › … › 용어. A row opens
+//   to the layer under it and folds back (drill down and up).
+// - **Columns** are a dimension of the corpus: the folders (a folder opens to its subfolders), the kinds of file, or the
+//   year a file was changed (a year opens to its months).
+// - **Cells** count, for the terms under the row and the files under the column: the documents that use them (as a
+//   column's name or in their text), the columns they name, or the documents whose text mentions them.
+// A row is a set of terms; its documents are the union of theirs, so a document using two terms of a 소분류 counts once
+// for it. The columns are ranked by their totals, the first `maxCols` shown and the rest gathered in one.
+
+
+/**
+ * How each term is used: the documents naming it as a column (and how many such columns each has), and those whose
+ * text holds one of its names (each name's words all in the document, through the index's postings).
+ * @param {import("../../domain/glossary/glossary.js").Term[]} terms
+ * @param {{ docs: any[], index: { postings: Map<string, Int32Array> } }} corpus
+ * @param {Map<string, { doc: number }[]>} colIndex application/glossary's columnIndex
+ * @returns {Map<number, { columns: Map<number, number>, mentions: Set<number> }>}
+ */
+function termUses(terms, corpus, colIndex) {
+  const out = new Map();
+  for (const t of terms) {
+    const columns = new Map(), mentions = new Set();
+    for (const name of termNames(t)) {
+      for (const c of colIndex.get(normalName(name)) || []) columns.set(c.doc, (columns.get(c.doc) || 0) + 1);
+      const words = [...new Set(termsOf(name))];
+      if (!words.length || !corpus.index) continue;
+      let docs = null;
+      for (const w of words) {
+        const p = corpus.index.postings.get(w);
+        if (!p) { docs = new Set(); break; }
+        docs = docs ? new Set([...p].filter((d) => docs.has(d))) : new Set(p);
+      }
+      for (const d of docs || []) mentions.add(d);
+    }
+    out.set(t.id, { columns, mentions });
+  }
+  return out;
+}
+
+/**
+ * A document's place along a column dimension, outermost first: its folders, its kind, or its year and month. With
+ * `files`, the folders end in the file itself (a folder opens to its subfolders and its files).
+ */
+function columnPath(doc, dim, files = false) {
+  if (dim === "family") return [doc.family || "none"];
+  if (dim === "year") {
+    if (!doc.modified) return ["—"];
+    const d = new Date(doc.modified);
+    return [String(d.getFullYear()), `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`];
+  }
+  const parts = doc.path.split("/").slice(0, -1);
+  const folders = parts.length ? parts.map((_p, i) => parts.slice(0, i + 1).join("/")) : ["."];
+  return files ? [...folders, doc.path] : folders;
+}
+
+/**
+ * The pivot table.
+ * @param {{ levels: { name: string }[], terms: import("../../domain/glossary/glossary.js").Term[], uses: ReturnType<typeof termUses>, docs: any[],
+ *   measure?: "docs" | "columns" | "mentions", dim?: "folder" | "family" | "year", rowsOpen?: Set<string>, colsOpen?: Set<string>, maxCols?: number, files?: boolean }} o
+ */
+function pivotTable(o) {
+  const measure = o.measure || "docs", dim = o.dim || "folder", rowsOpen = o.rowsOpen || new Set(), colsOpen = o.colsOpen || new Set(), maxCols = o.maxCols ?? 12;
+  const depthOf = o.levels.length;
+  /* a document's weight for one term: 1 when it uses the term (docs), its columns naming it (columns), 1 when it mentions it */
+  const weightOf = (u) => {
+    const w = new Map();
+    if (measure === "columns") for (const [d, n] of u.columns) w.set(d, n);
+    else if (measure === "mentions") for (const d of u.mentions) w.set(d, 1);
+    else { for (const d of u.columns.keys()) w.set(d, 1); for (const d of u.mentions) w.set(d, 1); }
+    return w;
+  };
+  const termWeights = new Map(o.terms.map((t) => [t.id, weightOf(o.uses.get(t.id) || { columns: new Map(), mentions: new Set() })]));
+  /* a row's documents: the union of its terms' (a document once, at its largest weight; columns add up) */
+  const rowWeights = (terms) => {
+    const w = new Map();
+    for (const t of terms) for (const [d, n] of termWeights.get(t.id)) w.set(d, measure === "columns" ? (w.get(d) || 0) + n : Math.max(w.get(d) || 0, n));
+    return w;
+  };
+
+  /* the rows: the layers' groups in the dictionary's order (as first met), then the terms, as far as they are open */
+  const rows = [];
+  const walk = (prefix, terms, depth) => {
+    if (depth >= depthOf || terms.every((t) => (t.path[depth] || "") === "")) {
+      for (const t of terms.filter((x) => (x.path[depth] || "") === "" || depth >= depthOf)) rows.push({ key: "t:" + t.id, depth, label: t.name, term: t.id, terms: [t], kids: false, open: false });
+      if (depth >= depthOf) return;
+    }
+    const groups = new Map();
+    for (const t of terms) { const g = t.path[depth] || ""; if (!g) continue; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); }
+    for (const [g, ts] of groups) {
+      const key = [...prefix, g].join("\u0000"), open = rowsOpen.has(key);
+      rows.push({ key, depth, label: g, level: o.levels[depth] ? o.levels[depth].name : "", terms: ts, kids: true, open });
+      if (open) walk([...prefix, g], ts, depth + 1);
+    }
+  };
+  walk([], o.terms, 0);
+
+  /* the columns: the dimension's top values by their totals over every term, the open ones with their children */
+  const all = rowWeights(o.terms);
+  const paths = new Map();
+  for (const d of all.keys()) paths.set(d, columnPath(o.docs[d], dim, o.files));
+  const totals = new Map();
+  for (const [d, w] of all) for (const k of paths.get(d)) totals.set(k, (totals.get(k) || 0) + w);
+  /* each column's children, from the documents' paths once (a path's steps are keys of their own: folder/sub) */
+  const children = new Map();
+  for (const p of paths.values()) for (let i = 0; i < p.length; i++) { const parent = i ? p[i - 1] : ""; if (!children.has(parent)) children.set(parent, new Set()); children.get(parent).add(p[i]); }
+  const kidsOf = (parent) => [...(children.get(parent) || [])];
+  const label = (k) => (dim === "folder" ? k.split("/").pop() : k);
+  const cols = [];
+  const top = kidsOf("").sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1));
+  const shown = top.slice(0, maxCols), rest = top.slice(maxCols);
+  const addCol = (k, depth) => {
+    const open = colsOpen.has(k), kids = children.has(k);
+    cols.push({ key: k, depth, label: label(k), kids, open });
+    if (open && kids) for (const c of kidsOf(k).sort((a, b) => totals.get(b) - totals.get(a) || (a < b ? -1 : 1)).slice(0, maxCols)) addCol(c, depth + 1);
+  };
+  for (const k of shown) addCol(k, 0);
+  if (rest.length) cols.push({ key: "\u0001rest", depth: 0, label: "", rest: rest.length, keys: rest, kids: false, open: false });
+  const restSet = new Set(rest);
+
+  /* the cells: a row's documents counted under each column (a column is its documents whose path passes through it) */
+  const fill = (w) => {
+    const values = new Map();
+    let total = 0;
+    for (const [d, n] of w) {
+      total += n;
+      const p = paths.get(d) || columnPath(o.docs[d], dim, o.files);
+      for (const k of p) values.set(k, (values.get(k) || 0) + n);
+      if (restSet.has(p[0])) values.set("\u0001rest", (values.get("\u0001rest") || 0) + n);
+    }
+    return { values, total };
+  };
+  for (const r of rows) Object.assign(r, fill(rowWeights(r.terms)));
+  const grand = fill(all);
+  let max = 0;
+  for (const r of rows) for (const c of cols) max = Math.max(max, r.values.get(c.key) || 0);
+  return { rows, cols, total: grand, max, measure, dim };
+}
+
+/**
+ * The documents of one cell: the row's terms' documents under the column (null for every column), most used first.
+ * @param {{ uses: ReturnType<typeof termUses>, docs: any[], measure?: string, dim?: string, files?: boolean }} o
+ * @param {{ terms: { id: number }[] }} row
+ * @param {{ key: string, keys?: string[] } | null} col
+ */
+function pivotCell(o, row, col) {
+  const docs = new Map(), add = (d, n) => docs.set(d, (docs.get(d) || 0) + n);
+  for (const term of row.terms) {
+    const u = o.uses.get(term.id);
+    if (!u) continue;
+    if (o.measure !== "mentions") for (const [d, n] of u.columns) add(d, n);
+    if (o.measure !== "columns") for (const d of u.mentions) add(d, 0.5);
+  }
+  const under = (d) => { if (!col) return true; const p = columnPath(o.docs[d], o.dim || "folder", o.files); return col.keys ? col.keys.includes(p[0]) : p.includes(col.key); };
+  return [...docs].filter(([d]) => under(d)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([d]) => d);
+}
+
+// What is sensitive in the folder, as the company's registry says (domain/privacy's index, after metchurial): the
+// sensitive file, the IT meta's standards and the business terms' names they carry, and the columns marked in the page;
+// a column matched by name, near name or strictly, with the entry's enc_type and rule. The business dictionary does
+// not say what is sensitive: the IT meta does.
+// Every value in a sensitive column is a sensitive value, masked wherever it is shown or exported, by its column's
+// type and rule.
+
+
+/**
+ * The names a table goes by, where its columns are matched: its file's name (without its extension), its sheet, its
+ * title; a query's table by its own name, with its schema.
+ * @returns {{ tables: string[], schema?: string }}
+ */
+function placeOfTable(doc, t) {
+  if (t.sql) { const parts = String(t.title).split("."); return { tables: [parts[parts.length - 1]], ...(parts.length > 1 ? { schema: parts[parts.length - 2] } : {}) }; }
+  /* an extract of a database table (application/schema) goes by that table's name too, in its schema */
+  return { tables: [doc.name.replace(/\.[^.]+$/, ""), t.sheet, t.title, t.db && t.db.table].filter(Boolean), ...(t.db && t.db.schema ? { schema: t.db.schema } : {}) };
+}
+
+/**
+ * @param {{ name: string, tables?: { columns: { name: string }[], rows: any[][], sheet?: string, title?: string, sql?: boolean }[] }[]} docs
+ * @param {{ index?: ReturnType<import("../../domain/privacy/registry.js").sensitiveIndex>, strict?: boolean}} [registry]
+ * @returns {{ values: Map<string, { encType: string, rule: string }>, columns: number, matches: { doc: number, table: number, col: number, header: string, encType: string, rule: string, how: string, from: "dictionary" | "file", granted: boolean, entry?: any }[], suspects: { doc: number, table: number, col: number, header: string, kind: string, share: number, sample: string, place: { tables: string[], schema?: string } }[] }}
+ */
+function sensitiveOf(docs, registry = {}) {
+  const values = new Map(), matches = [], suspects = [];
+  const ix = registry.index && registry.index.size ? registry.index : null;
+  docs.forEach((d, i) => {
+    (d.tables || []).forEach((t, k) => {
+      const at = placeOfTable(d, t);
+      t.columns.forEach((c, j) => {
+        let m = null;
+        const r = ix ? matchColumn(ix, c.name, at, { strict: registry.strict }) : null;
+        if (r) m = { encType: r.entry.encType, rule: r.entry.rule, how: r.how, from: "file", entry: r.entry };
+        if (!m) {
+          /* not named sensitive, but its values have a sensitive form: a suspect, to be added to the file */
+          const f = formOf((t.rows || []).slice(0, 200).map((r) => r[j]));
+          if (f) suspects.push({ doc: i, table: k, col: j, header: c.name, ...f, place: at });
+          return;
+        }
+        matches.push({ doc: i, table: k, col: j, header: c.name, ...m });
+        for (const r of t.rows || []) { const v = String(r[j] ?? "").trim(); if (v && !values.has(v)) values.set(v, { encType: m.encType, rule: m.rule }); }
+      });
+    });
+  });
+  return { values, columns: matches.length, matches, suspects };
+}
+
+/**
+ * Suspects as entries of a sensitive file, to be added to it: each column by its table (its database table when it is
+ * an extract of one) and the kind its values have.
+ * @param {ReturnType<typeof sensitiveOf>["suspects"]} suspects
+ */
+function suspectEntries(suspects) {
+  const seen = new Set(), out = [];
+  for (const s of suspects) {
+    const table = s.place.tables[s.place.tables.length - 1] || "", key = [s.place.schema, table, s.header, s.kind].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...(s.place.schema ? { schema: s.place.schema } : {}), table, column: s.header, enc_type: s.kind });
+  }
+  return out;
+}
+
+/**
+ * What the folder's queries expose: each output column whose lineage comes from a sensitive column (the final
+ * projection a query returns, as metchurial's reshape sees it).
+ * @param {{ path: string, sql?: { lineage: { statement: number, target: string, columns: { name: string, from: string[] }[] }[] } }[]} docs
+ * @param {(column: string, at: { tables: string[], schema?: string }) => { encType: string, rule: string } | null} ruleOf
+ * @returns {{ doc: number, statement: number, target: string, output: string, from: string, encType: string, rule: string }[]}
+ */
+function queryExposures(docs, ruleOf) {
+  const out = [];
+  docs.forEach((d, i) => {
+    if (!d.sql) return;
+    for (const l of d.sql.lineage || []) {
+      for (const c of l.columns) {
+        for (const f of c.from) {
+          const parts = f.split("."), col = parts.pop(), table = parts.pop() || "", schema = parts.pop() || "";
+          if (!col || col === "*") continue;
+          const r = ruleOf(col, { tables: table && table !== "?" ? [table] : [], ...(schema ? { schema } : {}) });
+          if (r) out.push({ doc: i, statement: l.statement, target: l.target, output: c.name, from: f, encType: r.encType, rule: r.rule });
+        }
+      }
+    }
+  });
+  return out;
+}
+
+/**
+ * Entries of the sensitive file that name a column their table does not have in the company's schema: stale, or
+ * misspelt.
+ * @param {{ table: string, schema: string, column: string }[]} entries
+ * @param {{ find: (name: string) => { columns: { name: string }[] }[] } | null} schema
+ * @param {(s: string) => string} key how names are compared
+ */
+function staleEntries(entries, schema, key) {
+  if (!schema) return [];
+  return entries.filter((e) => {
+    if (!e.table || e.column === "*") return false;
+    const ts = schema.find(e.schema ? e.schema + "." + e.table : e.table);
+    return ts.length > 0 && !ts.some((t) => t.columns.some((c) => key(c.name) === key(e.column)));
+  });
+}
 
 // The documents of one opened folder and what the page knows of them: the index, each document's keywords, the edges
 // between related documents, and the search. Documents are added as the workers read them; `build` makes the rest once
@@ -10468,6 +11535,7 @@ const EN = Object.freeze({
   "gov.catFind": "Find in {n} tables", "gov.catNone": "No table matches.",
   "prog.phase.listing": "Listing files", "prog.phase.reading": "Reading documents", "prog.phase.relating": "Finding related documents", "prog.phase.dictionary": "Switching dictionary…", "prog.phase.working": "Working…", "prog.done": "Done", "prog.background": "In the background", "prog.show": "Show progress", "dict.step.space": "Making the space of meaning", "dict.step.bridge": "Linking the terms to the standard columns", "dict.step.standards": "Giving the terms their standards", "dict.step.docs": "Finding the terms in the documents", "dict.step.render": "Drawing the overview", "reader.mention.of": "{name}: mention {i} of {n}", "reader.mention.prev": "Previous mention", "reader.mention.next": "Next mention", "reader.mention.none": "{name} is not written in what is shown.", "reader.mention.close": "Stop marking", "entry.suggested": "Suggested", "entry.suggested.why": "Filled in from the folder, the IT meta and the schema: check it before adding.", "entry.taken": "Registered as {name}", "entry.taking": "Being registered as {name}", "entry.help.drag": "Drag a name onto the form, or press it, to fill the form from it.", "entry.drop": "Drop to fill the form", "entry.filled": "Filled from {name}: check what is suggested, then add.",
   "gov.stdFind": "Find in {n} standards", "gov.stdNone": "No standard matches.",
+  "inferred.title": "Inferred mentions", "inferred.why": "Forms of the term its dictionary does not list (an initialism, an abbreviation, a standard abbreviation, a typo), shown where the passage or the table says it is the term. They are kept apart: not counted in its mentions above, nor lighting any document, until one is added as a synonym.", "inferred.finding": "Looking for forms the dictionary does not list…", "inferred.none": "No form the dictionary does not list was found with a context.", "inferred.kind.initialism": "initialism", "inferred.kind.abbreviation": "abbreviation", "inferred.kind.truncation": "shortened", "inferred.kind.standard": "standard abbreviation", "inferred.kind.typo": "typo", "inferred.confidence": "{p}%", "inferred.confidence.why": "How often a form put forward with this kind and this context was the term, as measured (docs/07-term-suggestions.md).", "inferred.from": "{name}: {why}", "inferred.ev.meaning": "passage close in meaning ({c})", "inferred.ev.near": "the term's name in the passage", "inferred.ev.section": "the term's name nearby", "inferred.ev.subject": "a term of its subject in the passage", "inferred.ev.subjects": "terms of its subject in the passage", "inferred.ev.column": "{p}% of its table's named columns of its subject", "inferred.ev.kindOff": "values not of the declared kind", "inferred.column": "column {header}", "inferred.more": "in {n} files in all", "inferred.confirm": "Add as synonym", "inferred.confirm.why": "Add {form} to {term}'s synonyms: it is then an exact name, counted with the others.", "inferred.noSynonyms": "This dictionary has no synonyms field to add {form} to.", "inferred.dismiss": "Not this", "inferred.dismiss.why": "Never put {form} forward for this term again (kept with the dictionary).", "inferred.confirmed": "{form} added to {term}'s synonyms.", "inferred.dismissed": "{form} will not be put forward for {term} again.", "inferred.undo": "Undo",
 });
 
 // What the page says, in Korean. The keys are the English messages' keys.
@@ -10526,6 +11594,7 @@ const KO = Object.freeze({
   "gov.catFind": "테이블 {n}개에서 찾기", "gov.catNone": "맞는 테이블이 없습니다.",
   "prog.phase.listing": "파일 목록 만드는 중", "prog.phase.reading": "문서 읽는 중", "prog.phase.relating": "관련 문서 찾는 중", "prog.phase.dictionary": "사전 바꾸는 중…", "prog.phase.working": "처리 중…", "prog.done": "완료", "prog.background": "백그라운드로", "prog.show": "진행 상황 보기", "dict.step.space": "의미 공간을 만드는 중", "dict.step.bridge": "용어를 표준 컬럼에 잇는 중", "dict.step.standards": "용어에 표준을 지정하는 중", "dict.step.docs": "문서에서 용어를 찾는 중", "dict.step.render": "개요를 그리는 중", "reader.mention.of": "{name}: 언급 {n}개 중 {i}번째", "reader.mention.prev": "이전 언급", "reader.mention.next": "다음 언급", "reader.mention.none": "보이는 내용에 {name}이(가) 없습니다.", "reader.mention.close": "표시 끄기", "entry.suggested": "추천", "entry.suggested.why": "폴더, IT 메타, 스키마에서 채웠습니다. 추가하기 전에 확인하세요.", "entry.taken": "{name}으로 등록됨", "entry.taking": "{name}으로 등록 중", "entry.help.drag": "이름을 양식으로 끌어다 놓거나 누르면 양식이 채워집니다.", "entry.drop": "놓으면 양식이 채워집니다", "entry.filled": "{name}에서 채웠습니다. 추천 항목을 확인하고 추가하세요.",
   "gov.stdFind": "표준 컬럼 {n}개에서 찾기", "gov.stdNone": "맞는 표준 컬럼이 없습니다.",
+  "inferred.title": "추정 언급", "inferred.why": "사전에 없는 이 용어의 형태(머리글자, 약어, 표준 약어, 오타)를, 문단이나 표가 이 용어라고 말하는 곳에서만 보여 줍니다. 따로 두어 위의 언급 수에 더하지 않고 문서를 밝히지도 않으며, 유사어로 추가해야 정확한 이름이 됩니다.", "inferred.finding": "사전에 없는 형태를 찾는 중…", "inferred.none": "맥락과 함께 찾은, 사전에 없는 형태가 없습니다.", "inferred.kind.initialism": "머리글자", "inferred.kind.abbreviation": "약어", "inferred.kind.truncation": "줄임말", "inferred.kind.standard": "표준 약어", "inferred.kind.typo": "오타", "inferred.confidence": "{p}%", "inferred.confidence.why": "이런 형태와 맥락으로 추천된 것이 실제로 이 용어였던 비율입니다(측정: docs/07-term-suggestions.md).", "inferred.from": "{name}: {why}", "inferred.ev.meaning": "문단 의미가 가까움({c})", "inferred.ev.near": "같은 문단에 용어 이름", "inferred.ev.section": "가까이에 용어 이름", "inferred.ev.subject": "같은 문단에 같은 주제 용어", "inferred.ev.subjects": "같은 문단에 같은 주제 용어 여럿", "inferred.ev.column": "같은 표의 이름 있는 열 중 {p}%가 같은 주제", "inferred.ev.kindOff": "값이 선언된 종류와 다름", "inferred.column": "열 {header}", "inferred.more": "모두 파일 {n}개", "inferred.confirm": "유사어로 추가", "inferred.confirm.why": "{form}을(를) {term}의 유사어로 추가합니다. 그러면 정확한 이름이 되어 다른 이름과 함께 셉니다.", "inferred.noSynonyms": "이 사전에는 {form}을(를) 넣을 유사어 필드가 없습니다.", "inferred.dismiss": "아님", "inferred.dismiss.why": "이 용어에 {form}을(를) 다시 추천하지 않습니다(사전에 저장).", "inferred.confirmed": "{form}을(를) {term}의 유사어로 추가했습니다.", "inferred.dismissed": "{form}은(는) {term}에 다시 추천하지 않습니다.", "inferred.undo": "되돌리기",
 });
 
 // The page's words in each language it speaks, and the message a key names, with its `{name}` places filled in. A key
@@ -17946,355 +19015,6 @@ const baseKeys = (fields) => fields.map((f) => f.key).filter((k) => !LATER_FIELD
  */
 const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && baseKeys(d.fields) === baseKeys(ENTERPRISE_SHAPE.fields);
 
-// The semantic bridge (#136): each business term linked to the standard columns (IT meta) it is. A link is proposed
-// by signals, each from 0 to 1, fused as independent evidence (1 − Π(1 − s)), and explained by the signals that made it:
-// - name: a name of the term (its name, 한글명, synonyms) is the standard's logical name, spaces aside (1);
-// - the logical name begun by a name of the term (고객등급 of 고객등급코드: a term for a coded column) (0.6);
-// - spelling: the nearest of them to the logical name, by letters (jamo for Hangul), only when nearly the same: in
-//   Hangul a syllable apart is another word (주민번호 is not 주문번호), so spelling alone never makes a link (0.45 at most);
-// - words: a name cut into the standard words (고객번호 → 고객 + 번호) and joined by their abbreviations (CUST_NO): the
-//   physical name itself (0.9); the physical name but for a last part of its domain (CUST_GRD for CUST_GRD_CD) (0.75);
-//   else the share of its parts it has (0.6 at most);
-// - meaning: how near the term's names and the logical name sit in the folder's space of meaning (LSA), when a folder is
-//   open (0.5 at most);
-// - context: the values of a folder's column the term names, found in a column the standard names (0.8 at most).
-// Links under MIN_LINK are left out; a term keeps its three best. A link is sure when it is at SURE_LINK or more and
-// the next is well below it, or when it alone names the standard exactly: 부서명 is the standard 부서명, while 부서,
-// which only begins it, is its neighbour (in Korean a compound begun by another term's name is the rule, not a doubt).
-
-
-const MIN_LINK = 0.5, SURE_LINK = 0.9;
-/* a link whose term names the standard's logical name exactly */
-const exact = (l) => !!l && l.signals.some((s) => s.name === "name" && s.score === 1);
-/* sure: at SURE_LINK or more, and the next well below it or not an exact name when this one is */
-const sureOver = (top, next, gap) => !!top && top.score >= SURE_LINK && (!next || next.score < top.score - gap || (exact(top) && !exact(next)));
-
-/* the parts a name is cut into, by the standard words, longest first; a part no word is stays a part of its own */
-function cutWords(name, words) {
-  /* the longest word first, however the list came */
-  if (words.some((w, i) => i && normalName(w.word).length > normalName(words[i - 1].word).length)) words = [...words].sort((a, b) => normalName(b.word).length - normalName(a.word).length);
-  const s = normalName(name), parts = [];
-  let i = 0;
-  while (i < s.length) {
-    const w = words.find((x) => s.startsWith(normalName(x.word), i));
-    if (w) { parts.push(w); i += normalName(w.word).length; }
-    else { parts.push({ word: s[i], abbr: "" }); i++; }
-  }
-  /* a run of letters no word is: one unknown part */
-  return parts.reduce((out, p) => { const last = out[out.length - 1]; if (!p.abbr && last && !last.abbr) last.word += p.word; else out.push({ ...p }); return out; }, []);
-}
-
-/* 1 − distance ÷ length, of two names cut to jamo; 0 when the lengths alone keep it below `floor` (the distance is at
-   least the difference in length), so most pairs of a dictionary and a schema are not measured at all */
-const closeJamo = (ja, jb, floor) => {
-  const n = Math.max(ja.length, jb.length);
-  if (!n || 1 - Math.abs(ja.length - jb.length) / n < floor) return 0;
-  return 1 - jamoDistance(ja, jb, n) / n;
-};
-
-/**
- * @param {import("../../domain/glossary/glossary.js").Term[]} terms
- * @param {{ columns: import("../../domain/meta/meta.js").StandardColumn[], words: { word: string, abbr: string }[] }} meta
- * @param {{ docs?: { tables?: { columns: { name: string }[], rows: any[][] }[] }[], meaning?: (a: string[], b: string) => number }} [ctx]
- * @returns {{ term: any, links: { column: any, score: number, signals: { name: string, score: number, why: string }[] }[], sure: boolean }[]}
- */
-function proposeBridge(terms, meta, ctx = {}) {
-  /* the folder's columns' values, by the name heading them: for the context signal */
-  const valuesBy = new Map();
-  for (const d of ctx.docs || []) for (const t of d.tables || []) t.columns.forEach((c, j) => {
-    const k = keyOfName(c.name);
-    if (!k || !t.rows || !t.rows.length) return;
-    if (!valuesBy.has(k)) valuesBy.set(k, new Set());
-    for (const r of t.rows) { const v = String(r[j] ?? "").trim(); if (v) valuesBy.get(k).add(v); }
-  });
-  const overlap = (a, b) => { if (!a || !b || !a.size || !b.size) return 0; let n = 0; for (const v of a) if (b.has(v)) n++; return n / Math.min(a.size, b.size); };
-  /* each column's logical name, normalised and cut to jamo once, not once for each term */
-  const logicalOf = new Map(meta.columns.map((c) => { const k = c.logical ? normalName(c.logical) : ""; return [c, { key: k, jamo: k ? jamoOf(k) : null }]; }));
-  return terms.map((term) => {
-    /* the term's own names, not those of a standard it was given */
-    const names = termNames({ ...term, standard: [] }), keys = new Set(names.map(normalName));
-    const nameKeys = names.map((n) => { const k = normalName(n); return { n, k, jamo: k ? jamoOf(k) : null }; });
-    /* the term's values in the folder: every column its names head */
-    const mine = new Set();
-    for (const n of names) for (const v of valuesBy.get(keyOfName(n)) || []) mine.add(v);
-    const cut = names.map((n) => cutWords(n, meta.words || [])).filter((p) => p.every((x) => x.abbr) && p.length);
-    const links = [];
-    for (const c of meta.columns) {
-      const signals = [];
-      const lg = logicalOf.get(c);
-      if (c.logical && keys.has(lg.key)) signals.push({ name: "name", score: 1, why: c.logical });
-      else if (c.logical) {
-        const begun = nameKeys.find((x) => x.k.length >= 2 && lg.key.startsWith(x.k) && lg.key.length - x.k.length <= 2);
-        if (begun) signals.push({ name: "name", score: 0.6, why: `${begun.n} ⊂ ${c.logical}` });
-        else if (lg.key) {
-          let best = 0, by = "";
-          for (const x of nameKeys) { if (!x.k) continue; const s = x.k === lg.key ? 1 : closeJamo(x.jamo, lg.jamo, 0.85); if (s > best) { best = s; by = x.n; } }
-          if (best >= 0.85) signals.push({ name: "spelling", score: Math.min(0.45, (best - 0.8) * 3), why: `${by} ≈ ${c.logical}` });
-        }
-      }
-      const phys = c.physical.toUpperCase().split(/[_\s]+/).filter(Boolean);
-      let words = 0, wordsWhy = "";
-      for (const p of cut) {
-        const joined = p.map((x) => x.abbr).join("_");
-        if (keyOfName(joined) === keyOfName(c.physical)) { words = 0.9; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + "); break; }
-        /* the physical name but for its last part, a domain's (CD, NM, NO, DT, AMT, …): a term for a coded column */
-        if (phys.length > 1 && keyOfName(joined) === keyOfName(phys.slice(0, -1).join("_")) && 0.75 > words) { words = 0.75; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + ") + " + " + phys[phys.length - 1]; continue; }
-        const mineParts = new Set(joined.split("_")), share = phys.filter((x) => mineParts.has(x)).length / Math.max(phys.length, mineParts.size);
-        if (share * 0.6 > words) { words = share * 0.6; wordsWhy = p.map((x) => `${x.word}=${x.abbr}`).join(" + ") + " ~ " + c.physical; }
-      }
-      if (words >= 0.3) signals.push({ name: "words", score: words, why: wordsWhy });
-      if (ctx.meaning && c.logical) { const m = ctx.meaning(names, c.logical); if (m > 0.3) signals.push({ name: "meaning", score: Math.min(0.5, m * 0.5), why: m.toFixed(2) }); }
-      const ov = overlap(mine, valuesBy.get(keyOfName(c.physical)) || (c.logical ? valuesBy.get(keyOfName(c.logical)) : null));
-      if (ov >= 0.3) signals.push({ name: "context", score: Math.min(0.8, ov), why: `${Math.round(ov * 100)}%` });
-      if (!signals.length) continue;
-      const score = 1 - signals.reduce((p, s) => p * (1 - s.score), 1);
-      if (score >= MIN_LINK) links.push({ column: c, score, signals });
-    }
-    links.sort((a, b) => b.score - a.score || (a.column.physical < b.column.physical ? -1 : 1));
-    const top = links.slice(0, 3);
-    return { term, links: top, sure: sureOver(top[0], top[1], 0.2) };
-  });
-}
-
-/**
- * The role a standard column plays for its business term: the key (a code, a number, an identifier), the label (a
- * name), or a value. 부서 is DEPT_CD as its key and DEPT_NM as its label.
- * @param {{ physical: string, domain?: string }} c
- * @returns {"key" | "label" | "value"}
- */
-function roleOf(c) {
-  const p = String(c.physical || "").toUpperCase(), d = String(c.domain || "");
-  if (/(_CD|_NO|_ID|_KEY|_SN|_SEQ)$/.test(p) || /코드|번호|식별/.test(d)) return "key";
-  if (/(_NM|_NAME)$/.test(p) || /^명$|이름|명칭/.test(d)) return "label";
-  return "value";
-}
-
-/**
- * The IT meta as the source of truth, the business terms left-joined to it: every standard column, with at most one
- * term. A term may be several standards (its key and its label). Each standard's candidates are the terms that proposed
- * it (proposeBridge), best first; its term is the person's choice (kept by the standard's physical name: a term's key,
- * or "" for none), else the best candidate where it is sure (SURE_LINK or more, the next well below or, the best naming
- * the standard exactly, the next not), else none: to be
- * chosen when it has candidates.
- * @param {ReturnType<typeof proposeBridge>} bridge
- * @param {import("../../domain/meta/meta.js").StandardColumn[]} columns
- * @param {Record<string, string>} [choices] by physical name
- * @param {(t: any) => string} [keyOf] a term's key in the choices
- * @param {(key: string) => any} [termOf] a term by its key, for a choice no proposal made
- */
-function assignStandards(bridge, columns, choices = {}, keyOf = (t) => String(t.record ?? t.name), termOf = () => null) {
-  const cands = new Map();
-  for (const b of bridge) for (const l of b.links) {
-    const k = l.column.physical.toUpperCase();
-    if (!cands.has(k)) cands.set(k, []);
-    cands.get(k).push({ term: b.term, score: l.score, signals: l.signals });
-  }
-  return columns.map((column) => {
-    const candidates = (cands.get(column.physical.toUpperCase()) || []).sort((a, b) => b.score - a.score), role = roleOf(column);
-    const chosen = choices[column.physical];
-    if (chosen === "") return { column, term: null, how: "none", declined: true, candidates, role };
-    if (chosen) {
-      const c = candidates.find((x) => keyOf(x.term) === chosen), t = c ? c.term : termOf(chosen);
-      if (t) return { column, term: t, how: "chosen", link: c || null, candidates, role };
-    }
-    const [top, next] = candidates;
-    if (sureOver(top, next, 0.15)) return { column, term: top.term, how: "sure", link: top, candidates, role };
-    return { column, term: null, how: candidates.length ? "ask" : "none", candidates, role };
-  });
-}
-
-/**
- * Where a term and its standard disagree on the type.
- * @param {any} term
- * @param {import("../../domain/meta/meta.js").StandardColumn} column
- * @param {(t: string) => string} kindOf a type's kind (domain/glossary's typeKind)
- */
-function bridgeIssues(term, column, kindOf) {
-  const out = [];
-  const tk = kindOf(term.type), ck = kindOf(column.type);
-  if (tk && ck && tk !== ck) out.push({ what: "type", term: term.type, column: column.type + (column.length !== null && column.length !== undefined ? `(${column.length}${column.scale !== null && column.scale !== undefined ? "," + column.scale : ""})` : "") });
-  return out;
-}
-
-// The schema measured against the IT meta (#135): each database column against the standard column its physical name
-// is, and each standard column with where it is used across the servers.
-// - standard: the name is a standard's, its type, length and scale as the standard says (a length the schema gives
-//   for a type the standard gives none, such as DATE or INTEGER, is not a difference);
-// - deviates: the name is a standard's, but its type, length or scale differ;
-// - non-standard: no standard is named so; one spelt the same but for `_` and case (MBL_TELNO for MBL_TEL_NO), or
-//   whose logical name is the column's description in the DDL (REMARKS: the Korean name of the English one, by the
-//   company's convention), is given as near it.
-
-
-const exactKey = (s) => String(s || "").trim().toUpperCase();
-
-/**
- * @param {{ tables: { server: string, schema: string, table: string, columns: { name: string, type: string, length: number | null, scale: number | null }[] }[] }} schema
- * @param {{ columns: import("../../domain/meta/meta.js").StandardColumn[] }} meta
- */
-function conformance(schema, meta) {
-  const exact = new Map(meta.columns.map((c) => [exactKey(c.physical), c])), loose = new Map(meta.columns.map((c) => [keyOfName(c.physical), c]));
-  const byLogical = new Map(meta.columns.filter((c) => c.logical).map((c) => [keyOfName(c.logical), c]));
-  const columns = [], uses = new Map();
-  for (const t of schema.tables) {
-    for (const c of t.columns) {
-      const std = exact.get(exactKey(c.name));
-      let status = "nonstandard", diffs = [], near = null;
-      if (std) {
-        if (std.type && c.type && std.type !== exactKey(c.type)) diffs.push({ what: "type", standard: std.type, actual: exactKey(c.type) });
-        if (std.length !== null && c.length !== null && std.length !== c.length) diffs.push({ what: "length", standard: std.length, actual: c.length });
-        if (std.scale !== null && c.scale !== null && std.scale !== c.scale) diffs.push({ what: "scale", standard: std.scale, actual: c.scale });
-        status = diffs.length ? "deviates" : "standard";
-        if (!uses.has(std.physical)) uses.set(std.physical, []);
-        uses.get(std.physical).push({ server: t.server, schema: t.schema, table: t.table, status });
-      } else near = loose.get(keyOfName(c.name)) || (c.remarks ? byLogical.get(keyOfName(c.remarks)) : null) || null;
-      columns.push({ server: t.server, schema: t.schema, table: t.table, column: c.name, remarks: c.remarks || "", type: c.type, length: c.length, scale: c.scale, status, standard: std || null, diffs, near, nearBy: near ? (loose.get(keyOfName(c.name)) === near ? "name" : "remarks") : "" });
-    }
-  }
-  const count = (s) => columns.filter((c) => c.status === s).length;
-  return { columns, uses, standard: count("standard"), deviates: count("deviates"), nonstandard: count("nonstandard"), unused: meta.columns.filter((c) => !uses.has(c.physical)) };
-}
-
-// The company's data as an Apache Ossie semantic model (core spec 0.1.1), read from the IT meta, the source of truth:
-// - datasets: the tables of the schema (SYSCAT), each by its server, schema and name;
-// - fields: each column, its label the column's description in the DDL (REMARKS, its Korean name) or its standard's
-//   logical name; through its standard (as named, or near), the business term it is, with its names as synonyms and
-//   its definition, its role (key, label, value), and whether it is personal data under which rule;
-// - relationships: where a table holds a key standard whose home is another table of the same server (the table whose
-//   primary key, KEYSEQ, is that standard alone), the table points to it; a join the folder's queries make between
-//   two tables of the schema confirms one, or adds one;
-// - metrics: the business terms' formulas, and the aggregates the folder's queries compute.
-// What is written is what the page read; nothing is invented.
-
-
-/* a name for the model: lower case, its underscores kept (CUST_NO is cust_no), anything else between words an underscore */
-const modelIdent = (s) => String(s || "").trim().toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "_").replace(/^_+|_+$/g, "") || "column";
-const modelQuoted = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-const typeOf = (c) => (c.type ? c.type + (c.length !== null && c.length !== undefined ? `(${c.length}${c.scale !== null && c.scale !== undefined ? "," + c.scale : ""})` : "") : "");
-
-/**
- * @param {{
- *   name: string,
- *   schema: { tables: { server: string, schema: string, table: string, columns: { name: string, type: string, length: number | null, scale: number | null, remarks?: string, key?: number }[] }[] },
- *   standards: { column: any, term: any, role: string }[],
- *   conformance: { columns: { server: string, schema: string, table: string, column: string, status: string, standard: any, near: any }[] } | null,
- *   terms?: any[],
- *   docs?: { path: string, sql?: { joins: { on: [string, string][] }[], aggregates: { fn: string, over: string, as: string }[] } }[],
- * }} o
- */
-function semanticModel(o) {
-  const tables = o.schema.tables, byStd = new Map(o.standards.map((r) => [r.column.physical.toUpperCase(), r]));
-  const confOf = new Map((o.conformance ? o.conformance.columns : []).map((c) => [[c.server, c.schema, c.table, c.column].join("|"), c]));
-  /* a dataset a table, named by its schema and table, its server added where two servers have the same */
-  const twice = new Set(), seen = new Set();
-  for (const t of tables) { const k = keyOfName(t.schema + "." + t.table); if (seen.has(k)) twice.add(k); seen.add(k); }
-  const dsName = (t) => modelIdent((twice.has(keyOfName(t.schema + "." + t.table)) ? t.server + "_" : "") + t.schema + "_" + t.table);
-  const tableKey = (t) => [t.server, t.schema, t.table].join("|");
-  /* a column's standard, as named or near, and its row (term, role) */
-  const standardOf = (t, c) => { const k = confOf.get([t.server, t.schema, t.table, c.name].join("|")); const std = k ? k.standard || k.near : null; return { k, std, row: std ? byStd.get(std.physical.toUpperCase()) || null : null }; };
-  let named = 0;
-  const datasets = tables.map((t) => {
-    const fields = t.columns.map((c) => {
-      const { k, std, row } = standardOf(t, c), term = row && row.term;
-      const field = { name: modelIdent(c.name), expression: { dialects: [{ dialect: "ANSI_SQL", expression: modelQuoted(c.name) }] }, label: c.remarks || (std && std.logical) || c.name };
-      if (/^(DATE|TIMESTAMP|TIME)/i.test(c.type || "")) field.dimension = { is_time: true };
-      const notes = [];
-      if (term) {
-        named++;
-        field.description = term.korean || term.name;
-        notes.push(`Term ${term.name}${term.path && term.path.length ? " (" + term.path.join(" > ") + ")" : ""}${row.role !== "value" ? ", its " + row.role : ""}`);
-        if (term.about) notes.push(term.about);
-      }
-      if (std && std.sensitive) notes.push(`Personal data${std.encType ? " (" + std.encType + (std.rule ? ", " + std.rule : "") + ")" : ""}: mask it as the company's rule says; do not return it unmasked.`);
-      const synonyms = [...new Set([...(term ? termNames({ ...term, standard: [] }) : []), ...(std ? [std.physical, std.logical] : []), c.remarks].filter(Boolean))];
-      if (notes.length || synonyms.length) field.ai_context = { ...(notes.length ? { instructions: notes.join("; ") } : {}), ...(synonyms.length ? { synonyms } : {}) };
-      const ext = { type: typeOf(c) || null, ...(c.remarks ? { remarks: c.remarks } : {}), ...(c.key ? { primary_key: c.key } : {}) };
-      if (std) Object.assign(ext, { standard: std.physical, conformance: k ? k.status : null, ...(k && k.near ? { near: k.near.physical } : {}) });
-      if (row) ext.role = row.role;
-      if (term) ext.term = term.name;
-      if (std && std.sensitive) ext.sensitive = { enc_type: std.encType || null, rule: std.rule || null };
-      field.custom_extensions = [{ vendor_name: "COMMON", data: JSON.stringify(ext) }];
-      return field;
-    });
-    const pk = t.columns.filter((c) => c.key).sort((a, b) => a.key - b.key).map((c) => c.name);
-    return {
-      name: dsName(t),
-      source: [t.server, t.schema, t.table].filter(Boolean).join("."),
-      ...(pk.length ? { primary_key: pk.map(modelIdent) } : {}),
-      description: `${t.schema}.${t.table} on ${t.server || "the server"}`,
-      fields,
-      custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ server: t.server, schema: t.schema, table: t.table }) }],
-    };
-  });
-  /* the relationships: key standards to their home tables, server by server */
-  const relationships = [], relKey = new Set();
-  const addRel = (from, to, fromCols, toCols, why, how) => {
-    const k = tableKey(from) + ">" + tableKey(to) + ":" + fromCols.join(",");
-    if (relKey.has(k)) return null;
-    relKey.add(k);
-    const r = { name: modelIdent(dsName(from) + "_" + dsName(to)), from: dsName(from), to: dsName(to), from_columns: fromCols.map(modelIdent), to_columns: toCols.map(modelIdent), ai_context: { instructions: why }, custom_extensions: [{ vendor_name: "COMMON", data: JSON.stringify({ how, confirmed_by: [] }) }] };
-    relationships.push(r);
-    return r;
-  };
-  const byServer = new Map();
-  for (const t of tables) { if (!byServer.has(t.server)) byServer.set(t.server, []); byServer.get(t.server).push(t); }
-  for (const ts of byServer.values()) {
-    for (const row of o.standards.filter((r) => r.role === "key")) {
-      const p = row.column.physical.toUpperCase();
-      const colOf = (t) => t.columns.find((c) => { const s = standardOf(t, c).std; return s && s.physical.toUpperCase() === p; });
-      const homes = ts.filter((t) => { const pk = t.columns.filter((c) => c.key); const c = colOf(t); return c && pk.length === 1 && pk[0] === c; });
-      if (homes.length !== 1) continue;
-      const home = homes[0], hc = colOf(home);
-      for (const t of ts) {
-        const c = t === home ? null : colOf(t);
-        if (c) addRel(t, home, [c.name], [hc.name], `${c.name} is the standard ${row.column.physical}${row.term ? " (" + row.term.name + ")" : ""}, the primary key of ${home.schema}.${home.table}.`, "key");
-      }
-    }
-  }
-  /* the folder's queries: their joins between tables of the schema confirm a relationship, or add one */
-  const tableByName = new Map();
-  for (const t of tables) { tableByName.set(keyOfName(t.schema + "." + t.table), t); if (!tableByName.has(keyOfName(t.table))) tableByName.set(keyOfName(t.table), t); }
-  const find = (qualified) => { const parts = String(qualified).split("."); const col = parts.pop(); const name = parts.slice(-2).join("."); return { t: tableByName.get(keyOfName(name)) || tableByName.get(keyOfName(parts[parts.length - 1] || "")), col }; };
-  const metricsFromQueries = [];
-  for (const d of o.docs || []) {
-    if (!d.sql) continue;
-    for (const j of d.sql.joins) for (const [l, r] of j.on) {
-      const a = find(l), b = find(r);
-      if (!a.t || !b.t || a.t === b.t) continue;
-      const hit = relationships.find((x) => (x.from === dsName(a.t) && x.to === dsName(b.t)) || (x.from === dsName(b.t) && x.to === dsName(a.t)));
-      const ext = (x) => JSON.parse(x.custom_extensions[0].data);
-      if (hit) { const e = ext(hit); if (!e.confirmed_by.includes(d.path)) e.confirmed_by.push(d.path); hit.custom_extensions[0].data = JSON.stringify(e); }
-      else { const nr = addRel(a.t, b.t, [a.col], [b.col], `Joined so in ${d.path}.`, "query"); if (nr) { const e = ext(nr); e.confirmed_by.push(d.path); nr.custom_extensions[0].data = JSON.stringify(e); } }
-    }
-    for (const a of d.sql.aggregates) {
-      const col = a.over ? a.over.split(".").pop() : "*", name = modelIdent(a.as || a.fn.toLowerCase() + "_" + col);
-      if (metricsFromQueries.some((m) => m.name === name)) continue;
-      metricsFromQueries.push({ name, expression: { dialects: [{ dialect: "ANSI_SQL", expression: `${a.fn}(${col === "*" ? "*" : modelQuoted(col)})` }] }, description: `${a.fn} over ${a.over || "*"}, in ${d.path}` });
-    }
-  }
-  const metrics = (o.terms || []).filter((t) => t.formula).map((t) => ({
-    name: modelIdent(t.name),
-    expression: { dialects: [{ dialect: "ANSI_SQL", expression: t.formula }] },
-    description: (t.korean || t.name) + (t.about ? ": " + t.about : ""),
-    ai_context: { instructions: "The business dictionary's formula, in its terms' names.", synonyms: termNames({ ...t, standard: [] }) },
-  }));
-  const allMetrics = [...metrics, ...metricsFromQueries.filter((m) => !metrics.some((x) => x.name === m.name))];
-  return {
-    semantic_model: [{
-      name: modelIdent(o.name || "company"),
-      description: "The company's tables as the IT meta defines them, their columns named by the business dictionary.",
-      ai_context: { instructions: "Built by fuzzydocs from the schema (SYSCAT), the IT meta (the standard columns: types, personal data) and the business dictionary joined to it; a field's synonyms are its term's names." },
-      datasets,
-      ...(relationships.length ? { relationships } : {}),
-      ...(allMetrics.length ? { metrics: allMetrics } : {}),
-    }],
-    stats: { datasets: datasets.length, fields: datasets.reduce((n, d) => n + d.fields.length, 0), named, relationships: relationships.length, metrics: allMetrics.length },
-  };
-}
-
-// The semantic layer: the bridge between the business dictionary and the IT meta, and the schema measured against
-// the meta. Other modules import from here only.
-
 // The dictionary's pivot, on its front page (application/glossary/pivot.js): rows are the dictionary's layers down to
 // its terms, columns a dimension of the corpus, cells a count. In the manner of Power BI's matrix:
 // - a row's ▸ opens it to the layer under it, ▾ folds it; a column's ▸ opens a folder to its subfolders, a year to its
@@ -20166,7 +20886,8 @@ function mountShapeEditor(host, app, start, o) {
 //     a word clicked made the centre (./meaningmap.js).
 //   - **Overview:** how many terms; how many name a column; columns holding another kind than declared; the terms
 //     used most; the use of each first-level group; column names no term names. A term picked shows its definition
-//     and its use.
+//     and its use, and its inferred mentions (application/glossary/inferred.js): forms the dictionary does not list, found after the page
+//     is drawn, each confirmed as a synonym or dismissed, with an undo.
 //   - **Shape:** its levels and fields, redrawn; the records keep their places.
 //   Its actions: export as JSON, rename, delete (asked twice).
 // A file opens in the graph's reader.
@@ -20205,6 +20926,8 @@ function mountTerms(app, store, dicts) {
   /* the code shown (the dictionary's JSON, or the semantic model's YAML), for Copy and Save */
   let codeNow = null;
   let usesCache = null;
+  /* the inferred mentions' last confirm or dismiss, to undo: the dictionary before it, and what was done */
+  let inferredUndo = null, inferredJob = 0;
   const dictOf = (id) => list.find((d) => d.id === id) || null;
 
   /** Makes a dictionary the one in use: its terms are the page's terms. */
@@ -20488,6 +21211,8 @@ function mountTerms(app, store, dicts) {
       ] }) + "</section>";
     }
     html += `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    /* the inferred mentions, apart from the exact ones: found once the page is drawn */
+    html += `<section class="tinferred" data-inferred-term="${t.id}"><h3>${esc(app.t("inferred.title"))}</h3><p class="thint">${esc(app.t("inferred.finding"))}</p></section>`;
     const placeText = (c) => [folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · ");
     html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
       { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name + " " + placeText(c), html: (c) => `${docLink(c.doc)}<div class="tsub">${esc(placeText(c))}</div>` },
@@ -20505,6 +21230,71 @@ function mountTerms(app, store, dicts) {
     spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
     if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { rot: spaceRot })}</div></section>`;
     main.innerHTML = html;
+    fillInferred(t);
+  };
+
+  /* the dictionary in view's forms dismissed for a term, by its record */
+  const dismissedOf = (t) => { const d = dictOf(current); return new Set(((d && d.dismissed) || {})[t.record] || []); };
+  /* a term's inferred mentions drawn into their section, a moment after the page: found once, kept */
+  const fillInferred = (t) => {
+    const job = ++inferredJob;
+    setTimeout(() => {
+      const host = job === inferredJob && main.querySelector(`.tinferred[data-inferred-term="${t.id}"]`);
+      if (!host || !glossary || !app.corpus) return;
+      const items = inferredOf(t, app.corpus, { terms: glossary.terms, columns: cols(), words: app.meta ? app.meta.words : [], dismissed: dismissedOf(t) });
+      host.innerHTML = inferredHtml(t, items);
+    }, 0);
+  };
+  const markedHtml = (snip) => { let out = "", at = 0; for (const [a, b] of snip.marks) { out += esc(snip.text.slice(at, a)) + `<mark>${esc(snip.text.slice(a, b))}</mark>`; at = b; } return out + esc(snip.text.slice(at)); };
+  /* why a place is the term: the passage's meaning, the term's name near, its subject's terms, a column's table */
+  const evidenceHtml = (p) => [
+    p.meaning >= 0.25 ? app.t("inferred.ev.meaning", { c: p.meaning.toFixed(2) }) : "",
+    p.near === 1 ? app.t("inferred.ev.near") : p.near ? app.t("inferred.ev.section") : "",
+    p.subject ? app.t(p.subject >= 1 ? "inferred.ev.subjects" : "inferred.ev.subject") : "",
+    p.header && p.column ? app.t("inferred.ev.column", { p: Math.round(p.column * 100) }) : "",
+    p.header && p.agrees === false ? app.t("inferred.ev.kindOff") : "",
+  ].filter(Boolean).map((x) => `<span class="tinf-chip">${esc(x)}</span>`).join("");
+  /* the form as the folder writes it: at its first place, else as found */
+  const writtenOf = (m) => (m.places.find((p) => p.written) || {}).written || (m.places.find((p) => p.header) || {}).header || m.form;
+  const inferredHtml = (t, items) => {
+    const n = items.reduce((k, m) => k + m.places.length, 0), d = dictOf(current), canAdd = !!(d && d.fields.some((f) => f.role === "synonyms"));
+    const undo = inferredUndo && inferredUndo.term === t.id ? `<div class="tinf-undo" role="status"><span>${esc(inferredUndo.text)}</span><button type="button" data-inf-undo>${esc(app.t("inferred.undo"))}</button></div>` : "";
+    const forms = items.map((m) => {
+      const w = writtenOf(m), p = Math.round(m.confidence * 100);
+      const places = m.places.map((x) => `<li>${docLink(x.doc)}<span class="tinf-snip">${x.snippet ? markedHtml(x.snippet) : esc(app.t("inferred.column", { header: x.header })) + (x.where ? ` <span class="tsub">${esc(x.where)}</span>` : "")}</span><span class="tinf-ev">${evidenceHtml(x)}</span></li>`).join("");
+      return `<div class="tinf" data-inf-key="${esc(m.key)}"><div class="tinf-head"><code class="tinf-form">${esc(w)}</code><span class="tkind">${esc(app.t("inferred.kind." + m.kind))}</span>` +
+        `<span class="tinf-conf" title="${esc(app.t("inferred.confidence.why"))}"><i><b style="width:${p}%"></b></i>${esc(app.t("inferred.confidence", { p }))}</span><span class="tsub tinf-why">${esc(app.t("inferred.from", { name: m.from, why: m.why }))}</span><span class="grow"></span>` +
+        `<button type="button" class="primary" data-inf-confirm="${esc(w)}"${canAdd ? "" : " disabled"} title="${esc(app.t(canAdd ? "inferred.confirm.why" : "inferred.noSynonyms", { form: w, term: t.name }))}">${esc(app.t("inferred.confirm"))}</button>` +
+        `<button type="button" data-inf-dismiss="${esc(m.key)}" data-inf-form="${esc(w)}" title="${esc(app.t("inferred.dismiss.why", { form: w }))}">${esc(app.t("inferred.dismiss"))}</button></div>` +
+        `<ul class="tinf-places">${places}</ul>${m.docs > m.places.length ? `<p class="tsub">${esc(app.t("inferred.more", { n: m.docs }))}</p>` : ""}</div>`;
+    }).join("");
+    return `<h3>${esc(app.t("inferred.title"))} <small class="tsub">${n.toLocaleString(app.lang)}</small></h3><p class="thint">${esc(app.t("inferred.why"))}</p>${undo}` + (forms || `<p class="tnone">${esc(app.t("inferred.none"))}</p>`);
+  };
+  /* a form confirmed: added to the term's synonyms in the dictionary in view, which is put in use again, so the form
+     is an exact name from then on; a form dismissed: kept with the dictionary, never put forward for the term again */
+  const confirmInferred = (t, form) => {
+    const d = dictOf(current), f = d && d.fields.find((x) => x.role === "synonyms"), r = d && d.records.find((x) => x.id === t.record);
+    if (!f || !r) return;
+    const was = Array.isArray(r.values[f.key]) ? r.values[f.key] : [];
+    const next = putRecord(d, { ...r, values: { ...r.values, [f.key]: [...was, form] } });
+    inferredUndo = { term: t.id, prev: d, names: true, text: app.t("inferred.confirmed", { form, term: t.name }) };
+    save(next);
+    use(next);
+  };
+  const dismissInferred = (t, key, form) => {
+    const d = dictOf(current);
+    if (!d) return;
+    const dismissed = { ...(d.dismissed || {}) };
+    dismissed[t.record] = [...new Set([...(dismissed[t.record] || []), key])];
+    inferredUndo = { term: t.id, prev: d, names: false, text: app.t("inferred.dismissed", { form, term: t.name }) };
+    save({ ...d, dismissed, changed: Date.now() });
+  };
+  const undoInferred = () => {
+    const u = inferredUndo;
+    if (!u) return;
+    inferredUndo = null;
+    save(u.prev);
+    if (u.names) use(u.prev);
   };
 
 
@@ -20677,6 +21467,19 @@ function mountTerms(app, store, dicts) {
   };
   for (const el of [side, indexEl]) { el.addEventListener("click", onNav); el.addEventListener("keydown", onNavKey); }
   main.addEventListener("click", async (e) => {
+    /* an inferred form confirmed, dismissed, or the last of these undone: the page drawn again where it was */
+    const inf = e.target.closest("button[data-inf-confirm], button[data-inf-dismiss], button[data-inf-undo]");
+    if (inf) {
+      const t = glossary && glossary.terms[picked];
+      if (!t) return;
+      const y = main.scrollTop;
+      if (inf.dataset.infConfirm !== undefined) confirmInferred(t, inf.dataset.infConfirm);
+      else if (inf.dataset.infDismiss !== undefined) dismissInferred(t, inf.dataset.infDismiss, inf.dataset.infForm);
+      else undoInferred();
+      render();
+      main.scrollTop = y;
+      return;
+    }
     /* a name the dictionary lacks, registered: 용어 입력 opens with it in the form */
     const reg = e.target.closest("[data-register]");
     if (reg) {

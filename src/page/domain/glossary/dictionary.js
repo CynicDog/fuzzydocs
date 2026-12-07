@@ -45,7 +45,9 @@ const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"],
  * @typedef {{ id: number, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
  * @typedef {{ id: string, name: string, version: 3, levels: Level[], top: Field[], termAt: number, termLabel: string, fields: Field[],
- *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string }} Dictionary
+ *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string,
+ *   dismissed?: Record<string, string[]> }} Dictionary dismissed: by a record's id, the inferred forms (as normalName
+ *   compares them) dismissed for its term
  */
 
 let keySeq = 0;
@@ -319,8 +321,9 @@ export function shapeJson(shape) {
  */
 export function dictionaryJson(dict) {
   dict = upgrade(dict);
-  /* its README, Markdown, when it has one */
-  return { ...definitionJson(dict.name, dict), ...(dict.readme ? { readme: dict.readme } : {}), records: dict.records, groups: dict.groups };
+  /* its README, Markdown, when it has one; the inferred forms dismissed for its terms, by record, when any */
+  const dismissed = Object.fromEntries(Object.entries(dict.dismissed || {}).filter(([, v]) => Array.isArray(v) && v.length));
+  return { ...definitionJson(dict.name, dict), ...(dict.readme ? { readme: dict.readme } : {}), records: dict.records, groups: dict.groups, ...(Object.keys(dismissed).length ? { dismissed } : {}) };
 }
 
 /**
@@ -345,5 +348,9 @@ export function dictionaryFromJson(json, now = Date.now()) {
   if (typeof json.readme === "string" && json.readme.trim()) dict = { ...dict, readme: json.readme };
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
   for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
+  if (json.dismissed && typeof json.dismissed === "object") {
+    const dismissed = Object.fromEntries(Object.entries(json.dismissed).filter(([id, v]) => dict.records.some((r) => String(r.id) === id) && Array.isArray(v)).map(([id, v]) => [id, v.map(String)]));
+    if (Object.keys(dismissed).length) dict = { ...dict, dismissed };
+  }
   return dict;
 }

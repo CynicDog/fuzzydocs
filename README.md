@@ -74,7 +74,8 @@ the same files, to the [wiki](https://github.com/CynicDog/fuzzydocs/wiki) on eve
 5. [Business terms](docs/05-business-terms.md): the dictionary, the built-in one, where a term is found, formulas.
 6. [Dictionary principles](docs/06-dictionary-principles.md): lessons on organizing meaning that scales.
 7. [Term suggestions](docs/07-term-suggestions.md): what is suggested while a term is put in, and how it was measured
-   ([report](docs/07-term-suggestions-report.md)).
+   ([report](docs/07-term-suggestions-report.md)), and how inferred mentions were
+   ([report](docs/07-term-suggestions-inferred-report.md)).
 8. [Data governance](docs/08-data-governance.md): the schema, the IT meta, the bridge to business terms, personal data
    and masking, the catalog, the semantic model.
 9. [Ask and AI](docs/09-ask-and-ai.md): Ask, and the optional AI providers and embedding model.

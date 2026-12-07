@@ -71,7 +71,9 @@ shapes, or a shape drawn by hand. One dictionary is in use at a time. Putting on
 one concept and makes the space of meaning again, corrects images' OCR toward its words again, and works out the
 standard columns' terms again (step 3). The page then shows where each term is used: the columns its names head, the
 documents that write it, a pivot of the folder by the dictionary's levels, and its formulas run on the folder's tables
-([Business terms](05-business-terms.md)).
+([Business terms](05-business-terms.md)). Apart from these exact names, a term's page shows its inferred mentions: forms
+the dictionary does not list (AR, `cust_no`, a typo), where the context says they are the term, to add as a synonym or
+dismiss ([Inferred mentions](05-business-terms.md#inferred-mentions)).
 
 ### 3. The schema, the IT meta and the bridge
 

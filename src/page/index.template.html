@@ -561,6 +561,22 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 #homecards .card.kept p{margin:4px 0 10px;color:var(--dim);font-size:13px}
 .doc .ocrfix{text-decoration:underline dotted var(--accent);text-underline-offset:3px;cursor:help}
 #termsview .tocr{font:600 10px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;margin-left:4px}
+#termsview .tinf{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+#termsview .tinf-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#termsview .tinf-head .grow{flex:1}
+#termsview .tinf-form{font:600 13px var(--mono);padding:1px 7px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+#termsview .tinf-conf{display:inline-flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--dim)}
+#termsview .tinf-conf i{display:inline-block;width:54px;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}
+#termsview .tinf-conf b{display:block;height:100%;background:var(--accent)}
+#termsview .tinf-why{flex-basis:100%;order:9}
+#termsview .tinf-places{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+#termsview .tinf-places li{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:2px 12px;align-items:baseline}
+#termsview .tinf-snip{font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+#termsview .tinf-snip mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+#termsview .tinf-ev{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
+#termsview .tinf-chip{font:10.5px var(--mono);padding:0 6px;border-radius:999px;background:var(--line2);color:var(--faint)}
+#termsview .tinf-undo{display:flex;align-items:center;gap:10px;padding:6px 10px;margin:6px 0;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:12px}
+@media (max-width:640px){#termsview .tinf-places li{grid-template-columns:1fr}#termsview .tinf-ev{grid-column:1}}
 .askai{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 .askaihead{font:600 10.5px var(--mono);color:var(--accent);letter-spacing:.06em;margin-bottom:4px}
 .askprose{line-height:1.55}
