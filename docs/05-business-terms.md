@@ -188,7 +188,12 @@ standards, laws and texts it agrees with: by paragraph, article or chapter for I
   change. Where sources differ, the definition or the note says which convention is used.
 - **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms
   2020, UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IFRS and IAS paragraphs, EU and
-  Korean regulations by article); no text is copied from them.
+  Korean regulations by article); no text is copied from them. 680 of the 758 terms cite an international or another
+  country's source, shown first under 출처: EN 16931-1 business terms, UN/EDIFACT and ISO 20022 messages, the XBRL
+  Global Ledger taxonomy, the IASB's Conceptual Framework, the ILO's classifications, the BLS, the SEC's and the
+  NAIC's publications, and the CAS texts among them. The 78 without one are mostly a company's own codes, identifiers
+  and housekeeping fields and metrics no standard defines; a few common insurance words (underwriting, sum insured,
+  excess, hours clause, bordereau) wait for a source that could be checked.
 
 Once added, it is a dictionary like any other: renamed, reshaped, its terms changed or deleted. Its README is written
 by `enterpriseReadme()`, its counts taken from its terms. A dictionary added from one of the earlier built-in

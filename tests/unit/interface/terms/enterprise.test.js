@@ -311,3 +311,13 @@ test("a built-in dictionary kept with its references as one line: upgraded to so
   assert.equal(upgradeEnterprise(now), now);
   assert.deepEqual(dictionaryTerms(up).find((t) => t.name === "12-month Expected Credit Loss").sources, ["IFRS 9 Appendix A; paragraph 5.5.5"]);
 });
+
+test("most terms cite an international or another country's source, shown before the Korean ones", () => {
+  assert.ok(terms.filter((t) => t.sources.length).length >= 680, `${terms.filter((t) => t.sources.length).length} terms with sources`);
+  assert.deepEqual(term("Invoice Number").sources, ["EN 16931-1 BT-1"]);
+  assert.deepEqual(term("Expense").sources, ["Conceptual Framework for Financial Reporting (2018) paragraph 4.69"]);
+  assert.deepEqual(term("Chain Ladder").sources, ["Friedland (2010) chapter 7", "Mack (1993)"]);
+  assert.deepEqual(term("Special Investigations Unit").sources, ["NAIC Insurance Fraud Prevention Model Act (#680)", "NAIC Antifraud Plan Guideline (GDL-1690)"]);
+  assert.deepEqual(term("Aging Bucket").sources, ["IFRS 9 paragraph B5.5.35", "IFRS 7 paragraph 35N"]);
+  assert.match(enterpriseReadme(), /^52\. A\. J\. Mata/m, "the README lists the bodies cited");
+});
