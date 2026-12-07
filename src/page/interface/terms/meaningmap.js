@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // The dictionary's map of meaning: every word of the folder's space of meaning (LSA) worth a place, at once, in 3D.
 // The words are the dictionary's concepts (a term's names folded into one) and the folder's strongest words (the
-// longest rows of V Σ), MAP_WORDS of them. Every term of the dictionary is there: one the folder's text does not name
-// as a word of the space (its names absent, or of several words) is placed by its names and definitions (the corpus's
-// placeTerm, a query's place) and drawn as a ring, not a dot; their vectors are seen along their three main directions (domain/relevance's
+// longest rows of V Σ), MAP_WORDS of them. With "Show all terms" (off at first), every other term of the dictionary
+// is there too: one the folder's text does not name as a word of the space (its names absent, or of several words),
+// placed by its names and definitions (the corpus's placeTerm, a query's place) on the same directions, so the rest
+// stay where they were, and drawn as a ring, not a dot; their vectors are seen along their three main directions (domain/relevance's
 // principalAxes, a PCA of the words' unit vectors, which spreads them better than the space's own first three
 // directions, the first of which is mostly how common a word is), a fourth direction as each word's colour (blue −,
 // red +), as a term's own map of its words colours them (./space.js). The places are the same each time.
@@ -41,18 +42,33 @@ const mapEase = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 
 const mapMade = new WeakMap();
 /* the focal point and the camera, kept while the page is drawn again */
 let mapKept = null;
+/* "Show all terms": the terms the folder's text does not name on the map too; off at first, kept while the page is open */
+let mapAll = false;
 
 /**
  * Every word of the map: its key, name and term, its unit vector, its place (all but the farthest twentieth within a
  * radius of 1) and its colour (−1 to 1).
  * @param {any} c the corpus
  * @param {any[]} terms the dictionary's terms
+ * @param {boolean} [all] every term: those the folder does not name too, placed by their names and definitions
  */
-export function meaningScene(c, terms) {
+export function meaningScene(c, terms, all = false) {
   const lsa = c && c.lsa;
   if (!lsa) return null;
   const was = mapMade.get(lsa);
-  if (was && was.terms === terms) return was.scene;
+  if (was && was.terms === terms && was.scenes[all ? 1 : 0]) return was.scenes[all ? 1 : 0];
+  /* the map with every term: the folder's map, and the other terms put on it by its own directions */
+  if (all) {
+    const base = meaningScene(c, terms, false), scene = { ...base, nodes: [...base.nodes], index: new Map(base.index) };
+    for (const name of ["X", "Y", "Z", "C", "V"]) scene[name] = base[name].slice();
+    for (const t of terms || []) {
+      if (scene.index.has(CONCEPT + t.id)) continue;
+      const vec = c.placeTerm ? c.placeTerm(t) : null;
+      if (vec) scenePut(scene, Float64Array.from(vec), { key: CONCEPT + t.id, j: -1, name: t.name, term: t, len: 0, placed: true });
+    }
+    mapMade.get(lsa).scenes[1] = scene;
+    return scene;
+  }
   const k = lsa.k, byId = new Map((terms || []).map((t) => [t.id, t]));
   const lengthOf = (j) => { let s = 0; for (let x = 0; x < k; x++) s += (lsa.termVecs[j * k + x] * lsa.sigma[x]) ** 2; return s; };
   const concepts = [], words = [];
@@ -60,19 +76,12 @@ export function meaningScene(c, terms) {
     if (key.startsWith(CONCEPT)) { const t = byId.get(Number(key.slice(1))); if (t) concepts.push({ key, j, name: t.name, term: t, len: lengthOf(j) }); }
     else if (mapWordKept(key)) words.push({ key, j, name: key, term: null, len: lengthOf(j) });
   }
-  /* the terms the space has no column of: placed by their names and definitions */
-  const have = new Set(concepts.map((n) => n.term.id)), placed = [];
-  for (const t of terms || []) {
-    if (have.has(t.id)) continue;
-    const vec = c.placeTerm ? c.placeTerm(t) : null;
-    if (vec) placed.push({ key: CONCEPT + t.id, j: -1, vec, name: t.name, term: t, len: 0, placed: true });
-  }
   const strongest = (a, b) => b.len - a.len || (a.key < b.key ? -1 : 1);
-  const nodes = [...concepts.sort(strongest), ...placed, ...words.sort(strongest).slice(0, MAP_WORDS)];
+  const nodes = [...concepts.sort(strongest), ...words.sort(strongest).slice(0, MAP_WORDS)];
   const N = nodes.length, V = new Float32Array(N * k);
   nodes.forEach((nd, i) => {
     let s = 0;
-    for (let x = 0; x < k; x++) { const v = nd.vec ? nd.vec[x] : lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
+    for (let x = 0; x < k; x++) { const v = lsa.termVecs[nd.j * k + x] * lsa.sigma[x]; V[i * k + x] = v; s += v * v; }
     const l = Math.sqrt(s) || 1;
     for (let x = 0; x < k; x++) V[i * k + x] /= l;
   });
@@ -89,8 +98,25 @@ export function meaningScene(c, terms) {
   };
   for (let i = 0; i < N; i++) placeAt([at[i * 4], at[i * 4 + 1], at[i * 4 + 2], at[i * 4 + 3]], i);
   const scene = { lsa, nodes, k, V, X, Y, Z, C, N, spread, index: new Map(nodes.map((n, i) => [n.key, i])), place: { mean, axes, r95, c4 } };
-  mapMade.set(lsa, { terms, scene });
+  mapMade.set(lsa, { terms, scenes: [scene, null] });
   return scene;
+}
+
+/** A vector put on a scene where its directions place it, as a node: its index. */
+function scenePut(scene, v, node) {
+  const k = scene.k, l = Math.hypot(...v) || 1;
+  const grow = (a, n) => { const b = new (a.constructor)(n); b.set(a); return b; };
+  const i = scene.N, { mean, axes, r95, c4 } = scene.place;
+  scene.N++;
+  for (const name of ["X", "Y", "Z", "C"]) scene[name] = grow(scene[name], scene.N);
+  scene.V = grow(scene.V, scene.N * k);
+  for (let c = 0; c < k; c++) scene.V[i * k + c] = v[c] / l;
+  const p = placeOnAxes(v, mean, axes), d = Math.hypot(p[0], p[1], p[2]) / r95, s = d > 0 ? Math.pow(d, 0.75) / d / r95 : 0;
+  scene.X[i] = p[0] * s; scene.Y[i] = p[1] * s; scene.Z[i] = p[2] * s;
+  scene.C[i] = Math.max(-1, Math.min(1, p[3] / c4));
+  scene.nodes.push(node);
+  scene.index.set(node.key, i);
+  return i;
 }
 
 /**
@@ -104,19 +130,7 @@ export function sceneAdd(scene, word) {
   if (scene.index.has(key)) return scene.index.get(key);
   const k = scene.k, j = lsa.terms.get(key);
   if (j === undefined || !mapWordKept(key)) return -1;
-  const v = Float64Array.from({ length: k }, (_x, c) => lsa.termVecs[j * k + c] * lsa.sigma[c]), l = Math.hypot(...v) || 1;
-  const grow = (a, n) => { const b = new (a.constructor)(n); b.set(a); return b; };
-  const i = scene.N, { mean, axes, r95, c4 } = scene.place;
-  scene.N++;
-  for (const name of ["X", "Y", "Z", "C"]) scene[name] = grow(scene[name], scene.N);
-  scene.V = grow(scene.V, scene.N * k);
-  for (let c = 0; c < k; c++) scene.V[i * k + c] = v[c] / l;
-  const p = placeOnAxes(v, mean, axes), d = Math.hypot(p[0], p[1], p[2]) / r95, s = d > 0 ? Math.pow(d, 0.75) / d / r95 : 0;
-  scene.X[i] = p[0] * s; scene.Y[i] = p[1] * s; scene.Z[i] = p[2] * s;
-  scene.C[i] = Math.max(-1, Math.min(1, p[3] / c4));
-  scene.nodes.push({ key, j, name: key, term: null, len: 0 });
-  scene.index.set(key, i);
-  return i;
+  return scenePut(scene, Float64Array.from({ length: k }, (_x, c) => lsa.termVecs[j * k + c] * lsa.sigma[c]), { key, j, name: key, term: null, len: 0 });
 }
 
 /**
@@ -143,9 +157,10 @@ export function sceneNearest(scene, i, limit = MAP_NEAR) {
  *   the dictionary's terms; a term's page opened; the focal word's cards drawn under the map
  */
 export function mountMeaningMap(host, app, o) {
-  const c = app.corpus, S = c ? meaningScene(c, o.terms) : null;
+  const c = app.corpus, S = c ? meaningScene(c, o.terms, mapAll) : null;
   if (!S || !S.N) { host.innerHTML = `<p class="thint">${esc(app.t("map.none"))}</p>`; return; }
   host.innerHTML = `<div class="tmap"><div class="mmbar"><span class="thint mmsay" aria-live="polite"></span><span class="grow"></span>` +
+    `<label class="mmall"><input type="checkbox"${mapAll ? " checked" : ""}> ${esc(app.t("map.all"))}</label>` +
     `<form class="mmfind"><input type="search" placeholder="${esc(app.t("map.find"))}" aria-label="${esc(app.t("map.find"))}"></form></div>` +
     `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><div class="mmdetail" aria-live="polite"></div></div>`;
   const canvas = /** @type {HTMLCanvasElement} */ (host.querySelector(".mmcanvas")), ctx = canvas.getContext("2d"), say = host.querySelector(".mmsay");
@@ -405,6 +420,8 @@ export function mountMeaningMap(host, app, o) {
     zoomMax: 40000,
   });
   canvas.addEventListener("pointerleave", () => { if (hover >= 0) { hover = -1; request(); } });
+  /* every term, or the folder's: the map made again, its focal point kept when it is still there */
+  host.querySelector(".mmall input").addEventListener("change", (e) => { mapAll = /** @type {HTMLInputElement} */ (e.target).checked; mountMeaningMap(host, app, o); });
   host.querySelector(".mmfind").addEventListener("submit", (e) => {
     e.preventDefault();
     const input = /** @type {HTMLInputElement} */ (host.querySelector(".mmfind input")), word = input.value.trim();
@@ -412,6 +429,8 @@ export function mountMeaningMap(host, app, o) {
     /* a term by its name, a word of the map by its own, else the word as the corpus reads it */
     const low = word.toLowerCase(), t = o.terms.find((x) => x.name.toLowerCase() === low || (x.korean || "").toLowerCase() === low);
     let i = t ? S.index.get(CONCEPT + t.id) : undefined;
+    /* a term of the dictionary the folder's map has not: said so, not another word put in its place */
+    if (t && i === undefined && !mapAll) { say.textContent = app.t("map.notInFolder", { word: t.name }); return; }
     if (i === undefined) i = nodes.findIndex((n) => n.name.toLowerCase() === low);
     if (i === undefined || i < 0) { const ex = c.explainNear(word, 1); i = ex ? sceneAdd(S, ex.base.term) : -1; sync(); }
     if (i >= 0) { input.value = ""; setFocus(i); return; }
@@ -420,5 +439,5 @@ export function mountMeaningMap(host, app, o) {
   new ResizeObserver(() => request()).observe(canvas);
   setFocus(focus, false);
   /* for the tests: the focal point, its nearest on the screen, the camera, a frame's cost */
-  canvas.mapProbe = () => ({ n: N, terms: nodes.filter((x) => x.term).length, placed: nodes.filter((x) => x.placed).length, firstPlaced: (nodes.find((x) => x.placed) || { name: "" }).name, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, focusPlaced: !!nodes[focus].placed, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
+  canvas.mapProbe = () => ({ all: mapAll, n: N, terms: nodes.filter((x) => x.term).length, placed: nodes.filter((x) => x.placed).length, firstPlaced: (nodes.find((x) => x.placed) || { name: "" }).name, focus: nodes[focus].name, term: nodes[focus].term ? nodes[focus].term.id : -1, focusPlaced: !!nodes[focus].placed, at: [X[focus], Y[focus], Z[focus]], cam: { ...cam }, moving: !!flight, near: near.map((x) => ({ name: nodes[x.i].name, cos: x.cos, x: P.sx[x.i], y: P.sy[x.i] })), drawTimed: () => { const t = performance.now(); draw(); return performance.now() - t; } });
 }

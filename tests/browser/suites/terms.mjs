@@ -374,17 +374,35 @@ export const tests = [
     const focal = () => page.evaluate(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus);
     assert.equal((await page.textContent("#termsview .mmd-name")).trim().startsWith(await focal()), true);
     assert.equal(await page.locator("#termsview .mmdetail .mmd-card").count(), 3);
-    /* every term of the dictionary is on the map: one the folder's text does not name, placed by its names and
-       definition, a ring; found by its name, it is the focal point and its card says how it was placed */
-    const all = await page.evaluate(() => ({ probe: document.querySelector("#termsview canvas.mmcanvas").mapProbe(), terms: FUZZYDOCS.app.state.glossary.terms.length }));
+    /* at first, the folder's terms only; "Show all terms" puts every other term on the same map, placed by its names
+       and definition, a ring, the rest where they were; found by its name, it is the focal point and its card says
+       how it was placed */
+    const mapNow = () => page.evaluate(() => ({ probe: document.querySelector("#termsview canvas.mmcanvas").mapProbe(), terms: FUZZYDOCS.app.state.glossary.terms.length }));
+    const before = await mapNow();
+    assert.equal(before.probe.all, false, "off at first");
+    assert.equal(before.probe.placed, 0);
+    assert.ok(before.probe.terms < before.terms, `the folder's terms only: ${before.probe.terms} of ${before.terms}`);
+    assert.equal(await page.locator("#termsview .mmall input").isChecked(), false);
+    await page.check("#termsview .mmall input");
+    await page.waitForFunction(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().all);
+    const all = await mapNow();
     assert.equal(all.probe.terms, all.terms, `every term on the map: ${all.probe.terms} of ${all.terms}`);
     assert.ok(all.probe.placed > 0 && all.probe.firstPlaced, `terms placed by their definitions: ${all.probe.placed}`);
+    assert.equal(all.probe.n, before.probe.n + all.probe.placed, "the rings added to the same map");
+    assert.equal(all.probe.focus, before.probe.focus, "the focal point kept");
+    assert.deepEqual(all.probe.at, before.probe.at, "where it was");
     assert.equal(await page.locator("#termsview .mmd-placed").count(), 0, "a term the folder names says nothing of it");
     await page.fill("#termsview .mmfind input", all.probe.firstPlaced);
     await page.press("#termsview .mmfind input", "Enter");
     await page.waitForFunction((name) => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus === name, all.probe.firstPlaced);
     assert.equal(await page.evaluate(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focusPlaced), true);
     await page.waitForSelector("#termsview .mmd-placed");
+    /* off again: the ring gone; looked for, it is said to be not in the folder's text */
+    await page.uncheck("#termsview .mmall input");
+    await page.waitForFunction(() => !document.querySelector("#termsview canvas.mmcanvas").mapProbe().all);
+    await page.fill("#termsview .mmfind input", all.probe.firstPlaced);
+    await page.press("#termsview .mmfind input", "Enter");
+    assert.match(await page.textContent("#termsview .mmsay"), /Show all terms|모든 용어 보기/);
     /* a term found: its definition, its nearest terms, where it is used, its standards and their tables */
     await page.fill("#termsview .mmfind input", "Claim Number");
     await page.press("#termsview .mmfind input", "Enter");

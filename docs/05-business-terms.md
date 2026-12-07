@@ -352,8 +352,9 @@ words nearest it in the space of meaning ([The meaning space](04-meaning-space.m
 
 **Map of meaning** (의미 지도) shows every term of the dictionary and the folder's strongest words as a field of
 stars ([The meaning space](04-meaning-space.md#what-uses-it)): a drag turns it round the focal word, a click makes
-another word the focus, a typed word or term is jumped to, a term double-clicked opens its page. A term the folder's
-text does not name is there too, placed by its names and definition and drawn as a ring.
+another word the focus, a typed word or term is jumped to, a term double-clicked opens its page. With *Show all
+terms* ticked (off at first), a term the folder's text does not name is there too, placed by its names and definition
+and drawn as a ring.
 
 Every table in these views is the shared table (`src/page/interface/table`): 10, 25, 50 or 100 rows a page; a header
 clicked sorts descending, then ascending, then as the rows came; one box finds rows in any column; each column filtered
