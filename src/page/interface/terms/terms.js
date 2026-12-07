@@ -56,7 +56,7 @@ export function mountTerms(app, store, dicts) {
   const fold = (k) => `<button type="button" class="tfold" data-fold="${k}">«</button>`;
   const grip = '<div class="grip tgrip" role="separator" aria-orientation="vertical" tabindex="0"></div>';
   host.innerHTML = `<aside class="tside">${rail("side")}<div class="thead"><h2></h2><span class="grow"></span>${fold("side")}</div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside>${grip}` +
-    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
+    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /** @type {any[]} */
@@ -339,7 +339,8 @@ export function mountTerms(app, store, dicts) {
       ] }) : `<p class="tnone">${esc(app.t("schema.notInDb"))}</p>`) + "</section>";
     }
     const u = usageOf(t, app.corpus, ix);
-    html += `<div class="tgrid"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
+    /* its uses in one card, a row each: by name, by folder, by kind of file, by the values its columns hold */
+    html += `<div class="tuse"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
       `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName, null, { id: "term.byFolder", key: String(t.id) })}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
@@ -554,6 +555,7 @@ export function mountTerms(app, store, dicts) {
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
+    for (const b of indexEl.querySelectorAll("[data-tree]")) b.textContent = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
     indexEl.hidden = current === "new" || current === "governance" || !d;
     indexEl.setAttribute("aria-label", d ? app.t("terms.index", { name: d.name }) : "");
     tree.setAttribute("aria-label", app.t("terms.title"));
@@ -590,6 +592,15 @@ export function mountTerms(app, store, dicts) {
       const d = dictOf(current);
       if (d && !inUseNow(d)) { switchTo(d); return; }
       render();
+      return;
+    }
+    /* every group opened, or every one closed to the first level; a search shows every group open, so it is cleared */
+    const all = e.target.closest("button[data-tree]");
+    if (all) {
+      open.clear();
+      if (all.dataset.tree === "open" && glossary) for (const t of glossary.terms) for (let k = 1; k <= t.path.length; k++) open.add(t.path.slice(0, k).join("\u0000"));
+      if (filter) { filter = ""; find.value = ""; }
+      renderTree();
       return;
     }
     /* a group folds and unfolds by its arrow only (and Enter or Space on it), not by its name */
