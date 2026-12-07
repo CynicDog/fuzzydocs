@@ -2,17 +2,18 @@
 
 This document covers what the page keeps in this browser, and what it lets a person take out: the folder read, the
 dictionaries, the registry files, the settings and the embedding model's vectors; and the exports. Nothing is sent
-anywhere, unless an AI provider is turned on ([Ask and AI](09-ask-and-ai.md)).
+anywhere, unless an AI provider is turned on ([Ask and AI](09-ask-and-ai.md)), or the page is served by fuzzydocs's
+own server, which keeps the dictionaries and registry files in its repository ([The repository](11-repository.md)).
 
-Previous: [Ask and AI](09-ask-and-ai.md). Back to the [Overview](01-overview.md).
+Previous: [Ask and AI](09-ask-and-ai.md). Next: [The repository (PostgreSQL)](11-repository.md).
 
 ## What is kept where
 
 | what | where | code |
 |---|---|---|
 | the folder read | IndexedDB `fuzzydocs-folder` | `src/page/infrastructure/store/folder.js` |
-| the dictionaries | IndexedDB `fuzzydocs`, store `dictionaries`; else local storage; else the session only | `src/page/infrastructure/store/dictionaries.js` |
-| the registry files (schema, sensitive) and the columns marked in the page | IndexedDB `fuzzydocs-registry`; else the session only | `src/page/infrastructure/store/registry.js` |
+| the dictionaries | IndexedDB `fuzzydocs`, store `dictionaries`; else local storage; else the session only; served by fuzzydocs's server, its PostgreSQL repository | `src/page/infrastructure/store/dictionaries.js`, `src/page/infrastructure/store/server.js` |
+| the registry files (schema, sensitive) and the columns marked in the page | IndexedDB `fuzzydocs-registry`; else the session only; served by fuzzydocs's server, its repository | `src/page/infrastructure/store/registry.js`, `src/page/infrastructure/store/server.js` |
 | the settings, the view, the graph's shape and grouping, panel widths | local storage | the page's `remember` |
 | the embedding model's vectors | IndexedDB, with the folder, by the model and the file's read key | [Ask and AI](09-ask-and-ai.md#the-model-in-the-page) |
 | an AI API key | memory for the session, or this browser if chosen; never in an export | [Ask and AI](09-ask-and-ai.md) |

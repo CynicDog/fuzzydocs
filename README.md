@@ -80,6 +80,8 @@ the same files, to the [wiki](https://github.com/CynicDog/fuzzydocs/wiki) on eve
    and masking, the catalog, the semantic model.
 9. [Ask and AI](docs/09-ask-and-ai.md): Ask, and the optional AI providers and embedding model.
 10. [Keeping](docs/10-keeping.md): what the page keeps in the browser, and what it exports.
+11. [The repository (PostgreSQL)](docs/11-repository.md): the server's repository, a dictionary of any shape kept as
+    typed tables (no jsonb), its views, revisions, and the API.
 
 ## License
 

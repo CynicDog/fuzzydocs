@@ -120,8 +120,10 @@ The top bar shows **AI: hand off**, **AI: this PC** or **AI: API ⚠** while one
 
 The page makes no request to anything unless a provider that needs one is set up and turned on in Settings › AI.
 Then:
-- **One gate.** Requests go only through `src/page/infrastructure/ai/http.js`, the only module allowed to call `fetch` (an
-  architecture test holds it to that). It refuses any address but the one set for the provider on.
+- **One gate.** Requests go only through `src/page/infrastructure/ai/http.js`, the only module besides the server's
+  store allowed to call `fetch` (an architecture test holds them to that; the server's store,
+  `src/page/infrastructure/store/server.js`, talks only to the page's own origin, [The repository](11-repository.md)).
+  It refuses any address but the one set for the provider on.
 - **Always visible.** The top bar shows which AI is on and where it runs: **AI: this PC** (이 PC) or **AI: API ⚠**. One click
   turns it off.
 - **Seen before sent.** The first request of a session, and every answer request, shows what will be sent: the

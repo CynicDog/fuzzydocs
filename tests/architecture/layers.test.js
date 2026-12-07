@@ -79,8 +79,60 @@ test("the domain touches no browser or Node global", () => {
   assert.deepEqual(bad, []);
 });
 
-test("the network has one gate: only infrastructure/ai/http.js calls fetch; nothing else opens a connection", () => {
+test("the network has two gates: infrastructure/ai/http.js (the AI the person turns on) and infrastructure/store/server.js (the page's own server, its origin only); nothing else opens a connection", () => {
   const CALLS = /\bfetch\s*\(|XMLHttpRequest|new\s+WebSocket|new\s+EventSource|sendBeacon/;
   const callers = files.filter((f) => CALLS.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ""))).map(rel);
-  assert.deepEqual(callers, ["infrastructure/ai/http.js"]);
+  assert.deepEqual(callers, ["infrastructure/ai/http.js", "infrastructure/store/server.js"]);
+  assert.match(readFileSync(path.join(SRC, "infrastructure/store/server.js"), "utf8"), /url\.origin !== new URL\(base\)\.origin/, "the server's store keeps to the page's origin");
+});
+
+/* the server (src/server): the same layers and the same rules, Node's own modules allowed, and the page's domain
+   (src/page/domain, through each module's index.js), which the server reads dictionaries and registry files with */
+const SERVER = path.join(SRC, "..", "server");
+const serverFiles = [...jsFiles(SERVER)];
+const srel = (f) => path.relative(SERVER, f).split(path.sep).join("/");
+
+test("the server's files: their licence line, named imports of a relative path or a node: module", () => {
+  const bad = [];
+  for (const f of [...serverFiles, path.join(SERVER, "main.mjs")]) {
+    const text = readFileSync(f, "utf8");
+    if (!text.startsWith("// SPDX-License-Identifier: Apache-2.0\n")) bad.push(srel(f) + ": no licence line");
+    for (const line of text.split("\n")) {
+      if (/^import\b/.test(line) && !/^import\s*\{/.test(line) && !/^import\s+\w+\s+from\s+"node:/.test(line)) bad.push(srel(f) + ": " + line);
+      const m = line.match(/from\s*"([^"]+)"/);
+      if (/^(import|export)\b/.test(line) && m && !m[1].startsWith(".") && !m[1].startsWith("node:")) bad.push(srel(f) + ": " + line);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("the server's layers import only the layers below them, another module only through its index.js, and of the page only its domain", () => {
+  const bad = [];
+  for (const f of serverFiles) {
+    const from = placeOf(srel(f));
+    for (const m of readFileSync(f, "utf8").matchAll(/^(?:import|export)\s*\{[^}]*\}\s*from\s*"(\.\.?\/[^"]+)"/gm)) {
+      const resolved = path.resolve(path.dirname(f), m[1]);
+      const page = path.relative(SRC, resolved).split(path.sep).join("/");
+      if (!page.startsWith("../")) {
+        if (!page.startsWith("domain/") || !page.endsWith("/index.js")) bad.push(srel(f) + " imports the page's " + page + " (only its domain, through an index.js)");
+        continue;
+      }
+      const target = srel(resolved);
+      if (target.startsWith("../")) { bad.push(srel(f) + " imports " + target + " (outside src/server and the page's domain)"); continue; }
+      const to = placeOf(target);
+      const allowed = MAY[from.layer] || [];
+      if (!allowed.includes(to.layer) && !allowed.some((a) => a.includes("/") && to.module === a)) bad.push(srel(f) + " imports " + target + " (" + from.layer + " may import " + allowed.join(", ") + ")");
+      if (to.module !== from.module && to.layer !== "bootstrap" && !target.endsWith("/index.js")) bad.push(srel(f) + " imports " + target + ", not its module's index.js");
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("the server's domain touches no Node module or global", () => {
+  const bad = [];
+  for (const f of serverFiles.filter((x) => srel(x).startsWith("domain/"))) {
+    const code = readFileSync(f, "utf8").replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "");
+    for (const g of [/from\s+"node:/, /\bprocess\.\w/, /\bconsole\.\w/, /\bfetch\(/]) if (g.test(code)) bad.push(srel(f) + " uses " + g.source);
+  }
+  assert.deepEqual(bad, []);
 });

@@ -1,6 +1,6 @@
 name: ci
-# Off: lint, tests and the build check run locally before each merge (npm run lint, npm test, npm run test:browser,
-# npm run check:build). Run here by hand only.
+# Off: lint, tests and the build check run locally before each merge (npm run lint, npm test, npm run test:server,
+# npm run test:browser, npm run check:build). Run here by hand only.
 on:
   workflow_dispatch:
 permissions:
@@ -29,3 +29,27 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
+  server:
+    # the server's repository against PostgreSQL 17 (npm run test:server); the database a service of the job
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fuzzydocs-ci
+          POSTGRES_DB: fuzzydocs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:fuzzydocs-ci@localhost:5432/fuzzydocs?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run test:server

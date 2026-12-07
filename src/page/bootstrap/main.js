@@ -22,7 +22,7 @@ import { aiGate, anthropicProvider, openaiProvider } from "../infrastructure/ai/
 import { canPickFolder, FILES_MAX, folderFromDrop, folderFromHandle, folderFromInput, pickFolder } from "../infrastructure/files/index.js";
 import { modelRunner } from "../infrastructure/model/index.js";
 import { sqlAnalyzer } from "../infrastructure/sql/index.js";
-import { dictionaryStore, folderStore, registryStore } from "../infrastructure/store/index.js";
+import { dictionaryStore, folderStore, registryStore, repositoryStores } from "../infrastructure/store/index.js";
 import { consoleSink } from "../infrastructure/trace/index.js";
 import { startPool } from "../infrastructure/workers/index.js";
 import { xmlOutline } from "../infrastructure/xml/index.js";
@@ -79,7 +79,13 @@ mountList(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
-const terms = mountTerms(app, { remembered, remember }, dictionaryStore({ remembered, remember }));
+/* the dictionaries and registry files: kept by fuzzydocs's server when it serves the page (its PostgreSQL repository),
+   else in this browser; a dictionary written elsewhere since it was read is shown as it now is */
+const stores = repositoryStores({ dictionaries: dictionaryStore({ remembered, remember }), registry: registryStore() }, {
+  askToken: () => globalThis.prompt(app.t("repo.token")),
+  onConflict: (d) => { if (app.actions.error) app.actions.error(app.t("repo.conflict", { name: d.name })); terms.reload(); },
+});
+const terms = mountTerms(app, { remembered, remember }, stores.dictionaries);
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */
@@ -104,7 +110,7 @@ const refreshPrivacy = () => {
  * browser; how strictly to match, remembered. A file that is not what its kind should be is
  * refused by name.
  */
-const registry = registryStore();
+const registry = stores.registry;
 /* the sensitive columns from every source: the sensitive file, the IT meta's personal data, those marked in the page */
 const sensitiveFrom = { file: [], meta: [], ui: [], bridge: [] };
 const reindexSensitive = () => {
@@ -126,7 +132,7 @@ const rebuildMeta = () => {
 };
 const applyRegistry = (kind, rec) => {
   const r = app.privacy.registry;
-  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: got.skipped } : null; rebuildMeta(); }
+  if (kind === "sensitive") { const got = rec ? readSensitive(rec.text) : { entries: [], skipped: 0 }; sensitiveFrom.file = got.entries.map((e) => ({ ...e, from: "file" })); reindexSensitive(); r.files.sensitive = rec ? { name: rec.name, at: rec.at, entries: got.entries.length, skipped: rec.skipped ?? got.skipped } : null; rebuildMeta(); }
   else if (kind === "ui-sensitive") { sensitiveFrom.ui = rec ? JSON.parse(rec.text) : []; reindexSensitive(); }
   else if (kind === "schema") {
     const got = rec ? readSchema(rec.text) : { tables: [] };
