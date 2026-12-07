@@ -30,6 +30,10 @@ const SLICE = 150;
 /** The most rows of the space of meaning one document gives (about 77,000 characters of passages, one each). */
 const ROWS_PER_DOC = 64;
 
+/** How a term's names weigh against its definitions when it is placed in the space by them (placeTerm): alike, as in
+    the term's own row of the space. */
+const PLACE_NAMES = 1;
+
 /** Whether a name is one word as written (Order, 주문), not several (Order Date, order_date). */
 const oneWord = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).length === 1;
 
@@ -168,6 +172,29 @@ export class Corpus {
     const out = q ? (this.semanticPool === "mean" ? lsaNearest : lsaNearestByPassage)(this.lsa, q, limit, 0.2) : [];
     if (meaningTrace.on) meaningTrace.info(`"${query}" → words [${words.map((w) => (this.fold.has(w) ? w + "→" + this.conceptNames.get(this.fold.get(w)) : w)).join(", ")}]: ${out.length} near in ${(performance.now() - t0).toFixed(1)} ms` + (out.length ? "; " + out.slice(0, 5).map((r) => `${this.docs[r.doc].name} ${r.score.toFixed(2)}`).join(", ") : q ? "" : " (no word of it is in the space)"));
     return out;
+  }
+
+  /**
+   * A dictionary term's place in the space of meaning when no column of the space is its own (its names are not in
+   * the folder's text, or not as one word): its names placed as a query and its definitions (English and Korean) as
+   * another, the two weighed alike (PLACE_NAMES), the sum scaled to 1; the row of V Σ a word of the space has, so it sits among
+   * them. Null when none of its words is in the space.
+   * @param {any} t the term
+   * @returns {Float32Array | null}
+   */
+  placeTerm(t) {
+    if (!this.lsa || !t) return null;
+    const at = (text) => (text ? lsaQuery(this.lsa, queryWords(text), this.index.df, this.index.n) : null);
+    const names = at(ownNames(t).join(" ")), about = at([t.about, t.aboutKo].filter(Boolean).join(" "));
+    if (!names && !about) return null;
+    const v = new Float32Array(this.lsa.k);
+    for (let i = 0; i < v.length; i++) v[i] = PLACE_NAMES * (names ? names[i] : 0) + (about ? about[i] : 0);
+    let s = 0;
+    for (let i = 0; i < v.length; i++) s += v[i] * v[i];
+    if (!s) return null;
+    const l = Math.sqrt(s);
+    for (let i = 0; i < v.length; i++) v[i] /= l;
+    return v;
   }
 
   /**

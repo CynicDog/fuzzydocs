@@ -374,6 +374,17 @@ export const tests = [
     const focal = () => page.evaluate(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus);
     assert.equal((await page.textContent("#termsview .mmd-name")).trim().startsWith(await focal()), true);
     assert.equal(await page.locator("#termsview .mmdetail .mmd-card").count(), 3);
+    /* every term of the dictionary is on the map: one the folder's text does not name, placed by its names and
+       definition, a ring; found by its name, it is the focal point and its card says how it was placed */
+    const all = await page.evaluate(() => ({ probe: document.querySelector("#termsview canvas.mmcanvas").mapProbe(), terms: FUZZYDOCS.app.state.glossary.terms.length }));
+    assert.equal(all.probe.terms, all.terms, `every term on the map: ${all.probe.terms} of ${all.terms}`);
+    assert.ok(all.probe.placed > 0 && all.probe.firstPlaced, `terms placed by their definitions: ${all.probe.placed}`);
+    assert.equal(await page.locator("#termsview .mmd-placed").count(), 0, "a term the folder names says nothing of it");
+    await page.fill("#termsview .mmfind input", all.probe.firstPlaced);
+    await page.press("#termsview .mmfind input", "Enter");
+    await page.waitForFunction((name) => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus === name, all.probe.firstPlaced);
+    assert.equal(await page.evaluate(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focusPlaced), true);
+    await page.waitForSelector("#termsview .mmd-placed");
     /* a term found: its definition, its nearest terms, where it is used, its standards and their tables */
     await page.fill("#termsview .mmfind input", "Claim Number");
     await page.press("#termsview .mmfind input", "Enter");

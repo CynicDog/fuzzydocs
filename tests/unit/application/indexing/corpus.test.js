@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Corpus, queryWords } from "../../../../src/page/application/indexing/index.js";
+import { lsaQuery } from "../../../../src/page/domain/relevance/index.js";
 import { readOne } from "../../../../src/page/infrastructure/workers/index.js";
 import { sampleFiles } from "../../../support/fixtures.js";
 
@@ -68,4 +69,19 @@ test("searches: a typo, a prefix, Korean with and without its particle, words wr
 test("query words are cut as the text is", () => {
   assert.deepEqual(queryWords("3분기 매출을"), ["분기", "매출"]);
   assert.deepEqual(queryWords("a"), ["a"]);
+});
+
+/* a term the folder's text does not name has a place in the space all the same, by its names and definition: near the
+   words its definition uses, so the map of meaning can show every term of the dictionary */
+test("a term the folder does not name is placed by its names and definition, near what its definition says", async () => {
+  const c = await corpus;
+  const unnamed = { id: 2, name: "Zqxv Cover", korean: "", synonyms: [], about: "What a claimant claims, and its 재보험 recovery." };
+  const empty = { id: 3, name: "Qqzv", korean: "", synonyms: [], about: "Wwvx yyqz." };
+  c.setDictionary([{ id: 1, name: "Hiring", korean: "채용", synonyms: [], about: "Recruiting staff." }, unnamed, empty]);
+  const v = c.placeTerm(unnamed);
+  assert.ok(v && v.length === c.lsa.k, "placed");
+  assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-5, "of length 1");
+  const cos = (word) => { const q = lsaQuery(c.lsa, queryWords(word), c.index.df, c.index.n); return q ? q.reduce((s, x, i) => s + x * v[i], 0) : -1; };
+  assert.ok(cos("claims") > cos("interview") + 0.2, `nearer claims (${cos("claims").toFixed(2)}) than interview (${cos("interview").toFixed(2)})`);
+  assert.equal(c.placeTerm(empty), null, "no word of it in the space: no place");
 });
