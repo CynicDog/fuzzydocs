@@ -621,6 +621,13 @@ export const tests = [
     assert.equal(await page.locator("#termsview .tterm").count(), 0, "the arrow does");
     assert.equal(await page.locator("#termsview .tcat").count(), groups);
     await page.click("#termsview .tcat >> nth=0 >> .tchev");
+    /* every group closed to the first level, then every one opened */
+    await page.click('#termsview button[data-tree="shut"]');
+    assert.equal(await page.locator("#termsview .tterm").count(), 0, "collapse all");
+    assert.equal(await page.locator('#termsview .tcat[aria-level="1"]').count(), await page.locator("#termsview .tcat").count(), "only the first level");
+    await page.click('#termsview button[data-tree="open"]');
+    assert.equal(await page.locator("#termsview .tterm").count(), 1, "expand all");
+    assert.equal(await page.locator("#termsview .tcat").count(), groups);
     /* pasted rows */
     await page.click("#termsview .enpaste summary");
     await page.fill("#termsview [data-paste]", "대분류\t용어\t유사어\n인사\t입사일\thire date");
