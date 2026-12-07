@@ -709,8 +709,6 @@ dialog.srchdlg .srchres,dialog.srchdlg .askthread{max-height:calc(90vh - 160px)}
 .dtop2{display:flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--dim)}
 .dname{font:600 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);overflow-wrap:anywhere}
 .doccard .dmeta{font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dkw{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
-.dkw span{font:10.5px var(--mono);padding:1px 7px;border-radius:999px;background:var(--line2);color:var(--dim)}
 .dwhy{font:11px/1.45 var(--mono);color:var(--warn)}
 .lhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .lhead h2{font:600 15px/1.3 var(--mono);margin:0}
@@ -12694,8 +12692,9 @@ function applyMessages(root, t) {
   for (const el of root.querySelectorAll("[data-t-placeholder]")) el.setAttribute("placeholder", t(el.getAttribute("data-t-placeholder")));
 }
 
-// A document as a card: its type and size, its name, its folder and when it was changed, and its heaviest words (or,
-// for a file that could not be read, why). Home lists the folder's documents so; the reader shows the two ends of a
+// A document as a card: its type and size, its name, its folder and when it was changed, and, for a file that could
+// not be read, why. No keywords: a document's heaviest words, four at a time, read as noise across a folder of cards
+// (they are in the reader's Keywords tab). Home lists the folder's documents so; the reader shows the two ends of a
 // link so.
 
 
@@ -12706,8 +12705,7 @@ function applyMessages(root, t) {
  */
 function docCardHtml(app, d) {
   const c = app.corpus, doc = c.docs[d];
-  const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>`
-    : `<div class="dkw">${app.keywords(d, 4).map(([t]) => `<span>${esc(t)}</span>`).join("")}</div>`;
+  const about = doc.unreadable ? `<div class="dwhy">${esc(app.t("why." + doc.unreadable.why, { ext: doc.ext, modern: doc.ext + "x" }))}</div>` : "";
   return `<li class="doccard${doc.unreadable ? " unread" : ""}${app.state.selected === d ? " on" : ""}" tabindex="0" data-doc="${d}" title="${esc(doc.path)}">` +
     `<div class="dtop2"><span class="dot ${familyClass(doc.family)}${doc.unreadable ? " hollow" : ""}"></span><span class="dtype">${esc(app.t("family." + doc.family))} ${esc(doc.ext)}</span><span class="grow"></span><span class="dmeta">${esc(sizeText(doc.size))}</span></div>` +
     `<div class="dname">${esc(doc.name)}</div><div class="dmeta">${esc(folderOf(doc.path) || app.state.folderName)}${doc.modified ? " · " + esc(dateText(doc.modified, app.lang)) : ""}</div>${about}</li>`;
