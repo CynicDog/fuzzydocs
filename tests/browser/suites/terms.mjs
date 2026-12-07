@@ -819,12 +819,12 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: one built-in dictionary offered; its README's tree; the insurer's columns take its terms; a Korean name finds its term; an earlier built-in dictionary kept as it is", async ({ browser }) => {
+  ["Terms: the built-in dictionaries offered (the business one, Spanish and German core 3000); its README's tree; the insurer's columns take its terms; a Korean name finds its term; an earlier built-in dictionary kept as it is", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     /* + 사전 추가: the usual or an empty shape, a file, or the Enterprise Business Dictionary; no other built-in one */
-    assert.deepEqual(await page.$$eval("#termsview .tstarts button", (bs) => bs.map((b) => b.dataset.start)), ["default", "empty", "file", "standard"]);
+    assert.deepEqual(await page.$$eval("#termsview .tstarts button", (bs) => bs.map((b) => b.dataset.start)), ["default", "empty", "file", "standard", "es", "de"], "the business dictionary and the two languages' core vocabularies");
     await page.click('#termsview button[data-start="standard"]');
     assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in ${ENTERPRISE_TERMS.length} subject areas`));
     await page.click('#termsview button[data-act="standard"]');
