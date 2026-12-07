@@ -11,7 +11,8 @@
 // it, the wheel zooms); its nearest glow, joined to it by faint spokes with their cosines, drawn as a term's map draws
 // them; every other star is fainter and smaller the less alike it is to the focal word and the farther from the
 // camera. A word clicked becomes the focal point: the camera's pivot flies to it, and only the light changes. A word
-// typed is jumped to; a term double-clicked opens its page.
+// typed is jumped to; a term double-clicked opens its page. Under the map, what is known of the focal word
+// (./mapdetail.js, drawn by the page's `detail`): its nearest terms, where it is used, its IT meta.
 //
 // A frame projects every word at once into typed arrays (domain/graph's projectPoints) and draws them far to near in
 // MAP_BANDS slices of depth, each slice's words gathered by colour into one path: a few dozen calls for thousands of
@@ -25,7 +26,7 @@ import { spColour } from "./space.js";
 
 /* the folder's words placed beside the dictionary's terms; the nearest a focal point is joined to; the words named
    nearest the camera at rest */
-const MAP_WORDS = 1800, MAP_NEAR = 12, MAP_NAMED = 6;
+const MAP_WORDS = 1800, MAP_NEAR = 12, MAP_NAMED = 6, MAP_TERMS = 10;
 const MAP_FLY_MS = 600, MAP_IDLE_MS = 140, MAP_BANDS = 6, MAP_HUES = 11, MAP_GLOW = 4;
 const MAP_SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const MAP_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
@@ -129,15 +130,17 @@ export function sceneNearest(scene, i, limit = MAP_NEAR) {
  * Mounts the map in `host`.
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
- * @param {{ terms: any[], open: (id: number) => void }} o the dictionary's terms; a term's page opened
+ * @param {{ terms: any[], open: (id: number) => void, detail?: (el: HTMLElement, w: { key: string, name: string, term: any, near: { term: any, cos: number }[] }) => void }} o
+ *   the dictionary's terms; a term's page opened; the focal word's cards drawn under the map
  */
 export function mountMeaningMap(host, app, o) {
   const c = app.corpus, S = c ? meaningScene(c, o.terms) : null;
   if (!S || !S.N) { host.innerHTML = `<p class="thint">${esc(app.t("map.none"))}</p>`; return; }
   host.innerHTML = `<div class="tmap"><div class="mmbar"><span class="thint mmsay" aria-live="polite"></span><span class="grow"></span>` +
     `<form class="mmfind"><input type="search" placeholder="${esc(app.t("map.find"))}" aria-label="${esc(app.t("map.find"))}"></form></div>` +
-    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><p class="thint">${esc(app.t("map.hint"))}</p></div>`;
+    `<canvas class="spmap mmcanvas" tabindex="0" role="img"></canvas><p class="thint">${esc(app.t("map.hint"))}</p><div class="mmdetail" aria-live="polite"></div></div>`;
   const canvas = /** @type {HTMLCanvasElement} */ (host.querySelector(".mmcanvas")), ctx = canvas.getContext("2d"), say = host.querySelector(".mmsay");
+  const detailEl = /** @type {HTMLElement} */ (host.querySelector(".mmdetail"));
   let { N, X, Y, Z, C, nodes } = S, P = projection(N);
   /* the scene's arrays again, after a word was put on it */
   const sync = () => { ({ N, X, Y, Z, C, nodes } = S); if (P.sx.length !== N) P = projection(N); };
@@ -163,7 +166,25 @@ export function mountMeaningMap(host, app, o) {
     say.textContent = "";
     remember();
     request();
+    showDetail();
   };
+  /* the focal word's cards: the dictionary's terms nearest it first */
+  const showDetail = () => {
+    if (!o.detail) return;
+    const terms = [];
+    for (let j = 0; j < N; j++) if (j !== focus && nodes[j].term) terms.push(j);
+    terms.sort((a, b) => sim[b] - sim[a]);
+    const nd = nodes[focus];
+    o.detail(detailEl, { key: nd.key, name: nd.name, term: nd.term, near: terms.slice(0, MAP_TERMS).map((j) => ({ term: nodes[j].term, cos: sim[j] })) });
+  };
+  /* a term among the cards: the map turned to it */
+  detailEl.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-mm-focus]");
+    if (!b) return;
+    e.stopPropagation();
+    const i = S.index.get(CONCEPT + b.dataset.mmFocus);
+    if (i !== undefined && i !== focus) { setFocus(i); canvas.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }); }
+  });
 
   function tick() {
     frame = 0;

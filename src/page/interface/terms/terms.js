@@ -34,6 +34,7 @@ import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
+import { mapDetailHtml } from "./mapdetail.js";
 import { markdownHtml } from "./markdown.js";
 import { mountMeaningMap } from "./meaningmap.js";
 import { mountPivot } from "./pivot.js";
@@ -524,7 +525,11 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "map") {
       main.innerHTML = bar + '<div class="tmap-host"></div>';
-      mountMeaningMap(main.querySelector(".tmap-host"), app, { terms: glossary ? glossary.terms : [], open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; } });
+      mountMeaningMap(main.querySelector(".tmap-host"), app, {
+        terms: glossary ? glossary.terms : [],
+        open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; },
+        detail: (el, w) => { el.innerHTML = mapDetailHtml(app, sem, w, { docLink, ix: cols(), kindName }); el.dataset.mmTerm = w.term ? String(w.term.id) : ""; },
+      });
       return;
     }
     if (tab === "entry") {
@@ -717,7 +722,16 @@ export function mountTerms(app, store, dicts) {
     }
     const doc = e.target.closest("[data-doc]");
     /* a document that mentions the term: read at the mention */
-    if (doc) { app.state.termAt = doc.closest(".tmentions") && picked >= 0 ? { doc: Number(doc.dataset.doc), term: picked } : null; app.setView("graph"); app.select(Number(doc.dataset.doc)); return; }
+    if (doc) {
+      /* named under the map of meaning: read at the focal term's mention */
+      const mm = doc.closest(".mmd-docs") && doc.closest("[data-mm-term]"), mmTerm = mm ? mm.dataset.mmTerm : "";
+      app.state.termAt = doc.closest(".tmentions") && picked >= 0 ? { doc: Number(doc.dataset.doc), term: picked } : mmTerm ? { doc: Number(doc.dataset.doc), term: Number(mmTerm) } : null;
+      app.setView("graph");
+      app.select(Number(doc.dataset.doc));
+      return;
+    }
+    const mo = e.target.closest("button[data-mm-open]");
+    if (mo) { tab = "overview"; picked = Number(mo.dataset.mmOpen); reveal(picked); render(); main.scrollTop = 0; return; }
     const term = e.target.closest("[data-term]");
     /* a term named from the schema view opens in the dictionary in use */
     if (term && current === "governance") { app.actions.openTerm(Number(term.dataset.term)); return; }
@@ -794,6 +808,9 @@ export function mountTerms(app, store, dicts) {
     }
     const go = e.target.closest("button[data-goto-std]");
     if (go) { e.stopPropagation(); current = "governance"; governancePage.setTab("meta"); governancePage.setFilter("all"); governancePage.pickStandard(go.dataset.gotoStd); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
+    /* a table named under the map of meaning: to 카탈로그, that table picked */
+    const mt = e.target.closest("button[data-mm-table]");
+    if (mt) { e.stopPropagation(); current = "governance"; governancePage.setTab("catalog"); governancePage.pickTable(mt.dataset.mmTable); render(); main.scrollTop = 0; main.querySelector(".gitem.on")?.scrollIntoView({ block: "nearest" }); return; }
     const as = e.target.closest("button[data-assign]");
     if (as) { e.stopPropagation(); app.actions.assignStandard(as.dataset.assign, as.dataset.assignTerm); return; }
     if (current !== "governance") return;
