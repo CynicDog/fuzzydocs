@@ -82,7 +82,9 @@ export function governanceView(app, o) {
     : k.status === "deviates" ? k.diffs.map((d) => app.t("gov.diff." + d.what, { standard: d.standard, actual: d.actual })).join(", ")
     : k.near ? app.t(k.nearBy === "remarks" ? "gov.std.nearRemarks" : "gov.std.near", { std: k.near.physical }) : app.t("gov.std.nonstandard");
   const statusOf = (k) => (k.status === "standard" ? `<span class="gok">${esc(statusText(k))}</span>` : `<span class="tkind bad">${esc(statusText(k))}</span>`);
-  const openFile = (kind) => `<button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>`;
+  /* a registry file to open, or the example company's (Kestrelmoor's) to start from */
+  const example = (kind) => `<button type="button" data-gov-builtin="${kind}" title="${esc(app.t("registry.builtin.why"))}">${esc(app.t("registry.builtin"))}</button>`;
+  const openFile = (kind) => `<span class="govacts"><button type="button" data-gov-open="${kind}">${esc(app.t("registry.open"))} ${esc(app.t("registry." + kind))}</button>${example(kind)}</span>`;
 
 
   /* a standard's business words: its term (its role, all its names, its definition), or the way to give it one: its
@@ -247,7 +249,8 @@ export function governanceView(app, o) {
   const privPivot = { measure: "columns", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null };
   const privacyHtml = () => {
     const p = app.privacy, r = p.registry, c = app.corpus;
-    if (!c) return `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
+    /* no folder yet: the sensitive file can be opened (or the example's) all the same */
+    if (!c) return `<p class="thint">${esc(app.t("terms.openFolder"))}</p>` + (r.index && r.index.size ? "" : `<div class="govempty"><p>${esc(app.t("gov.noFile"))}</p>${openFile("sensitive")}</div>`);
     const tableOf = (m) => { const t = c.docs[m.doc].tables[m.table]; return t.db ? t.db.name : [t.sheet, t.title || t.range].filter(Boolean).join(" · ") || "—"; };
     const sampleOf = (m) => { const t = c.docs[m.doc].tables[m.table], v = (t.rows || []).map((x) => x[m.col]).find((x) => String(x ?? "").trim()); return v === undefined ? "" : maskByRule(String(v), m.encType, m.rule); };
     const matches = p.matches || [], near = matches.filter((m) => m.how === "near");
@@ -265,7 +268,7 @@ export function governanceView(app, o) {
       { key: "how", label: app.t("gov.how"), text: howOf, html: (m) => esc(howOf(m)) },
       { key: "sample", label: app.t("gov.sample"), text: sampleOf, html: (m) => `<code>${esc(sampleOf(m))}</code>` },
     ];
-    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${tableHtml(app, { id: "gov.priv", cols: pcols, rows: matches, tableCls: "gprivt" })}` : `<p class="tnone">${esc(app.t(r.index && r.index.size ? "gov.noColumns" : "gov.noFile"))}</p>`) + "</section>";
+    html += `<section><h3>${esc(app.t("gov.columns"))}</h3>` + (matches.length ? `<div class="gpriv-pivot"></div>${tableHtml(app, { id: "gov.priv", cols: pcols, rows: matches, tableCls: "gprivt" })}` : r.index && r.index.size ? `<p class="tnone">${esc(app.t("gov.noColumns"))}</p>` : `<div class="govempty"><p>${esc(app.t("gov.noFile"))}</p>${openFile("sensitive")}</div>`) + "</section>";
     /* the lists under it: their first rows, then more of them on asking */
     const count = (n) => ` <small class="tsub">${n.toLocaleString(app.lang)}</small>`;
     if (near.length) html += `<section><h3>${esc(app.t("gov.nearTitle"))}${count(near.length)}</h3><p class="thint">${esc(app.t("gov.nearWhy"))}</p>${moreHtml(app, { id: "gov.near", items: near.map((m) => `<div class="trel">${docLink(m.doc)}<b>${esc(m.header)}</b><span class="trel-arrow">≈</span><b>${esc(m.entry ? m.entry.column : "")}</b><span class="trel-ev">${rule(m.encType, m.rule)}</span></div>`) })}</section>`;
@@ -303,7 +306,7 @@ export function governanceView(app, o) {
   /* 관리: the schema and the sensitive file, each opened or replaced as a file, and edited here as rows */
   const filesHtml = () => {
     const r = app.privacy.registry;
-    const head = (kind) => { const f = r.files[kind]; return `<div class="trel"><b>${esc(app.t("registry." + kind))}</b><span class="trel-ev">${f ? esc(f.name) + " · " + esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) })) : "—"}</span><span class="grow"></span><button type="button" data-gov-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button></div><p class="thint">${esc(app.t("registry." + kind + ".why"))}</p>`; };
+    const head = (kind) => { const f = r.files[kind]; return `<div class="trel"><b>${esc(app.t("registry." + kind))}</b><span class="trel-ev">${f ? esc(f.name) + " · " + esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) })) : "—"}</span><span class="grow"></span><button type="button" data-gov-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button>${f ? "" : example(kind)}</div><p class="thint">${esc(app.t("registry." + kind + ".why"))}</p>`; };
     return `<p class="thint">${esc(app.t("gov.files.why"))}</p>` + ["schema", "sensitive"].map((kind) => `<section class="rsec" data-kind="${kind}">${head(kind)}${reg.html(kind)}</section>`).join("") +
       `<p class="thint">${esc(app.t("gov.matching", { how: app.t(r.strict ? "registry.strict" : "registry.loose") }))}</p><input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>`;
   };
