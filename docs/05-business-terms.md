@@ -115,6 +115,18 @@ actuarial one, 재무·계리), made into one taxonomy in three parts (`ENTERPRI
   설계사정착률, and its channels and commission); Reinsurance; Catastrophe; Actuarial (reserving, ratemaking,
   credibility, life contingencies, financial mathematics).
 
+**Language dictionaries.** Two more start the same way, from 새 사전: *Spanish core 3000* (스페인어 핵심 3000) and
+*German core 3000* (독일어 핵심 3000), for reading a folder of texts in that language
+(`src/page/interface/terms/languages.js`, the words under `languages/`). Each is 3,000 words, grouped by frequency
+band of 500 › part of speech. Each word has its lemma as its name; its inflected forms as synonyms, so a text's
+*tiene* or *Häuser* is *tener* or *Haus*, folded into one concept of the space of meaning; its English meaning as the
+definition and its Korean meaning as the Korean name; its rank; a noun's gender and plural; an example sentence with
+English and Korean translations; and a note where a learner needs one (an irregular verb, a false friend, a
+preposition's case). A form spelled like another word is that word's (Spanish *fue* is *ser*'s, *vino* the wine).
+The words were chosen, ranked by an estimate of each word's frequency (a Zipf value judged word by word) and written
+for the page; no published frequency dictionary was copied, and the ranks are approximate. A test holds the data to
+its rules (`tests/unit/interface/terms/languages.test.js`).
+
 Its README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
 corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Personal data › Built-in example loads
 those databases' schema and personal data columns, so that a column, its standard, its business term and the

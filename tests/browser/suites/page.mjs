@@ -231,6 +231,41 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a language's core vocabulary: Spanish core 3000 added to a folder of Spanish texts; a verb found by the form the text writes, on the map of meaning", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const base = mkdtempSync(path.join(tmpdir(), "fuzzydocs-es-"));
+    const put = (rel, text) => { mkdirSync(path.dirname(path.join(base, rel)), { recursive: true }); writeFileSync(path.join(base, rel), text); };
+    put("textos/casa.md", "# La casa\nMi familia tiene una casa grande. Las casas del pueblo son antiguas.");
+    put("textos/viaje.md", "# El viaje\nAyer fuimos a la ciudad. Mi hermano tiene un coche nuevo.");
+    put("textos/trabajo.md", "# El trabajo\nEl trabajo es difícil, pero tenemos tiempo. La ciudad es grande.");
+    put("textos/comida.md", "# La comida\nComemos en casa. El agua está fría y el pan es bueno.");
+    await page.setInputFiles("#picker", path.join(base, "textos"));
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 4 && document.querySelector("#loadbar").hidden);
+    await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="es"]');
+    assert.match(await page.textContent("#termsview .tnew .thint"), /3,000|3000/);
+    await page.click('#termsview button[data-act="language"][data-lang="es"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const got = await page.evaluate(() => {
+      const g = FUZZYDOCS.app.state.glossary, c = FUZZYDOCS.app.corpus, tener = g.terms.find((t) => t.name === "tener");
+      return { n: g.terms.length, korean: tener.korean, about: tener.about, band: tener.path.join(" › "), folded: c.fold.get("tiene") === "\u2237" + tener.id };
+    });
+    assert.equal(got.n, 3000);
+    assert.match(got.about, /have/);
+    assert.match(got.korean, /[가-힣]/);
+    assert.equal(got.band, "1–500 › Verb");
+    assert.ok(got.folded, "tiene, as the text writes it, is tener");
+    /* on the map: the verb found by its name, its card with its meaning */
+    await page.click('#termsview button[data-tab="map"]');
+    await page.waitForSelector("#termsview canvas.mmcanvas");
+    await page.fill("#termsview .mmfind input", "tener");
+    await page.press("#termsview .mmfind input", "Enter");
+    await page.waitForFunction(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus === "tener");
+    assert.match(await page.textContent("#termsview .mmd-about"), /have/);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["folders opened one after another: a parent takes in its open child, a child of an open folder is not added twice, others sit beside", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     const base = mkdtempSync(path.join(tmpdir(), "fuzzydocs-roots-"));

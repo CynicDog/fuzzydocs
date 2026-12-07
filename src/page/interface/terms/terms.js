@@ -34,6 +34,7 @@ import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
+import { languageDictionary, WORD_LANGUAGES } from "./languages.js";
 import { mapDetailHtml } from "./mapdetail.js";
 import { markdownHtml } from "./markdown.js";
 import { mountMeaningMap } from "./meaningmap.js";
@@ -498,14 +499,17 @@ export function mountTerms(app, store, dicts) {
     /* 만들기 and 취소 at the top, beside the title, for a shape being drawn */
     const acts = start === "default" || start === "empty" ? `<span class="grow"></span><button type="button" class="primary" data-act="new-create">${esc(app.t("dict.create"))}</button><button type="button" data-act="new-cancel">${esc(app.t("shape.cancel"))}</button>` : "";
     main.innerHTML = `<div class="tnew"><div class="tbar1"><h2>${esc(app.t("dict.new"))}</h2>${acts}</div><label class="tfield"><span>${esc(app.t("dict.name"))}</span><input type="text" class="tname-in" value="${esc(draftName)}" placeholder="${esc(app.t("dict.namePlaceholder"))}"></label>` +
-      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "standard"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
-      `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: ENTERPRISE_COUNT, areas: ENTERPRISE_TERMS.length }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
+      `<div class="tstarts" role="group" aria-label="${esc(app.t("dict.start"))}">${["default", "empty", "file", "standard", "es", "de"].map((k) => `<button type="button" data-start="${k}" aria-pressed="${start === k}">${esc(app.t("dict.start." + k))}</button>`).join("")}</div>` +
+      `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: WORD_LANGUAGES[start] ? WORD_LANGUAGES[start].words.length.toLocaleString(app.lang) : ENTERPRISE_COUNT, areas: ENTERPRISE_TERMS.length }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
       const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
       newShape = mountShapeEditor(shapeHost, app, shape, { hideSave: true, name: () => main.querySelector(".tname-in")?.value || app.t("dict.untitled"), saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;
+    } else if (WORD_LANGUAGES[start]) {
+      /* a built-in language dictionary: a language's core vocabulary */
+      shapeHost.innerHTML = `<button type="button" class="primary" data-act="language" data-lang="${start}">${esc(app.t("dict.language.add", { name: app.t("dict.start." + start) }))}</button>`;
     } else {
       /* the built-in dictionary: the Enterprise Business Dictionary */
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="standard">${esc(app.t("dict.standard.add"))}</button>`;
@@ -708,6 +712,7 @@ export function mountTerms(app, store, dicts) {
       if (a.dataset.act === "new-cancel") { main.querySelector(".tshape-host [data-cancel]")?.click(); return; }
       if (a.dataset.act === "open") file.click();
       else if (a.dataset.act === "standard") await add(enterpriseDictionary(main.querySelector(".tname-in")?.value.trim() || app.t("dict.standardName")));
+      else if (a.dataset.act === "language" && WORD_LANGUAGES[a.dataset.lang]) await add(languageDictionary(a.dataset.lang, main.querySelector(".tname-in")?.value.trim() || app.t("dict.start." + a.dataset.lang)));
       else if (a.dataset.act === "json" && d) download(JSON.stringify(dictionaryJson(d), null, 2), "application/json", d.name + ".dictionary.json");
       else if (a.dataset.act === "rename" && d) {
         const h = main.querySelector(".tbar1 h2");
