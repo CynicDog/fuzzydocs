@@ -33,6 +33,7 @@ import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise } from "./enterprise.js";
 import { governanceView } from "./governance.js";
+import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
 import { markdownHtml } from "./markdown.js";
 import { mountMeaningMap } from "./meaningmap.js";
 import { mountPivot } from "./pivot.js";
@@ -816,6 +817,8 @@ export function mountTerms(app, store, dicts) {
   main.addEventListener("click", (e) => {
     const o = e.target.closest("button[data-gov-open]");
     if (o) { govKind = o.dataset.govOpen; main.querySelector("input[data-gov-file]").click(); return; }
+    const b = e.target.closest("button[data-gov-builtin]");
+    if (b) { const kind = b.dataset.govBuiltin; app.actions.loadRegistry(kind, `kestrelmoor-${kind}.json`, kind === "schema" ? KESTRELMOOR_SCHEMA : KESTRELMOOR_SENSITIVE).then((why) => why && app.actions.error(why)); return; }
     const mk = e.target.closest("button[data-gov-mark]");
     if (mk) governancePage.markSuspect(Number(mk.dataset.govMark));
   });

@@ -840,6 +840,24 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Schema: each registry empty offers its file and the example company's; 개인정보 현황 opens the sensitive file; 관리 offers the example until a file is in place", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser, { locale: "ko-KR" });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview .tdsub[data-govsub="privacy"]');
+    assert.equal(await page.locator('#termsview .govempty button[data-gov-open="sensitive"]').count(), 1);
+    assert.equal((await page.textContent('#termsview .govempty button[data-gov-builtin="sensitive"]')).trim(), "예시 불러오기 - Kestrelmoor");
+    await page.click('#termsview button[data-gov-builtin="sensitive"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.privacy.registry.files.sensitive);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.privacy.registry.files.sensitive.name), "kestrelmoor-sensitive.json");
+    await page.click('#termsview .tdsub[data-govsub="catalog"]');
+    await page.click('#termsview .govempty button[data-gov-builtin="schema"]');
+    await page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
+    await page.click('#termsview .tdsub[data-govsub="files"]');
+    await page.waitForSelector('#termsview .rsec[data-kind="schema"] .trel');
+    assert.equal(await page.locator("#termsview button[data-gov-builtin]").count(), 0, "no example once both files are in place");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Schema: the company's schema opened in Settings; Schema › Catalog lists its tables, one picked shows its columns, types, terms and extracts; a term's columns in the database", async ({ browser }) => {
     const { mkdtempSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
