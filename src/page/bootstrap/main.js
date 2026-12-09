@@ -507,10 +507,30 @@ picker.addEventListener("change", () => {
   picker.value = "";
   if (files.length) load(async () => folderFromInput(files), "input");
 });
+/*
+ * A folder window an organisation's settings turn off: the folder picker refused (the File System Access API blocked)
+ * is tried once more as the file input, which some settings still allow, and from then on the input is used; a window
+ * "closed" sooner than a person could close it was never shown, and the page says to drag the folder in instead.
+ */
+const NO_WINDOW_MS = 400;
+let pickerRefused = false;
+const openInput = () => {
+  const asked = performance.now();
+  picker.addEventListener("cancel", () => { if (performance.now() - asked < NO_WINDOW_MS) app.actions.notice(app.t("open.blocked")); }, { once: true });
+  picker.click();
+};
 app.actions.openFolder = () => {
-  if (!canPickFolder()) { picker.click(); return; }
+  if (!canPickFolder() || pickerRefused) { openInput(); return; }
+  const asked = performance.now();
   load(async () => {
-    const handle = await pickFolder();
+    let handle;
+    try { handle = await pickFolder(); } catch (_e) {
+      pickerRefused = true;
+      app.actions.notice(app.t("open.blocked"));
+      picker.click();
+      return null;
+    }
+    if (!handle && performance.now() - asked < NO_WINDOW_MS) app.actions.notice(app.t("open.blocked"));
     if (handle) handles[handle.name] = handle;
     return handle ? folderFromHandle(handle) : null;
   }, "picker");

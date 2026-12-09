@@ -25,7 +25,12 @@ export function mountHome(app) {
   const cards = document.getElementById("homecards");
   const renderCards = () => {
     const c = app.corpus;
-    if (!c || !c.docs.length) { cards.innerHTML = ""; return; }
+    /* no folder yet: a place to drop one, which works where the folder window is blocked */
+    if (!c || !c.docs.length) {
+      cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3><p>${esc(app.t("open.dropWhy"))}</p>` +
+        `<div><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
+      return;
+    }
     const n = (v) => Number(v).toLocaleString(app.lang);
     const unread = c.docs.filter((d) => d.unreadable).length;
     const same = c.edges.filter((e) => e.kind === "same").length;
@@ -47,6 +52,7 @@ export function mountHome(app) {
   cards.addEventListener("click", (e) => {
     const kb = e.target.closest("button[data-kept]");
     if (kb) { if (kb.dataset.kept === "again") app.actions.readAgain(); else app.actions.forgetFolder(); return; }
+    if (e.target.closest("button[data-open]")) { app.actions.openFolder(); return; }
     const b = e.target.closest("button[data-go]");
     if (!b) return;
     /* the list is on Home, below: there is nowhere else to go for it */
@@ -57,5 +63,6 @@ export function mountHome(app) {
   app.on("kept", renderCards);
   app.on("edges", renderCards);
   app.on("lang", renderCards);
+  renderCards();
   return { search };
 }
