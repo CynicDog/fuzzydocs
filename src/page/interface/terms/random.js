@@ -39,10 +39,10 @@ export function mountRandom(host, app, { terms, deck, lang = "", open }) {
         (t.synonyms.length ? `<p class="trand-forms"><b>${esc(app.t("rand.forms"))}</b> ${esc(t.synonyms.join(", "))}</p>` : "") +
         (x.Plural ? `<p class="trand-forms"><b>${esc(app.t("rand.plural"))}</b> ${esc(x.Plural)}</p>` : "") +
         (x.Example ? `<blockquote class="trand-ex"><p${lang ? ` lang="${esc(lang)}"` : ""}>${esc(x.Example)}</p>${["Example in English", "Example in Korean"].map((k) => (x[k] ? `<p>${esc(x[k])}</p>` : "")).join("")}</blockquote>` : "") +
-        (t.note ? `<p class="trand-note">${esc(t.note)}</p>` : "") +
-        `<button type="button" class="trand-open" data-rand="open">${esc(app.t("rand.open"))}</button></div>`;
+        (t.note ? `<p class="trand-note">${esc(t.note)}</p>` : "") + "</div>";
     host.innerHTML = `<div class="trand" tabindex="0" aria-label="${esc(app.t("dict.tab.random"))}">` +
-      `<div class="trand-bar"><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span><span class="grow"></span>` +
+      `<div class="trand-bar"><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span>` +
+      `<button type="button" class="trand-open" data-rand="open">${esc(app.t("rand.open"))}</button><span class="grow"></span>` +
       `<span class="thint">${esc(app.t("rand.keys"))}</span></div>` +
       `<div class="trand-card"><small class="trand-path">${esc(t.path.join(" · "))}</small><p class="trand-word"${lang ? ` lang="${esc(lang)}"` : ""}>${esc(t.name)}${gender}</p>${meaning}</div>` +
       `<div class="trand-nav"><button type="button" data-rand="prev"${deck.at ? "" : " disabled"}>← ${esc(app.t("rand.prev"))}</button>` +
