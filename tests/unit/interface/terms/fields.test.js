@@ -46,5 +46,7 @@ test("a card: the fields in the shape's order by their names, quotes together, t
 
 test("on the term's page every field is shown, a quote as one", () => {
   assert.match(pageValueHtml(shape.fields[2], 7), /7/);
-  assert.match(pageValueHtml(shape.fields[3], "Das Haus ist groß."), /^<span class="tlk-large"><blockquote class="tlk-quote tlk-inpage">/);
+  assert.match(pageValueHtml(shape.fields[3], "Das Haus ist groß."), /^<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst tlk-large">/);
+  assert.equal(pageValueHtml(shape.fields[7], "n"), '<div class="tlk-small"><code class="tlk-code">n</code></div>');
+  assert.match(pageValueHtml({ type: "array", role: "sources" }, ["A"]), /^<ul class="tlk-bullets">/);
 });

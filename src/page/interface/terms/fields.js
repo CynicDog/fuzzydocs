@@ -89,12 +89,14 @@ export function cardFieldsHtml(d, t, o = {}) {
 }
 
 /**
- * A field's value on the term's page, as its look shows it (a quote as one; on the page, every field is shown).
+ * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; on the
+ * page, every field is shown).
  * @param {any} f
  * @param {any} v
  */
 export function pageValueHtml(f, v) {
-  const look = lookOf(f);
-  const inner = look === "quote" ? `<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst">${esc(valueText(v))}</p></blockquote>` : valueHtml(look === "hidden" ? "plain" : look, v);
-  return f.size === "small" || f.size === "large" ? `<span class="tlk-${f.size}">${inner}</span>` : inner;
+  const look = lookOf(f), size = sizeClass(f);
+  if (look === "quote") return `<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst${size}">${esc(valueText(v))}</p></blockquote>`;
+  const inner = valueHtml(look === "hidden" ? "plain" : look, v);
+  return size ? `<div class="${size.trim()}">${inner}</div>` : inner;
 }

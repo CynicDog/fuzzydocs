@@ -565,6 +565,31 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: on a term's page every field is shown as its shape says: a note as a quote at its size, the sources as chips, the owner under its name", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const d = enterpriseDictionary("Enterprise Business Dictionary", 1);
+    const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" } };
+    const fields = [...d.fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }];
+    const r = d.records.find((x) => x.name === "Earned Exposure");
+    const one = { ...d, fields, records: [{ ...r, values: { ...r.values, owner: "Pricing team" } }] };
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "looks.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(one))) });
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    await page.click("#termsview .tterm[data-term]");
+    const quote = page.locator("#termsview .tdef dd blockquote.tlk-quote p.tlk-qfirst.tlk-large");
+    assert.equal(await quote.textContent(), r.values.note);
+    assert.equal(await quote.evaluate((e) => getComputedStyle(e).fontSize), "16px");
+    const code = page.locator("#termsview .tdef dd .tlk-small code.tlk-code");
+    assert.equal(await code.textContent(), r.values.noteKo);
+    assert.equal(await code.evaluate((e) => getComputedStyle(e).fontSize), "11px");
+    assert.deepEqual(await page.locator("#termsview .tdef dd .tchip").allTextContents(), [...r.values.synonyms, ...r.values.reference]);
+    const rows = await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => [e.textContent, e.nextElementSibling.textContent]));
+    assert.ok(rows.some(([k, v]) => k === "Steward" && v === "Pricing team"), JSON.stringify(rows));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a group with a field of its own is picked in the tree: its page (its field, how its terms fall, its terms), 입력 with its field alone, saved; back to it by the address", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
