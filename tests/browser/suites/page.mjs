@@ -271,23 +271,35 @@ export const tests = [
     const order = ["1–500", "501–1000", "1001–1500", "1501–2000", "2001–2500", "2501–3000"];
     assert.equal(bands.length, order.length);
     for (const [i, b] of bands.entries()) assert.ok(b.includes(order[i]), `${b} is ${order[i]}`);
-    /* 랜덤: one word at a time, its meaning on asking, the next by → */
+    /* 랜덤: one word at a time with its meaning, the next by →, the card across the whole view */
     await page.click('#termsview button[data-tab="random"]');
     assert.match(await page.textContent("#termsview .trand-at"), /^1 of 3,000$/);
     const word = await page.textContent("#termsview .trand-word");
-    assert.equal(await page.locator("#termsview .trand-ko").count(), 0);
-    await page.click('#termsview button[data-rand="show"]');
     assert.match(await page.textContent("#termsview .trand-ko"), /[가-힣]/);
     assert.ok(await page.isVisible("#termsview .trand-ex"));
+    const [cardW, hostW] = await page.evaluate(() => [document.querySelector("#termsview .trand-card").getBoundingClientRect().width, document.querySelector("#termsview .trand-host").getBoundingClientRect().width]);
+    assert.ok(cardW >= hostW - 2, `the card ${cardW} fills ${hostW}`);
     await page.keyboard.press("ArrowRight");
     assert.match(await page.textContent("#termsview .trand-at"), /^2 of 3,000$/);
-    assert.equal(await page.locator("#termsview .trand-ko").count(), 0);
+    assert.match(await page.textContent("#termsview .trand-ko"), /[가-힣]/);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.textContent("#termsview .trand-word"), word);
-    /* its page opened from the card */
-    await page.click('#termsview button[data-rand="show"]');
+    /* the 랜덤 button again: a new shuffle, from its first word */
+    await page.keyboard.press("ArrowRight");
+    const wordNow = async () => page.evaluate(() => document.querySelector("#termsview .trand-word").textContent);
+    let fresh = false;
+    for (let i = 0; i < 3 && !fresh; i++) {
+      await page.click('#termsview button[data-tab="random"]');
+      assert.match(await page.textContent("#termsview .trand-at"), /^1 of 3,000$/);
+      fresh = (await wordNow()) !== word;
+    }
+    assert.ok(fresh, "a new word after pressing 랜덤");
+    /* its page opened from the card; a language's word has no data type, formula, personal-data row or standard column */
     await page.click('#termsview button[data-rand="open"]');
     assert.equal(await page.getAttribute('#termsview button[data-tab="overview"]', "aria-pressed"), "true");
+    const rows = await page.locator("#termsview .tdef dt").allTextContents();
+    for (const it of ["Data type", "Formula", "Personal data"]) assert.ok(rows.length && !rows.includes(it), rows.join(" | "));
+    assert.equal(await page.locator("#termsview .tstdsec").count(), 0);
     assert.deepEqual(errors, []);
     await context.close();
   }],

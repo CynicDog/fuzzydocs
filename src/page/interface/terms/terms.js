@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 보카 (Voca): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
+// 용어/단어 (Voca): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
 // Three columns: the menus, the picked dictionary's index, and the page. The first two are sized by their grips and
 // folded to a rail, each remembered (./blades.js).
@@ -343,19 +343,23 @@ export function mountTerms(app, store, dicts) {
     const korean = row("terms.f.aboutKo", t.aboutKo) + row("terms.f.noteKo", t.noteKo);
     return ko ? korean + english : english + korean;
   };
-  const renderTerm = (t) => {
+  const renderTerm = (t, d) => {
     const kind = typeKind(t.type);
+    /* a language's word is no column of the company's: no data type, formula, personal-data row or standard column
+       saying it lacks them */
+    const it = !d.language;
+    const typeRow = t.type || it;
     let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
-      `<dl class="tdef"><dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` +
+      `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
-      `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` +
+      (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` : "") +
       definitionRows(t) +
       /* the dictionary's own fields (a reference, an owner's note...), as written */
       Object.entries(t.extra || {}).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && typeof v !== "object")).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : String(v))}</dd>`).join("") +
       sourcesRow(t) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
-      termSensitiveRow(app, sem, t) + "</dl>";
-    html += termStandardHtml(app, sem, t);
+      (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";
+    if (it) html += termStandardHtml(app, sem, t);
     const ix = cols();
     if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
     if (t.formula) html += formulaHtml(t);
@@ -548,7 +552,7 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "random") {
       main.innerHTML = bar + '<div class="trand-host"></div>';
-      if (!decks.has(d.id)) decks.set(d.id, { order: [], at: 0, shown: false });
+      if (!decks.has(d.id)) decks.set(d.id, { order: [], at: 0 });
       mountRandom(main.querySelector(".trand-host"), app, {
         terms: glossary ? glossary.terms : dictionaryTerms(d),
         deck: decks.get(d.id),
@@ -581,7 +585,7 @@ export function mountTerms(app, store, dicts) {
       return;
     }
     const t = glossary && glossary.terms[picked];
-    if (t) renderTerm(t);
+    if (t) renderTerm(t, d);
     else if (glossary && glossary.terms.length) renderOverview();
     else main.innerHTML = `<p class="thint">${esc(app.t("dict.noRecords"))}</p>`;
     main.insertAdjacentHTML("afterbegin", bar);
@@ -723,7 +727,11 @@ export function mountTerms(app, store, dicts) {
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
     if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
     const tb = e.target.closest("[data-tab]");
-    if (tb) { tab = tb.dataset.tab; confirmDelete = false; readmeEdit = false; render(); return; }
+    if (tb) {
+      /* the 랜덤 button: a new shuffle each time it is pressed */
+      if (tb.dataset.tab === "random") decks.delete(current);
+      tab = tb.dataset.tab; confirmDelete = false; readmeEdit = false; render(); return;
+    }
     const a = e.target.closest("button[data-act]");
     if (a) {
       const d = dictOf(current);
