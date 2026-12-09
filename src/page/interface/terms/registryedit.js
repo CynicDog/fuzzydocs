@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 스키마 › 관리: the schema and the sensitive file, each as a table of rows to edit in the page (a column of a table,
+// IT 메타 › 관리: the schema and the sensitive file, each as a table of rows to edit in the page (a column of a table,
 // SYSCAT's; an entry of the sensitive file). A row is added, edited in place, copied or deleted; each change is written
 // back as the file kept in this browser (as CSV), and the IT meta is made again from it. The rows are the page's table
 // (../table): found, filtered, sorted and shown a page at a time, for a schema of many thousands, and kept on their

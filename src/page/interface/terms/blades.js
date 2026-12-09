@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// The Terms page's two left panels (the menus and the picked dictionary's index) sized and folded, each remembered:
+// The Voca page's two left panels (the menus and the picked dictionary's index) sized and folded, each remembered:
 // - its width by dragging the grip at its right edge, or by the arrow keys on the grip;
 // - folded to a thin rail by its « button or a double click on its grip, opened again by the rail (» and its name).
 
 const TERMS_BLADES = { side: { min: 180, max: 480 }, index: { min: 220, max: 640 } };
 
 /**
- * @param {HTMLElement} host the Terms page, whose --tsidew and --tindexw give the widths
+ * @param {HTMLElement} host the Voca page, whose --tsidew and --tindexw give the widths
  * @param {{ remembered: (k: string, f: string) => string, remember: (k: string, v: string) => void }} store
  * @param {(k: string) => string} t the page's messages
  */

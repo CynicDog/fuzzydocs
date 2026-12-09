@@ -4,7 +4,7 @@
 // and read back.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COMMON_STD_FIELDS, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
+import { COMMON_STD_FIELDS, comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
 
 test("records are put into the shape and read as the page's terms, by their fields' kinds", () => {
   let d = newDictionary("영업 사전", defaultShape(), 1);
@@ -139,4 +139,9 @@ test("the inferred forms dismissed for a term are kept with its dictionary, in i
   assert.deepEqual(json.dismissed, { 0: ["ar"] }, "an empty list is not written");
   assert.deepEqual(dictionaryFromJson(JSON.parse(JSON.stringify(json)), 2).dismissed, { 0: ["ar"] });
   assert.equal(dictionaryJson(d).dismissed, undefined, "none written when none dismissed");
+});
+
+test("groups' paths in a tree's order: a level at a time, a group before its subgroups, numbered names by number", () => {
+  const paths = [["2501–3000", "Verb"], ["1001–1500", "Noun"], ["1–500", "Verb"], ["501–1000", "Noun"], ["1–500", "Noun"], ["1–500"], ["Policy", "Claims"], ["Claims"]];
+  assert.deepEqual([...paths].sort(comparePaths).map((p) => p.join(" › ")), ["1–500", "1–500 › Noun", "1–500 › Verb", "501–1000 › Noun", "1001–1500 › Noun", "2501–3000 › Verb", "Claims", "Policy › Claims"]);
 });

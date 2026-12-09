@@ -151,7 +151,7 @@ function layOutSchema() {
   app.emit("schema");
 }
 /*
- * The schema and the sensitive file as rows, to be edited in 스키마 › 관리, and written back as CSV: a row a column of
+ * The schema and the sensitive file as rows, to be edited in IT 메타 › 관리, and written back as CSV: a row a column of
  * a table (SYSCAT's), or an entry of the sensitive file.
  */
 const REGISTRY_COLUMNS = {

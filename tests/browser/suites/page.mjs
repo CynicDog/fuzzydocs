@@ -263,6 +263,28 @@ export const tests = [
     await page.press("#termsview .mmfind input", "Enter");
     await page.waitForFunction(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus === "tener");
     assert.match(await page.textContent("#termsview .mmd-about"), /have/);
+    /* the bands in the index by number: 1–500 first, 2501–3000 last */
+    const bands = await page.locator('#termsview .ttree .tcat[aria-level="1"]').allTextContents();
+    const order = ["1–500", "501–1000", "1001–1500", "1501–2000", "2001–2500", "2501–3000"];
+    assert.equal(bands.length, order.length);
+    for (const [i, b] of bands.entries()) assert.ok(b.includes(order[i]), `${b} is ${order[i]}`);
+    /* 랜덤: one word at a time, its meaning on asking, the next by → */
+    await page.click('#termsview button[data-tab="random"]');
+    assert.match(await page.textContent("#termsview .trand-at"), /^1 of 3,000$/);
+    const word = await page.textContent("#termsview .trand-word");
+    assert.equal(await page.locator("#termsview .trand-ko").count(), 0);
+    await page.click('#termsview button[data-rand="show"]');
+    assert.match(await page.textContent("#termsview .trand-ko"), /[가-힣]/);
+    assert.ok(await page.isVisible("#termsview .trand-ex"));
+    await page.keyboard.press("ArrowRight");
+    assert.match(await page.textContent("#termsview .trand-at"), /^2 of 3,000$/);
+    assert.equal(await page.locator("#termsview .trand-ko").count(), 0);
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.textContent("#termsview .trand-word"), word);
+    /* its page opened from the card */
+    await page.click('#termsview button[data-rand="show"]');
+    await page.click('#termsview button[data-rand="open"]');
+    assert.equal(await page.getAttribute('#termsview button[data-tab="overview"]', "aria-pressed"), "true");
     assert.deepEqual(errors, []);
     await context.close();
   }],

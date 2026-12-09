@@ -39,7 +39,7 @@ flowchart TD
   L --> W[Read in workers<br>infrastructure/extract]
   W --> C[Corpus: index, edges, passages<br>application/indexing]
   C --> S[Meaning space, LSA]
-  D[Dictionary<br>Terms › + 사전 추가] -->|names folded into concepts| S
+  D[Dictionary<br>Voca › + 사전 추가] -->|names folded into concepts| S
   D --> U[Terms in the folder: columns, mentions]
   C --> U
   R[Schema and sensitive file<br>Settings › Personal data] --> M[IT meta: standard columns<br>domain/meta]
@@ -68,7 +68,7 @@ reader work from these.
 
 ### 2. A dictionary is put in use
 
-**Terms › + 사전 추가** adds a dictionary: the built-in Enterprise Business Dictionary, a JSON file in any of several
+**Voca › + 사전 추가** adds a dictionary: the built-in Enterprise Business Dictionary, a JSON file in any of several
 shapes, or a shape drawn by hand. One dictionary is in use at a time. Putting one in use folds each term's names into
 one concept and makes the space of meaning again, corrects images' OCR toward its words again, and works out the
 standard columns' terms again (step 3). The page then shows where each term is used: the columns its names head, the

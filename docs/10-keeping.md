@@ -69,6 +69,6 @@ private window in some browsers), nothing is kept and the page works as before.
   masked when masking is on ([Search and relevance](03-search-and-relevance.md#passages)).
 - **A dictionary** as JSON (its **As JSON** view), with its shape, README and every field, the Korean ones too
   ([Business terms](05-business-terms.md#a-dictionary)).
-- **The semantic model** as Ossie YAML (스키마 › 시맨틱 모델 (Ossie), Copy or Save), which holds no values
+- **The semantic model** as Ossie YAML (IT 메타 › 시맨틱 모델 (Ossie), Copy or Save), which holds no values
   ([Data governance](08-data-governance.md#the-semantic-model-ossie)).
 - **An Ask prompt** as Markdown, when the hand-off provider is on ([Ask and AI](09-ask-and-ai.md#hand-off)).

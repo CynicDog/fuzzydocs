@@ -28,7 +28,7 @@ export const tests = [
     const { page, context, errors } = await openPage(browser, { locale: "ko-KR" });
     await openSample(page, { home: true });
     await page.click('#navbar button[data-view="terms"]');
-    /* 스키마 › 표준 컬럼, its section and its heading, as 단어 was */
+    /* IT 메타 › 표준 컬럼, its section and its heading, as 단어 was */
     assert.equal((await page.textContent('#termsview .tdsub[data-govsub="meta"]')).trim(), "표준 컬럼");
     await page.click('#termsview .tdsub[data-govsub="meta"]');
     assert.equal((await page.textContent("#termsview .tmain .tbar1 h2")).trim(), "표준 컬럼");

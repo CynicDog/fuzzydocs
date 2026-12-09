@@ -135,7 +135,7 @@ standard, the terms that kept it among their three links, best first. Then, in o
    or the best names the standard exactly (the name signal at 1) and the next does not. That term is assigned,
    `how: "sure"`. The exact-name rule is for Korean, where a compound begun by another term's name is the rule: 부서명
    is the standard 부서명's, while 부서, which only begins it, is its neighbour.
-4. **Ask**: there are candidates, but none is sure. No term is assigned; **스키마 › 표준 컬럼** marks the column **?**,
+4. **Ask**: there are candidates, but none is sure. No term is assigned; **IT 메타 › 표준 컬럼** marks the column **?**,
    and the filter *To choose* (고를 것) lists it.
 5. **None**: no candidate.
 
@@ -147,7 +147,7 @@ standards: its key (`DEPT_CD`) and its label (`DEPT_NM`).
 
 ### A person's choice
 
-On the standard's card (in 스키마 › 표준 컬럼, or on the term's page), **+ Map a business term** or **Change** opens a
+On the standard's card (in IT 메타 › 표준 컬럼, or on the term's page), **+ Map a business term** or **Change** opens a
 picker (`termPicker`, `src/page/interface/terms/standard.js`): up to five suggested terms with their scores, any term
 found by name, or a new term registered by the standard's logical name. The choice is kept with the dictionary in use,
 as `standards: { PHYSICAL_NAME: termKey }`, the term's key being its record id (`assignStandard`,
@@ -309,7 +309,7 @@ its table (its database table when the sheet is an extract of one) and its kind.
 
 ## The 스키마 pages
 
-Terms › 스키마, its sections listed under it in the side panel (`src/page/interface/terms/governance.js`):
+Voca › IT 메타, its sections listed under it in the side panel (`src/page/interface/terms/governance.js`):
 
 - **표준 컬럼** (Standard columns): every standard column in a list, filtered by *To choose*, *Personal data*, *No
   business term*, *Unused* and *Off-standard*, found by a box and picked with ↑ and ↓; the one picked in full: its
@@ -348,7 +348,7 @@ business terms (datasets, fields, metrics, relationships), which every tool and 
 
 **Ossie** (Apache Ossie, formerly Open Semantic Interchange, core spec 0.1.1) is a vendor-neutral YAML format for such
 a description. fuzzydocs reads the company's data as an Ossie model from the IT meta (`semanticModel`,
-`src/page/application/semantic/model.js`; the YAML by `src/page/application/glossary/ossie.js`). Terms › 스키마 ›
+`src/page/application/semantic/model.js`; the YAML by `src/page/application/glossary/ossie.js`). Voca › IT 메타 ›
 시맨틱 모델 (Ossie) shows a one-line summary, the relationships, and the YAML with Copy and Save
 (`<folder>.ossie.yaml`).
 
@@ -386,7 +386,7 @@ The model is only as good as the IT meta and the dictionary behind it. In order 
 1. **Describe every column in the DDL.** The REMARKS are the logical names, and the logical names are what terms are
    matched by. A column without REMARKS is matched only by learned words or by its values.
 2. **Give every standard a business term.** A field without a term has no synonyms and no definition, so to an AI it is
-   just a column name. 스키마 › 표준 컬럼's filters *To choose* and *No business term* list what is left; the model's
+   just a column name. IT 메타 › 표준 컬럼's filters *To choose* and *No business term* list what is left; the model's
    summary counts the columns named by a business term.
 3. **Write formulas as expressions, not sentences.** `집행 ÷ 예산 × 100` runs on the folder's tables; `부서별 배정액
    합계` is prose. Use the dictionary's names (`SUM(집행)`, `단가 × 수량`); the term's page shows where the formula ran,

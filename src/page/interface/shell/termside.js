@@ -2,8 +2,9 @@
 // The business terms in the side panel, beside the folders: the dictionary in use by its groups (its levels, folding),
 // each term with how many documents hold one of its names. A term picked lights its documents on the graph; a group
 // picked lights its terms' documents together; picked again, the light goes out. A term's ⋯ (or a right click, or the
-// context-menu key) opens its menu: its page in Terms, its documents lit, its name copied; the menu closes on a scroll.
+// context-menu key) opens its menu: its page in Voca, its documents lit, its name copied; the menu closes on a scroll.
 
+import { comparePaths } from "../../domain/glossary/index.js";
 import { FAMILIES } from "../../domain/vocabulary/index.js";
 import { esc, termDocs } from "../app/index.js";
 
@@ -45,7 +46,7 @@ export function mountTermSide(host, app) {
     for (const t of g.terms) { const k = t.path.join("\u001f"); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
     const rows = [], shownAt = new Set();
     const groupDocs = (prefix) => { const set = new Set(); for (const t of g.terms) if (t.path.slice(0, prefix.length).join("\u001f") === prefix.join("\u001f")) for (const d of by.get(t.id)) set.add(d); return set; };
-    for (const [key, terms] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u001f"), b[0].split("\u001f")))) {
       const path = key ? key.split("\u001f") : [];
       for (let d = 0; d < path.length; d++) {
         const p = path.slice(0, d + 1).join("\u001f");

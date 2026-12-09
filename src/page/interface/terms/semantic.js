@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The company's data as the IT meta defines it, with the business terms left-joined to it, for every view of the Terms
+// The company's data as the IT meta defines it, with the business terms left-joined to it, for every view of the Voca page
 // page: each standard column with at most one term (application/semantic's proposals, the person's choices kept with
 // the dictionary by the standard's physical name), a term with the standards it is (its key, its label, its values),
 // and through the standards the tables of every server that have them (the schema measured against the meta). Made
