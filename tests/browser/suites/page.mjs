@@ -284,6 +284,32 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a dictionary's own face with no folder open: the term of the day, its make-up; with a folder, the folder's use instead", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="de"]');
+    await page.click('#termsview button[data-act="language"][data-lang="de"]');
+    await page.waitForSelector("#termsview .tface .tftoday");
+    assert.equal(await page.locator("#termsview .tfstat").count(), 0);
+    const heads = await page.locator("#termsview .tface .tuse h3").allTextContents();
+    assert.ok(heads.some((h) => /Frequency band/i.test(h)) && heads.some((h) => /Gender/i.test(h)), heads.join(" | "));
+    /* the term of the day opens its page; 랜덤 from it */
+    const word = (await page.textContent("#termsview .tfword")).trim();
+    await page.click("#termsview .tftoday button[data-term]");
+    assert.ok(word.startsWith((await page.textContent("#termsview .tname1")).trim().split(" ")[0]));
+    await page.click("#termsview button[data-home]");
+    await page.click('#termsview .tftoday button[data-tab="random"]');
+    assert.equal(await page.getAttribute('#termsview button.trandbtn', "aria-pressed"), "true");
+    /* with a folder open, the folder's use instead */
+    await openSample(page, { home: true });
+    await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
+    await page.click("#termsview button[data-home]");
+    await page.waitForSelector("#termsview .tuse");
+    assert.equal(await page.locator("#termsview .tface").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["a language's core vocabulary: Spanish core 3000 added to a folder of Spanish texts; a verb found by the form the text writes, on the map of meaning", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     const base = mkdtempSync(path.join(tmpdir(), "fuzzydocs-es-"));

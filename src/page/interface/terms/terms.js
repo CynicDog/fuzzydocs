@@ -32,6 +32,7 @@ import { moreHtml, tableHtml } from "../table/index.js";
 import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
+import { faceHtml } from "./face.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
 import { languageDictionary, WORD_LANGUAGES } from "./languages.js";
@@ -274,12 +275,14 @@ export function mountTerms(app, store, dicts) {
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs)}</div>`).join("") : list(sets[0][1])}</dd>`;
   };
   const renderOverview = () => {
-    const terms = glossary.terms, ix = cols();
-    let html = "";
+    const terms = glossary.terms, ix = cols(), d = dictOf(current);
+    /* the dictionary's own face while no folder is open */
+    const face = d ? faceHtml(app, d, terms, { full: !ix, bars, levels: termLevels(d) }) : "";
     if (!ix) {
-      main.innerHTML = `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
+      main.innerHTML = face + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
       return;
     }
+    let html = face;
     const counts = terms.map((t) => [t, colCount(t)]);
     const used = counts.filter(([, n]) => n > 0);
     const top = used.sort((a, b) => b[1] - a[1]).slice(0, 12);
@@ -294,7 +297,6 @@ export function mountTerms(app, store, dicts) {
     if (unusedList.length) html += `<section class="tbox"><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
     main.innerHTML = html;
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
-    const d = dictOf(current);
     if (d) {
       if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "mentions", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
       main.insertAdjacentHTML("beforeend", '<div class="tpivot-host"></div>');

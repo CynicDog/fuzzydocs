@@ -127,6 +127,12 @@ The words were chosen, ranked by an estimate of each word's frequency (a Zipf va
 for the page; no published frequency dictionary was copied, and the ranks are approximate. A test holds the data to
 its rules (`tests/unit/interface/terms/languages.test.js`).
 
+**A dictionary's face.** With no folder open, a dictionary's 개요 shows the dictionary itself: a term of the day
+(the same all day, each dictionary its own) with its meaning and example, opened to its page or learned from at
+random; how its terms fall by each level and by its own fields of a few values (a noun's gender); and the terms still
+without a definition or a Korean name, to fill in (`src/page/interface/terms/face.js`). With a folder open, 개요 shows
+the folder's use of the terms instead.
+
 **Random (랜덤).** A button beside a dictionary's views shows its terms one at a time in a shuffled order, to learn
 them (`src/page/interface/terms/random.js`). The card fills the view with the word, its group and its meaning: the
 Korean name, the definition, the forms, the example with its translations, and the note. → (or Space) goes to the next

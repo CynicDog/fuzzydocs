@@ -589,6 +589,17 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .doc td.masked{color:var(--dim);letter-spacing:.04em}
 #termsview .trandbtn{margin-left:8px;border-radius:999px;padding:5px 14px}
 #termsview .trandbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tface{display:flex;flex-direction:column;gap:16px;margin:0 0 20px}
+.tftoday{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.tftoday h3{margin:0;font-size:12px;font-weight:600;color:var(--accent)}
+.tftoday p{margin:0}
+.tfpath{font:11px var(--mono);color:var(--dim)}
+.tfword{font-size:30px;font-weight:650;line-height:1.15}
+.tfko{font-size:17px;font-weight:600}
+.tfabout{font-size:14px}
+.tftoday .trand-ex{margin-top:4px}
+.tfacts{display:flex;gap:8px;margin-top:6px}
+#termsview .tface>section,#termsview .tface .tuse,#termsview .tface .tbox{margin:0}
 .trand{margin:18px 0;display:flex;flex-direction:column;gap:14px;outline:none}
 .trand-bar{display:flex;align-items:center;gap:10px;font-size:12px}
 .trand-at{font:600 12px var(--mono);color:var(--dim)}
@@ -816,7 +827,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .tdfold{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--dim);font-size:12px;line-height:24px;cursor:pointer}
 #termsview .tdfold:hover{background:var(--accent-soft);color:var(--accent)}
 #termsview .tdsubs[hidden]{display:none}
-#termsview .tdsubs{display:flex;flex-direction:column;margin:-2px 0 4px 14px;border-left:1px solid var(--line);padding-left:6px}
+#termsview .tdsubs{display:flex;flex-direction:column;gap:3px;margin:-2px 0 4px 14px;border-left:1px solid var(--line);padding-left:6px}
 #termsview .tdsub{text-align:left;background:none;border:0;border-radius:6px;padding:5px 9px;font:inherit;font-size:13px;color:var(--dim);cursor:pointer}
 #termsview .tdsub:hover{background:var(--hover,rgba(127,127,127,.08));color:var(--ink)}
 #termsview .tdsub small{display:block;font-size:11px;color:var(--faint);font-weight:400}
