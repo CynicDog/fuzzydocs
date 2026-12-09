@@ -7,7 +7,7 @@ export const KO = Object.freeze({
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
   "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
-  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.show": "뜻 보기", "rand.next": "다음", "rand.prev": "이전", "rand.shuffle": "다시 섞기", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스: 뜻, 다시 누르면 다음 · ← →", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
+  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.show": "뜻 보기", "rand.next": "다음", "rand.prev": "이전", "rand.shuffle": "다시 섞기", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스: 뜻, 다시 누르면 다음 · ← →", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
   "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요", "open.dropTitle": "여기에 폴더를 끌어다 놓기", "open.dropNow": "놓으면 폴더를 엽니다",
   "open.blocked": "이 브라우저에서 폴더 창이 열리지 않았습니다. 회사 설정으로 막혀 있을 수 있습니다. 탐색기에서 폴더를 이 페이지로 끌어다 놓으세요.",
   "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",

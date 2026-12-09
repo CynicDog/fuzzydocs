@@ -7,7 +7,7 @@ export const EN = Object.freeze({
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
   "search.results": "{n} documents found", "search.inName": "in the name",
-  "open.button": "Open a folder", "open.big": "Open a folder", "dict.tab.random": "Random", "rand.none": "No terms yet.", "rand.show": "Show meaning", "rand.next": "Next", "rand.prev": "Previous", "rand.shuffle": "Shuffle again", "rand.at": "{i} of {n}", "rand.keys": "Space: meaning, then next · ← →", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
+  "open.button": "Open a folder", "open.big": "Open a folder", "dict.fold": "Fold {name}", "dict.unfold": "Open {name}", "dict.tab.random": "Random", "rand.none": "No terms yet.", "rand.show": "Show meaning", "rand.next": "Next", "rand.prev": "Previous", "rand.shuffle": "Shuffle again", "rand.at": "{i} of {n}", "rand.keys": "Space: meaning, then next · ← →", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
   "open.drop": "or drop a folder anywhere on this page", "open.dropTitle": "Drop a folder here", "open.dropNow": "Drop the folder to open it",
   "open.blocked": "This browser did not open a folder window here, which an organisation's settings can turn off. Drag the folder from Explorer onto this page instead.",
   "open.private": "Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.",

@@ -309,7 +309,7 @@ its table (its database table when the sheet is an extract of one) and its kind.
 
 ## The 스키마 pages
 
-Voca › IT 메타, its sections listed under it in the side panel (`src/page/interface/terms/governance.js`):
+Voca › IT 메타, its sections listed under it in the side panel (`src/page/interface/terms/governance.js`), below 용어 사전. The arrow at the end of each of the two cards folds or opens its sections. IT 메타's start folded and 용어 사전's open, and the choice is remembered in the browser:
 
 - **표준 컬럼** (Standard columns): every standard column in a list, filtered by *To choose*, *Personal data*, *No
   business term*, *Unused* and *Off-standard*, found by a box and picked with ↑ and ↓; the one picked in full: its
