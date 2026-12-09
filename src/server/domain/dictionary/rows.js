@@ -3,6 +3,7 @@
 // - **the shape as rows**: its levels, its kinds of entries (each named, on a level or the top), and its fields (the
 //   top's, each level's, each kind's), an object field's or an array of objects' fields under it (`parent`), in their
 //   order (`position`), each with how the page shows it (`look`, `size`);
+// - **its views**: each its number, key and name, and its ways to group by in order (`view_by`);
 // - **the instances**: an item for each group of the levels' tree (대분류 › 중분류 › …) and each entry, the groups by
 //   their parent and name, an entry of its kind under the group of the level its kind is on;
 // - **the values**, a row each in the table of its primitive type (text, number, boolean, date), keyed by its item,
@@ -51,7 +52,7 @@ export function dictionaryRows(dict) {
   if (!dict || typeof dict !== "object") throw new ShapeError("no dictionary");
   if (dict.version !== 4) throw new ShapeError("a dictionary of version 4 is kept; this one is version " + dict.version);
   if (typeof dict.id !== "string" || !dict.id) throw new ShapeError("a dictionary has an id");
-  const out = { dictionary: null, levels: [], kinds: [], fields: [], items: [], groups: [], terms: [], text: [], number: [], boolean: [], date: [], composite: [], dismissed: [] };
+  const out = { dictionary: null, levels: [], kinds: [], views: [], viewBy: [], fields: [], items: [], groups: [], terms: [], text: [], number: [], boolean: [], date: [], composite: [], dismissed: [] };
   const levels = dict.levels || [];
   out.dictionary = {
     page_key: dict.id, name: String(dict.name ?? ""),
@@ -63,6 +64,14 @@ export function dictionaryRows(dict) {
     if (kinds.findIndex((x) => x.key === k.key) !== i) throw new ShapeError(`two kinds of entry have the key ${k.key}`);
     if (!Number.isInteger(k.at) || k.at < -1 || k.at >= levels.length) throw new ShapeError(`the kind ${k.key} is on no level there is`);
     out.kinds.push({ kind_no: i, key: k.key, name: String(k.name ?? ""), level_no: k.at < 0 ? null : k.at });
+  });
+  /* the views: as the page keeps them (viewsOf), so a key once and the ways as written */
+  const views = Array.isArray(dict.views) ? dict.views : [];
+  views.forEach((v, i) => {
+    if (!v || typeof v.key !== "string" || !v.key) throw new ShapeError("a view has a key");
+    if (views.findIndex((x) => x.key === v.key) !== i) throw new ShapeError(`two views have the key ${v.key}`);
+    out.views.push({ view_no: i, key: v.key, name: String(v.name ?? "") });
+    (Array.isArray(v.by) ? v.by : []).forEach((b, ord) => { out.viewBy.push({ view_no: i, ord, source: String(b) }); });
   });
 
   /* the fields, depth first, each under its parent */
@@ -264,8 +273,10 @@ export function dictionaryFromRows(rows) {
     if (!dismissed[r.record_key]) dismissed[r.record_key] = [];
     dismissed[r.record_key].push(r.form);
   }
+  const byOf = (no) => (rows.viewBy || []).filter((b) => b.view_no === no).sort((a, b) => a.ord - b.ord).map((b) => b.source);
+  const views = [...(rows.views || [])].sort((a, b) => a.view_no - b.view_no).map((v) => ({ key: v.key, name: v.name, by: byOf(v.view_no) }));
   const dict = {
-    id: d.page_key, name: d.name, version: 4, levels, top: list("top", null).map(fieldOut),
+    id: d.page_key, name: d.name, version: 4, views, levels, top: list("top", null).map(fieldOut),
     kinds: kinds.map((k) => ({ key: k.key, name: k.name, at: k.at, fields: k.fields.map(fieldOut) })), records, groups: attrGroups, created: Number(d.created_ms), changed: Number(d.changed_ms),
   };
   if (d.readme !== null && d.readme !== undefined) dict.readme = d.readme;

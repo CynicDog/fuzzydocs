@@ -23,8 +23,8 @@
 //   Its actions: export as JSON, rename, delete (asked twice).
 // A file opens in the graph's reader.
 
-import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, entryFields, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf, viewNeedsFolder, viewPlaces } from "../../application/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, entryFields, entryKind, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -65,7 +65,7 @@ export function mountTerms(app, store, dicts) {
   const fold = (k) => `<button type="button" class="tfold" data-fold="${k}">«</button>`;
   const grip = '<div class="grip tgrip" role="separator" aria-orientation="vertical" tabindex="0"></div>';
   host.innerHTML = `<aside class="tside">${rail("side")}<div class="thead"><h2></h2><span class="grow"></span>${fold("side")}</div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside>${grip}` +
-    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
+    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><label class="tviewsel" hidden><span></span><select></select></label><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /* the tools above the tree cast a shadow once the tree is scrolled, so its rows pass under them, not cut off */
@@ -81,6 +81,40 @@ export function mountTerms(app, store, dicts) {
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
   const open = new Set();
+  /* a dictionary's views (its `views`): the one the tree shows, by dictionary ("" its places); each view's groups open,
+     and its entries' places, made again when the dictionary, the view or the folder's uses change */
+  const viewChosen = new Map(), viewOpen = new Map();
+  let viewCache = null;
+  const viewNow = () => {
+    const d = dictOf(current), k = d ? viewChosen.get(d.id) : "";
+    return (k && d && (d.views || []).find((v) => v.key === k)) || null;
+  };
+  const viewPlacesNow = (v) => {
+    const d = dictOf(current);
+    let uses = null;
+    if (viewNeedsFolder(v) && app.corpus && app.state.ownFolders && cols()) {
+      if (!usesCache || usesCache.corpus !== app.corpus || usesCache.glossary !== glossary) usesCache = { corpus: app.corpus, glossary, uses: termUses(glossary.terms, app.corpus, cols()) };
+      uses = usesCache.uses;
+    }
+    if (viewCache && viewCache.view === v && viewCache.glossary === glossary && viewCache.uses === uses && viewCache.dict === d) return viewCache.places;
+    const places = viewPlaces(v, d, glossary.terms, { uses, docs: uses ? app.corpus.docs : undefined, none: app.t("view.none"), root: app.state.folderName || "/", yesNo: [app.t("entry.yes"), app.t("entry.no")] });
+    viewCache = { view: v, glossary, uses, dict: d, places };
+    return places;
+  };
+  /* an entry's places in the tree: its own, or the view's */
+  const placesOf = (t) => { const v = viewNow(); return v ? viewPlacesNow(v).get(t.id) || [] : [t.path]; };
+  /* the groups open in the tree as it is shown: a view's first opened as a dictionary's are (whole, or its first level) */
+  const openNow = () => {
+    const v = viewNow();
+    if (!v) return open;
+    const k = dictOf(current).id + "\u0001" + v.key;
+    if (!viewOpen.has(k)) {
+      const s = new Set(), whole = glossary.terms.length <= 300;
+      for (const t of glossary.terms) for (const p of placesOf(t)) for (let i = 1; i <= (whole ? p.length : 1); i++) s.add(p.slice(0, i).join("\u0000"));
+      viewOpen.set(k, s);
+    }
+    return viewOpen.get(k);
+  };
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
   const pivotStates = new Map(), entryStates = new Map(), decks = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
@@ -136,6 +170,7 @@ export function mountTerms(app, store, dicts) {
     app.emit("glossary", glossary);
     store.remember(ACTIVE_KEY, d ? d.id : "");
     open.clear();
+    viewOpen.clear();
     if (glossary) {
       /* a dictionary of a few hundred terms opens whole; a larger one, at its first level */
       const whole = glossary.terms.length <= 300;
@@ -217,20 +252,25 @@ export function mountTerms(app, store, dicts) {
   /* the tree: 대분류 › 중분류 › 소분류 as folding rows, the terms under them */
   const renderTree = () => {
     if (!glossary) { tree.innerHTML = ""; return; }
+    const view = viewNow(), open = openNow();
     const groups = new Map();
     for (const t of glossary.terms) {
       if (!matches(t)) continue;
-      const key = t.path.join("\u0000");
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(t);
+      for (const p of placesOf(t)) {
+        const key = p.join("\u0000");
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+      }
     }
     const html = [];
+    /* a view by use with no folder open: every entry under "none" there, and why */
+    if (view && viewNeedsFolder(view) && !(app.corpus && app.state.ownFolders)) html.push(`<p class="thint tviewhint">${esc(app.t("view.needsFolder"))}</p>`);
     /* each term's standard column, where the IT meta is open: its physical name beside it, ? where one is to be chosen */
     const stdOf = new Map();
     if (app.meta && sem.ready()) for (const r of sem.standards()) if (r.term) { if (!stdOf.has(r.term.id)) stdOf.set(r.term.id, []); stdOf.get(r.term.id).push(r); }
     const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}"><span>${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span></span>` : ""; };
-    /* the levels, for which groups have fields of their own (and so a page) */
-    const layers = dictOf(current) ? termLevels(dictOf(current)) : [];
+    /* the levels, for which groups have fields of their own (and so a page); a view's groups have none */
+    const layers = dictOf(current) && !view ? termLevels(dictOf(current)) : [];
     /* with more than one kind of entry, each row says its kind */
     const kinds = dictOf(current) ? dictOf(current).kinds : [], kindTag = (t) => {
       if (kinds.length < 2) return "";
@@ -238,7 +278,9 @@ export function mountTerms(app, store, dicts) {
       return k ? `<span class="tkindtag">${esc(k.name)}</span>` : "";
     };
     let last = [];
-    for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000")))) {
+    /* in a view, the entries with nothing to group by last at their depth */
+    const none = app.t("view.none"), sortable = (k) => k.split("\u0000").map((x) => (view && x === none ? "\uffff" : x));
+    for (const [key, terms] of [...groups].sort((a, b) => comparePaths(sortable(a[0]), sortable(b[0])))) {
       const path = key ? key.split("\u0000") : [];
       for (let d = 0; d < path.length; d++) {
         if (last[d] === path[d] && last.slice(0, d).join() === path.slice(0, d).join()) continue;
@@ -272,6 +314,7 @@ export function mountTerms(app, store, dicts) {
     const t = glossary && glossary.terms.find((x) => x.id === id);
     if (!t) return;
     for (let k = 1; k <= t.path.length; k++) open.add(t.path.slice(0, k).join("\u0000"));
+    if (viewNow()) { const o = openNow(); for (const p of placesOf(t)) for (let k = 1; k <= p.length; k++) o.add(p.slice(0, k).join("\u0000")); }
     if (filter && !matches(t)) { filter = ""; find.value = ""; }
     revealing = id;
   };
@@ -676,6 +719,12 @@ export function mountTerms(app, store, dicts) {
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
     for (const b of indexEl.querySelectorAll("[data-tree]")) b.textContent = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
+    /* the tree's grouping: the entries' own places, or one of the dictionary's views */
+    const vs = indexEl.querySelector(".tviewsel"), views = d ? d.views || [] : [];
+    vs.hidden = !views.length;
+    vs.querySelector("span").textContent = app.t("view.groupBy");
+    const nowV = viewNow();
+    vs.querySelector("select").innerHTML = [`<option value="">${esc(app.t("view.places"))}</option>`, ...views.map((v) => `<option value="${esc(v.key)}"${nowV && nowV.key === v.key ? " selected" : ""}>${esc(v.name)}</option>`)].join("");
     indexEl.hidden = current === "new" || current === "governance" || !d;
     indexEl.setAttribute("aria-label", d ? app.t("terms.index", { name: d.name }) : "");
     tree.setAttribute("aria-label", app.t("terms.title"));
@@ -722,8 +771,9 @@ export function mountTerms(app, store, dicts) {
     /* every group opened, or every one closed to the first level; a search shows every group open, so it is cleared */
     const all = e.target.closest("button[data-tree]");
     if (all) {
-      open.clear();
-      if (all.dataset.tree === "open" && glossary) for (const t of glossary.terms) for (let k = 1; k <= t.path.length; k++) open.add(t.path.slice(0, k).join("\u0000"));
+      const o = glossary ? openNow() : open;
+      o.clear();
+      if (all.dataset.tree === "open" && glossary) for (const t of glossary.terms) for (const p of placesOf(t)) for (let k = 1; k <= p.length; k++) o.add(p.slice(0, k).join("\u0000"));
       if (filter) { filter = ""; find.value = ""; }
       renderTree();
       return;
@@ -733,7 +783,7 @@ export function mountTerms(app, store, dicts) {
     if (cat) {
       /* (an attribute cannot hold NUL, the separator of a group's path: the parser makes it U+FFFD) */
       const p = cat.dataset.cat.replace(/\uFFFD/g, "\u0000");
-      if (e.target.closest(".tchev") || e.detail === 0 || !cat.classList.contains("pickable")) { if (e.target.closest(".tchev") || e.detail === 0) { if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
+      if (e.target.closest(".tchev") || e.detail === 0 || !cat.classList.contains("pickable")) { if (e.target.closest(".tchev") || e.detail === 0) { const o = openNow(); if (o.has(p)) o.delete(p); else o.add(p); renderTree(); } return; }
       /* a group with fields of its own, picked by its name: its page, or in 입력 its fields to fill */
       const at = p.split("\u0000");
       pickedGroup = { level: at.length - 1, at };
@@ -894,6 +944,13 @@ export function mountTerms(app, store, dicts) {
     await importText(await f.text(), f.name.replace(/\.json$/i, ""));
   });
   find.addEventListener("input", () => { filter = find.value.trim(); renderTree(); });
+  indexEl.querySelector(".tviewsel select").addEventListener("change", (e) => {
+    const d = dictOf(current);
+    if (!d) return;
+    viewChosen.set(d.id, e.target.value);
+    renderTree();
+    if (picked >= 0) { reveal(picked); renderTree(); }
+  });
   app.on("schema", () => render());
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {

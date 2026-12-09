@@ -8,10 +8,13 @@
 // A field dragged from the library onto the top or a layer is that place's; dragged onto an object field, it is that
 // object's own, as deep as wanted. A kind of entry is put on the layer its entries belong to (or the top), and its
 // fields dragged into it; kinds of entries can be as many as wanted, on the same layer or on different ones. Fields are reordered, moved anywhere, retyped (the person's own) or removed in place.
+// - **Views** (under the layers): the same entries grouped other ways than by their places, each named, grouping by its
+//   ways in turn (their kind, a level, a field's value, the folders or kinds of file using them), switched to in the
+//   tree.
 // Every drag has a keyboard way: a library field's + offers the places to add it to; ↑ and ↓ on a row, its × to
 // remove. A preview shows the JSON the shape makes. Nothing is changed until the person saves.
 
-import { definitionJson, FIELD_LOOKS, FIELD_ROLES, FIELD_SIZES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE, shapeOf } from "../../domain/glossary/index.js";
+import { definitionJson, FIELD_LOOKS, FIELD_ROLES, FIELD_SIZES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE, shapeOf, VIEW_USES } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { highlightJson } from "./code.js";
 import { lookOf } from "./fields.js";
@@ -33,6 +36,8 @@ export function mountShapeEditor(host, app, start, o) {
   const shape = { levels: given.levels.map(levelOf), top: (given.top || []).map(fieldOf) };
   /* each kind of entry, as one object field among the others, on its layer (or the top); their order is kept */
   const order = given.kinds.map((k) => k.key);
+  /* the views, as edited: each its key, name and ways */
+  const views = (given.views || []).map((v) => ({ key: v.key, name: v.name, by: [...v.by] }));
   for (const k of given.kinds) (k.at >= 0 && shape.levels[k.at] ? shape.levels[k.at].fields : shape.top).push({ key: KIND_PREFIX + k.key, name: k.name, type: "object", role: "term", children: k.fields.map(fieldOf) });
   /* the person's own fields, made once and dragged where wanted: those the shape already has, by name */
   const own = [];
@@ -131,7 +136,28 @@ export function mountShapeEditor(host, app, start, o) {
   const output = () => {
     const strip = (fs) => fs.filter((f) => !isKind(f)), rank = (k) => { const i = order.indexOf(k.key); return i < 0 ? order.length : i; };
     const kinds = findKinds().map(({ f, depth }) => ({ key: f.key.slice(KIND_PREFIX.length), name: f.name, at: depth, fields: f.children || [] })).sort((a, b) => rank(a) - rank(b));
-    return { levels: shape.levels.map((l) => ({ ...l, fields: strip(l.fields) })), top: strip(shape.top), kinds };
+    return { levels: shape.levels.map((l) => ({ ...l, fields: strip(l.fields) })), top: strip(shape.top), kinds, views: views.map((v) => ({ key: v.key, name: v.name, by: [...v.by] })) };
+  };
+  /* what a view can group by, as the shape is now: the kind (with more than one), each level, each field of a kind
+     (by key: one of the same key in two kinds is one), the folders and kinds of file that use an entry */
+  const bySources = () => {
+    const kinds = findKinds(), out = [];
+    if (kinds.length > 1) out.push(["kind", app.t("view.by.kind")]);
+    shape.levels.forEach((l, i) => { out.push(["level:" + l.key, l.name || app.t("shape.newLevel", { n: i + 1 })]); });
+    /* a field one kind has is named with its kind's name; one of a key several kinds have, by its name alone */
+    const byKey = new Map();
+    for (const { f } of kinds) for (const x of f.children || []) if (x.type !== "object") { if (!byKey.has(x.key)) byKey.set(x.key, { name: x.name, kinds: [] }); byKey.get(x.key).kinds.push(f.name); }
+    for (const [key, x] of byKey) out.push(["field:" + key, kinds.length > 1 && x.kinds.length === 1 ? `${x.kinds[0]} › ${x.name}` : x.name]);
+    for (const u of VIEW_USES) out.push(["use:" + u, app.t("view.by." + u)]);
+    return out;
+  };
+  const byLabel = (s) => (bySources().find(([k]) => k === s) || [s, s.replace(/^\w+:/, "")])[1];
+  const viewsHtml = () => {
+    const sources = bySources();
+    const rows = views.map((v, i) => `<li class="shrow shview" data-view="${i}"><div class="shmain"><div class="shline"><input type="text" value="${esc(v.name)}" data-vname="${i}" aria-label="${esc(app.t("view.name", { n: i + 1 }))}"><button type="button" class="shbtn" data-vremove="${i}" aria-label="${esc(app.t("shape.remove"))}">×</button></div>` +
+      `<ol class="shvby">${v.by.map((b, j) => `<li><span class="shvn">${j + 1}</span><span class="shvk">${esc(byLabel(b))}</span><button type="button" class="shbtn" data-vmove="${i}:${j}:-1" ${j === 0 ? "disabled" : ""} aria-label="${esc(app.t("shape.up"))}">↑</button><button type="button" class="shbtn" data-vmove="${i}:${j}:1" ${j === v.by.length - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button><button type="button" class="shbtn" data-vdrop="${i}:${j}" aria-label="${esc(app.t("shape.remove"))}">×</button></li>`).join("")}</ol>` +
+      `<label class="shvadd"><span>${esc(app.t("view.then"))}</span><select data-vadd="${i}"><option value="">…</option>${sources.filter(([k]) => !v.by.includes(k)).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></label></div></li>`).join("");
+    return `<div class="shviews"><h3>${esc(app.t("view.title"))}</h3><p class="thint">${esc(app.t("view.why"))}</p><ol class="shlist">${rows}</ol><button type="button" class="shadd" data-add="view">+ ${esc(app.t("view.add"))}</button></div>`;
   };
   /* the definition as the dictionary's file writes it, to the letter: what is configured is what is saved */
   const nameOf = () => (typeof o.name === "function" ? o.name() : o.name || start.name || "");
@@ -146,7 +172,7 @@ export function mountShapeEditor(host, app, start, o) {
       `<div class="shcol"><h3>${esc(app.t("shape.layers"))}</h3><p class="thint">${esc(app.t("shape.layers.why"))}</p>` +
       `<div class="shrow shtop"><div class="shmain"><div class="shline"><b>${esc(app.t("shape.top"))}</b></div><div class="shattrs">${dropList("top", shape.top, "shape.noTop")}</div></div></div>` +
       `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => levelRow(l, i, shape.levels.length)).join("")}</ol>` +
-      `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button></div>` +
+      `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button>${viewsHtml()}</div>` +
       `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre class="code">${highlightJson(preview())}</pre>` +
       `<div class="shacts"${o.hideSave ? " hidden" : ""}><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
   };
@@ -172,6 +198,16 @@ export function mountShapeEditor(host, app, start, o) {
     }
     const ln = e.target.closest("[data-libname]");
     if (ln) own[Number(ln.dataset.libname.slice(2))].name = ln.value;
+    const vn = e.target.closest("[data-vname]");
+    if (vn) { views[Number(vn.dataset.vname)].name = vn.value; refreshPreview(); }
+  });
+  /* a way picked for a view: put last in it */
+  host.addEventListener("change", (e) => {
+    const s = e.target.closest("select[data-vadd]");
+    if (!s || !s.value) return;
+    views[Number(s.dataset.vadd)].by.push(s.value);
+    render();
+    host.querySelector(`select[data-vadd="${s.dataset.vadd}"]`)?.focus();
   });
   host.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -195,6 +231,24 @@ export function mountShapeEditor(host, app, start, o) {
     if (b.dataset.pick) { picking = picking === b.dataset.pick ? "" : b.dataset.pick; render(); host.querySelector(".shpick button")?.focus(); return; }
     if (b.dataset.into) { const at = addTo(picking, b.dataset.into); picking = ""; render(); if (at) focusName(at); return; }
     if (b.dataset.add === "level") { shape.levels.push({ key: newKey("l"), name: app.t("shape.newLevel", { n: shape.levels.length + 1 }), type: "object", fields: [] }); render(); focusName(`levels:${shape.levels.length - 1}`); return; }
+    if (b.dataset.add === "view") {
+      const taken = new Set(views.map((v) => v.key));
+      let key = "view" + (views.length + 1);
+      for (let n = views.length + 2; taken.has(key); n++) key = "view" + n;
+      views.push({ key, name: app.t("view.newName", { n: views.length + 1 }), by: [] });
+      render();
+      const el = host.querySelector(`[data-vname="${views.length - 1}"]`);
+      if (el) { el.focus(); el.select(); }
+      return;
+    }
+    if (b.dataset.vremove !== undefined) { views.splice(Number(b.dataset.vremove), 1); render(); return; }
+    if (b.dataset.vdrop) { const [i, j] = b.dataset.vdrop.split(":").map(Number); views[i].by.splice(j, 1); render(); return; }
+    if (b.dataset.vmove) {
+      const [i, j, by] = b.dataset.vmove.split(":").map(Number), a = views[i].by, k = j + by;
+      if (k >= 0 && k < a.length) [a[j], a[k]] = [a[k], a[j]];
+      render();
+      return;
+    }
     if (b.dataset.add === "custom") { own.push({ name: app.t("shape.newField") + (own.length ? " " + (own.length + 1) : ""), type: "string" }); render(); const el = host.querySelector(`[data-libname="c:${own.length - 1}"]`); if (el) { el.focus(); el.select(); } return; }
     if (b.hasAttribute("data-cancel")) { o.onCancel(); return; }
     if (b.hasAttribute("data-save")) {
@@ -213,8 +267,10 @@ export function mountShapeEditor(host, app, start, o) {
         out.kinds.some((k) => sameIn(k.fields)) || new Set(out.levels.map((l) => l.name.trim())).size !== out.levels.length ||
         new Set(out.kinds.map((k) => k.name.trim())).size !== out.kinds.length;
       if (clash) { say("shape.err.same"); return; }
+      /* a view: named, its names its own, grouping by one way at least */
+      if (out.views.some((v) => !v.name.trim() || !v.by.length) || new Set(out.views.map((v) => v.name.trim())).size !== out.views.length) { say("view.err"); return; }
       const trim = (f) => ({ ...f, name: f.name.trim(), ...(f.children ? { children: f.children.map(trim) } : {}) });
-      o.onSave({ levels: out.levels.map((l) => ({ ...l, name: l.name.trim(), fields: l.fields.map(trim) })), top: out.top.map(trim), kinds: out.kinds.map((k) => ({ ...k, name: k.name.trim(), fields: k.fields.map(trim) })) });
+      o.onSave({ levels: out.levels.map((l) => ({ ...l, name: l.name.trim(), fields: l.fields.map(trim) })), top: out.top.map(trim), kinds: out.kinds.map((k) => ({ ...k, name: k.name.trim(), fields: k.fields.map(trim) })), views: out.views.map((v) => ({ ...v, name: v.name.trim() })) });
     }
   });
   /* drag and drop: a library field onto any list adds it there (the term only onto the top or a layer); a row onto

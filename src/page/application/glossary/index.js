@@ -9,3 +9,4 @@ export { placeOfTable, queryExposures, sensitiveOf, staleEntries, suspectEntries
 export { abbreviationsOf, nameParts, readableName, suggestTerm } from "./suggest.js";
 export { abbreviationOf, confidenceOf, fuseGroups, GROUP_CALIBRATION, GROUP_OPTIONS, GROUP_SHOW, GROUP_WEIGHTS, groupKey, groupModel, groupModelOf, groupSignals, isNoiseHeader, meaningVector, placeChips, rankSynonyms, SYNONYM_WEIGHTS, suggestGroups, suggestSynonyms, suggestUnknownColumns, synonymCandidates, UNKNOWN_WEIGHTS, withoutUnit } from "./suggestions.js";
 export { columnIndex, columnsOf, nearColumnsOf, nearestTerm, unknownColumns, usageOf } from "./usage.js";
+export { MAX_PLACES, viewNeedsFolder, viewPlaces } from "./views.js";
