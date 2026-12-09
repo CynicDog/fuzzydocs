@@ -43,7 +43,7 @@ export function mountRandom(host, app, { terms, deck, lang = "", open }) {
         `<button type="button" class="trand-open" data-rand="open">${esc(app.t("rand.open"))}</button></div>`;
     host.innerHTML = `<div class="trand" tabindex="0" aria-label="${esc(app.t("dict.tab.random"))}">` +
       `<div class="trand-bar"><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span><span class="grow"></span>` +
-      `<span class="thint">${esc(app.t("rand.keys"))}</span><button type="button" data-rand="shuffle">${esc(app.t("rand.shuffle"))}</button></div>` +
+      `<span class="thint">${esc(app.t("rand.keys"))}</span></div>` +
       `<div class="trand-card"><small class="trand-path">${esc(t.path.join(" · "))}</small><p class="trand-word"${lang ? ` lang="${esc(lang)}"` : ""}>${esc(t.name)}${gender}</p>${meaning}</div>` +
       `<div class="trand-nav"><button type="button" data-rand="prev"${deck.at ? "" : " disabled"}>← ${esc(app.t("rand.prev"))}</button>` +
       `<button type="button" class="primary" data-rand="next">${esc(app.t("rand.next"))} →</button></div></div>`;
@@ -51,7 +51,6 @@ export function mountRandom(host, app, { terms, deck, lang = "", open }) {
   const act = (what) => {
     if (what === "next") deck.at = (deck.at + 1) % n;
     else if (what === "prev") deck.at = Math.max(0, deck.at - 1);
-    else if (what === "shuffle") Object.assign(deck, { order: shuffled(n), at: 0 });
     else if (what === "open") { open(terms[deck.order[deck.at]].id); return; }
     render();
     host.querySelector(".trand")?.focus({ preventScroll: true });
