@@ -3,12 +3,17 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
-import { dictionaryJson } from "../../../src/page/domain/glossary/index.js";
+import { definitionJson, dictionaryJson } from "../../../src/page/domain/glossary/index.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary } from "../../../src/page/interface/terms/enterprise.js";
 import { KESTRELMOOR_SCHEMA } from "../../../src/page/interface/terms/kestrelmoor.js";
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
+/** A definition's term (the object field of role term) and the level it is on, -1 at the top: as the file says it. */
+const termIn = (d) => {
+  const all = [...d.fields.map((f) => [-1, f]), ...d.levels.flatMap((l, i) => l.fields.map((f) => [i, f]))], [at, term] = all.find(([, f]) => f.role === "term");
+  return { at, term };
+};
 
 export const tests = [
   ["the menus: 용어 사전 open and IT 메타 folded at first; each card's arrow folds or opens its sections, remembered", async ({ browser }) => {
@@ -556,17 +561,18 @@ export const tests = [
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     await page.click('#termsview [data-move="levels:0:1"]');
     let d = await def();
-    assert.deepEqual([d.levels.map((l) => l.key), d.termAt], [["pos", "band"], 1]);
+    assert.deepEqual([d.levels.map((l) => l.key), termIn(d).at], [["pos", "band"], 1]);
     await save();
     assert.ok((await tops())[0].includes("Adjective"), (await tops()).join(" | "));
     /* and back: every word in its band again */
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     await page.click('#termsview [data-move="levels:0:1"]');
     d = await def();
-    assert.deepEqual([d.levels.map((l) => l.key), d.termAt], [["band", "pos"], 1]);
+    assert.deepEqual([d.levels.map((l) => l.key), termIn(d).at], [["band", "pos"], 1]);
     /* the rank, left off the cards, put on them, and the example made small */
-    assert.equal(d.fields.find((f) => f.key === "rank").look, "hidden");
-    const at = d.fields.findIndex((f) => f.key === "rank"), ex = d.fields.findIndex((f) => f.key === "example");
+    const wordFields = (x) => termIn(x).term.fields;
+    assert.equal(wordFields(d).find((f) => f.key === "rank").look, "hidden");
+    const at = wordFields(d).findIndex((f) => f.key === "rank"), ex = wordFields(d).findIndex((f) => f.key === "example");
     /* each field's UI folded until opened; open, it stays open while choosing */
     assert.equal(await page.isVisible(`#termsview [data-look="L1/0:${at}:plain"]`), false, "folded at first");
     await page.click('#termsview details[data-ui="rank"] > summary');
@@ -575,7 +581,7 @@ export const tests = [
     await page.click('#termsview details[data-ui="example"] > summary');
     await page.click(`#termsview [data-size="L1/0:${ex}:small"]`);
     d = await def();
-    assert.deepEqual([d.fields[at].look, d.fields[ex].size], ["plain", "small"]);
+    assert.deepEqual([wordFields(d)[at].look, wordFields(d)[ex].size], ["plain", "small"]);
     await save();
     assert.ok((await tops())[0].includes("1–500"), (await tops()).join(" | "));
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.every((t) => t.path.length === 2 && /–/.test(t.path[0]))), "every word in its band");
@@ -687,7 +693,8 @@ export const tests = [
     /* the preview is the dictionary's definition, as its file writes it */
     const def = async () => JSON.parse(await page.textContent("#termsview .shprev pre"));
     let d = await def();
-    assert.deepEqual([d.fuzzydocs, d.version, d.levels.map((l) => l.name), d.termAt, d.termLabel], ["dictionary", 3, ["제품군", "모델"], 1, "용어"]);
+    assert.deepEqual([d.fuzzydocs, d.version, d.levels.map((l) => l.name), termIn(d).at, termIn(d).term.name], ["dictionary", 4, ["제품군", "모델"], 1, "용어"]);
+    assert.ok(!("termAt" in d || "termLabel" in d || "top" in d), "the term's place is where it is, nothing else");
     /* 모델 written as an array; a field of my own, a number, dropped onto 제품군 */
     await page.click('#termsview [data-ltype="1:array"]');
     assert.equal((await def()).levels[1].type, "array");
@@ -708,14 +715,14 @@ export const tests = [
     await page.click('#termsview [data-pick="c:2"]');
     await page.click('#termsview .shpick [data-into="L1/0/2"]');
     d = await def();
-    assert.deepEqual(d.fields.filter((f) => f.name === "출처").map((f) => [f.type, f.children.map((c) => c.name)]), [["object", ["시스템"]]]);
+    assert.deepEqual(termIn(d).term.fields.filter((f) => f.name === "출처").map((f) => [f.type, f.fields.map((c) => c.name)]), [["object", ["시스템"]]]);
     /* a field moved from the term onto 모델 itself */
     await page.dragAndDrop('#termsview .shrow[data-list="L1/0"][data-i="1"] > .shgrip', '#termsview .shrow[data-list="L1"][data-i="0"] > .shgrip');
     assert.equal(await page.locator('#termsview .shlist[data-drop="L1"] > .shrow').count(), 2);
     /* a field the page reads keeps the type its meaning needs; the term renamed in place */
     assert.ok(await page.isDisabled('#termsview [data-type="L1/1:0:number"]'), "synonyms stay a list");
     await page.fill('#termsview [data-name="L1:1"]', "제품");
-    assert.equal((await def()).termLabel, "제품");
+    assert.equal(termIn(await def()).term.name, "제품");
     await page.click('#termsview .tbar1 button[data-act="new-create"]');
     assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
     /* kept in this browser */
@@ -731,10 +738,10 @@ export const tests = [
     assert.equal(await page.getAttribute('#termsview [data-type="L0:0:number"]', "aria-pressed"), "true");
     d = JSON.parse(await page.textContent("#termsview .shprev pre"));
     assert.equal(d.name, "제품 사전", "its name, as saved");
-    assert.ok(d.fields.some((f) => f.name === "출처" && f.children.some((c) => c.name === "시스템")));
+    assert.ok(termIn(d).term.fields.some((f) => f.name === "출처" && f.fields.some((c) => c.name === "시스템")));
     /* to the letter what JSON으로 보기 writes, but the records */
-    const whole = await page.evaluate(() => { const dict = FUZZYDOCS.terms.list().find((x) => x.name === "제품 사전"); return JSON.parse(JSON.stringify({ levels: dict.levels, top: dict.top, termAt: dict.termAt, termLabel: dict.termLabel, fields: dict.fields })); });
-    assert.deepEqual({ levels: d.levels, top: d.top, termAt: d.termAt, termLabel: d.termLabel, fields: d.fields }, whole);
+    const kept = await page.evaluate(() => JSON.parse(JSON.stringify(FUZZYDOCS.terms.list().find((x) => x.name === "제품 사전"))));
+    assert.deepEqual(d, definitionJson(kept.name, kept));
     assert.equal(await page.getAttribute('#termsview [data-ltype="1:array"]', "aria-pressed"), "true");
     /* saved from the top bar, its 저장 right after 삭제; the editor has no button of its own; no type or 민감정보 field */
     assert.ok(await page.isHidden("#termsview .tshape-host .shacts"));

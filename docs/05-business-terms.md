@@ -82,6 +82,25 @@ governance](08-data-governance.md#personal-data-and-masking)).
 levels), a JSON file, or the built-in Enterprise Business Dictionary. A shape is changed in its **Shape** view; rows can
 be pasted from a sheet whose first row names the columns.
 
+**The file.** A dictionary's JSON (`definitionJson`, `src/page/domain/glossary/dictionary.js`, version 4) is its shape
+as the Shape view draws it: `fields`, those of the whole dictionary, and `levels`, outermost first, each with its own
+`fields`. The term is one of those fields: an object of role `term`, named as a term is called, whose `fields` are the
+term's, on the level the terms belong to (or among the dictionary's own fields). Nothing else says where the term is:
+it is where it is put. An object's fields are under `fields` at any depth. The records and the groups' values follow.
+A file of version 3 (`top`, `termAt`, `termLabel`, the term's fields apart) is still read.
+
+```json
+{ "fuzzydocs": "dictionary", "version": 4, "name": "Enterprise Business Dictionary",
+  "fields": [],
+  "levels": [
+    { "key": "area", "name": "Subject area", "type": "object",
+      "fields": [{ "key": "def", "name": "Definition", "type": "string", "role": "about" }] },
+    { "key": "subject", "name": "Subject", "type": "object",
+      "fields": [{ "key": "term", "name": "Term", "type": "object", "role": "term",
+        "fields": [{ "key": "about", "name": "Definition", "type": "string", "role": "about" },
+                   { "key": "synonyms", "name": "Synonyms", "type": "array", "role": "synonyms" }] }] }] }
+```
+
 **One in use.** One dictionary is in use at a time: the one last picked (`use`, `src/page/interface/terms/terms.js`).
 Putting one in use folds its names into the space of meaning and makes the space again ([The meaning
 space](04-meaning-space.md#folding-the-dictionary-leads)), corrects images' OCR toward its words again, and works out

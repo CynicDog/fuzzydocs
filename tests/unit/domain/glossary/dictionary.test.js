@@ -203,3 +203,43 @@ test("reshaped with a field moved between the term and a level: fitted to its ne
   const gone = reshape(d, { ...shape, fields: [shape.fields[0]] }, 4);
   assert.ok(gone.records.every((x) => x.values.owner === undefined));
 });
+
+test("the file of version 4: the term an object field on its level, holding its fields; nothing else says where it is", () => {
+  const shape = {
+    levels: [{ key: "area", name: "Subject area", type: "object", fields: [{ key: "def", name: "Definition", type: "string", role: "about" }] }, { key: "subject", name: "Subject", type: "object", fields: [] }],
+    top: [{ key: "owner", name: "Owner", type: "string", role: "owner" }], termAt: 1, termLabel: "Term",
+    fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "src", name: "Source", type: "object", role: "", children: [{ key: "sys", name: "System", type: "string", role: "" }] }],
+  };
+  let d = putRecord(newDictionary("E", shape, 1), { path: ["Actuarial", "Ratemaking"], name: "Pure Premium", values: { about: "Losses per unit of exposure.", src: { sys: "CDW" } } }, 2);
+  d = putGroup(d, "area", ["Actuarial"], { def: "The pricing and reserving of insurance." }, 3);
+  const file = dictionaryJson(d);
+  assert.equal(file.version, 4);
+  for (const k of ["termAt", "termLabel", "top"]) assert.ok(!(k in file), `no ${k}`);
+  assert.deepEqual(file.fields.map((f) => f.key), ["owner"]);
+  assert.deepEqual(file.levels[0].fields.map((f) => f.key), ["def"]);
+  const term = file.levels[1].fields[0];
+  assert.deepEqual([term.role, term.name, term.type, term.fields.map((f) => f.key)], ["term", "Term", "object", ["about", "src"]]);
+  assert.deepEqual(term.fields[1].fields.map((f) => f.key), ["sys"], "an object's own fields under fields, as a level's");
+  assert.ok(!("children" in term.fields[1]));
+  /* read back as it was */
+  const back = dictionaryFromJson(JSON.parse(JSON.stringify(file)), 4);
+  assert.deepEqual([back.termAt, back.termLabel, back.top.map((f) => f.key), back.fields.map((f) => f.key), back.fields[1].children.map((c) => c.key)], [1, "Term", ["owner"], ["about", "src"], ["sys"]]);
+  assert.deepEqual(back.records[0].values, d.records[0].values);
+  assert.deepEqual(groupValues(back, "area", ["Actuarial"]), { def: "The pricing and reserving of insurance." });
+  /* the term moved to the first level, or to the top, by where it is put in the file */
+  const moved = JSON.parse(JSON.stringify(file));
+  moved.levels[0].fields.push(moved.levels[1].fields.pop());
+  assert.equal(dictionaryFromJson(moved).termAt, 0);
+  const atTop = JSON.parse(JSON.stringify(file));
+  atTop.fields.push(atTop.levels[1].fields.pop());
+  assert.equal(dictionaryFromJson(atTop).termAt, -1);
+});
+
+test("a file of version 3 (termAt, termLabel, top, the term's fields apart) is still read", () => {
+  const v3 = { fuzzydocs: "dictionary", version: 3, name: "Old", levels: [{ key: "l1", name: "대분류", type: "object", fields: [] }], top: [], termAt: 0, termLabel: "용어",
+    fields: [{ key: "about", name: "정의", type: "string", role: "about" }, { key: "o", name: "출처", type: "object", role: "", children: [{ key: "s", name: "시스템", type: "string", role: "" }] }],
+    records: [{ id: 0, path: ["영업"], name: "매출액", values: { about: "팔아서 번 돈" } }] };
+  const d = dictionaryFromJson(v3, 1);
+  assert.deepEqual([d.termAt, d.termLabel, d.fields.map((f) => f.key), d.fields[1].children.map((c) => c.key)], [0, "용어", ["about", "o"], ["s"]]);
+  assert.equal(dictionaryTerms(d)[0].about, "팔아서 번 돈");
+});
