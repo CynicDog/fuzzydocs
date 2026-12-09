@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Looking round a scene in three dimensions with a pointer, for the graph in 3D and the dictionary's map of meaning:
-// a drag turns the camera round the point it looks at, a right drag or a drag with Shift moves the picture, the wheel
+// a drag turns the camera round the point it looks at, a right drag or a drag with Shift held moves the picture, the wheel
 // (or a pinch, on a touchpad as on a screen) zooms about the pointer, and a press that does not move is a click.
 // Between moves nothing runs: whoever binds it draws a frame when told the camera changed. The view's corner shows the
 // camera's angle as a small x, y, z (domain/graph's gizmoEnds, which a term's map of its words draws too), on the
@@ -40,7 +40,9 @@ export function bindOrbit(el, o) {
       press = press ? { ...press, moved: true } : null;
       return;
     }
-    press = { sx, sy, x: sx, y: sy, moved: false, pan: e.button === 2 || e.shiftKey || e.button === 1 };
+    /* a right or middle press moves the picture for the whole drag; Shift, while it is held (pressed after the drag
+       began, or let go during it) */
+    press = { sx, sy, x: sx, y: sy, moved: false, pan: e.button === 2 || e.button === 1 };
     if (o.grabbed) o.grabbed(true);
   });
   el.addEventListener("pointermove", (e) => {
@@ -62,7 +64,7 @@ export function bindOrbit(el, o) {
     const dx = sx - press.x, dy = sy - press.y;
     press.x = sx;
     press.y = sy;
-    if (press.pan) { cam.panX += dx; cam.panY += dy; o.changed("pan"); }
+    if (press.pan || e.shiftKey) { cam.panX += dx; cam.panY += dy; o.changed("pan"); }
     else { orbitBy(cam, dx, dy); o.changed("orbit"); }
   });
   const up = (e, cancelled) => {

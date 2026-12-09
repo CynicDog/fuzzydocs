@@ -14383,7 +14383,7 @@ function railArc(ya, yb) {
 // Where each document sits in the graph, and how points in three dimensions are seen. Other modules import from here only.
 
 // Looking round a scene in three dimensions with a pointer, for the graph in 3D and the dictionary's map of meaning:
-// a drag turns the camera round the point it looks at, a right drag or a drag with Shift moves the picture, the wheel
+// a drag turns the camera round the point it looks at, a right drag or a drag with Shift held moves the picture, the wheel
 // (or a pinch, on a touchpad as on a screen) zooms about the pointer, and a press that does not move is a click.
 // Between moves nothing runs: whoever binds it draws a frame when told the camera changed. The view's corner shows the
 // camera's angle as a small x, y, z (domain/graph's gizmoEnds, which a term's map of its words draws too), on the
@@ -14422,7 +14422,9 @@ function bindOrbit(el, o) {
       press = press ? { ...press, moved: true } : null;
       return;
     }
-    press = { sx, sy, x: sx, y: sy, moved: false, pan: e.button === 2 || e.shiftKey || e.button === 1 };
+    /* a right or middle press moves the picture for the whole drag; Shift, while it is held (pressed after the drag
+       began, or let go during it) */
+    press = { sx, sy, x: sx, y: sy, moved: false, pan: e.button === 2 || e.button === 1 };
     if (o.grabbed) o.grabbed(true);
   });
   el.addEventListener("pointermove", (e) => {
@@ -14444,7 +14446,7 @@ function bindOrbit(el, o) {
     const dx = sx - press.x, dy = sy - press.y;
     press.x = sx;
     press.y = sy;
-    if (press.pan) { cam.panX += dx; cam.panY += dy; o.changed("pan"); }
+    if (press.pan || e.shiftKey) { cam.panX += dx; cam.panY += dy; o.changed("pan"); }
     else { orbitBy(cam, dx, dy); o.changed("orbit"); }
   });
   const up = (e, cancelled) => {
@@ -26405,7 +26407,7 @@ const PARTS_OF_SPEECH = ["noun", "verb", "adjective", "adverb", "pronoun", "dete
 const POS_NAME = { noun: "Noun", verb: "Verb", adjective: "Adjective", adverb: "Adverb", pronoun: "Pronoun", determiner: "Determiner", preposition: "Preposition", conjunction: "Conjunction", numeral: "Numeral", interjection: "Interjection" };
 
 /** A language dictionary's shape: frequency band › part of speech, the word under it; each field with how a card shows
- * it (the example and its translations as one quote, the forms as chips, the rank left off), all changed in 설정. */
+ * it (the example and its translations as plain text, the forms as chips, the rank left off), all changed in 설정. */
 const LANGUAGE_SHAPE = {
   levels: [{ key: "band", name: "Frequency band", type: "object", fields: [] }, { key: "pos", name: "Part of speech", type: "object", fields: [] }],
   top: [],
@@ -26418,9 +26420,9 @@ const LANGUAGE_SHAPE = {
     { key: "rank", name: "Rank", type: "number", role: "", look: "hidden" },
     { key: "gender", name: "Gender", type: "string", role: "", look: "code", size: "small" },
     { key: "plural", name: "Plural", type: "string", role: "", look: "plain" },
-    { key: "example", name: "Example", type: "string", role: "", look: "quote", size: "large" },
-    { key: "exampleEn", name: "Example in English", type: "string", role: "", look: "quote" },
-    { key: "exampleKo", name: "Example in Korean", type: "string", role: "", look: "quote" },
+    { key: "example", name: "Example", type: "string", role: "", look: "plain" },
+    { key: "exampleEn", name: "Example in English", type: "string", role: "", look: "plain" },
+    { key: "exampleKo", name: "Example in Korean", type: "string", role: "", look: "plain" },
     { key: "note", name: "Note", type: "string", role: "note", look: "muted", size: "small" },
   ],
 };
