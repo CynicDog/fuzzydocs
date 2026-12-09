@@ -91,7 +91,7 @@ the standard columns' terms and personal data again. It is done a step at a time
 local storage, and never sent anywhere ([Keeping](10-keeping.md)); when fuzzydocs's server serves the page, they are
 kept in its PostgreSQL repository instead, as typed tables ([The repository](11-repository.md)). Each keeps a **README** in Markdown (`readme` in its
 JSON), shown first among its views and edited in place (`src/page/interface/terms/markdown.js`). Its views are README,
-Overview (개요), Map of meaning (의미 지도), Add terms (용어 입력) and As JSON.
+Overview (개요), Entry (입력) and As JSON, with Random (랜덤) and the Map of meaning (의미 지도) as a switch of their own beside them.
 
 `fixtures/insurer/glossary.test.json` is a small dictionary matching the test drive (`fixtures/insurer/testdrive`),
 used by the tests.
@@ -146,6 +146,19 @@ theme's colour (an example with its translations). A field without a look is sho
 block, sources as a list, synonyms as chips), else by its type (a list as chips, a number fixed-width). The
 language dictionaries come with theirs: the example and its translations quoted, the forms as chips, the gender
 small and fixed-width, the note muted, the rank left off.
+
+**A group's page.** A group whose level has fields of its own (a subject area given a definition in 설정) is
+picked by its name in the tree (its arrow still opens and closes it). Its page shows its own fields, how the terms
+under it fall (by each level below it, by the dictionary's fields of a few values, and how many fill each field,
+worked out from the shape) and those terms. Its address is `#/terms/<dictionary>/overview/g/<its path>`.
+
+**입력.** 입력 opens on what is picked: a term, to edit its own fields (none of its groups'); a group, its place and its
+level's own fields alone. **신규 입력** starts a new term in the place the form was at.
+
+**Fields moved.** A field moved in 설정 between the term and a level (or from one level to another) is fitted to its
+new place as well as it can be: each term takes its group's value where the field was the group's, and each group the
+value most of its terms have where it was theirs. Values that differ within a group keep only the commonest; a field
+taken away takes its values with it.
 
 **Levels reordered.** Moving a level in 설정 keeps the term at its depth, so the groups above it change order
 (band › part of speech becomes part of speech › band). A level that ends up below the term (the term moved up) keeps
@@ -412,7 +425,7 @@ from a funnel in its header. Long lists show their first items, then 더 보기 
 
 ## Putting a term in
 
-**Add terms** (용어 입력; `src/page/interface/terms/records.js`) is a form in the dictionary's shape, with a list of
+**Entry** (입력; `src/page/interface/terms/records.js`) is a form in the dictionary's shape, with a list of
 its terms. Beside it, the panel *Suggested from the folder* (`src/page/application/glossary/suggestions.js`):
 
 - **the group** the term most likely goes in (subject area › subject), each chip with how likely it is; a filled dot

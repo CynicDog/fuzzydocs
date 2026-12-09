@@ -59,7 +59,7 @@ export const tests = [
     await page.click("#termsview .tdhome");
     assert.equal(await page.locator("#termsview .tdef").count(), 0);
     assert.match(await page.textContent("#termsview .tmain"), /Used most/);
-    /* a name not registered, clicked: 용어 입력 with it in the form */
+    /* a name not registered, clicked: 입력 with it in the form */
     await page.click('#termsview .tchips button[data-register="항목"]');
     assert.equal(await page.getAttribute('#termsview button[data-tab="entry"]', "aria-pressed"), "true");
     assert.equal(await page.inputValue("#termsview .enform [data-name]"), "항목");
@@ -492,7 +492,8 @@ export const tests = [
     await page.click('#termsview .tside .trail');
     assert.equal(await width("#termsview .tside"), s0 - 24);
     /* its README first among its views: where it came from, drawn from Markdown; edited and kept */
-    assert.deepEqual(await page.$$eval("#termsview .tseg [data-tab]", (els) => els.map((e) => e.dataset.tab)), ["readme", "overview", "map", "entry", "json"]);
+    assert.deepEqual(await page.$$eval("#termsview .tseg [data-tab]", (els) => els.map((e) => e.dataset.tab)), ["readme", "overview", "entry", "json", "random", "map"]);
+    assert.deepEqual(await page.$$eval("#termsview .tswitch [data-tab]", (els) => els.map((e) => e.dataset.tab)), ["random", "map"], "랜덤 and 의미 지도, a switch of their own");
     await page.click('#termsview .tseg [data-tab="readme"]');
     assert.equal(await page.textContent("#termsview .treadme h1"), "Enterprise Business Dictionary");
     assert.match(await page.textContent("#termsview .treadme"), /UN\/CEFACT Web Vocabulary[\s\S]*Silverston/);
@@ -546,7 +547,12 @@ export const tests = [
     /* the rank, left off the cards, put on them, and the example made small */
     assert.equal(d.fields.find((f) => f.key === "rank").look, "hidden");
     const at = d.fields.findIndex((f) => f.key === "rank"), ex = d.fields.findIndex((f) => f.key === "example");
+    /* each field's UI folded until opened; open, it stays open while choosing */
+    assert.equal(await page.isVisible(`#termsview [data-look="L1/0:${at}:plain"]`), false, "folded at first");
+    await page.click('#termsview details[data-ui="rank"] > summary');
     await page.click(`#termsview [data-look="L1/0:${at}:plain"]`);
+    assert.ok(await page.isVisible(`#termsview [data-look="L1/0:${at}:hidden"]`), "still open");
+    await page.click('#termsview details[data-ui="example"] > summary');
     await page.click(`#termsview [data-size="L1/0:${ex}:small"]`);
     d = await def();
     assert.deepEqual([d.fields[at].look, d.fields[ex].size], ["plain", "small"]);
@@ -556,6 +562,54 @@ export const tests = [
     await page.click('#termsview button[data-tab="random"]');
     assert.ok((await page.locator("#termsview .tlk-k").allTextContents()).includes("Rank"));
     assert.ok(await page.isVisible("#termsview .tlk-quote p.tlk-qfirst.tlk-small"));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["Terms: a group with a field of its own is picked in the tree: its page (its field, how its terms fall, its terms), 입력 with its field alone, saved; back to it by the address", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="standard"]');
+    await page.click('#termsview button[data-act="standard"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    /* a subject area given a definition of its own, in 설정 */
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.click('#termsview [data-pick="about"]');
+    await page.click('#termsview .shpick [data-into="L0"]');
+    await page.click('#termsview .tbar1 button[data-act="shape-save"]');
+    await page.waitForSelector('#termsview .tseg [data-tab="overview"][aria-pressed="true"]');
+    /* the subject areas can be picked by name; the subjects, with no field of their own, only open */
+    const area = page.locator('#termsview .ttree .tcat[aria-level="1"]').filter({ hasText: /Actuarial$/ });
+    assert.ok(await area.evaluate((e) => e.classList.contains("pickable")));
+    assert.equal(await page.locator('#termsview .ttree .tcat.pickable[aria-level="2"]').count(), 0);
+    await area.locator(".tcname").click();
+    assert.equal(await area.getAttribute("aria-selected"), "true");
+    assert.equal((await page.textContent("#termsview .tname1")).trim().split(/\s/)[0], "Actuarial");
+    assert.match(await page.textContent("#termsview .tdef"), /—/);
+    const heads = await page.locator("#termsview .tuse h3").allTextContents();
+    assert.ok(heads.some((h) => /Subject/.test(h)), heads.join(" | "));
+    const n = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.filter((t) => t.path[0] === "Actuarial").length);
+    assert.equal(await page.locator("#termsview .tbox .tchip[data-term]").count(), Math.min(n, 40));
+    assert.match(await page.evaluate(() => location.hash), /\/overview\/g\/Actuarial$/);
+    /* 입력: the area's place and its own field, nothing of its terms */
+    await page.click('#termsview .tseg button[data-tab="entry"]');
+    assert.equal(await page.locator("#termsview .enform [data-name]").count(), 0);
+    assert.equal(await page.locator("#termsview .enform [data-g]").count(), 1);
+    await page.fill("#termsview .enform [data-g]", "The mathematics of insurance risk.");
+    await page.click("#termsview [data-save-group]");
+    await page.waitForSelector("#termsview .tname1");
+    assert.match(await page.textContent("#termsview .tdef"), /mathematics of insurance risk/);
+    /* a term then: its own fields in 입력, none of its area's */
+    const id = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((t) => t.path[0] === "Actuarial").id);
+    await page.evaluate((i) => FUZZYDOCS.terms.pick(i), id);
+    await page.click('#termsview .tseg button[data-tab="entry"]');
+    assert.equal(await page.locator("#termsview .enform [data-g]").count(), 0);
+    assert.ok((await page.inputValue("#termsview [data-name]")).length > 0);
+    /* back to the area's page by the browser's Back */
+    await page.goBack();
+    await page.goBack();
+    await page.waitForFunction(() => /\/overview\/g\/Actuarial$/.test(location.hash));
+    await page.waitForFunction(() => document.querySelector("#termsview .tname1") && document.querySelector("#termsview .tname1").textContent.startsWith("Actuarial"));
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -717,8 +771,11 @@ export const tests = [
     await page.click("#termsview [data-save-rec]");
     /* added: the term's own page, not the form */
     assert.equal((await page.textContent("#termsview .tname1")).trim().split(/\s/)[0], "Revenue");
+    /* 입력 from its page: the term in the form, to edit; 신규 입력, the next in its place */
     await page.click('#termsview button[data-tab="entry"]');
-    assert.match(await page.textContent("#termsview .ensaid"), /Revenue/);
+    assert.equal(await page.inputValue("#termsview [data-name]"), "Revenue");
+    await page.click("#termsview [data-reset-rec]");
+    assert.equal(await page.inputValue("#termsview [data-name]"), "");
     assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업", "the place kept for the next");
     assert.equal(await page.locator("#termsview .enlist tbody tr").count(), 1);
     /* the next term's group suggested by the dictionary's words, with how likely it is */
@@ -729,14 +786,13 @@ export const tests = [
     assert.equal(await place.first().locator(".tdot").count(), 1);
     assert.match(await place.first().getAttribute("title"), /\d+%/);
     await page.fill("#termsview [data-name]", "");
-    /* 초기화 at the row's end, after the message: empties the form and its place */
+    /* 신규 입력 at the row's end, after the message: a new term, in the place the form was at */
     const reset = await page.locator("#termsview [data-reset-rec]").boundingBox(), add = await page.locator("#termsview [data-save-rec]").boundingBox(), form = await page.locator("#termsview .enform").boundingBox();
     assert.ok(add.x + add.width > form.x + form.width - 40 && reset.x < add.x, "the buttons at the end");
     await page.fill("#termsview [data-name]", "임시");
     await page.click("#termsview [data-reset-rec]");
     assert.equal(await page.inputValue("#termsview [data-name]"), "");
-    assert.equal(await page.inputValue('#termsview [data-level="0"]'), "");
-    await page.fill('#termsview [data-level="0"]', "영업");
+    assert.equal(await page.inputValue('#termsview [data-level="0"]'), "영업");
     /* the term is the page's: the dictionary in use has it */
     assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.map((t) => [t.name, t.synonyms])), [["Revenue", ["매출", "sales"]]]);
     /* a term picked in the sidebar while adding terms: it is the one in the form, marked in the list */

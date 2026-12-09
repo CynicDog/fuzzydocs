@@ -70,7 +70,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms UI: a column name dropped on 용어 입력 drafts the term (POL_NO as Policy Number, its spellings as synonyms), marked 추천; taken, it stays greyed; not offered while a term is edited; the chips aligned", async ({ browser }) => {
+  ["Terms UI: a column name dropped on 입력 drafts the term (POL_NO as Policy Number, its spellings as synonyms), marked 추천; taken, it stays greyed; not offered while a term is edited; the chips aligned", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.setInputFiles("#picker", policyFolder());
     await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 3, null, { timeout: 60000 });
@@ -109,7 +109,9 @@ export const tests = [
     assert.ok(await row.evaluate((e) => e.classList.contains("flash")));
     const [rb, tb] = [await row.boundingBox(), await page.locator("#termsview .ttree").boundingBox()];
     assert.ok(rb.y >= tb.y && rb.y + rb.height <= tb.y + tb.height, "the row in the index's view");
+    /* 입력 opens on the term picked; 신규 입력 for a new one, where the folder's column names are offered */
     await page.click('#termsview button[data-tab="entry"]');
+    await page.click("#termsview [data-reset-rec]");
     const chip = page.locator('#termsview .enpool [data-take="POL_NO"]');
     assert.equal(await chip.getAttribute("draggable"), "true");
     await chip.dragTo(page.locator("#termsview .enform h3"));
@@ -136,6 +138,7 @@ export const tests = [
     const t = await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.find((x) => x.name === "Policy Number"));
     assert.ok(t && t.synonyms.includes("POL_NO"));
     await page.click('#termsview button[data-tab="entry"]');
+    await page.click("#termsview [data-reset-rec]");
     assert.match(await page.getAttribute('#termsview .enpool .tchip.off[data-taken="POL_NO"]', "title"), /Registered as Policy Number/);
     /* a chip pressed by the keyboard fills the form too */
     const next = page.locator("#termsview .enpool [data-take] >> nth=0");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Terms put into a dictionary, by hand, helped by the folder:
-// - **The form:** the term's place at each layer (each with the groups already there to pick from, and the group's own
-//   attributes once it is named), its name, and its fields, each by its type: text, a number, a date, yes or no, a
+// - **The form:** the term's place at each layer (each with the groups already there to pick from), its name, and its
+//   fields; or, a group picked (in the tree, or its page), the group's place and its level's own fields alone; each by its type: text, a number, a date, yes or no, a
 //   list (typed and added one by one, or comma-separated), an object (JSON).
 // - **Help, from the folder:**
 //   - column names the data uses that no term names, to take as the next term: one dragged onto the form (or pressed)
@@ -110,11 +110,10 @@ export function mountRecords(host, app, o) {
     return out.join("") || `<p class="thint">${esc(app.t(app.corpus ? "entry.help.type" : "terms.openFolder"))}</p>`;
   };
 
-  /* one layer's input, with the groups already there to pick from and, once named, the group's own attributes */
+  /* one layer's input, with the groups already there to pick from (a group's own fields are its own form's) */
   const levelBlock = (i) => {
-    const l = layers[i], groups = groupsAt(i), at = draft.path.slice(0, i + 1);
-    const attrs = l.fields.length && draft.path[i] ? `<div class="enattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: draft.path[i] }))}</span>${l.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}</span>${input(f, (draft.groups[l.key + "\u0001" + at.join("\u0000")] || groupValues(d, l.key, at))[f.key], "data-g")}</label>`).join("")}</div>` : "";
-    return `<label class="enrow"><span>${esc(l.name)}${sugBadge("path")}</span><input type="text" data-level="${i}"${draft.suggested && draft.suggested.path ? ' class="sug"' : ""} value="${esc(draft.path[i])}" list="enl${i}" autocomplete="off"><datalist id="enl${i}">${groups.map((g) => `<option value="${esc(g)}"></option>`).join("")}</datalist></label>${attrs}`;
+    const l = layers[i], groups = groupsAt(i);
+    return `<label class="enrow"><span>${esc(l.name)}${sugBadge("path")}</span><input type="text" data-level="${i}"${draft.suggested && draft.suggested.path ? ' class="sug"' : ""} value="${esc(draft.path[i])}" list="enl${i}" autocomplete="off"><datalist id="enl${i}">${groups.map((g) => `<option value="${esc(g)}"></option>`).join("")}</datalist></label>`;
   };
   const render = () => {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
@@ -129,12 +128,22 @@ export function mountRecords(host, app, o) {
         { key: "values", label: app.t("entry.values"), text: valuesOf, filter: false },
         { key: "", label: "", sort: false, filter: false, cls: "enacts", html: (r) => `<button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button>` },
       ] }) : "";
+    const listSection = `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
+      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
+    /* a group picked: its place, and its level's own fields, nothing of the levels above it nor of its terms */
+    if (st.group) {
+      const g = st.group, l = layers[g.level], gk = l.key + "\u0001" + g.at.join("\u0000");
+      const place = g.at.map((x, i) => `<label class="enrow"><span>${esc(layers[i].name)}</span><input type="text" value="${esc(x)}" disabled></label>`).join("");
+      const own = l.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}</span>${input(f, (draft.groups[gk] || groupValues(d, l.key, g.at))[f.key], "data-g")}</label>`).join("");
+      host.innerHTML = `<div class="entry"><div class="enform enGroup"><h3>${esc(app.t("entry.groupEditing", { level: l.name }))}</h3>${place}${own}` +
+        `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span><button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-group>${esc(app.t("entry.saveEdit"))}</button></div></div>` +
+        `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody"><p class="thint">${esc(app.t("entry.groupWhy", { level: l.name }))}</p></div></aside></div>` + listSection;
+      return;
+    }
     host.innerHTML = `<div class="entry"><div class="enform" data-drop-label="${esc(app.t("entry.drop"))}"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
       `<label class="enrow enname"><span>${esc(d.termLabel)}${sugBadge("name")}</span><input type="text" data-name${draft.suggested && draft.suggested.name ? ' class="sug"' : ""} value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
-      `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` +
-      `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
-      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
+      `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` + listSection;
   };
   const refreshHelp = () => { const h = host.querySelector(".enhelpbody"); if (h) h.innerHTML = help(); };
   const fieldOf = (key) => d.fields.find((f) => f.key === key);
@@ -278,9 +287,21 @@ export function mountRecords(host, app, o) {
       return;
     }
     if (b.dataset.removeRec) { o.onSave(removeRecord(d, Number(b.dataset.removeRec))); return; }
-    /* 초기화: the form emptied, its place too */
-    if (b.hasAttribute("data-reset-rec")) { st.editing = -1; st.draft = null; st.said = ""; mountRecords(host, app, o); host.querySelector('[data-level="0"], [data-name]')?.focus(); return; }
-    if (b.hasAttribute("data-cancel-rec")) { st.editing = -1; st.draft = null; st.said = ""; mountRecords(host, app, o); return; }
+    /* 신규 입력: a new term, in the place the form was at (a group's, when one was picked) */
+    if (b.hasAttribute("data-reset-rec")) { st.editing = -1; st.group = null; st.draft = { path: [...draft.path], name: "", values: {}, groups: {} }; st.said = ""; mountRecords(host, app, o); host.querySelector("[data-name]")?.focus(); return; }
+    if (b.hasAttribute("data-cancel-rec")) { st.editing = -1; st.group = null; st.draft = null; st.said = ""; mountRecords(host, app, o); return; }
+    /* a group's own fields saved: its page next */
+    if (b.hasAttribute("data-save-group")) {
+      for (const p of host.querySelectorAll("[data-list]")) if (p.value.trim()) addToList(p.dataset.g, p.value, true);
+      let next = d;
+      for (const [gk, values] of Object.entries(draft.groups)) { const [lk, at] = gk.split("\u0001"); next = putGroup(next, lk, at.split("\u0000"), values); }
+      const g = st.group;
+      st.group = null;
+      st.said = "";
+      st.draft = { path: [...draft.path], name: "", values: {}, groups: {} };
+      o.onSave(next, { group: g });
+      return;
+    }
     if (b.hasAttribute("data-paste-add")) {
       const r = recordsFromPaste(d, st.pasted);
       st.said = app.t("entry.paste.done", { n: r.added }) + (r.unknown.length ? " " + app.t("entry.paste.unknown", { cols: r.unknown.join(", ") }) : "");

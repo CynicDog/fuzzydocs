@@ -10,7 +10,7 @@ measured: forms the dictionary does not list, put forward on a term's page.
 
 Previous: [Dictionary principles](06-dictionary-principles.md). Next: [Data governance](08-data-governance.md).
 
-Voca › a dictionary › **용어 입력** helps with each new term from the dictionary, the folder and the schema (the
+Voca › a dictionary › **입력** helps with each new term from the dictionary, the folder and the schema (the
 panel *Suggested from the folder*):
 
 - **가장 가까운 그룹**: the group (subject area › subject) the term most likely goes in, each chip with how likely it
