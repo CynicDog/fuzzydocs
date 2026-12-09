@@ -127,9 +127,15 @@ The words were chosen, ranked by an estimate of each word's frequency (a Zipf va
 for the page; no published frequency dictionary was copied, and the ranks are approximate. A test holds the data to
 its rules (`tests/unit/interface/terms/languages.test.js`).
 
+**A language dictionary's words as documents.** While a language dictionary is in use, its words are also read as
+a folder named after it: one Markdown document per frequency band › part of speech (`Noun (501–1000).md`), each word
+with its meanings, plural, forms, example sentence and translations, in rank order (`examplesDocs` in
+`src/page/interface/terms/languages.js`). So the graph relates them and Home's search finds a sentence, opening the
+document at it. The folder sits beside any folder opened, is never kept as one of them, and changes with the
+dictionary; with only it, Home still offers to open a folder, and 개요 still shows the dictionary's face.
+
 **A dictionary's face.** With no folder open, a dictionary's 개요 shows the dictionary itself: a term of the day
-(the same all day, each dictionary its own) with its meaning and example, opened to its page or learned from at
-random; how its terms fall by each level and by its own fields of a few values (a noun's gender); and the terms still
+(the same all day, each dictionary its own) with its meaning and example, opened to its page; how its terms fall by each level and by its own fields of a few values (a noun's gender); and the terms still
 without a definition or a Korean name, to fill in (`src/page/interface/terms/face.js`). With a folder open, 개요 shows
 the folder's use of the terms instead.
 

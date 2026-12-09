@@ -24,8 +24,9 @@ export function mountHome(app) {
   const cards = document.getElementById("homecards");
   const renderCards = () => {
     const c = app.corpus;
-    /* no folder yet: a place to drop one, which works where the folder window is blocked */
-    if (!c || !c.docs.length) {
+    /* no folder of one's own yet (a language dictionary's words may be read): a place to drop one, which works where the
+       folder window is blocked */
+    if (!c || !c.docs.length || !app.state.ownFolders) {
       cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3>` +
         `<div style="display:flex;gap:8px"><button type="button" data-write>${esc(app.t("write.button"))}</button><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
       return;

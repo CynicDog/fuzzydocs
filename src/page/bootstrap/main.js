@@ -34,7 +34,7 @@ import { mountHome } from "../interface/home/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountHistory, mountShell, remember, remembered } from "../interface/shell/index.js";
-import { mountTerms } from "../interface/terms/index.js";
+import { examplesDocs, mountTerms } from "../interface/terms/index.js";
 import { mountWrite } from "../interface/write/index.js";
 
 traceInstall(consoleSink);
@@ -357,6 +357,8 @@ async function readSql(got) {
  * @param {{ name: string, records: import("../infrastructure/files/files.js").FileRecord[] }[]} roots
  */
 async function readRoots(roots, gen, cut = false, o = {}) {
+  roots = withExamples(roots);
+  reading = { roots, o };
   const all = allRecords(roots), total = all.length;
   const corpus = new Corpus(), p = getPool(), t0 = performance.now();
   const todo = all.filter((x) => !readCache.has(cacheKey(roots[x.root].name, x.rec)));
@@ -405,14 +407,15 @@ async function readRoots(roots, gen, cut = false, o = {}) {
   if (gen !== generation) return;
   indexTrace.on && indexTrace.info("indexed", corpus.index.df.size, "terms,", corpus.edges.length, "edges, in", Math.round(performance.now() - t0), "ms");
   opened = roots;
+  reading = null;
   filesByPath = new Map(all.map((x) => [x.path, x.rec.file]));
   for (const x of all) keyByPath.set(x.path, cacheKey(roots[x.root].name, x.rec));
   app.corpus = corpus;
   const labels = rootLabels(roots);
-  Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length })), selected: -1, folder: "", query: "", matches: null });
+  Object.assign(app.state, { folderName: roots.length === 1 ? labels[0] : "", roots: labels.map((name, i) => ({ name, files: roots[i].records.length, examples: !!roots[i].examples })), ownFolders: roots.filter((r) => !r.examples).length, selected: -1, folder: "", query: "", matches: null });
   /* how many files were read now, and how many came from what was read (or kept) before */
   app.state.lastRead = { read: todo.length, kept: all.length - todo.length };
-  if (!o.restored) { app.state.kept = null; keepNow(roots); }
+  if (!o.restored) { app.state.kept = null; keepNow(roots.filter((r) => !r.examples)); }
   app.emit("busy", null);
   app.emit("corpus", corpus);
   if (cut) app.actions.error(app.t("load.tooMany", { total: FILES_MAX.toLocaleString(app.lang) + "+", n: total.toLocaleString(app.lang) }));
@@ -488,15 +491,15 @@ app.actions.keptUsage = () => keptStore.usage();
 
 /** Closes one of the open folders; the others are kept, as read. */
 app.actions.removeFolder = async (i) => {
-  const roots = opened.filter((_r, k) => k !== i);
-  if (!roots.length) {
+  const roots = opened.filter((_r, k) => k !== i && !_r.examples);
+  if (!roots.length && !examples) {
     ++generation;
     keptStore.forget();
     app.state.kept = null;
     opened = [];
     app.corpus = null;
     filesByPath = new Map();
-    Object.assign(app.state, { folderName: "", roots: [], selected: -1, folder: "", query: "", matches: null });
+    Object.assign(app.state, { folderName: "", roots: [], ownFolders: 0, selected: -1, folder: "", query: "", matches: null });
     app.emit("corpus", null);
     return;
   }
@@ -544,6 +547,41 @@ app.actions.openDrop = (dt) => load(() => folderFromDrop(dt), "drop");
  * name; a name written again is that file changed. Its name is the folder's.
  */
 const WRITTEN_ROOT = "written";
+/*
+ * A language dictionary in use (interface/terms/languages.js): its words, with their example sentences, read as a
+ * folder of its own named after it, one document a band › part of speech, so the graph and the search have them. It
+ * goes with every read of the folders open, is never kept as one of them, and changes with the dictionary.
+ */
+let examples = null;
+/* the folders being read now, so the dictionary's words joining meanwhile read with them, not in their place */
+let reading = null;
+function withExamples(roots) {
+  const own = roots.filter((r) => !r.examples);
+  return examples ? [...own, examples] : own;
+}
+const syncExamples = async (g) => {
+  const key = g && g.language ? `${g.id}|${g.changed}|${g.terms.length}` : "";
+  if (key === (examples ? examples.key : "")) return;
+  if (key) {
+    const records = examplesDocs(g.terms, g.name).map(({ path, text }) => {
+      const name = path.split("/").pop();
+      const file = new File([text], name, { type: "text/markdown", lastModified: g.changed || 1 });
+      return { path, name, size: file.size, modified: file.lastModified, file };
+    });
+    examples = { name: g.name, records, examples: true, key };
+  } else examples = null;
+  const was = reading || { roots: opened, o: {} };
+  const roots = withExamples(was.roots);
+  if (roots.length) { await readRoots(roots, ++generation, false, was.o); return; }
+  /* no folder open and no dictionary's words: nothing to read */
+  ++generation;
+  opened = [];
+  app.corpus = null;
+  filesByPath = new Map();
+  Object.assign(app.state, { folderName: "", roots: [], ownFolders: 0, selected: -1, folder: "", query: "", matches: null });
+  app.emit("corpus", null);
+};
+app.on("glossary", (g) => { syncExamples(g); });
 app.actions.writeDoc = async (name, text) => {
   const file = new File([text], name, { type: name.endsWith(".txt") ? "text/plain" : "text/markdown", lastModified: Date.now() });
   const had = (opened.find((r) => r.name === WRITTEN_ROOT) || { records: [] }).records.filter((r) => r.path !== name);

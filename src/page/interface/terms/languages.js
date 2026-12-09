@@ -12,7 +12,7 @@
 // this page from general knowledge of how common the words are; no published frequency dictionary's list, order or
 // text was copied, and the ranks are approximate.
 
-import { newDictionary, putRecord } from "../../domain/glossary/index.js";
+import { comparePaths, newDictionary, putRecord } from "../../domain/glossary/index.js";
 import { DE_WORDS } from "./languages/de.js";
 import { ES_WORDS } from "./languages/es.js";
 
@@ -125,4 +125,40 @@ The words were chosen, ranked and written for this page, under its licence (Apac
 - **Forms.** The forms listed are the common ones; a text's rarer forms (a verb's subjunctive, say) are not matched unless they are listed.
 - **A form spelled like another word** is that word's: ${lang === "de" ? "*die* is the article *der*'s, and a noun and a verb that differ only in capitals (*Leben*, *leben*) are one entry, the other in its note" : "*vino* is the noun (wine), not *venir*'s past, and *fue* is *ser*'s, not *ir*'s"}. The page matches words without telling their senses apart.
 `;
+}
+
+/**
+ * A language dictionary's words as documents, to be read with a folder's: one Markdown file a group (frequency band ›
+ * part of speech), its words in rank order, each with its meanings, forms and example sentence with its translations,
+ * so the graph relates the groups and the search finds a sentence. Made from the dictionary's terms as they now are.
+ * @param {any[]} terms the dictionary's terms (dictionaryTerms)
+ * @param {string} name the dictionary's name
+ * @returns {{ path: string, text: string }[]}
+ */
+export function examplesDocs(terms, name) {
+  const groups = new Map();
+  for (const t of terms) {
+    const key = t.path.filter(Boolean).join("\u0000");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  const safe = (s) => String(s).replace(/[\\/:*?"<>|]/g, "-");
+  const rank = (t) => Number((t.extra && t.extra.Rank) || 0);
+  return [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000"))).map(([key, ts]) => {
+    const path = key.split("\u0000");
+    const lines = [`# ${path.join(" · ")}`, "", name, ""];
+    for (const t of ts.sort((a, b) => rank(a) - rank(b))) {
+      const x = t.extra || {};
+      lines.push(`## ${t.name}${x.Gender ? ` (${x.Gender})` : ""}${t.korean ? ` — ${t.korean}` : ""}`);
+      /* the plural and the forms unlabelled: a label on every word would be what the documents seem to be about */
+      const facts = [t.about, x.Plural ? `pl. ${x.Plural}` : "", t.synonyms.length ? `(${t.synonyms.join(", ")})` : ""].filter(Boolean);
+      if (facts.length) lines.push(facts.join(" · "));
+      if (x.Example) for (const e of [x.Example, x["Example in English"], x["Example in Korean"]]) if (e) lines.push(`> ${e}`);
+      if (t.note) lines.push(t.note);
+      lines.push("");
+    }
+    /* the file named by its last level and the one above (Noun (501–1000).md): the graph shows file names alone */
+    const last = safe(path[path.length - 1] || "words"), above = path.length > 1 ? safe(path[path.length - 2]) : "";
+    return { path: (above ? above + "/" : "") + last + (above ? ` (${above})` : "") + ".md", text: lines.join("\n") };
+  });
 }

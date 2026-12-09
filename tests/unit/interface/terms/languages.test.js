@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dictionaryTerms, normalName } from "../../../../src/page/domain/glossary/index.js";
-import { bandOf, languageDictionary, languageReadme, PARTS_OF_SPEECH, WORD_LANGUAGES } from "../../../../src/page/interface/terms/languages.js";
+import { bandOf, examplesDocs, languageDictionary, languageReadme, PARTS_OF_SPEECH, WORD_LANGUAGES } from "../../../../src/page/interface/terms/languages.js";
 
 for (const [lang, L] of Object.entries(WORD_LANGUAGES)) {
   test(`${L.en}: 3,000 words ranked 1 to 3,000, each lemma once, each with its part of speech, meanings and forms`, () => {
@@ -65,3 +65,21 @@ for (const [lang, L] of Object.entries(WORD_LANGUAGES)) {
     assert.equal(d.readme, readme);
   });
 }
+
+test("a language dictionary's words as documents: one a band › part of speech, each word with its example", () => {
+  const terms = dictionaryTerms(languageDictionary("es", undefined, 1));
+  const docs = examplesDocs(terms, "Spanish core 3000");
+  assert.ok(docs.length >= 30 && docs.length <= 60, `${docs.length} documents`);
+  assert.equal(new Set(docs.map((d) => d.path)).size, docs.length);
+  assert.equal(docs[0].path, "1–500/Adjective (1–500).md");
+  /* every word is in one, with its example sentence */
+  const all = docs.map((d) => d.text).join("\n");
+  for (const t of terms.slice(0, 200)) {
+    assert.ok(all.includes(`## ${t.name}`), t.name);
+    assert.ok(all.includes(`> ${t.extra.Example}`), `${t.name}: its example`);
+  }
+  /* no label on every word for the graph to take as what they are about */
+  assert.ok(!docs.some((d) => d.text.split("\n").filter((l) => /^(Plural|Forms): /.test(l) || / · (Plural|Forms): /.test(l)).length > 2));
+  const noun = docs.find((d) => d.path === "1–500/Noun (1–500).md");
+  assert.match(noun.text, /^# 1–500 · Noun$/m);
+});

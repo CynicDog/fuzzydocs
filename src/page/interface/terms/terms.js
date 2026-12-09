@@ -114,7 +114,8 @@ export function mountTerms(app, store, dicts) {
      corrected, the space of meaning made), so the standards are found once, in the space they will be used in; then
      the standards given, and the dictionary told to the page */
   const adopt = (d, terms) => {
-    glossary = d ? { terms: terms || dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size } : null;
+    /* with which dictionary it is: a language dictionary's words are also read as documents (bootstrap) */
+    glossary = d ? { terms: terms || dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size, id: d.id, name: d.name, language: d.language || "", changed: d.changed || 0 } : null;
   };
   const use = (d) => {
     adopt(d);
@@ -277,8 +278,9 @@ export function mountTerms(app, store, dicts) {
   const renderOverview = () => {
     const terms = glossary.terms, ix = cols(), d = dictOf(current);
     /* the dictionary's own face while no folder is open */
-    const face = d ? faceHtml(app, d, terms, { full: !ix, bars, levels: termLevels(d) }) : "";
-    if (!ix) {
+    const own = !!ix && !!app.state.ownFolders;
+    const face = d ? faceHtml(app, d, terms, { full: !own, bars, levels: termLevels(d) }) : "";
+    if (!own) {
       main.innerHTML = face + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
       return;
     }
