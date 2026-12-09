@@ -96,7 +96,8 @@ export function usageOf(term, corpus, index) {
   const mentions = [];
   const needles = names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2), patterns = needles.map(phrasePattern);
   docs.forEach((d, i) => {
-    if (d.unreadable) return;
+    /* the dictionary's own documents (read beside the folder) are not its use */
+    if (d.unreadable || d.dictionary) return;
     const by = {};
     let total = 0;
     needles.forEach((n, j) => { const k = phraseCount(d.text || "", patterns[j]); if (k) { by[n] = k; total += k; } });

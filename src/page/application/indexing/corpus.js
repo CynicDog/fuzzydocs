@@ -108,7 +108,13 @@ export class Corpus {
   /** The latent space of the documents, the dictionary's concepts folded in; told to the console (trace "meaning"). */
   buildSemantic() {
     const t0 = performance.now();
-    this.lsa = this.index ? buildLsa(this.index, { fold: this.fold, ...(this.semanticUnits === "documents" ? {} : { units: this.semanticRows() }) }) : null;
+    /* a dictionary's own documents (read beside the folder, `dictionary`) do not shape the space: it is made of the
+       folder (and the dictionary's definitions, as rows of no document), and they are placed in it after, as a query is */
+    const outside = this.docs.flatMap((d, i) => (d.dictionary ? [i] : []));
+    let units = this.semanticUnits === "documents" ? null : this.semanticRows();
+    if (outside.length && this.index) { const out = new Set(outside); units = (units || this.index.vectors.map((vector, doc) => ({ doc, vector }))).filter((u) => !out.has(u.doc)); }
+    this.lsa = this.index ? buildLsa(this.index, { fold: this.fold, ...(units ? { units } : {}) }) : null;
+    if (this.lsa) for (const d of outside) { const q = lsaQuery(this.lsa, termsOf(this.docs[d].text || ""), this.index.df, this.index.n); if (q) this.lsa.docs.set(q, d * this.lsa.k); }
     if (meaningTrace.on && this.lsa) {
       const name = (t) => this.conceptNames.get(t) || t;
       meaningTrace.info("space made in", Math.round(performance.now() - t0), "ms:", this.index.n, "documents,", this.lsa.terms.size, "terms kept,", this.lsa.k, "directions;", this.fold.size, "words folded into", new Set(this.fold.values()).size, "dictionary concepts");

@@ -34,7 +34,8 @@ export function termUses(terms, corpus, colIndex) {
         if (!p) { docs = new Set(); break; }
         docs = docs ? new Set([...p].filter((d) => docs.has(d))) : new Set(p);
       }
-      for (const d of docs || []) mentions.add(d);
+      /* the dictionary's own documents (read beside the folder) are not its use */
+      for (const d of docs || []) if (!corpus.docs[d].dictionary) mentions.add(d);
     }
     out.set(t.id, { columns, mentions });
   }

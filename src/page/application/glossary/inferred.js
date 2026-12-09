@@ -190,7 +190,7 @@ function snippetAt(text, at, len) {
  * is one, and where to look (an index token, a phrase, column headers).
  */
 function formsOf(term, corpus, ctx, dict) {
-  const index = corpus.index, df = index.df, vocab = vocabularyOf(index), n = index.n;
+  const index = corpus.index, df = folderDf(corpus), vocab = vocabularyOf(index), n = folderCount(corpus);
   const names = termNames(term), own = new Set(names.map(normalName));
   /* the names abbreviations and typos are made from: words, not codes, and not themselves a shortening of another */
   const base = names.filter((x) => !/[_\d]/.test(x) && !names.some((y) => y !== x && abbreviationForm(x, y)));
@@ -289,7 +289,8 @@ function formsOf(term, corpus, ctx, dict) {
 export function inferredMentions(term, corpus, ctx) {
   if (!corpus || !corpus.index) return [];
   const index = corpus.index, dict = dictionaryOf(ctx.terms || [term]), show = ctx.show ?? INFERRED_SHOW;
-  const cands = formsOf(term, corpus, ctx, dict).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || (index.df.get(b.token || b.typo) || 0) - (index.df.get(a.token || a.typo) || 0) || (a.key < b.key ? -1 : 1));
+  const fdf = folderDf(corpus);
+  const cands = formsOf(term, corpus, ctx, dict).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || (fdf.get(b.token || b.typo) || 0) - (fdf.get(a.token || a.typo) || 0) || (a.key < b.key ? -1 : 1));
   const lsa = corpus.lsa, names = termNames(term);
   /* the term's place in the space of meaning, when the folder writes it: a term it never writes has none worth the
      name (its words, apart, are near anything) */
@@ -301,9 +302,9 @@ export function inferredMentions(term, corpus, ctx) {
   const ownPatterns = patternsOf(dict, term);
   /* the subject's other terms, by their names that say something: a name whose words are in a quarter of the folder's
      documents or more (Code, Date, Name) is near anything */
-  const common = Math.max(2, index.n / 4);
+  const common = Math.max(2, folderCount(corpus) / 4);
   const subject = (dict.bySubject.get(term.path.join("\u0000")) || []).filter((t) => t.id !== term.id).slice(0, 40)
-    .map((t) => patternsOf(dict, t).filter((x) => x.words.some((w) => (index.df.get(w) || 0) <= common))).filter((list) => list.length);
+    .map((t) => patternsOf(dict, t).filter((x) => x.words.some((w) => (fdf.get(w) || 0) <= common))).filter((list) => list.length);
   /* whether a document holds one of the term's names, by the index (every word of the name in it) */
   const texts = corpus.texts();
   const out = [];
@@ -319,6 +320,8 @@ export function inferredMentions(term, corpus, ctx) {
       const lists = [c.typo, ...c.others].map((w) => index.postings.get(w));
       if (lists.every(Boolean)) docs = Array.from(lists[0], (d) => [d, 1]).filter(([d]) => lists.every((l) => hasDoc(l, d)));
     }
+    /* the dictionary's own documents (read beside the folder) are not where it is used */
+    docs = docs.filter(([d]) => !corpus.docs[d].dictionary);
     const docCount = docs.length;
     if (docs.length && looked < MAX_FORMS) {
       looked++;
@@ -395,6 +398,29 @@ export function inferredMentions(term, corpus, ctx) {
 }
 
 const result = (c, confidence, places, features, docs) => ({ form: c.form, key: c.key, kind: c.kind, from: c.from, why: c.why, edits: c.edits || 0, confidence, shown: false, features, docs: docs + new Set((c.columns || []).map((u) => u.doc)).size, places });
+
+/*
+ * How many of the folder's documents hold a word, and how many it has: the dictionary's own documents (read beside the
+ * folder, `dictionary`) not counted, since they name every term and would make its words seem common. Made once an
+ * index; the index's own counts when there are none.
+ */
+const folderCounts = new WeakMap();
+function folderStats(corpus) {
+  const index = corpus.index;
+  let made = folderCounts.get(index);
+  if (made) return made;
+  const outside = corpus.docs.some((d) => d.dictionary);
+  if (!outside) made = { df: index.df, n: index.n };
+  else {
+    const df = new Map();
+    for (const [t, p] of index.postings) { let k = 0; for (const d of p) if (!corpus.docs[d].dictionary) k++; if (k) df.set(t, k); }
+    made = { df, n: corpus.docs.filter((d) => !d.dictionary).length };
+  }
+  folderCounts.set(index, made);
+  return made;
+}
+const folderDf = (corpus) => folderStats(corpus).df;
+const folderCount = (corpus) => folderStats(corpus).n;
 
 /* found once a term, for a folder and a dictionary: the cache follows the space of meaning and the dictionary's terms */
 const inferredMade = new WeakMap();

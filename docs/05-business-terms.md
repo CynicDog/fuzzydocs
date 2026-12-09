@@ -127,12 +127,15 @@ The words were chosen, ranked by an estimate of each word's frequency (a Zipf va
 for the page; no published frequency dictionary was copied, and the ranks are approximate. A test holds the data to
 its rules (`tests/unit/interface/terms/languages.test.js`).
 
-**A language dictionary's words as documents.** While a language dictionary is in use, its words are also read as
-a folder named after it: one Markdown document per frequency band › part of speech (`Noun (501–1000).md`), each word
-with its meanings, plural, forms, example sentence and translations, in rank order (`examplesDocs` in
-`src/page/interface/terms/languages.js`). So the graph relates them and Home's search finds a sentence, opening the
-document at it. The folder sits beside any folder opened, is never kept as one of them, and changes with the
-dictionary; with only it, Home still offers to open a folder, and 개요 still shows the dictionary's face.
+**The dictionary as documents.** While a dictionary is in use, its terms are also read as a folder named after it:
+one Markdown document per group of its levels (`Noun (501–1000).md`, `Claims development (Actuarial).md`), each term
+with its names, meanings and its other fields as the shape shows them, in the dictionary's order
+(`src/page/interface/terms/dictdocs.js`). So the graph relates them and Home's search finds a definition, a formula
+or an example sentence, opening the document at it. The folder sits beside any folder opened (whose paths stay as
+they are), is never kept as one of them, and changes with the dictionary; with only it, Home still offers to open a
+folder, and 개요 still shows the dictionary's face. Its documents are marked as the dictionary's: a term's mentions,
+the documents it lights, its inferred forms and the folder's word counts behind them are the folder's alone, and they
+do not shape the space of meaning (they are placed in it after it is made).
 
 **How fields are shown.** A dictionary's JSON says how each of its fields is shown, set in **설정** beside its type: a
 `look` (`plain`, `quote`, `chips`, `bullets`, `code`, `codeblock`, `bold`, `muted`, or `hidden` to leave it off the

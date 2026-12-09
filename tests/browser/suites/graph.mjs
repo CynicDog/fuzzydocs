@@ -526,7 +526,11 @@ export const tests = [
     await page.click('#gshape button[data-shape="tree"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const tops = () => page.evaluate(() => FUZZYDOCS.graph.treeRows().filter((r) => r.depth === 0).map((r) => r.name));
-    assert.deepEqual(await tops(), ["보관", "보상", "재보험", "채용"], "the folders first");
+    /* the folder's folders, and the dictionary's own documents as a folder of its own beside them */
+    const dictName = await page.evaluate(() => FUZZYDOCS.app.state.glossary.name);
+    const firstTops = await tops();
+    assert.deepEqual(firstTops.filter((x) => x !== dictName), ["보관", "보상", "재보험", "채용"], "the folders first");
+    assert.ok(firstTops.includes(dictName), firstTops.join(" | "));
     await page.click('#sideseg button[data-side="terms"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "terms" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
     const check = await page.evaluate(() => {
@@ -552,7 +556,7 @@ export const tests = [
     assert.equal(check.tops[check.tops.length - 1], "(no term)", "the documents of no term last");
     await page.click('#sideseg button[data-side="folders"]');
     await page.waitForFunction(() => FUZZYDOCS.graph.treeBy() === "folders" && FUZZYDOCS.graph.settled(), null, { timeout: 20000 });
-    assert.deepEqual(await tops(), ["보관", "보상", "재보험", "채용"]);
+    assert.deepEqual(await tops(), firstTops);
     assert.deepEqual(errors, []);
     await context.close();
   }],

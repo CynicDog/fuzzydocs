@@ -34,7 +34,7 @@ import { mountHome } from "../interface/home/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountHistory, mountShell, remember, remembered } from "../interface/shell/index.js";
-import { examplesDocs, mountTerms } from "../interface/terms/index.js";
+import { dictionaryDocs, mountTerms } from "../interface/terms/index.js";
 import { mountWrite } from "../interface/write/index.js";
 
 traceInstall(consoleSink);
@@ -359,11 +359,14 @@ async function readSql(got) {
 async function readRoots(roots, gen, cut = false, o = {}) {
   roots = withExamples(roots);
   reading = { roots, o };
-  const all = allRecords(roots), total = all.length;
+  /* one's own folders' files by the paths they have without the dictionary's (it is last), its own under its name */
+  const own = roots.filter((r) => !r.examples), dict = roots.length > own.length ? roots[roots.length - 1] : null;
+  const all = [...allRecords(own), ...(dict ? dict.records.map((rec) => ({ rec, root: roots.length - 1, path: dict.name + "/" + rec.path })) : [])], total = all.length;
   const corpus = new Corpus(), p = getPool(), t0 = performance.now();
   const todo = all.filter((x) => !readCache.has(cacheKey(roots[x.root].name, x.rec)));
   for (const x of all) {
     const got = readCache.get(cacheKey(roots[x.root].name, x.rec));
+    if (got && roots[x.root].examples) got.doc.dictionary = true;
     if (got) corpus.add(got.doc.path === x.path ? got.doc : { ...got.doc, path: x.path }, got.terms);
   }
   let next = 0, done = 0;
@@ -386,6 +389,7 @@ async function readRoots(roots, gen, cut = false, o = {}) {
         }
       }
       if (got && got.doc.sqlSource !== undefined) await readSql(got);
+      if (got && roots[x.root].examples) got.doc.dictionary = true;
       if (got) { readCache.set(cacheKey(roots[x.root].name, x.rec), got); corpus.add(got.doc, got.terms); kinds[got.doc.family] = (kinds[got.doc.family] || 0) + 1; }
       done++;
       if (done % 8 === 0 || done === todo.length) say();
@@ -548,9 +552,10 @@ app.actions.openDrop = (dt) => load(() => folderFromDrop(dt), "drop");
  */
 const WRITTEN_ROOT = "written";
 /*
- * A language dictionary in use (interface/terms/languages.js): its words, with their example sentences, read as a
- * folder of its own named after it, one document a band › part of speech, so the graph and the search have them. It
- * goes with every read of the folders open, is never kept as one of them, and changes with the dictionary.
+ * The dictionary in use (interface/terms/dictdocs.js): its terms read as a folder of its own named after it, one
+ * document a group (a band › part of speech, a subject area › subject), so the graph and the search have them. It goes
+ * with every read of the folders open, is never kept as one of them, and changes with the dictionary. Its documents
+ * are marked, so a term's use in the folder (its mentions, the documents it lights) is the folder's alone.
  */
 let examples = null;
 /* the folders being read now, so the dictionary's words joining meanwhile read with them, not in their place */
@@ -560,10 +565,10 @@ function withExamples(roots) {
   return examples ? [...own, examples] : own;
 }
 const syncExamples = async (g) => {
-  const key = g && g.language ? `${g.id}|${g.changed}|${g.terms.length}` : "";
+  const key = g && g.dict ? `${g.id}|${g.changed}|${g.terms.length}` : "";
   if (key === (examples ? examples.key : "")) return;
   if (key) {
-    const records = examplesDocs(g.dict).map(({ path, text }) => {
+    const records = dictionaryDocs(g.dict).map(({ path, text }) => {
       const name = path.split("/").pop();
       const file = new File([text], name, { type: "text/markdown", lastModified: g.changed || 1 });
       return { path, name, size: file.size, modified: file.lastModified, file };
@@ -573,7 +578,7 @@ const syncExamples = async (g) => {
   const was = reading || { roots: opened, o: {} };
   const roots = withExamples(was.roots);
   if (roots.length) { await readRoots(roots, ++generation, false, was.o); return; }
-  /* no folder open and no dictionary's words: nothing to read */
+  /* no folder open and no dictionary: nothing to read */
   ++generation;
   opened = [];
   app.corpus = null;
