@@ -24,7 +24,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf, viewNeedsFolder, viewPlaces } from "../../application/glossary/index.js";
-import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, entryFields, entryKind, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, entryFields, entryKind, groupValues, newDictionary, normalName, PAGE_SECTIONS, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -33,7 +33,7 @@ import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
 import { faceHtml, makeUpHtml } from "./face.js";
-import { pageValueHtml, shownFields } from "./fields.js";
+import { besideOf, pageValueHtml, shownFields } from "./fields.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
 import { languageDictionary, upgradeLanguage, WORD_LANGUAGES } from "./languages.js";
@@ -292,7 +292,7 @@ export function mountTerms(app, store, dicts) {
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
       for (const t of terms) {
         const n = colCount(t);
-        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tlabel"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${kindTag(t)}</span>${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
+        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tlabel"><span class="tname">${esc(t.name)}</span>${besideOf(t) && besideOf(t) !== t.name ? `<span class="tko">${esc(besideOf(t))}</span>` : ""}${kindTag(t)}</span>${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
       }
     }
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
@@ -443,8 +443,12 @@ export function mountTerms(app, store, dicts) {
     const typeRow = t.type || it;
     /* a role's row, empty, only when the entry's kind has the field: a code value with no synonyms has no row saying so */
     const hasRole = (role) => entryFields(d, t).some((f) => f.role === role);
-    let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}${d.kinds.length > 1 ? `<span class="tkindtag">${esc(entryKind(d, t).name)}</span>` : ""}</h2>` +
-      `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
+    const head = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${besideOf(t) && besideOf(t) !== t.name ? ` <span class="tko">${esc(besideOf(t))}</span>` : ""}${d.kinds.length > 1 ? `<span class="tkindtag">${esc(entryKind(d, t).name)}</span>` : ""}</h2>`;
+    /* the page's sections, by name, shown in the order its kind's layout says (PAGE_SECTIONS when it says none) */
+    const parts = {};
+    const order = (entryKind(d, t) && entryKind(d, t).layout && entryKind(d, t).layout.page) || PAGE_SECTIONS;
+    const pageOf = () => head + order.map((k) => parts[k] || "").join("");
+    parts.fields = `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
       (t.synonyms.length || hasRole("synonyms") ? `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` : "") +
       (t.formula || (it && hasRole("formula")) ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
       definitionRows(t, d) +
@@ -454,16 +458,16 @@ export function mountTerms(app, store, dicts) {
       sourcesRow(t, d) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";
-    if (it) html += termStandardHtml(app, sem, t);
+    if (it) parts.standard = termStandardHtml(app, sem, t);
     const ix = cols();
-    if (!ix) { main.innerHTML = html + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
-    if (t.formula) html += formulaHtml(t);
+    if (!ix) { main.innerHTML = pageOf() + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }
+    if (t.formula) parts.formula = formulaHtml(t);
     /* the term in the company's database: the columns its names head, with their types, against the type declared */
     if (app.schema && app.schema.size && !(app.meta && sem.standardsOf(t).length)) {
       const names = new Set([t.name, t.korean, ...t.synonyms].filter(Boolean).map(keyOfName)), declared = typeKind(t.type);
       const inDb = app.schema.tables.flatMap((x) => x.columns.filter((c) => names.has(keyOfName(c.name))).map((c) => ({ x, c })));
       const agrees = ({ c }) => !declared || !c.type || typeKind(c.type) === declared;
-      html += `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? tableHtml(app, { id: "term.indb", key: String(t.id), rows: inDb, attrs: (y) => (agrees(y) ? "" : ' class="off"'), cols: [
+      parts.database = `<section><h3>${esc(app.t("schema.inDb"))}</h3>` + (inDb.length ? tableHtml(app, { id: "term.indb", key: String(t.id), rows: inDb, attrs: (y) => (agrees(y) ? "" : ' class="off"'), cols: [
         { key: "table", label: app.t("schema.table"), text: ({ x }) => tableName(x) },
         { key: "column", label: app.t("schema.column"), text: ({ c }) => c.name, html: ({ c }) => `<b>${esc(c.name)}</b>` },
         { key: "type", label: app.t("schema.type"), text: ({ c }) => c.type || "—", html: (y) => `<span class="tkind${agrees(y) ? "" : " bad"}">${agrees(y) ? "" : "⚠ "}${esc(y.c.type || "—")}</span>` },
@@ -471,7 +475,7 @@ export function mountTerms(app, store, dicts) {
     }
     const u = usageOf(t, app.corpus, ix);
     /* its uses in one card, a row each: by name, by folder, by kind of file, by the values its columns hold */
-    html += `<div class="tuse"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
+    parts.use = `<div class="tuse"><section><h3>${esc(app.t("terms.byName"))}</h3><div class="tbars">${u.byName.map((b) => `<div class="tbar"><span class="k">${esc(b.name)}</span><span class="b"><i style="width:${Math.max(3, Math.round(((b.columns + b.docs) / Math.max(1, ...u.byName.map((x) => x.columns + x.docs))) * 100))}%"></i></span><span class="v">${esc(app.t("terms.colsDocs", { c: b.columns, d: b.docs }))}</span></div>`).join("")}</div></section>` +
       `<section><h3>${esc(app.t("terms.byFolder"))}</h3>${bars(u.byFolder, u.documents, (k) => k || app.state.folderName, null, { id: "term.byFolder", key: String(t.id) })}</section>` +
       `<section><h3>${esc(app.t("terms.byFamily"))}</h3>${bars(u.byFamily, u.documents, (k) => app.t("family." + k))}</section>` +
       `<section><h3>${esc(app.t("terms.kinds"))}</h3>${bars(u.kinds, u.columns.length, kindName)}</section></div>`;
@@ -483,7 +487,7 @@ export function mountTerms(app, store, dicts) {
         if (near.has(k)) near.get(k).n++;
         else near.set(k, { ...c, n: 1 });
       }
-      html += `<section><h3>${esc(app.t("terms.near"))} <small class="tsub">${near.size}</small></h3><p class="thint">${esc(app.t("terms.near.why"))}</p>` + tableHtml(app, { id: "term.near", key: String(t.id), rows: [...near.values()], cols: [
+      parts.near = `<section><h3>${esc(app.t("terms.near"))} <small class="tsub">${near.size}</small></h3><p class="thint">${esc(app.t("terms.near.why"))}</p>` + tableHtml(app, { id: "term.near", key: String(t.id), rows: [...near.values()], cols: [
         { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name, html: (c) => `${docLink(c.doc)}${c.n > 1 ? ` <span class="tsub">${esc(app.t("terms.c.times", { n: c.n }))}</span>` : ""}` },
         { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>` },
         { key: "by", label: app.t("terms.c.nearTo"), text: (c) => c.by },
@@ -491,11 +495,11 @@ export function mountTerms(app, store, dicts) {
         { key: "kind", label: app.t("terms.c.kind"), text: (c) => kindName(c.kind), html: (c) => `<span class="tkind">${esc(kindName(c.kind))}</span>` },
       ] }) + "</section>";
     }
-    html += `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
+    parts.mentions = `<section><h3>${esc(app.t("terms.mentions"))}${u.mentions.length ? ` <small class="tsub">${u.mentions.length.toLocaleString(app.lang)}</small>` : ""}</h3>` + (u.mentions.length ? moreHtml(app, { id: "term.mentions", key: String(t.id), first: 20, step: 40, chips: true, cls: "tmentions dt-card", items: u.mentions.map((m) => docLink(m.doc, `<span class="n">${m.count}</span>${m.ocr ? `<span class="tocr" title="${esc(app.t("terms.viaOcr.why"))}">${esc(app.t("terms.viaOcr"))}</span>` : ""}`)) }) : `<p class="tnone">${esc(app.t("terms.none"))}</p>`) + "</section>";
     /* the inferred mentions, apart from the exact ones: found once the page is drawn */
-    html += `<section class="tinferred" data-inferred-term="${t.id}"><h3>${esc(app.t("inferred.title"))}</h3><p class="thint">${esc(app.t("inferred.finding"))}</p></section>`;
+    parts.inferred = `<section class="tinferred" data-inferred-term="${t.id}"><h3>${esc(app.t("inferred.title"))}</h3><p class="thint">${esc(app.t("inferred.finding"))}</p></section>`;
     const placeText = (c) => [folderOf(app.corpus.docs[c.doc].path) || app.state.folderName, sourceText(app, app.corpus.docs[c.doc])].filter(Boolean).join(" · ");
-    html += `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
+    parts.columns = `<section><h3>${esc(app.t("terms.columns"))}</h3>` + (u.columns.length ? tableHtml(app, { id: "term.cols", key: String(t.id), rows: u.columns, cls: "tcolsof", attrs: (c) => (c.agrees ? "" : ' class="off"'), cols: [
       { key: "file", label: app.t("terms.c.file"), text: (c) => app.corpus.docs[c.doc].name + " " + placeText(c), html: (c) => `${docLink(c.doc)}<div class="tsub">${esc(placeText(c))}</div>` },
       { key: "where", label: app.t("terms.c.where"), text: (c) => c.where || "—" },
       { key: "header", label: app.t("terms.c.header"), text: (c) => c.header, html: (c) => `<b>${esc(c.header)}</b>${normalName(c.by) !== normalName(t.name) ? `<div class="tsub">${esc(app.t("terms.as", { name: c.by }))}</div>` : ""}` },
@@ -509,8 +513,8 @@ export function mountTerms(app, store, dicts) {
     const ex = app.corpus.explainNear ? app.corpus.explainNear(t.name, 30) : null;
     if (ex) ex.near = ex.near.filter((x) => x.cos > 0.3 && !names.has(normalName(x.name))).slice(0, 14);
     spaceLast = ex && ex.near.length ? { ex, layout: spaceLayout(ex) } : null;
-    if (spaceLast) html += `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { rot: spaceRot })}</div></section>`;
-    main.innerHTML = html;
+    if (spaceLast) parts.related = `<section class="tspace"><h3>${esc(app.t("terms.related"))}</h3><p class="thint">${esc(app.t("terms.related.why"))}</p><div class="spbody">${spaceHtml(app, ex, spacePick, { rot: spaceRot })}</div></section>`;
+    main.innerHTML = pageOf();
     fillInferred(t);
   };
 

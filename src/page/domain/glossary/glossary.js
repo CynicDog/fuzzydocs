@@ -30,7 +30,8 @@ const CHILD_KEYS = ["중분류", "소분류", "용어", "terms", "children", "it
 /**
  * @typedef {{ id: number, path: string[], name: string, synonyms: string[], formula: string, korean: string, type: string,
  *   about: string, sensitive?: boolean, note?: string, aboutKo?: string, noteKo?: string, sources?: string[], sourcesKo?: string[],
- *   commonStd?: { term: string, abbr: string, domain: string, basis: string } | null }} Term
+ *   commonStd?: { term: string, abbr: string, domain: string, basis: string } | null, kind?: string, label?: string }} Term
+ *   `label`: the words beside its name (its kind's layout says which field; else its Korean name)
  */
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

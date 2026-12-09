@@ -74,7 +74,7 @@ test("kinds of entries, each on its level with fields of its own (keys alike in 
   const level = (key, fields = []) => ({ key, name: key, type: "object", fields });
   let d = newDictionary("E", { levels: [level("area"), level("subject")], kinds: [
     { key: "term", name: "Term", at: 1, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "note", name: "Note", type: "string", role: "note", look: "quote", size: "large" }] },
-    { key: "code", name: "Code value", at: 0, fields: [{ key: "about", name: "Meaning", type: "string", role: "about", look: "muted" }] },
+    { key: "code", name: "Code value", at: 0, fields: [{ key: "about", name: "Meaning", type: "string", role: "about", look: "muted" }], layout: { card: [], label: "about", page: ["fields", "mentions"] } },
     { key: "top", name: "Notice", at: -1, fields: [] },
   ] }, 1);
   d = putRecord(d, { kind: "term", path: ["A", "S"], name: "t", values: { about: "x", note: "y" } }, 2);
@@ -84,7 +84,9 @@ test("kinds of entries, each on its level with fields of its own (keys alike in 
   const rows = dictionaryRows(d);
   assert.deepEqual(rows.views, [{ view_no: 0, key: "byCode", name: "By code" }, { view_no: 1, key: "flat", name: "Flat" }]);
   assert.deepEqual(rows.viewBy.map((b) => [b.view_no, b.ord, b.source]), [[0, 0, "kind"], [0, 1, "field:about"], [0, 2, "use:folder"]]);
-  assert.deepEqual(rows.kinds, [{ kind_no: 0, key: "term", name: "Term", level_no: 1 }, { kind_no: 1, key: "code", name: "Code value", level_no: 0 }, { kind_no: 2, key: "top", name: "Notice", level_no: null }]);
+  const none = { label: null, card_set: false, page_set: false };
+  assert.deepEqual(rows.kinds, [{ kind_no: 0, key: "term", name: "Term", level_no: 1, ...none }, { kind_no: 1, key: "code", name: "Code value", level_no: 0, label: "about", card_set: true, page_set: true }, { kind_no: 2, key: "top", name: "Notice", level_no: null, ...none }]);
+  assert.deepEqual(rows.kindLayout.map((x) => [x.kind_no, x.part, x.ord, x.key]), [[1, "page", 0, "fields"], [1, "page", 1, "mentions"]], "a card of none: set, with no rows");
   assert.deepEqual(rows.terms.map((t) => [t.name, t.kind_no]), [["t", 0], ["c", 1], ["n", 2]]);
   assert.deepStrictEqual(roundTrip(d), d);
   assert.throws(() => dictionaryRows({ ...d, kinds: [...d.kinds, { key: "term", name: "Again", at: 0, fields: [] }] }), /two kinds of entry/);

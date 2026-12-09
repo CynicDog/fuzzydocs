@@ -5,7 +5,7 @@
 // left off the cards is. Fields quoted one after another make one quote, titled by the first: an example with its
 // translations. Nothing here knows a field by its name: the dictionary's JSON is what is shown and how.
 
-import { entryFields } from "../../domain/glossary/index.js";
+import { entryFields, entryKind } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 
 const byRecord = new WeakMap();
@@ -24,6 +24,13 @@ const recordOf = (d, id) => {
 export const lookOf = (f) => f.look || ROLE_LOOK[f.role] || (f.type === "array" ? "chips" : f.type === "number" ? "code" : "plain");
 /* a role's look when its field has none: a formula as a code block, sources as a list */
 const ROLE_LOOK = { formula: "codeblock", sources: "bullets", sourcesKo: "bullets", synonyms: "chips" };
+
+/**
+ * The words beside an entry's name, in the tree, on its page and its cards: its `label` (its kind's layout says which
+ * field) when the dictionary gave one, else its Korean name.
+ * @param {{ korean?: string, label?: string }} t
+ */
+export const besideOf = (t) => (t.label !== undefined ? t.label : t.korean || "");
 
 const hasValue = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v)));
 
@@ -65,8 +72,21 @@ export function valueHtml(look, v) {
 const sizeClass = (f) => (f.size === "small" || f.size === "large" ? ` tlk-${f.size}` : "");
 
 /**
- * A term's fields as a card shows them: a row a field (its name, its value as its look shows it), fields quoted one
- * after another as one quote titled by the first, those set to be left off the cards left off.
+ * The fields a card of an entry shows, with their values: its kind's layout's `card` ones, in its order, when it says
+ * (a field so listed is shown, whatever its look); else every one but those set to be left off the cards.
+ * @param {any} d
+ * @param {any} t
+ * @param {string[]} skip roles the card shows elsewhere
+ */
+export function cardFields(d, t, skip = []) {
+  const shown = shownFields(d, t, skip), kind = entryKind(d, recordOf(d, t.record) || t), card = kind && kind.layout && kind.layout.card;
+  if (!card) return shown.filter((x) => lookOf(x.f) !== "hidden");
+  return card.map((k) => shown.find((x) => x.f.key === k)).filter(Boolean);
+}
+
+/**
+ * A term's fields as a card shows them (cardFields): a row a field (its name, its value as its look shows it), fields
+ * quoted one after another as one quote titled by the first.
  * @param {any} d
  * @param {any} t
  * @param {{ skip?: string[] }} [o]
@@ -78,9 +98,8 @@ export function cardFieldsHtml(d, t, o = {}) {
     out += `<blockquote class="tlk-quote${sizeClass(quote[0].f)}"><p class="tlk-qtitle">${esc(quote[0].f.name)}</p>${quote.map(({ f, v }, i) => `<p class="${i ? "" : "tlk-qfirst"}${sizeClass(f)}">${esc(valueText(v))}</p>`).join("")}</blockquote>`;
     quote = [];
   };
-  for (const x of shownFields(d, t, o.skip || [])) {
-    const look = lookOf(x.f);
-    if (look === "hidden") continue;
+  for (const x of cardFields(d, t, o.skip || [])) {
+    const look = lookOf(x.f) === "hidden" ? "plain" : lookOf(x.f);
     if (look === "quote") { quote.push(x); continue; }
     flush();
     out += `<div class="tlk-row${sizeClass(x.f)}"><span class="tlk-k">${esc(x.f.name)}</span><span class="tlk-v">${valueHtml(look, x.v)}</span></div>`;

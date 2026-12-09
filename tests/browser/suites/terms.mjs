@@ -784,8 +784,47 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: a kind's layout from the JSON: its label beside the name in the tree and on its page, its page's sections in its order (others left off), its cards' fields; set in the Shape view's Layout", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const layout = { label: "gloss", card: ["rank", "gloss"], page: ["mentions", "fields"] };
+    let d = newDictionary("Laid out", { levels: [], kinds: [{ key: "word", name: "Word", at: -1, layout, fields: [
+      { key: "gloss", name: "Gloss", type: "string", role: "" }, { key: "about", name: "Definition", type: "string", role: "about" },
+      { key: "rank", name: "Rank", type: "number", role: "", look: "hidden" }, { key: "note", name: "Note", type: "string", role: "" },
+    ] }] }, 1);
+    d = putRecord(d, { kind: "word", path: [], name: "casa", values: { gloss: "house", about: "A building to live in.", rank: 7, note: "Common." } }, 2);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "laid.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(d))) });
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    /* the card of the day: its listed fields, in its order, the hidden rank among them, the note not */
+    assert.deepEqual(await page.$$eval("#termsview .tlk-card .tlk-k", (xs) => xs.map((x) => x.textContent)), ["Rank", "Gloss"]);
+    assert.equal(await page.textContent('#termsview .ttree .tterm:has-text("casa") .tko'), "house");
+    await page.click('#termsview .ttree .tterm:has-text("casa")');
+    assert.equal(await page.textContent("#termsview .tname1 .tko"), "house");
+    /* the mentions first, then the fields; the use, columns and the rest left off */
+    const order = await page.$$eval("#termsview .tmain > *", (xs) => xs.map((x) => x.className || x.tagName));
+    assert.ok(order.indexOf("tdef") > 0 && order.findIndex((c) => c === "SECTION") < order.indexOf("tdef"), order.join(" "));
+    assert.equal(await page.locator("#termsview .tmain .tuse, #termsview .tmain .tinferred").count(), 0);
+    /* the Shape view: the kind's layout, the label set again, the note put on its cards, the page as usual */
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.click('#termsview .shlayout summary');
+    assert.equal(await page.inputValue("#termsview select[data-llabel]"), "gloss");
+    await page.selectOption("#termsview select[data-llabel]", "note");
+    await page.check('#termsview [data-lcard$=":note"]');
+    await page.click('#termsview [data-lreset$=":page"]');
+    const def = JSON.parse(await page.textContent("#termsview .shprev pre"));
+    assert.deepEqual(def.fields[0].layout, { label: "note", card: ["gloss", "rank", "note"] }, "the card in the fields' order; the page as usual: unsaid");
+    await page.click('#termsview .tbar1 button[data-act="shape-save"]');
+    await page.waitForSelector('#termsview .tseg [data-tab="overview"][aria-pressed="true"]');
+    assert.equal(await page.textContent('#termsview .ttree .tterm:has-text("casa") .tko'), "Common.");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
+    /* tall enough for a drag from the library to a layer without the editor scrolling under it */
+    await page.setViewportSize({ width: 1400, height: 1400 });
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     await page.fill("#termsview .tname-in", "제품 사전");

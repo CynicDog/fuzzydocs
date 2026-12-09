@@ -114,6 +114,7 @@ test("a dictionary of one's own read back as it was: free values, a group's attr
   d = putGroup(d, "l1", ["계약"], { since: "2024-07-01" }, 6);
   d.kinds[0].fields.push({ key: "codes", name: "코드", type: "array", role: "", children: [{ key: "code", name: "코드", type: "string", role: "" }] });
   d.records[0].values.codes = [{ code: "A1" }, {}];
+  d.kinds[0].layout = { card: ["limit"], label: "from", page: ["fields", "mentions"] };
   d = { ...d, readme: "# 보험", dismissed: { 0: ["WP_AMT"] }, views: [{ key: "byLimit", name: "한도별", by: ["field:limit", "level:l1"] }, { key: "byUse", name: "쓰인 곳", by: ["use:folder"] }] };
   const put = await repo.putDictionary(d, null);
   views.push(put.view);

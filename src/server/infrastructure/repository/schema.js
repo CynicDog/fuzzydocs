@@ -233,4 +233,23 @@ create table {S}.shape_view_by (
 );
 `,
   },
+  {
+    version: 4,
+    name: "a kind's layout: the field beside its entries' names, its cards' fields, its page's sections",
+    sql: `
+alter table {S}.shape_kind
+  add column label text,
+  add column card_set boolean not null default false,
+  add column page_set boolean not null default false;
+create table {S}.shape_kind_layout (
+  dictionary_id uuid not null,
+  kind_no smallint not null,
+  part text not null check (part in ('card', 'page')),
+  ord smallint not null check (ord >= 0),
+  key text not null,
+  primary key (dictionary_id, kind_no, part, ord),
+  foreign key (dictionary_id, kind_no) references {S}.shape_kind on delete cascade
+);
+`,
+  },
 ];
