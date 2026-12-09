@@ -79,7 +79,7 @@ export function faceHtml(app, d, terms, o) {
     `<p class="tfword"${lang}>${esc(t.name)}${t.extra && t.extra.Gender ? ` <span class="trand-g">${esc(t.extra.Gender)}</span>` : ""}</p>` +
     (t.korean && t.korean !== t.name ? `<p class="tfko">${esc(t.korean)}</p>` : "") + (t.about || t.aboutKo ? `<p class="tfabout">${esc(app.lang === "ko" && t.aboutKo ? t.aboutKo : t.about || t.aboutKo)}</p>` : "") +
     (t.extra && t.extra.Example ? `<blockquote class="trand-ex"><p${lang}>${esc(t.extra.Example)}</p>${["Example in English", "Example in Korean"].map((k) => (t.extra[k] ? `<p>${esc(t.extra[k])}</p>` : "")).join("")}</blockquote>` : "") +
-    `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button><button type="button" class="primary" data-tab="random">${esc(app.t("face.learn"))}</button></div></section>`;
+    `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button></div></section>`;
   /* the make-up: by each level, then by the dictionary's own fields of a few values */
   const sections = f.levels.map((rows, i) => (rows.length > 1 || i === 0
     ? `<section><h3>${esc(app.t("face.by", { level: (o.levels[i] && o.levels[i].name) || String(i + 1) }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])), (k) => k, null, rows.length > 12 ? { id: "face.level" + i, key: d.id, first: 12, step: 24 } : null)}</section>` : ""))

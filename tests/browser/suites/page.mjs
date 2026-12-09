@@ -284,7 +284,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["a dictionary's own face with no folder open: the term of the day, its make-up; with a folder, the folder's use instead", async ({ browser }) => {
+  ["a dictionary's own face with no folder open; a language's words read as documents, searched, beside a folder opened", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
     await page.click('#termsview button[data-act="new"]');
@@ -294,15 +294,25 @@ export const tests = [
     assert.equal(await page.locator("#termsview .tfstat").count(), 0);
     const heads = await page.locator("#termsview .tface .tuse h3").allTextContents();
     assert.ok(heads.some((h) => /Frequency band/i.test(h)) && heads.some((h) => /Gender/i.test(h)), heads.join(" | "));
-    /* the term of the day opens its page; 랜덤 from it */
+    /* the term of the day opens its page */
     const word = (await page.textContent("#termsview .tfword")).trim();
     await page.click("#termsview .tftoday button[data-term]");
     assert.ok(word.startsWith((await page.textContent("#termsview .tname1")).trim().split(" ")[0]));
     await page.click("#termsview button[data-home]");
-    await page.click('#termsview .tftoday button[data-tab="random"]');
-    assert.equal(await page.getAttribute('#termsview button.trandbtn', "aria-pressed"), "true");
-    /* with a folder open, the folder's use instead */
+    assert.equal(await page.locator("#termsview .tftoday button").count(), 1);
+    /* its words are read as documents, one a band › part of speech: searched from Home, which still offers a folder */
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length > 30 && document.querySelector("#loadbar").hidden);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.ownFolders), 0);
+    await page.click('#navbar button[data-view="home"]');
+    assert.ok(await page.isVisible("#homecards .dropzone"));
+    await page.fill("#homesearch .srchq", "Kaffee Zeitung");
+    await page.waitForSelector("#homesearch .srcho");
+    assert.match(await page.textContent("#homesearch .srcho"), /Kaffee|Zeitung/);
+    const words = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.length);
+    /* with a folder open, the folder's use instead; the words stay beside it */
     await openSample(page, { home: true });
+    await page.waitForFunction((n) => FUZZYDOCS.app.corpus.docs.length > n, words);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.ownFolders), 1);
     await page.evaluate(() => FUZZYDOCS.app.setView("terms"));
     await page.click("#termsview button[data-home]");
     await page.waitForSelector("#termsview .tuse");
