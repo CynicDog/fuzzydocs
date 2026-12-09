@@ -1261,6 +1261,13 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 #termsview .tterm .n{grid-column:3;margin-left:0;text-align:right}
 #termsview .tterm .tstdtag,#sideterms .tsstd{justify-self:start;max-width:100%;box-sizing:border-box;margin:0;padding:0 5px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--dim);font:10.5px/16px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #termsview .tterm .tstdtag{grid-column:2}
+/* a term's name before its standard column's chip: the row a flex whose chip gives way first (shrinking a thousand
+   times faster), down to nothing, before the name is cut; with room, the chips in one column at --tstdw */
+#termsview .tterm{display:flex}
+#termsview .tterm .tlabel{flex:1 1 auto;min-width:0}
+#termsview .tterm .tstdtag{flex:0 1000 var(--tstdw,112px);min-width:0;padding:0;border:0;border-radius:0;overflow:hidden;text-overflow:clip}
+#termsview .tterm .tstdtag>span{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 5px;border:1px solid var(--line);border-radius:4px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+#termsview .tterm .n{flex:none;width:2.6em}
 #sideterms .tsrow{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) var(--tsstdw,76px) 30px 28px;column-gap:6px}
 #sideterms .tschev{grid-column:1}
 #sideterms .tsname{grid-column:2}
@@ -28099,7 +28106,7 @@ function mountTerms(app, store, dicts) {
     /* each term's standard column, where the IT meta is open: its physical name beside it, ? where one is to be chosen */
     const stdOf = new Map();
     if (app.meta && sem.ready()) for (const r of sem.standards()) if (r.term) { if (!stdOf.has(r.term.id)) stdOf.set(r.term.id, []); stdOf.get(r.term.id).push(r); }
-    const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}">${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span>` : ""; };
+    const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}"><span>${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span></span>` : ""; };
     let last = [];
     for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000")))) {
       const path = key ? key.split("\u0000") : [];
