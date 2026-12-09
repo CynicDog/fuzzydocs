@@ -130,7 +130,7 @@ its rules (`tests/unit/interface/terms/languages.test.js`).
 **Random (랜덤).** A button beside a dictionary's views shows its terms one at a time in a shuffled order, to learn
 them (`src/page/interface/terms/random.js`). The card fills the view with the word, its group and its meaning: the
 Korean name, the definition, the forms, the example with its translations, and the note. → (or Space) goes to the next
-word, ← to the one before, and pressing *Random* again, or *Shuffle again*, starts a new order. A language
+word, ← to the one before, and pressing *Random* again starts a new order. A language
 dictionary's word is no company column, so its page leaves out the data type, formula, personal-data row and
 standard columns. The order and the place in it are kept for each
 dictionary while the page is open. A dictionary's groups are listed by number where their names start with one

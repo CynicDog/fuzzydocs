@@ -11623,7 +11623,7 @@ const EN = Object.freeze({
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
   "search.results": "{n} documents found", "search.inName": "in the name",
-  "open.button": "Open a folder", "open.big": "Open a folder", "dict.fold": "Fold {name}", "dict.unfold": "Open {name}", "dict.tab.random": "Random", "rand.none": "No terms yet.", "rand.next": "Next", "rand.prev": "Previous", "rand.shuffle": "Shuffle again", "rand.at": "{i} of {n}", "rand.keys": "Space or →: next · ←: previous", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
+  "open.button": "Open a folder", "open.big": "Open a folder", "dict.fold": "Fold {name}", "dict.unfold": "Open {name}", "dict.tab.random": "Random", "rand.none": "No terms yet.", "rand.next": "Next", "rand.prev": "Previous", "rand.at": "{i} of {n}", "rand.keys": "Space or →: next · ←: previous", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
   "write.button": "Write a doc", "write.title": "Write a doc", "write.name": "Name", "write.namePh": "From the first line, as .md", "write.textPh": "Paste or type the document here.", "write.add": "Add to the page", "write.save": "Add and save as a file", "write.empty": "Write or paste something first.", "write.added": "Added {name} to the folder {folder}.", "write.addedSaved": "Added {name} to the folder {folder}, and saved it as a file.", "write.addedDownloaded": "Added {name} to the folder {folder}. The file is in your downloads.",
   "open.drop": "or drop a folder anywhere on this page", "open.dropTitle": "Drop a folder here", "open.dropNow": "Drop the folder to open it",
   "open.blocked": "This browser did not open a folder window here, which an organisation's settings can turn off. Drag the folder from Explorer onto this page instead.",
@@ -11685,7 +11685,7 @@ const KO = Object.freeze({
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
   "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
-  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.next": "다음", "rand.prev": "이전", "rand.shuffle": "다시 섞기", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스 또는 →: 다음 · ←: 이전", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
+  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.next": "다음", "rand.prev": "이전", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스 또는 →: 다음 · ←: 이전", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
   "write.button": "문서 쓰기", "write.title": "문서 쓰기", "write.name": "이름", "write.namePh": "첫 줄로 짓습니다 (.md)", "write.textPh": "문서 내용을 붙여 넣거나 쓰세요.", "write.add": "페이지에 추가", "write.save": "추가하고 파일로 저장", "write.empty": "먼저 내용을 쓰거나 붙여 넣으세요.", "write.added": "{name}을(를) {folder} 폴더에 추가했습니다.", "write.addedSaved": "{name}을(를) {folder} 폴더에 추가하고 파일로 저장했습니다.", "write.addedDownloaded": "{name}을(를) {folder} 폴더에 추가했습니다. 파일은 다운로드 폴더에 있습니다.",
   "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요", "open.dropTitle": "여기에 폴더를 끌어다 놓기", "open.dropNow": "놓으면 폴더를 엽니다",
   "open.blocked": "이 브라우저에서 폴더 창이 열리지 않았습니다. 회사 설정으로 막혀 있을 수 있습니다. 탐색기에서 폴더를 이 페이지로 끌어다 놓으세요.",
@@ -26901,7 +26901,7 @@ function mountRandom(host, app, { terms, deck, lang = "", open }) {
         `<button type="button" class="trand-open" data-rand="open">${esc(app.t("rand.open"))}</button></div>`;
     host.innerHTML = `<div class="trand" tabindex="0" aria-label="${esc(app.t("dict.tab.random"))}">` +
       `<div class="trand-bar"><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span><span class="grow"></span>` +
-      `<span class="thint">${esc(app.t("rand.keys"))}</span><button type="button" data-rand="shuffle">${esc(app.t("rand.shuffle"))}</button></div>` +
+      `<span class="thint">${esc(app.t("rand.keys"))}</span></div>` +
       `<div class="trand-card"><small class="trand-path">${esc(t.path.join(" · "))}</small><p class="trand-word"${lang ? ` lang="${esc(lang)}"` : ""}>${esc(t.name)}${gender}</p>${meaning}</div>` +
       `<div class="trand-nav"><button type="button" data-rand="prev"${deck.at ? "" : " disabled"}>← ${esc(app.t("rand.prev"))}</button>` +
       `<button type="button" class="primary" data-rand="next">${esc(app.t("rand.next"))} →</button></div></div>`;
@@ -26909,7 +26909,6 @@ function mountRandom(host, app, { terms, deck, lang = "", open }) {
   const act = (what) => {
     if (what === "next") deck.at = (deck.at + 1) % n;
     else if (what === "prev") deck.at = Math.max(0, deck.at - 1);
-    else if (what === "shuffle") Object.assign(deck, { order: shuffled(n), at: 0 });
     else if (what === "open") { open(terms[deck.order[deck.at]].id); return; }
     render();
     host.querySelector(".trand")?.focus({ preventScroll: true });
