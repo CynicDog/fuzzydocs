@@ -35,6 +35,7 @@ import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
 import { mountTerms } from "../interface/terms/index.js";
+import { mountWrite } from "../interface/write/index.js";
 
 traceInstall(consoleSink);
 const pageTrace = traceFor("page"), filesTrace = traceFor("files"), indexTrace = traceFor("index");
@@ -77,6 +78,7 @@ mountHome(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
+mountWrite(app);
 /* the dictionaries and registry files: kept by fuzzydocs's server when it serves the page (its PostgreSQL repository),
    else in this browser; a dictionary written elsewhere since it was read is shown as it now is */
 const stores = repositoryStores({ dictionaries: dictionaryStore({ remembered, remember }), registry: registryStore() }, {
@@ -534,6 +536,45 @@ app.actions.openFolder = () => {
   }, "picker");
 };
 app.actions.openDrop = (dt) => load(() => folderFromDrop(dt), "drop");
+/*
+ * A document written on the page (interface/write): a file of the folder "written", beside the folders open, read
+ * as theirs are. The folder's files are those it had (kept from an earlier visit, too) with this one put in by its
+ * name; a name written again is that file changed. Its name is the folder's.
+ */
+const WRITTEN_ROOT = "written";
+app.actions.writeDoc = async (name, text) => {
+  const file = new File([text], name, { type: name.endsWith(".txt") ? "text/plain" : "text/markdown", lastModified: Date.now() });
+  const had = (opened.find((r) => r.name === WRITTEN_ROOT) || { records: [] }).records.filter((r) => r.path !== name);
+  const records = [...had, { path: name, name, size: file.size, modified: file.lastModified, file }];
+  await load(async () => ({ root: WRITTEN_ROOT, records, skipped: 0, cut: false }), "input");
+  return WRITTEN_ROOT;
+};
+/**
+ * A text saved as a file: where the person says, where the browser lets the page ask (File System Access); else, or
+ * when that is refused, as a download. "saved", "downloaded" or "cancelled".
+ */
+app.actions.saveText = async (name, text) => {
+  if (typeof window.showSaveFilePicker === "function") {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: "Text", accept: { "text/markdown": [".md"], "text/plain": [".txt"] } }] });
+      const w = await h.createWritable();
+      await w.write(text);
+      await w.close();
+      return "saved";
+    } catch (e) {
+      if (e && e.name === "AbortError") return "cancelled";
+      /* refused (an organisation's settings): a download instead */
+    }
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: name.endsWith(".txt") ? "text/plain" : "text/markdown" })), a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return "downloaded";
+};
 app.actions.fileOf = (path) => filesByPath.get(path) || null;
 /* a part of an Office file, laid out for the reader's XML tab; the last file's archive is kept for its next part */
 let lastZip = { path: "", zip: null };

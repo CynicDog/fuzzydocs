@@ -436,4 +436,52 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["a document written on the page: added under the folder written beside the one open, found by search; saved where the browser asks, else downloaded", async ({ browser, browserName }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    const before = await page.evaluate(() => FUZZYDOCS.app.corpus.docs.length);
+    const write = async (name, text, button) => {
+      await page.click("#writebtn");
+      await page.fill("#writedlg [data-wr-name]", name);
+      await page.fill("#writedlg [data-wr-text]", text);
+      await page.click(`#writedlg button[data-wr="${button}"]`);
+    };
+    /* nothing written: said, and nothing added */
+    await page.click("#writebtn");
+    await page.click('#writedlg button[data-wr="add"]');
+    assert.match(await page.textContent("#writedlg .wrsaid"), /Write or paste/);
+    await page.click('#writedlg button[data-wr="close"]');
+    await write("", "# Hail memo\nThe adjuster reported hail damage on the warehouse roof.", "add");
+    await page.waitForFunction((n) => FUZZYDOCS.app.corpus.docs.length === n + 1, before);
+    await page.waitForFunction(() => /Added Hail memo\.md to the folder written/.test(document.querySelector("#errtext").textContent));
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("warehouse").some((r) => FUZZYDOCS.app.corpus.docs[r.doc].name === "Hail memo.md")));
+    /* a second one: the first kept beside it */
+    await write("follow-up.txt", "Follow-up: the roof repair quote arrived.", "add");
+    await page.waitForFunction((n) => FUZZYDOCS.app.corpus.docs.length === n + 2, before);
+    assert.deepEqual(await page.evaluate(() => FUZZYDOCS.app.state.roots.map((r) => r.name)), ["testdrive", "written"]);
+    if (browserName === "chromium") {
+      /* saved where the browser asks */
+      await page.evaluate(() => { window.savedText = null; window.showSaveFilePicker = async () => ({ createWritable: async () => { let t = ""; return { write: async (x) => { t += x; }, close: async () => { window.savedText = t; } }; } }); });
+      await write("saved", "Saved text.", "save");
+      await page.waitForFunction(() => window.savedText === "Saved text.");
+      await page.waitForFunction(() => /saved it as a file/.test(document.querySelector("#errtext").textContent));
+      /* refused: downloaded */
+      await page.evaluate(() => { window.showSaveFilePicker = () => Promise.reject(new DOMException("blocked", "SecurityError")); });
+      const download = page.waitForEvent("download");
+      await write("down", "Downloaded text.", "save");
+      assert.equal((await download).suggestedFilename(), "down.md");
+      await page.waitForFunction(() => /downloads/.test(document.querySelector("#errtext").textContent));
+    }
+    /* kept in this browser: after a reload the written ones are there, and one more is written beside them */
+    const written = () => page.evaluate(() => FUZZYDOCS.app.corpus.docs.filter((d) => FUZZYDOCS.app.actions.rootOf(d.path).label === "written").length);
+    const n = await written();
+    await page.evaluate(() => FUZZYDOCS.kept.saved());
+    await page.reload();
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.state.kept, null, { timeout: 20000 });
+    assert.equal(await written(), n);
+    await write("", "After the reload.", "add");
+    await page.waitForFunction((k) => FUZZYDOCS.app.corpus.docs.filter((d) => FUZZYDOCS.app.actions.rootOf(d.path).label === "written").length === k + 1, n);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

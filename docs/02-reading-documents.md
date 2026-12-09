@@ -22,6 +22,14 @@ is refused, *Open a folder* tries the folder input once and uses it from then on
 sooner than a person could close it, the page says to drag the folder in instead (`openFolder`,
 `src/page/bootstrap/main.js`).
 
+**Write a doc** (문서 쓰기), in the bar and on Home, takes a document pasted or typed in, for a place where no file
+can be opened at all (`src/page/interface/write/write.js`). Its name is the one given, or else its first line, as
+`.md` unless it is `.md` or `.txt`. *Add to the page* reads it beside the folders open, as a file of a folder of its
+own, `written` (`writeDoc`, `src/page/bootstrap/main.js`). The folder keeps the documents written before, including
+those kept from an earlier visit, and a name written again replaces that document. *Add and save as a file* also
+saves it to the disk (`saveText`): where the browser lets the page ask where to save it (File System Access), there;
+otherwise, or when that is refused, as a download.
+
 ## The workers
 
 `readRoots` (`src/page/bootstrap/main.js`) caches each file's read by folder, path, size and modified time, so only

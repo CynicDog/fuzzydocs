@@ -1111,6 +1111,18 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 /* Settings */
 #setdlg{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0;width:calc(100vw - 32px);max-width:760px;max-height:calc(100vh - 32px)}
 #setdlg::backdrop{background:rgba(0,0,0,.35)}
+#writedlg{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0;width:calc(100vw - 32px);max-width:820px;height:calc(100vh - 64px);max-height:760px}
+#writedlg[open]{display:flex;flex-direction:column}
+#writedlg::backdrop{background:rgba(0,0,0,.35)}
+.wrhead,.wrfoot{display:flex;align-items:center;gap:8px;padding:10px 14px;font:12px var(--mono)}
+.wrhead{border-bottom:1px solid var(--line)}
+.wrhead h2{margin:0;font-size:14px}
+.wrfoot{border-top:1px solid var(--line)}
+.wrbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px}
+.wrname{display:flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--dim)}
+.wrname input{flex:1;font:13px var(--mono);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg,var(--panel));color:var(--ink)}
+.wrbody textarea{flex:1;min-height:0;resize:none;font:13px/1.55 var(--mono);padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg,var(--panel));color:var(--ink)}
+.wrsaid{margin:0;min-height:1em;font:11.5px var(--mono);color:var(--warn)}
 #sethead{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font:12px/1.5 var(--mono);position:sticky;top:0;z-index:2;background:var(--panel)}
 #sethead h2{margin:0;font-size:14px}
 #sethead .hint{color:var(--dim);flex:1}
@@ -1289,6 +1301,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <div id="loadbar" hidden><progress id="loadprog" max="1" value="0"></progress><span id="loadtext"></span></div>
   <span class="grow"></span>
   <div class="roots"><button type="button" id="rootsbtn" aria-expanded="false" hidden></button><div id="rootspop" role="dialog" hidden></div></div>
+  <button type="button" id="writebtn" data-t="write.button">Write a doc</button>
   <button type="button" id="openbtn" class="primary" data-t="open.button">Open a folder</button>
   <span id="modelbadge" hidden></span>
   <button type="button" id="aibadge" hidden></button>
@@ -1357,6 +1370,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   <div id="dlgsearch"></div>
   <div class="srchfoot"><span><kbd>↑</kbd><kbd>↓</kbd> <span data-t="search.keys.move">move</span></span><span><kbd>Enter</kbd> <span data-t="search.keys.open">open</span></span><span><kbd>Esc</kbd> <span data-t="search.keys.close">close</span></span></div>
 </dialog>
+<dialog id="writedlg" data-t-label="write.title"></dialog>
 <dialog id="setdlg" data-t-label="settings.title">
   <div id="sethead"><h2 data-t="settings.title">Settings</h2><span class="hint" data-t="settings.hint">Each choice takes effect at once and is remembered in this browser.</span><button type="button" id="setclose" data-t="settings.close">Close</button></div>
   <div class="setbody" id="setbody"></div>
