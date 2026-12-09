@@ -58,9 +58,13 @@ const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"],
  *   called, on the layer they belong to (`at`, -1 the top), with their fields
  * @typedef {{ id: number, kind: string, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
- * @typedef {{ levels: any[], top?: any[], kinds?: any[], termAt?: number, termLabel?: string, fields?: any[] }} ShapeIn a
- *   shape: its kinds, or (as earlier versions wrote it) its one term's place, name and fields
- * @typedef {{ id: string, name: string, version: 4, levels: Level[], top: Field[], kinds: Kind[],
+ * @typedef {{ key: string, name: string, by: string[] }} View a grouping of the same entries, another way than their
+ *   places: by each of `by` in turn, outermost first: `kind` (their kind), `level:<key>` (their group at a level),
+ *   `field:<key>` (a field's value; a list's each value), `use:folder` or `use:family` (the top folders, or the kinds
+ *   of file, of the documents of the folder open that use them)
+ * @typedef {{ levels: any[], top?: any[], kinds?: any[], views?: any[], termAt?: number, termLabel?: string, fields?: any[] }} ShapeIn a
+ *   shape: its kinds, or (as earlier versions wrote it) its one term's place, name and fields; its views, when given
+ * @typedef {{ id: string, name: string, version: 4, levels: Level[], top: Field[], kinds: Kind[], views: View[],
  *   records: DictRecord[], groups: Group[], created: number, changed: number, readme?: string,
  *   dismissed?: Record<string, string[]> }} Dictionary dismissed: by a record's id, the inferred forms (as normalName
  *   compares them) dismissed for its term
@@ -87,6 +91,26 @@ export function levelOf(l) {
   return { key: l.key, name: l.name, type: l.type === "array" ? "array" : "object", fields: (l.fields || []).map(fieldOf) };
 }
 
+/** Where a view can take an entry's group from in the folder open: its documents' top folders, their kinds of file. */
+export const VIEW_USES = ["folder", "family"];
+/* a view's `by` that can be read: a kind, a level's or a field's key, a use */
+const viewBy = (s) => s === "kind" || /^(level|field):./.test(s) || VIEW_USES.some((u) => s === "use:" + u);
+/**
+ * Views as this version keeps them: each with a key of its own, a name, and the ways it groups by that it can read.
+ * @param {any[]} list
+ * @returns {View[]}
+ */
+export function viewsOf(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).filter((v) => v && typeof v === "object").map((v, i) => {
+    const base = String(v.key || "v" + (i + 1));
+    let key = base;
+    for (let n = 2; seen.has(key); n++) key = base + n;
+    seen.add(key);
+    return { key, name: String(v.name || key), by: (Array.isArray(v.by) ? v.by : []).map(String).filter(viewBy) };
+  });
+}
+
 /** The shape a company's dictionary of terms usually has, to start from. */
 export function defaultShape() {
   const lv = (key, name) => ({ key, name, type: "object", fields: [] });
@@ -111,13 +135,13 @@ export function defaultShape() {
  * @returns {Dictionary}
  */
 export function newDictionary(name, shape = defaultShape(), now = Date.now()) {
-  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 4, ...shapeOf(shape), records: [], groups: [], created: now, changed: now };
+  return { id: newKey("d"), name: String(name || "").trim() || "사전", version: 4, views: [], ...shapeOf(shape), records: [], groups: [], created: now, changed: now };
 }
 /**
  * A shape as this version keeps it: its kinds, each on a layer that is there; one of an earlier version (one term, on
  * the layer `termAt`, after the last layer when it says none, none at all at -2) as its one kind, keyed `term`.
  * @param {ShapeIn} shape
- * @returns {{ levels: Level[], top: Field[], kinds: Kind[] }}
+ * @returns {{ levels: Level[], top: Field[], kinds: Kind[], views?: View[] }}
  */
 export function shapeOf(shape) {
   const levels = (shape.levels || []).map(levelOf);
@@ -134,15 +158,15 @@ export function shapeOf(shape) {
     seen.add(key);
     return { key, name: String(k.name || "용어"), at: fit(k.at), fields: (k.fields || []).map(fieldOf) };
   });
-  return { levels, top: (shape.top || []).map(fieldOf), kinds };
+  return { levels, top: (shape.top || []).map(fieldOf), kinds, ...(Array.isArray(shape.views) ? { views: viewsOf(shape.views) } : {}) };
 }
 
 /** A dictionary kept by an earlier version, as this one keeps it: its one term its one kind, its records of it. */
 export function upgrade(dict) {
-  if (dict.version === 4) return dict;
+  if (dict.version === 4) return Array.isArray(dict.views) ? dict : { ...dict, views: [] };
   const { termAt: _a, termLabel: _l, fields: _f, ...rest } = dict;
   const s = shapeOf(dict), first = s.kinds[0] ? s.kinds[0].key : "term";
-  return { ...rest, version: 4, ...s, groups: dict.groups || [], records: (dict.records || []).map((r) => (r.kind ? r : { ...r, kind: first })) };
+  return { ...rest, version: 4, views: [], ...s, groups: dict.groups || [], records: (dict.records || []).map((r) => (r.kind ? r : { ...r, kind: first })) };
 }
 /**
  * A kind of entry of a dictionary: by its key, or a record's (its `kind`); the first when it names none there is.
@@ -523,7 +547,8 @@ export function definitionJson(name, shape) {
     const l = s.levels[i];
     inner = { key: l.key, name: l.name, type: l.type, role: GROUP_ROLE, fields: [...l.fields.map(fileField), ...kindsAt(i), ...(inner ? [inner] : [])] };
   }
-  return { fuzzydocs: "dictionary", version: 5, name: String(name || ""), fields: [...s.top.map(fileField), ...kindsAt(-1), ...(inner ? [inner] : [])] };
+  const views = s.views || [];
+  return { fuzzydocs: "dictionary", version: 5, name: String(name || ""), fields: [...s.top.map(fileField), ...kindsAt(-1), ...(inner ? [inner] : [])], ...(views.length ? { views } : {}) };
 }
 
 /**
@@ -557,7 +582,7 @@ function shapeFromFile(json) {
       return own;
     };
     const top = read(json.fields, -1);
-    return { levels, top, kinds };
+    return { levels, top, kinds, views: json.views || [] };
   }
   /* a list's fields but its kinds, taken out with their places */
   const own = (fs, at) => (Array.isArray(fs) ? fs : []).filter((f) => {

@@ -211,4 +211,26 @@ create index on {S}.term (dictionary_id, kind_no);
 alter table {S}.dictionary drop column term_label, drop column term_at;
 `,
   },
+  {
+    version: 3,
+    name: "a dictionary's views: its entries grouped other ways than by their places",
+    sql: `
+create table {S}.shape_view (
+  dictionary_id uuid not null references {S}.dictionary on delete cascade,
+  view_no smallint not null check (view_no >= 0),
+  key text not null,
+  name text not null,
+  primary key (dictionary_id, view_no),
+  unique (dictionary_id, key)
+);
+create table {S}.shape_view_by (
+  dictionary_id uuid not null,
+  view_no smallint not null,
+  ord smallint not null check (ord >= 0),
+  source text not null check (source = 'kind' or source ~ '^(level|field):.' or source in ('use:folder', 'use:family')),
+  primary key (dictionary_id, view_no, ord),
+  foreign key (dictionary_id, view_no) references {S}.shape_view on delete cascade
+);
+`,
+  },
 ];

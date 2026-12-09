@@ -222,6 +222,14 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .shbtn:disabled{opacity:.3;cursor:default}
 .shempty{padding:12px;border:1px dashed var(--line);border-radius:9px;color:var(--faint);font-size:12.5px}
 .shadd{border:1px dashed var(--line);background:none;color:var(--accent);border-radius:8px;padding:5px 10px;cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.shviews{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.shviews h3{margin:0 0 4px}
+.shvby{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:3px}
+.shvby li{display:flex;align-items:center;gap:6px;font-size:12px}
+.shvn{width:16px;height:16px;border-radius:50%;background:var(--soft,#eef2f7);color:var(--dim);font-size:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.shvk{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shvadd{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.shvadd select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px;max-width:200px}
 .shterm{display:flex;flex-direction:column;gap:4px;margin-top:14px;font-size:12px;color:var(--dim)}
 .shterm input{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 .shpalette{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -353,6 +361,10 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tcode .cc{color:var(--faint);font-style:italic}
 #termsview .tfind{margin:12px 14px 4px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
 #termsview .ttools{display:flex;justify-content:flex-end;gap:2px;padding:0 10px 6px}
+#termsview .tviewsel{display:flex;align-items:center;gap:6px;margin-right:auto;min-width:0;font-size:12px;color:var(--dim)}
+#termsview .tviewsel[hidden]{display:none}
+#termsview .tviewsel select{min-width:0;max-width:150px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
+#termsview .tviewhint{margin:6px 12px}
 #termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s;margin-left:0;align-self:stretch;box-sizing:border-box}
 #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.22)}
 [data-theme="dark"] #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.6)}

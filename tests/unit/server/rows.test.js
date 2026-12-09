@@ -80,7 +80,10 @@ test("kinds of entries, each on its level with fields of its own (keys alike in 
   d = putRecord(d, { kind: "term", path: ["A", "S"], name: "t", values: { about: "x", note: "y" } }, 2);
   d = putRecord(d, { kind: "code", path: ["A"], name: "c", values: { about: "z" } }, 3);
   d = putRecord(d, { kind: "top", path: [], name: "n", values: {} }, 4);
+  d = { ...d, views: [{ key: "byCode", name: "By code", by: ["kind", "field:about", "use:folder"] }, { key: "flat", name: "Flat", by: [] }] };
   const rows = dictionaryRows(d);
+  assert.deepEqual(rows.views, [{ view_no: 0, key: "byCode", name: "By code" }, { view_no: 1, key: "flat", name: "Flat" }]);
+  assert.deepEqual(rows.viewBy.map((b) => [b.view_no, b.ord, b.source]), [[0, 0, "kind"], [0, 1, "field:about"], [0, 2, "use:folder"]]);
   assert.deepEqual(rows.kinds, [{ kind_no: 0, key: "term", name: "Term", level_no: 1 }, { kind_no: 1, key: "code", name: "Code value", level_no: 0 }, { kind_no: 2, key: "top", name: "Notice", level_no: null }]);
   assert.deepEqual(rows.terms.map((t) => [t.name, t.kind_no]), [["t", 0], ["c", 1], ["n", 2]]);
   assert.deepStrictEqual(roundTrip(d), d);

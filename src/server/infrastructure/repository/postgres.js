@@ -55,6 +55,8 @@ export function postgresRepository(db, o = {}) {
       dictionary,
       levels: await q(`select level_no, key, name, form from {S}.shape_level where dictionary_id = $1`),
       kinds: await q(`select kind_no, key, name, level_no from {S}.shape_kind where dictionary_id = $1`),
+      views: await q(`select view_no, key, name from {S}.shape_view where dictionary_id = $1`),
+      viewBy: await q(`select view_no, ord, source from {S}.shape_view_by where dictionary_id = $1`),
       fields: await q(`select id, owner_kind, level_no, kind_no, parent_id as parent, key, name, type, item_type, role, look, size, position from {S}.shape_field where dictionary_id = $1`),
       groups: await q(`select item_id as item, level_no, parent_id as parent, name, attrs_position from {S}.group_node where dictionary_id = $1`),
       terms: await q(`select item_id as item, group_id as "group", kind_no, record_no, name, position from {S}.term where dictionary_id = $1`),
@@ -141,6 +143,7 @@ export function postgresRepository(db, o = {}) {
         await tx.query(sql(`delete from {S}.item where dictionary_id = $1`), [id]);
         await tx.query(sql(`delete from {S}.shape_field where dictionary_id = $1`), [id]);
         await tx.query(sql(`delete from {S}.shape_kind where dictionary_id = $1`), [id]);
+        await tx.query(sql(`delete from {S}.shape_view where dictionary_id = $1`), [id]);
         await tx.query(sql(`delete from {S}.shape_level where dictionary_id = $1`), [id]);
         await tx.query(sql(`delete from {S}.dismissed_form where dictionary_id = $1`), [id]);
         await tx.query(sql(`update {S}.dictionary set name = $2, readme = $3, created_at = to_timestamp($4::double precision / 1000), changed_at = to_timestamp($5::double precision / 1000), revision = revision + 1 where id = $1`), [id, d.name, d.readme, d.created_ms, d.changed_ms]);
@@ -151,6 +154,8 @@ export function postgresRepository(db, o = {}) {
       const F = (local) => (local === null ? null : fieldIds[local]), I = (local) => (local === null ? null : itemIds[local]);
       await insert(tx, "shape_level", ["dictionary_id", "level_no", "key", "name", "form"], ["uuid", "smallint", "text", "text", "text"], rows.levels.map((l) => ({ ...l, dictionary_id: id })));
       await insert(tx, "shape_kind", ["dictionary_id", "kind_no", "key", "name", "level_no"], ["uuid", "smallint", "text", "text", "smallint"], rows.kinds.map((k) => ({ ...k, dictionary_id: id })));
+      await insert(tx, "shape_view", ["dictionary_id", "view_no", "key", "name"], ["uuid", "smallint", "text", "text"], rows.views.map((v) => ({ ...v, dictionary_id: id })));
+      await insert(tx, "shape_view_by", ["dictionary_id", "view_no", "ord", "source"], ["uuid", "smallint", "smallint", "text"], rows.viewBy.map((b) => ({ ...b, dictionary_id: id })));
       const fieldRows = rows.fields.map((f) => ({ ...f, id: F(f.local), parent_id: F(f.parent), dictionary_id: id }));
       await insert(tx, "shape_field", ["id", "dictionary_id", "owner_kind", "level_no", "kind_no", "parent_id", "key", "name", "type", "item_type", "role", "look", "size", "position"], ["bigint", "uuid", "text", "smallint", "smallint", "bigint", "text", "text", "text", "text", "text", "text", "text", "integer"], fieldRows);
       await insert(tx, "item", ["id", "dictionary_id", "kind"], ["bigint", "uuid", "text"], rows.items.map((x) => ({ id: I(x.local), dictionary_id: id, kind: x.kind })));

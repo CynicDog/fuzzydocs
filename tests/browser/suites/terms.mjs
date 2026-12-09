@@ -731,6 +731,59 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: a dictionary's views: the tree switched to one groups the same entries by a field's values and their kind (an entry in two groups), back to their places; a view made in the Shape view, kept in the file", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const level = (key, name) => ({ key, name, type: "object", fields: [] });
+    let d = newDictionary("Views", { levels: [level("area", "Area"), level("subject", "Subject")], kinds: [
+      { key: "term", name: "Term", at: 1, fields: [{ key: "sys", name: "Systems", type: "array", role: "" }, { key: "owner", name: "Owner", type: "string", role: "owner" }] },
+      { key: "code", name: "Code value", at: 0, fields: [{ key: "owner", name: "Owner", type: "string", role: "owner" }] },
+    ] }, 1);
+    d = putRecord(d, { kind: "term", path: ["Pricing", "Rates"], name: "Base Rate", values: { sys: ["PAS", "DWH"], owner: "Actuarial" } }, 2);
+    d = putRecord(d, { kind: "code", path: ["Pricing"], name: "RT01", values: { owner: "Actuarial" } }, 3);
+    d = { ...d, views: [{ key: "bySystem", name: "By system", by: ["field:sys"] }, { key: "byOwner", name: "By owner", by: ["field:owner", "kind"] }] };
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "views.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(d))) });
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const cats = () => page.$$eval("#termsview .ttree .tcat .tcname", (xs) => xs.map((x) => x.textContent));
+    const rows = () => page.$$eval("#termsview .ttree .tterm .tname", (xs) => xs.map((x) => x.textContent));
+    assert.ok(await page.isVisible("#termsview .tviewsel"));
+    assert.deepEqual(await page.$$eval("#termsview .tviewsel option", (os) => os.map((o) => o.textContent)), ["Their places", "By system", "By owner"]);
+    assert.deepEqual(await cats(), ["Pricing", "Rates"]);
+    await page.selectOption("#termsview .tviewsel select", "bySystem");
+    assert.deepEqual(await cats(), ["DWH", "PAS", "(none)"], "nothing to group by: last");
+    assert.deepEqual(await rows(), ["Base Rate", "Base Rate", "RT01"], "a list's each value a group of its own");
+    await page.selectOption("#termsview .tviewsel select", "byOwner");
+    assert.deepEqual(await cats(), ["Actuarial", "Code value", "Term"]);
+    /* a term picked in a view opens its page; the view's groups have no page of their own */
+    await page.click('#termsview .ttree .tterm:has-text("Base Rate")');
+    assert.equal((await page.textContent("#termsview .tname1")).trim().split(/\s/)[0], "Base");
+    assert.equal(await page.locator("#termsview .ttree .tcat.pickable").count(), 0);
+    await page.selectOption("#termsview .tviewsel select", "");
+    assert.deepEqual(await cats(), ["Pricing", "Rates"]);
+    /* a third view made in the Shape view: by area, then by the folders using an entry */
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    assert.equal(await page.locator("#termsview .shview").count(), 2);
+    assert.deepEqual(await page.$$eval('#termsview .shview[data-view="1"] .shvk', (xs) => xs.map((x) => x.textContent)), ["Owner", "Kind of entry"], "a field both kinds have, by its name");
+    await page.click('#termsview [data-add="view"]');
+    await page.fill('#termsview [data-vname="2"]', "By area and folder");
+    await page.selectOption('#termsview select[data-vadd="2"]', "use:folder");
+    await page.selectOption('#termsview select[data-vadd="2"]', "level:area");
+    await page.click('#termsview [data-vmove="2:1:-1"]');
+    assert.deepEqual(await page.$$eval('#termsview .shview[data-view="2"] .shvk', (xs) => xs.map((x) => x.textContent)), ["Area", "Folders using it"]);
+    const def = JSON.parse(await page.textContent("#termsview .shprev pre"));
+    assert.deepEqual(def.views[2], { key: "view3", name: "By area and folder", by: ["level:area", "use:folder"] });
+    await page.click('#termsview .tbar1 button[data-act="shape-save"]');
+    await page.waitForSelector('#termsview .tseg [data-tab="overview"][aria-pressed="true"]');
+    await page.selectOption("#termsview .tviewsel select", "view3");
+    assert.ok(await page.isVisible("#termsview .tviewhint"), "a view by use says a folder is needed");
+    assert.deepEqual(await cats(), ["Pricing", "(none)"]);
+    const kept = await page.evaluate(() => FUZZYDOCS.terms.list().find((x) => x.name === "Views").views.map((v) => v.key));
+    assert.deepEqual(kept, ["bySystem", "byOwner", "view3"]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
@@ -750,7 +803,8 @@ export const tests = [
     await page.click('#termsview .shpick [data-into="L1/0"]');
     assert.equal(await page.locator('#termsview .shlist[data-drop="L1/0"] > .shrow').count(), 2, "the term's own fields");
     /* the levels reordered by dragging, then back by the keyboard's way */
-    /* a layer dragged by its grip (inside it, the term would be what is dragged) */
+    /* a layer dragged by its grip (inside it, the term would be what is dragged), both in view */
+    await page.evaluate(() => { document.querySelector("#termsview .tmain").scrollTop = 0; });
     await page.dragAndDrop('#termsview .shrow[data-list="levels"][data-i="1"] > .shgrip', '#termsview .shrow[data-list="levels"][data-i="0"] > .shgrip');
     assert.equal(await page.inputValue('#termsview [data-name="levels:0"]'), "모델");
     await page.click('#termsview [data-move="levels:1:-1"]');

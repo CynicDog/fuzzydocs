@@ -98,6 +98,19 @@ kind's name; its page shows its kind's fields; **입력** picks the kind of a ne
 it (a code value on the area asks for the area alone). In the **Shape** view, the library's **용어** makes a new kind
 each time it is put somewhere.
 
+**Views.** A file's `views` group the same entries other ways than by their places, for the tree to switch to (its
+**Group by** above it). Each is named and groups by its ways in turn, outermost first: `kind` (the kind of entry),
+`level:<key>` (the entry's group at a level), `field:<key>` (a field's value; a list's each value, so an entry may be
+in several groups), `use:folder` and `use:family` (the top folders, and the kinds of file, of the documents of the
+folder open that use it, in a column or in text). An entry with nothing to group by at a depth is under **(none)**
+there, last. A view's groups have no page of their own; its entries open their pages as anywhere. Views are made in
+the Shape view, under the levels (`viewPlaces`, `src/page/application/glossary/views.js`).
+
+```json
+"views": [{ "key": "bySystem", "name": "By system", "by": ["field:systems", "level:area"] },
+          { "key": "byUse", "name": "By folder", "by": ["use:folder", "kind"] }]
+```
+
 ```json
 { "fuzzydocs": "dictionary", "version": 5, "name": "Enterprise Business Dictionary",
   "fields": [
