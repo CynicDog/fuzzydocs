@@ -28,6 +28,8 @@ export function browsersChosen(argv = process.argv) {
  */
 export async function openPage(browser, o = {}) {
   const context = await browser.newContext({ locale: o.locale || "en-US", viewport: { width: o.width || 1280, height: o.height || 800 } });
+  /* IT 메타's sections, folded until opened, open for the suites that click them; `asShipped` keeps the page's own default */
+  if (!o.asShipped) await context.addInitScript(() => { try { if (localStorage.getItem("fuzzydocs-dict-fold-gov") === null) localStorage.setItem("fuzzydocs-dict-fold-gov", "open"); } catch (_e) { /* file:// may refuse storage */ } });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

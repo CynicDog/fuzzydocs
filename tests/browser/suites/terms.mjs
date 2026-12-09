@@ -11,6 +11,25 @@ import { openPage, openSample } from "../launcher.mjs";
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
 export const tests = [
+  ["the menus: 용어 사전 open and IT 메타 folded at first; each card's arrow folds or opens its sections, remembered", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser, { asShipped: true });
+    await page.click('#navbar button[data-view="terms"]');
+    const subs = (k) => page.locator(`#termsview .tdroot:has(button[data-menufold="${k}"]) + .tdsubs`);
+    assert.ok(await subs("dicts").isVisible());
+    assert.ok(await subs("gov").isHidden());
+    assert.equal(await page.getAttribute('#termsview button[data-menufold="gov"]', "aria-expanded"), "false");
+    await page.click('#termsview button[data-menufold="gov"]');
+    assert.ok(await subs("gov").isVisible());
+    assert.ok(await page.isVisible('#termsview .tdsub[data-govsub="catalog"]'));
+    await page.click('#termsview button[data-menufold="dicts"]');
+    assert.ok(await subs("dicts").isHidden());
+    await page.reload();
+    await page.click('#navbar button[data-view="terms"]');
+    assert.ok(await subs("gov").isVisible(), "remembered open");
+    assert.ok(await subs("dicts").isHidden(), "remembered folded");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a dictionary opened from JSON, its overview, and a term's columns and mentions; its type the IT meta's", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });

@@ -587,14 +587,19 @@ export function mountTerms(app, store, dicts) {
     main.insertAdjacentHTML("afterbegin", bar);
   };
 
+  /* each of the two menus' sections folded or open by the arrow at the end of its card, remembered: the dictionaries
+     open and the IT meta's sections folded until changed */
+  const FOLD_DEFAULT = { dicts: "open", gov: "shut" };
+  const folded = (k) => store.remembered("dict-fold-" + k, FOLD_DEFAULT[k]) === "shut";
+  const foldBtn = (k, name) => `<button type="button" class="tdfold" data-menufold="${k}" aria-expanded="${!folded(k)}" aria-label="${esc(app.t(folded(k) ? "dict.unfold" : "dict.fold", { name }))}">${folded(k) ? "▸" : "▾"}</button>`;
   const renderList = () => {
     /* the business dictionaries first, under 용어 사전 */
-    listEl.innerHTML = `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
-      `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
+    listEl.innerHTML = `<div class="tdroot" role="listitem"><button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>${foldBtn("dicts", app.t("dict.root"))}</div>` +
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}"${folded("dicts") ? " hidden" : ""}>${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>` +
       /* the IT metadata (IT 메타) below, its sections indented under it */
-      `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
-      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
+      `<div class="tdroot" role="listitem"><button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>${foldBtn("gov", app.t("gov.title"))}</div>` +
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}"${folded("gov") ? " hidden" : ""}>${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
       /* where they are kept: this browser, or the server's repository */
       `<p class="tdwhere">${esc(app.t("dict.where." + dicts.where()))}</p>`;
   };
@@ -633,6 +638,8 @@ export function mountTerms(app, store, dicts) {
     if (blades.click(e)) return;
     const a = e.target.closest("button[data-act]");
     if (a && a.dataset.act === "new") { current = "new"; problem = ""; render(); return; }
+    const fb = e.target.closest("button[data-menufold]");
+    if (fb) { const k = fb.dataset.menufold; store.remember("dict-fold-" + k, folded(k) ? "open" : "shut"); renderList(); listEl.querySelector(`button[data-menufold="${k}"]`)?.focus(); return; }
     if (e.target.closest("button[data-dictroot]")) { const d = dictOf(store.remembered(ACTIVE_KEY, "")) || list[0]; current = d ? d.id : "new"; picked = -1; tab = "overview"; if (d && !inUseNow(d)) { switchTo(d); return; } render(); return; }
     const sub = e.target.closest("button[data-govsub]");
     if (sub) { current = "governance"; governancePage.setTab(sub.dataset.govsub); render(); return; }
