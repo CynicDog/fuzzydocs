@@ -724,9 +724,7 @@ dialog.srchdlg .srchres,dialog.srchdlg .askthread{max-height:calc(90vh - 160px)}
 @media (max-width:700px){#gmini{display:none}.gfoot{max-width:calc(100% - 28px)}}
 
 /* the list of documents */
-#listview{max-width:var(--homew);margin:34px auto 0}
 #home{--homew:1180px}
-.lhead .lsort .choice{padding:2px 10px;font-size:11px}
 /* a document a card */
 .dcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .doccard{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;min-width:0;transition:border-color .12s,box-shadow .12s,transform .12s}
@@ -738,9 +736,6 @@ dialog.srchdlg .srchres,dialog.srchdlg .askthread{max-height:calc(90vh - 160px)}
 .dname{font:600 13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);overflow-wrap:anywhere}
 .doccard .dmeta{font:11px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dwhy{font:11px/1.45 var(--mono);color:var(--warn)}
-.lhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.lhead h2{font:600 15px/1.3 var(--mono);margin:0}
-.lcount{font:11px var(--mono);color:var(--dim)}
 table.docs{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;font:12px var(--mono)}
 table.docs th{position:sticky;top:-12px;background:var(--panel);text-align:left;font:10px var(--mono);color:var(--faint);letter-spacing:.08em;text-transform:uppercase;padding:0;border-bottom:1px solid var(--line)}
 table.docs th button{border:0;background:none;width:100%;text-align:left;padding:6px 10px;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}
@@ -1094,7 +1089,7 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 .tmwhere input{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:12.5px var(--mono)}
 .tmacts{display:flex;justify-content:flex-end;padding:4px 8px 6px}
 .tmacts button{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:7px;padding:4px 12px;cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-#home.quiet .homecards,#home.quiet #listview{display:none}
+#home.quiet .homecards{display:none}
 #err.note{border-color:var(--line);color:var(--ink)}
 #openbtn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:7px;padding:5px 12px;font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;cursor:pointer}
 .roots{position:relative}
@@ -1307,7 +1302,6 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
       </div>
       <div class="homesearch" id="homesearch"></div>
       <div class="homecards" id="homecards"></div>
-      <div id="listview" hidden></div>
     </section>
     <section id="termsview" hidden></section>
     <section id="graphview" hidden>
@@ -11618,8 +11612,8 @@ const EN = Object.freeze({
   "open.private": "Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.",
   "open.reads": "Reads", "open.notYet": "Listed, not read yet: {list}",
   "home.sub": "Find anything in your documents, and see which ones belong together.",
-  "card.folder": "Folder", "card.documents": "documents", "card.read": "read", "card.unread": "could not read",
-  "card.related": "related pairs", "card.same": "near copies", "card.types": "By type", "card.graph": "See the graph", "card.list": "See the list",
+ 
+ 
   "family.word": "Word", "family.excel": "Excel", "family.powerpoint": "PowerPoint", "family.text": "Text", "family.data": "CSV / TSV", "family.none": "Could not read",
   "side.label": "Documents by type and folder", "side.types": "Types", "side.collapse": "Collapse all", "side.expand": "Expand all", "side.folders": "Folders", "side.all": "All folders",
   "side.unread": "Could not read", "side.resize": "Resize the side panel",
@@ -11632,7 +11626,7 @@ const EN = Object.freeze({
   "why.legacy": "An old Office format ({ext}) this page does not read yet. Save it as {modern} in Office to include it.",
   "why.too-large": "Too large to read here.", "why.too-large.cells": "Only the first {n} cells are read.", "why.too-large.text": "Only the first part of its text is searched.",
   "why.unsupported": "It uses something this page does not read.", "why.not-text": "Not a text file.",
-  "list.title": "Documents", "list.sort": "Sort by", "list.count": "{n} of {total}", "list.empty": "No documents match.",
+ 
   "col.name": "Name", "col.type": "Type", "col.folder": "Folder", "col.modified": "Modified", "col.size": "Size", "col.keywords": "Keywords",
   "graph.compact": "Compact", "graph.compact.why": "Lay out only the documents shown, nearer each other", "graph.fit": "Fit", "graph.zoomIn": "Zoom in", "graph.zoomOut": "Zoom out", "graph.tools": "Graph tools", "graph.groups": "Groups", "graph.groups.topics": "Topics", "graph.groups.folders": "Folders", "graph.typeToggle": "Show or hide this type", "reader.pane.doc": "Document", "reader.pane.keywords": "Keywords", "reader.kw.title": "Keywords of the folder", "reader.kw.find": "Find a keyword", "reader.kw.hint": "Click a keyword to light every document that holds it; again to stop.", "reader.kw.count": "{n} documents", "reader.pickDoc": "Click a document in the graph to read it here.", "graph.labels": "Labels", "graph.shape": "Shape", "graph.shape.network": "Network", "graph.shape.radial": "Radial", "graph.shape.tree": "Tree", "graph.note.tree": "{nodes} documents, {edges} links as arcs on the left. Click a folder to fold it; the wheel scrolls, Ctrl and the wheel zoom.", "graph.minimap": "Overview of the whole graph; click to move there", "graph.clear": "Clear selection", "graph.empty": "Open a folder to see how its documents relate.",
   "graph.note": "{nodes} documents, {edges} links. Click a document to see what it is linked to.",
@@ -11679,8 +11673,8 @@ const KO = Object.freeze({
   "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",
   "open.reads": "읽는 파일", "open.notYet": "목록에만 보이고 아직 읽지 못하는 파일: {list}",
   "home.sub": "문서 속 내용을 찾고, 서로 관련된 문서를 한눈에 봅니다.",
-  "card.folder": "폴더", "card.documents": "문서", "card.read": "읽음", "card.unread": "읽지 못함",
-  "card.related": "관련된 쌍", "card.same": "거의 같은 문서", "card.types": "종류별", "card.graph": "그래프 보기", "card.list": "목록 보기",
+ 
+ 
   "family.word": "워드", "family.excel": "엑셀", "family.powerpoint": "파워포인트", "family.text": "텍스트", "family.data": "CSV / TSV", "family.none": "읽지 못함",
   "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.collapse": "접기", "side.expand": "펼치기", "side.folders": "폴더", "side.all": "모든 폴더",
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
@@ -11693,7 +11687,7 @@ const KO = Object.freeze({
   "why.legacy": "이 페이지가 아직 읽지 못하는 예전 Office 형식({ext})입니다. Office에서 {modern} 형식으로 저장하면 포함할 수 있습니다.",
   "why.too-large": "여기서 읽기에는 너무 큽니다.", "why.too-large.cells": "처음 {n}개의 셀만 읽었습니다.", "why.too-large.text": "글의 앞부분만 검색합니다.",
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
-  "list.title": "문서 목록", "list.sort": "정렬", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
+ 
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
   "graph.compact": "촘촘히", "graph.compact.why": "보이는 문서만 서로 가깝게 다시 배치합니다", "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "그룹", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.typeToggle": "이 종류를 보이거나 숨깁니다", "reader.pane.doc": "문서", "reader.pane.keywords": "키워드", "reader.kw.title": "폴더의 키워드", "reader.kw.find": "키워드 찾기", "reader.kw.hint": "키워드를 누르면 그 단어가 있는 문서를 모두 밝힙니다. 한 번 더 누르면 끕니다.", "reader.kw.count": "문서 {n}개", "reader.pickDoc": "그래프에서 문서를 누르면 여기서 읽을 수 있습니다.", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.shape.tree": "트리", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",
@@ -16720,8 +16714,8 @@ function mountSearch(host, app, o) {
 
 // The search box and its results. Other modules import from here only.
 
-// Home: the page's name and what it does, the search, and, once a folder is read, what is in it. Folders are opened
-// from the bar (or dropped anywhere).
+// Home: the page's name and what it does, and the search. Until a folder is open, a place to drop one; after a
+// refresh, the copy kept in this browser and how to read it again. Folders are opened from the bar (or dropped anywhere).
 
 
 /* when a kept copy was read: the date and the time */
@@ -16733,7 +16727,7 @@ const whenText = (ms, lang) => { try { return new Intl.DateTimeFormat(lang, { da
  */
 function mountHome(app) {
   const search = mountSearch(document.getElementById("homesearch"), app, {
-    /* while something is searched or asked, Home shows only that: the folder's cards and its list step aside */
+    /* while something is searched or asked, Home shows only that: its card steps aside */
     onActive(on) { document.getElementById("home").classList.toggle("quiet", on); },
     onPick(d) {
       app.setView("graph");
@@ -16749,115 +16743,24 @@ function mountHome(app) {
         `<div><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
       return;
     }
-    const n = (v) => Number(v).toLocaleString(app.lang);
-    const unread = c.docs.filter((d) => d.unreadable).length;
-    const same = c.edges.filter((e) => e.kind === "same").length;
-    const byFamily = FAMILIES.map((f) => [f, c.docs.filter((d) => d.family === f).length]).filter(([, k]) => k);
-    /* a copy kept in this browser, shown after a refresh: when it was read, and how to read it again */
+    /* a copy kept in this browser, shown after a refresh: when it was read, and how to read it again; else nothing but the search */
     const k = app.state.kept;
-    const kept = k ? `<div class="card kept" role="status"><h3>${esc(app.t("kept.title"))}</h3><p>${esc(app.t("kept.line", { when: whenText(k.readAt, app.lang) }))} ${esc(app.t(k.how === "picker" && k.handles ? "kept.picker" : "kept.input"))}</p>` +
+    cards.innerHTML = k ? `<div class="card kept" role="status"><h3>${esc(app.t("kept.title"))}</h3><p>${esc(app.t("kept.line", { when: whenText(k.readAt, app.lang) }))} ${esc(app.t(k.how === "picker" && k.handles ? "kept.picker" : "kept.input"))}</p>` +
       `<div style="display:flex;gap:8px"><button type="button" class="primary" data-kept="again">${esc(app.t("kept.again"))}</button><button type="button" data-kept="forget">${esc(app.t("kept.forget"))}</button></div></div>` : "";
-    cards.innerHTML = kept +
-      `<div class="card"><h3>${esc(app.t("card.folder"))}: ${esc(app.state.folderName)}</h3><div class="nums">` +
-      `<span class="n"><b>${n(c.docs.length)}</b>${esc(app.t("card.documents"))}</span><span class="n"><b>${n(c.docs.length - unread)}</b>${esc(app.t("card.read"))}</span>` +
-      `<span class="n"><b>${n(unread)}</b>${esc(app.t("card.unread"))}</span></div></div>` +
-      `<div class="card"><h3>${esc(app.t("card.types"))}</h3><div class="nums">` +
-      byFamily.map(([f, k]) => `<span class="n"><b><span class="dot ${familyClass(f)}"></span> ${n(k)}</b>${esc(app.t("family." + f))}</span>`).join("") + "</div></div>" +
-      `<div class="card"><h3>${esc(app.t("settings.related"))}</h3><div class="nums"><span class="n"><b>${n(c.edges.length)}</b>${esc(app.t("card.related"))}</span>` +
-      `<span class="n"><b>${n(same)}</b>${esc(app.t("card.same"))}</span></div>` +
-      `<div style="display:flex;gap:8px;margin-top:4px"><button type="button" data-go="graph">${esc(app.t("card.graph"))}</button><button type="button" data-go="list">${esc(app.t("card.list"))}</button></div></div>`;
   };
   cards.addEventListener("click", (e) => {
     const kb = e.target.closest("button[data-kept]");
     if (kb) { if (kb.dataset.kept === "again") app.actions.readAgain(); else app.actions.forgetFolder(); return; }
-    if (e.target.closest("button[data-open]")) { app.actions.openFolder(); return; }
-    const b = e.target.closest("button[data-go]");
-    if (!b) return;
-    /* the list is on Home, below: there is nowhere else to go for it */
-    if (b.dataset.go === "list") document.getElementById("listview").scrollIntoView({ behavior: "smooth", block: "start" });
-    else app.setView(b.dataset.go);
+    if (e.target.closest("button[data-open]")) app.actions.openFolder();
   });
   app.on("corpus", renderCards);
   app.on("kept", renderCards);
-  app.on("edges", renderCards);
   app.on("lang", renderCards);
   renderCards();
   return { search };
 }
 
 // Home. Other modules import from here only.
-
-// The documents of the folder, at the bottom of Home, a card each: its type and name, its folder, when it was changed
-// and how large it is, and its heaviest words (or, for a file that could not be read, why). The cards can be sorted by
-// name, date, size or type; they follow the side panel's filters and the search. A card opens
-// its document in the graph's reader, by click or by Enter. This is the way to everything the graph shows for a person
-// who uses the keyboard or a screen reader.
-
-
-const PAGE = 120;
-
-/**
- * @param {ReturnType<import("../app/app.js").createApp>} app
- */
-function mountList(app) {
-  const host = document.getElementById("listview");
-  let sort = "name", shown = PAGE;
-  host.innerHTML = '<div class="lhead"><h2></h2><span class="lcount"></span><span class="grow"></span><span class="lsort"></span></div><ul class="dcards"></ul><div class="lmore"></div>';
-  const h2 = host.querySelector("h2"), count = host.querySelector(".lcount");
-  const sorter = host.querySelector(".lsort"), cards = host.querySelector(".dcards"), more = host.querySelector(".lmore");
-
-  const keyOf = (d) => {
-    const doc = app.corpus.docs[d];
-    if (sort === "type") return FAMILIES.indexOf(doc.family) * 100 + (doc.unreadable ? 1 : 0);
-    if (sort === "modified") return -(doc.modified || 0);
-    if (sort === "size") return -doc.size;
-    return doc.name.toLowerCase();
-  };
-  const rows = () => {
-    const c = app.corpus;
-    if (!c) return [];
-    const out = [];
-    for (let d = 0; d < c.docs.length; d++) {
-      if (!app.visible(d)) continue;
-      if (app.state.matches && !app.state.matches.has(d)) continue;
-      out.push(d);
-    }
-    const keys = new Map(out.map((d) => [d, keyOf(d)]));
-    return out.sort((a, b) => { const x = keys.get(a), y = keys.get(b); return x < y ? -1 : x > y ? 1 : a - b; });
-  };
-  const card = (d) => docCardHtml(app, d);
-  const render = () => {
-    const c = app.corpus;
-    host.hidden = !c || !c.docs.length;
-    h2.textContent = app.t("list.title");
-    sorter.innerHTML = choicesHtml("sort", ["name", "modified", "size", "type"].map((k) => ({ value: k, label: app.t("col." + k) })), sort, { label: app.t("list.sort") });
-    if (!c) { cards.innerHTML = ""; count.textContent = ""; more.innerHTML = ""; return; }
-    const list = rows();
-    count.textContent = app.t("list.count", { n: list.length.toLocaleString(app.lang), total: c.docs.length.toLocaleString(app.lang) });
-    cards.innerHTML = list.length ? list.slice(0, shown).map(card).join("") : `<li class="lcount">${esc(app.t("list.empty"))}</li>`;
-    more.innerHTML = list.length > shown ? `<button type="button" class="pgmore">+${(list.length - shown).toLocaleString(app.lang)}</button>` : "";
-  };
-  sorter.addEventListener("click", (e) => {
-    const b = choiceOf(e);
-    if (!b) return;
-    sort = b.dataset.v;
-    render();
-  });
-  more.addEventListener("click", () => { shown += PAGE; render(); });
-  const open = (el) => {
-    app.setView("graph");
-    app.select(Number(el.dataset.doc));
-  };
-  cards.addEventListener("click", (e) => { const el = e.target.closest(".doccard"); if (el) open(el); });
-  cards.addEventListener("keydown", (e) => {
-    const el = e.target.closest(".doccard");
-    if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(el); }
-  });
-  for (const ev of ["corpus", "edges", "filter", "query", "lang"]) app.on(ev, () => { shown = PAGE; render(); });
-  render();
-}
-
-// The Documents view. Other modules import from here only.
 
 // A long list that is not a table, shown a part at a time: its first items, then a button that shows more of them
 // (with how many are left), and one that folds the list back to its first items. Chips (documents, column names) are
@@ -29591,7 +29494,6 @@ applyMessages(document, app.t);
 
 mountShell(app);
 mountHome(app);
-mountList(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);

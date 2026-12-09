@@ -13,8 +13,8 @@ export const KO = Object.freeze({
   "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",
   "open.reads": "읽는 파일", "open.notYet": "목록에만 보이고 아직 읽지 못하는 파일: {list}",
   "home.sub": "문서 속 내용을 찾고, 서로 관련된 문서를 한눈에 봅니다.",
-  "card.folder": "폴더", "card.documents": "문서", "card.read": "읽음", "card.unread": "읽지 못함",
-  "card.related": "관련된 쌍", "card.same": "거의 같은 문서", "card.types": "종류별", "card.graph": "그래프 보기", "card.list": "목록 보기",
+ 
+ 
   "family.word": "워드", "family.excel": "엑셀", "family.powerpoint": "파워포인트", "family.text": "텍스트", "family.data": "CSV / TSV", "family.none": "읽지 못함",
   "side.label": "종류와 폴더별 문서", "side.types": "종류", "side.collapse": "접기", "side.expand": "펼치기", "side.folders": "폴더", "side.all": "모든 폴더",
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
@@ -27,7 +27,7 @@ export const KO = Object.freeze({
   "why.legacy": "이 페이지가 아직 읽지 못하는 예전 Office 형식({ext})입니다. Office에서 {modern} 형식으로 저장하면 포함할 수 있습니다.",
   "why.too-large": "여기서 읽기에는 너무 큽니다.", "why.too-large.cells": "처음 {n}개의 셀만 읽었습니다.", "why.too-large.text": "글의 앞부분만 검색합니다.",
   "why.unsupported": "이 페이지가 읽지 못하는 기능을 사용합니다.", "why.not-text": "텍스트 파일이 아닙니다.",
-  "list.title": "문서 목록", "list.sort": "정렬", "list.count": "{total}개 중 {n}개", "list.empty": "맞는 문서가 없습니다.",
+ 
   "col.name": "이름", "col.type": "종류", "col.folder": "폴더", "col.modified": "수정한 날", "col.size": "크기", "col.keywords": "키워드",
   "graph.compact": "촘촘히", "graph.compact.why": "보이는 문서만 서로 가깝게 다시 배치합니다", "graph.fit": "전체 보기", "graph.zoomIn": "확대", "graph.zoomOut": "축소", "graph.tools": "그래프 도구", "graph.groups": "그룹", "graph.groups.topics": "주제", "graph.groups.folders": "폴더", "graph.typeToggle": "이 종류를 보이거나 숨깁니다", "reader.pane.doc": "문서", "reader.pane.keywords": "키워드", "reader.kw.title": "폴더의 키워드", "reader.kw.find": "키워드 찾기", "reader.kw.hint": "키워드를 누르면 그 단어가 있는 문서를 모두 밝힙니다. 한 번 더 누르면 끕니다.", "reader.kw.count": "문서 {n}개", "reader.pickDoc": "그래프에서 문서를 누르면 여기서 읽을 수 있습니다.", "graph.labels": "이름", "graph.shape": "모양", "graph.shape.network": "네트워크", "graph.shape.radial": "원형", "graph.shape.tree": "트리", "graph.note.tree": "문서 {nodes}개, 연결 {edges}개는 왼쪽의 호로 그립니다. 폴더를 누르면 접히고, 휠은 스크롤, Ctrl과 휠은 확대입니다.", "graph.minimap": "그래프 전체 모습. 누르면 그곳으로 이동합니다", "graph.clear": "선택 해제", "graph.empty": "폴더를 열면 문서들이 어떻게 이어지는지 보입니다.",
   "graph.note": "문서 {nodes}개, 연결 {edges}개. 문서를 누르면 연결된 문서가 보입니다.",

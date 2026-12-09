@@ -29,16 +29,19 @@ export const tests = [
       return { docs: c.docs.length, unreadable: c.docs.filter((d) => d.unreadable).length, edges: c.edges.length, view: FUZZYDOCS.app.state.view };
     });
     assert.deepEqual(facts, { docs: 14, unreadable: 3, edges: 14, view: "home" });
-    assert.equal(await page.locator("#home #listview .doccard").count(), 14);
+    /* Home is the search alone: no list of documents, no cards of the folder */
+    assert.equal(await page.locator("#home .doccard").count(), 0);
+    assert.equal(await page.locator("#homecards .card").count(), 0);
     assert.equal(await page.locator("#navbar button").count(), 3, "Home, Graph and Terms");
     assert.match(await page.textContent("#fileline"), /14 documents in testdrive/);
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Home lists every document and a row opens it in the graph; a type unticked hides its documents", async ({ browser }) => {
+  ["a document picked from Home's search opens in the graph; a type unticked hides its documents", async ({ browser }) => {
     const { page, context } = await openPage(browser);
     await openSample(page, { home: true });
-    await page.click('#listview .doccard:has-text("interview-notes.txt")');
+    await page.fill("#homesearch .srchq", "interview");
+    await page.click('#homesearch .srcho:has-text("interview-notes.txt")');
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.state.view), "graph");
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     await page.click('#glegend button[data-family="word"]');
@@ -334,12 +337,11 @@ export const tests = [
   ["a folder's menu: its place on the disk said once, then Explorer's path for it; Home steps aside while searching", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await openSample(page, { home: true });
-    /* Home: the folder's cards step aside while something is searched, and come back */
-    assert.ok(await page.isVisible("#homecards"));
+    /* Home: quiet while something is searched, and back after */
     await page.fill("#homesearch .srchq", "budget");
-    assert.ok(await page.isHidden("#homecards"), "hidden while searching");
+    assert.ok(await page.evaluate(() => document.getElementById("home").classList.contains("quiet")), "quiet while searching");
     await page.fill("#homesearch .srchq", "");
-    assert.ok(await page.isVisible("#homecards"));
+    assert.ok(await page.evaluate(() => !document.getElementById("home").classList.contains("quiet")));
     /* the side tree's folder row: its menu by a right click */
     await page.evaluate(() => FUZZYDOCS.app.setView("graph"));
     const row = page.locator("#sidetree li[role=treeitem]:not(.tfile) > .trow").nth(1);

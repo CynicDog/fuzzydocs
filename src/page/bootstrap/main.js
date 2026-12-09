@@ -31,7 +31,6 @@ import { applyMessages, createApp } from "../interface/app/index.js";
 import { askerOf } from "../interface/ask/index.js";
 import { mountGraph } from "../interface/graph/index.js";
 import { mountHome } from "../interface/home/index.js";
-import { mountList } from "../interface/list/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
 import { mountShell, remember, remembered } from "../interface/shell/index.js";
@@ -75,7 +74,6 @@ applyMessages(document, app.t);
 
 mountShell(app);
 mountHome(app);
-mountList(app);
 const graph = mountGraph(app, settings);
 mountReader(app);
 mountSettings(app, settings);
