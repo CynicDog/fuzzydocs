@@ -102,6 +102,13 @@ without a folder open ([Data governance](08-data-governance.md#one-example-run))
 - **Ask.** Questions answered from the passages search and meaning find, optionally handed to an AI, personal data
   masked while masking is on ([Ask and AI](09-ask-and-ai.md)).
 
+**Back and Forward.** Where the page is goes in the address after `#`: `#/home`, `#/graph/<document's path>`,
+`#/terms/<dictionary>/<view>/<term>` and `#/terms/governance/<section>`. Each move is an entry in the browser's
+history, so Back and Forward stay in the page with what was open, and an address can be bookmarked. Only the part
+after `#` changes, so it works on GitHub Pages and from a local `index.html` alike. A document's address waits for its
+folder: opened before the folder is read, the document is picked when it is
+(`src/page/interface/shell/history.js`).
+
 ## Where the code is
 
 The page's code is in `src/page`, in four layers and a bootstrap; `tests/architecture/layers.test.js` holds who may

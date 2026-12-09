@@ -27589,6 +27589,8 @@ function mountTerms(app, store, dicts) {
   /** @type {any[]} */
   let list = [];
   /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
+  /* a dictionary's views: the switch's, 랜덤 and 설정 */
+  const TABS = ["readme", "overview", "map", "entry", "json", "random", "shape"];
   let current = "governance", tab = "overview", readmeEdit = false, glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
@@ -28150,6 +28152,8 @@ function mountTerms(app, store, dicts) {
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
+    /* where the view now is, for the browser's history (shell/history.js) */
+    app.emit("place");
   };
   /* the map drawn again at the width its column has, when that is not the width it was drawn at; and so on every resize */
   function fitSpace() {
@@ -28485,7 +28489,32 @@ function mountTerms(app, store, dicts) {
   /* the dictionaries read again from where they are kept: another's save since this page read them (the server's
      repository), shown as it now is */
   const reload = () => { const was = current; return load().then(() => { if (dictOf(was)) current = was; render(); }); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, reload, list: () => list, saved: () => writing };
+  /* where the view is, for the browser's history: the dictionary (or the IT meta and its section), its view, its term */
+  const place = () => ({ at: current, tab, term: picked, gov: current === "governance" ? governancePage.tab() : "" });
+  /** Goes to a place the history kept: the dictionary put in use if it is not, its view and term shown. */
+  const go = async (p) => {
+    await ready;
+    readmeEdit = false;
+    confirmDelete = false;
+    if (p.at === "governance") {
+      current = "governance";
+      if (p.gov && governancePage.sections.includes(p.gov)) governancePage.setTab(p.gov);
+      render();
+      return;
+    }
+    if (p.at === "new") { current = "new"; problem = ""; render(); return; }
+    const d = dictOf(p.at) || dictOf(store.remembered(ACTIVE_KEY, ""));
+    if (!d) { render(); return; }
+    current = d.id;
+    tab = TABS.includes(p.tab) ? p.tab : "overview";
+    if (tab === "overview") picked = p.term >= 0 ? p.term : -1;
+    if (!inUseNow(d)) await switchTo(d);
+    if (picked >= 0 && !(glossary && glossary.terms[picked])) picked = -1;
+    if (picked >= 0) reveal(picked);
+    render();
+    main.scrollTop = 0;
+  };
+  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, reload, list: () => list, saved: () => writing, place, go };
 }
 
 // 용어/단어 (Voca): the company's dictionary and its use in the folder. Other modules import from here only.
@@ -28687,6 +28716,114 @@ function mountSettings(app, values) {
 }
 
 // Settings. Other modules import from here only.
+
+// Where the page is, in the address after `#`, so the browser's Back and Forward move within the page and keep what
+// was open: Home (`#/home`), the graph and the document read in it (`#/graph/<its path>`), and a dictionary with its
+// view and its term (`#/terms/<dictionary>/<view>/<term>`) or a section of the IT meta (`#/terms/governance/<section>`).
+// Only the part after `#` changes, so it works where the page is served (GitHub Pages) and opened as a file alike.
+// A document of a folder not read yet is picked once the folder is read.
+
+const VIEWS = ["home", "graph", "terms"];
+
+/**
+ * A place as the part of the address after `#`.
+ * @param {{ view: string, doc?: string, at?: string, tab?: string, term?: number, gov?: string }} p
+ */
+function routeOf(p) {
+  const e = encodeURIComponent;
+  if (p.view === "graph") return p.doc ? `#/graph/${e(p.doc)}` : "#/graph";
+  if (p.view === "terms") {
+    if (!p.at) return "#/terms";
+    if (p.at === "governance") return `#/terms/governance${p.gov ? "/" + e(p.gov) : ""}`;
+    if (p.at === "new") return "#/terms/new";
+    const tab = p.tab || "overview";
+    return `#/terms/${e(p.at)}/${e(tab)}${tab === "overview" && p.term !== undefined && p.term >= 0 ? "/" + p.term : ""}`;
+  }
+  return "#/home";
+}
+
+/**
+ * The place an address names; Home for one the page does not know.
+ * @param {string} hash
+ */
+function parseRoute(hash) {
+  const parts = String(hash || "").replace(/^#\/?/, "").split("/");
+  const d = (s) => { try { return decodeURIComponent(s); } catch (_e) { return s; } };
+  const view = VIEWS.includes(parts[0]) ? parts[0] : "home";
+  if (view === "graph") return { view, doc: parts.length > 1 ? d(parts.slice(1).join("/")) : "" };
+  if (view === "terms") {
+    const at = parts[1] ? d(parts[1]) : "";
+    if (at === "governance") return { view, at, gov: parts[2] ? d(parts[2]) : "" };
+    const term = parts[3] !== undefined && /^\d+$/.test(parts[3]) ? Number(parts[3]) : -1;
+    return { view, at, tab: parts[2] ? d(parts[2]) : "overview", term };
+  }
+  return { view };
+}
+
+/**
+ * Keeps the address with the place, a new entry in the browser's history each time it changes, and goes to the place
+ * an entry names on Back and Forward (and on opening the page at an address).
+ * @param {any} app
+ * @param {{ place: () => any, go: (p: any) => Promise<void> }} terms
+ */
+function mountHistory(app, terms) {
+  let applying = false, queued = false, waiting = "";
+  const here = () => {
+    const v = app.state.view;
+    if (v === "graph") {
+      const doc = app.state.selected >= 0 && app.corpus ? app.corpus.docs[app.state.selected] : null;
+      return { view: v, doc: doc ? doc.path : "" };
+    }
+    if (v === "terms") return { view: v, ...terms.place() };
+    return { view: "home" };
+  };
+  const record = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (applying) return;
+      /* a document asked for whose folder is not read yet: its address kept until it is */
+      if (waiting && app.state.view === "graph" && app.state.selected < 0) return;
+      waiting = "";
+      const h = routeOf(here());
+      if (h !== location.hash) history.pushState(null, "", h);
+    });
+  };
+  /* a document by its path: picked when the folder holding it is read */
+  const pickDoc = (path) => {
+    if (!path) { if (app.state.selected >= 0) app.select(-1); return; }
+    const i = app.corpus ? app.corpus.docs.findIndex((x) => x.path === path) : -1;
+    if (i < 0) { waiting = path; return; }
+    waiting = "";
+    if (app.state.selected !== i) app.select(i);
+  };
+  const go = async (hash) => {
+    const p = parseRoute(hash);
+    applying = true;
+    try {
+      waiting = "";
+      if (app.state.view !== p.view) app.setView(p.view);
+      if (p.view === "graph") pickDoc(p.doc);
+      else if (p.view === "terms") await terms.go(p);
+    } finally {
+      applying = false;
+    }
+    /* what could not be gone to (a dictionary since deleted) leaves the address with where the page is */
+    if (!waiting) { const h = routeOf(here()); if (h !== location.hash) history.replaceState(null, "", h); }
+  };
+  addEventListener("popstate", () => { go(location.hash); });
+  app.on("view", record);
+  app.on("select", record);
+  app.on("place", record);
+  app.on("corpus", () => {
+    if (!waiting || app.state.view !== "graph") return;
+    const i = app.corpus ? app.corpus.docs.findIndex((x) => x.path === waiting) : -1;
+    if (i >= 0) { waiting = ""; applying = true; app.select(i); applying = false; }
+  });
+  if (location.hash && location.hash !== "#") go(location.hash);
+  else history.replaceState(null, "", routeOf(here()));
+}
 
 // The progress card: work that takes a while (a folder read, a dictionary put in use) told in a floating card beside
 // the bar's thin progress, from the "busy" events ({ phase, text, done, total, kinds, first }): what is being done,
@@ -29598,6 +29735,8 @@ const stores = repositoryStores({ dictionaries: dictionaryStore({ remembered, re
   onConflict: (d) => { if (app.actions.error) app.actions.error(app.t("repo.conflict", { name: d.name })); terms.reload(); },
 });
 const terms = mountTerms(app, { remembered, remember }, stores.dictionaries);
+/* Back and Forward within the page: where it is, kept in the address after # */
+mountHistory(app, terms);
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */

@@ -33,7 +33,7 @@ import { mountGraph } from "../interface/graph/index.js";
 import { mountHome } from "../interface/home/index.js";
 import { mountReader } from "../interface/reader/index.js";
 import { mountSettings } from "../interface/settings/index.js";
-import { mountShell, remember, remembered } from "../interface/shell/index.js";
+import { mountHistory, mountShell, remember, remembered } from "../interface/shell/index.js";
 import { mountTerms } from "../interface/terms/index.js";
 import { mountWrite } from "../interface/write/index.js";
 
@@ -86,6 +86,8 @@ const stores = repositoryStores({ dictionaries: dictionaryStore({ remembered, re
   onConflict: (d) => { if (app.actions.error) app.actions.error(app.t("repo.conflict", { name: d.name })); terms.reload(); },
 });
 const terms = mountTerms(app, { remembered, remember }, stores.dictionaries);
+/* Back and Forward within the page: where it is, kept in the address after # */
+mountHistory(app, terms);
 const ask = askerOf(app);
 /* the dictionary leads the space of meaning: a dictionary opened, changed or cleared folds its terms in again */
 /* what the dictionary marks sensitive, in the folder read: made again when either changes; views draw again */

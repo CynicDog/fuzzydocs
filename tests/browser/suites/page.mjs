@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { openPage, openSample } from "../launcher.mjs";
+import { openPage, openSample, PAGE_URL } from "../launcher.mjs";
 
 const SAMPLE_DICT = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
 
@@ -46,6 +46,56 @@ export const tests = [
     assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
     await page.click('#glegend button[data-family="word"]');
     assert.equal(await shownCount(page), 10);
+    await context.close();
+  }],
+  ["Back and Forward stay in the page: Home, the graph with its document, a section of the IT meta, each kept in the address", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await openSample(page, { home: true });
+    const at = () => page.evaluate(() => location.hash);
+    const view = () => page.evaluate(() => FUZZYDOCS.app.state.view);
+    const picked = () => page.evaluate(() => (FUZZYDOCS.app.state.selected >= 0 ? FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name : ""));
+    assert.equal(await at(), "#/home");
+    await page.fill("#homesearch .srchq", "interview");
+    await page.click('#homesearch .srcho:has-text("interview-notes.txt")');
+    await page.waitForFunction(() => location.hash.startsWith("#/graph/"));
+    assert.match(decodeURIComponent(await at()), /interview-notes\.txt$/);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.waitForFunction(() => location.hash.startsWith("#/terms"));
+    await page.click("#termsview button[data-govsub]:nth-of-type(2)");
+    await page.waitForFunction(() => /^#\/terms\/governance\/./.test(location.hash));
+    const section = await at();
+    await page.click("#termsview button[data-govsub]:nth-of-type(1)");
+    await page.waitForFunction((s) => location.hash !== s, section);
+    /* back: the section before, then the graph with its document, then Home */
+    await page.goBack();
+    await page.waitForFunction((s) => location.hash === s, section);
+    assert.equal(await page.getAttribute("#termsview button[data-govsub]:nth-of-type(2)", "aria-pressed"), "true");
+    await page.goBack();
+    await page.goBack();
+    await page.waitForFunction(() => FUZZYDOCS.app.state.view === "graph");
+    assert.equal(await picked(), "interview-notes.txt");
+    await page.goBack();
+    await page.waitForFunction(() => FUZZYDOCS.app.state.view === "home");
+    assert.equal(await at(), "#/home");
+    /* forward again: the graph and its document */
+    await page.goForward();
+    await page.waitForFunction(() => FUZZYDOCS.app.state.view === "graph");
+    assert.equal(await picked(), "interview-notes.txt");
+    assert.equal(await view(), "graph");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
+  ["the page opened at an address goes there: a section of the IT meta, or a document once its folder is read", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.goto(PAGE_URL + "#/terms/governance");
+    await page.waitForFunction(() => FUZZYDOCS.app.state.view === "terms");
+    await page.waitForFunction(() => document.querySelector('#termsview .tdict[data-dict="governance"].on'));
+    await page.goto(PAGE_URL + "#/graph/" + encodeURIComponent("채용/interview-notes.txt"));
+    await page.waitForFunction(() => FUZZYDOCS.app.state.view === "graph");
+    await openSample(page, { home: true });
+    await page.waitForFunction(() => FUZZYDOCS.app.state.selected >= 0);
+    assert.equal(await page.evaluate(() => FUZZYDOCS.app.corpus.docs[FUZZYDOCS.app.state.selected].name), "interview-notes.txt");
+    assert.deepEqual(errors, []);
     await context.close();
   }],
   ["search forgives a typo and reads Korean with its particle; Enter opens the document", async ({ browser }) => {
