@@ -26,7 +26,8 @@ The page decides once, when it starts: served over http(s), it asks the address 
 `api/v1/info`; when both answer as fuzzydocs's server does, the dictionaries and registry files are the server's, else
 the browser's, exactly as before (a page on GitHub Pages, or opened from disk, keeps them in the browser). It talks to
 no address but its own origin; an architecture test holds the page to two gates of the network, the AI's and this one.
-The dictionaries' panel says where they are kept: 이 브라우저에 보관합니다, or 서버 저장소 (PostgreSQL)에 보관합니다.
+The panel does not say where the dictionaries are kept; its list carries it as `data-where` (`server`, `indexeddb`,
+`local` or `memory`), which the server suite checks.
 
 ## Why the shape is rows, not tables or jsonb
 

@@ -599,9 +599,9 @@ export function mountTerms(app, store, dicts) {
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>` +
       /* the IT metadata (IT 메타) below, its sections indented under it */
       `<div class="tdroot" role="listitem"><button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>${foldBtn("gov", app.t("gov.title"))}</div>` +
-      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}"${folded("gov") ? " hidden" : ""}>${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
-      /* where they are kept: this browser, or the server's repository */
-      `<p class="tdwhere">${esc(app.t("dict.where." + dicts.where()))}</p>`;
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}"${folded("gov") ? " hidden" : ""}>${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>`;
+    /* where they are kept (this browser, or the server's repository), for the page's checks; not said in the menu */
+    listEl.dataset.where = dicts.where();
   };
 
   const render = () => {

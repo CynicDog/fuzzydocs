@@ -36,7 +36,7 @@ export const tests = [
         return { context, page, errors };
       };
       const a = await open();
-      await a.page.waitForFunction(() => document.querySelector("#termsview .tdwhere")?.textContent.includes("PostgreSQL"));
+      await a.page.waitForFunction(() => document.querySelector("#termsview .tdicts")?.dataset.where === "server");
       await a.page.click('#termsview button[data-act="new"]');
       await a.page.click('#termsview button[data-start="file"]');
       await a.page.setInputFiles('#termsview input[type="file"]', { name: "server.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(DICT)) });
@@ -59,7 +59,7 @@ export const tests = [
       /* a new browser context keeps nothing of its own: what it shows comes from the server */
       const b = await open();
       await b.page.waitForFunction((name) => [...document.querySelectorAll("#termsview .tdsub[data-dict]")].some((e) => e.textContent.includes(name)), DICT.name);
-      assert.match(await b.page.textContent("#termsview .tdwhere"), /서버 저장소 \(PostgreSQL\)/);
+      assert.equal(await b.page.getAttribute("#termsview .tdicts", "data-where"), "server");
       await b.page.waitForFunction(() => document.querySelector("#termsview .ttree")?.textContent.includes("수입보험료"));
       await b.page.waitForFunction(() => FUZZYDOCS.app.schema && FUZZYDOCS.app.schema.size > 50);
       assert.deepEqual(b.errors, []);
