@@ -14,7 +14,6 @@ test("a dictionary's facts: its terms and groups, what they have, how they fall 
   assert.ok(f.groups > 6 && f.groups <= 60, `${f.groups} groups`);
   assert.equal(f.filled.about, 3000);
   assert.equal(f.filled.korean, 3000);
-  assert.equal(f.filled.example, 3000);
   /* the bands in their order, by number; the parts of speech by size */
   assert.deepEqual(f.levels[0].map(([k]) => k), ["1–500", "501–1000", "1001–1500", "1501–2000", "2001–2500", "2501–3000"]);
   assert.equal(f.levels[1][0][0], "Noun");

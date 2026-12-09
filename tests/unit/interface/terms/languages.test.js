@@ -68,7 +68,7 @@ for (const [lang, L] of Object.entries(WORD_LANGUAGES)) {
 
 test("a language dictionary's words as documents: one a band › part of speech, each word with its example", () => {
   const terms = dictionaryTerms(languageDictionary("es", undefined, 1));
-  const docs = examplesDocs(terms, "Spanish core 3000");
+  const docs = examplesDocs(languageDictionary("es", "Spanish core 3000", 1));
   assert.ok(docs.length >= 30 && docs.length <= 60, `${docs.length} documents`);
   assert.equal(new Set(docs.map((d) => d.path)).size, docs.length);
   assert.equal(docs[0].path, "1–500/Adjective (1–500).md");

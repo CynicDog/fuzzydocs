@@ -145,3 +145,35 @@ test("groups' paths in a tree's order: a level at a time, a group before its sub
   const paths = [["2501–3000", "Verb"], ["1001–1500", "Noun"], ["1–500", "Verb"], ["501–1000", "Noun"], ["1–500", "Noun"], ["1–500"], ["Policy", "Claims"], ["Claims"]];
   assert.deepEqual([...paths].sort(comparePaths).map((p) => p.join(" › ")), ["1–500", "1–500 › Noun", "1–500 › Verb", "501–1000 › Noun", "1001–1500 › Noun", "2501–3000 › Verb", "Claims", "Policy › Claims"]);
 });
+
+test("reshaped with the term above a level: that level's values are held, not lost, and come back with the level", () => {
+  const shape = { levels: [{ key: "band", name: "Band", type: "object", fields: [] }, { key: "pos", name: "Part", type: "object", fields: [] }], top: [], termAt: 1, termLabel: "Word", fields: [{ key: "about", name: "English", type: "string", role: "about" }] };
+  let d = newDictionary("w", shape, 1);
+  d = putRecord(d, { path: ["1–500", "Noun"], name: "Haus", values: { about: "house" } }, 1);
+  d = putRecord(d, { path: ["501–1000", "Verb"], name: "gehen", values: { about: "go" } }, 1);
+  /* the part of speech moved first, the term with it: the band is below the term */
+  const swapped = reshape(d, { ...shape, levels: [shape.levels[1], shape.levels[0]], termAt: 0 }, 2);
+  assert.deepEqual(swapped.records.map((r) => r.path), [["Noun"], ["Verb"]]);
+  assert.deepEqual(swapped.records.map((r) => r.held), [{ band: "1–500" }, { band: "501–1000" }]);
+  /* written and read back, and edited, the held values stay */
+  const read = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(swapped))), 3);
+  const edited = putRecord(read, { id: read.records[0].id, path: ["Noun"], name: "Haus", values: { about: "a house" } }, 4);
+  assert.deepEqual(edited.records[0].held, { band: "1–500" });
+  /* the order put back: every word in its band again */
+  const back = reshape(edited, shape, 5);
+  assert.deepEqual(back.records.map((r) => r.path), [["1–500", "Noun"], ["501–1000", "Verb"]]);
+  assert.ok(back.records.every((r) => !r.held));
+  /* the levels swapped with the term kept deepest: regrouped, nothing held */
+  const regrouped = reshape(d, { ...shape, levels: [shape.levels[1], shape.levels[0]], termAt: 1 }, 6);
+  assert.deepEqual(regrouped.records.map((r) => r.path), [["Noun", "1–500"], ["Verb", "501–1000"]]);
+});
+
+test("a field's look and size are kept in the shape and its JSON; an unknown look is dropped", () => {
+  const shape = { levels: [], top: [], termAt: -1, termLabel: "Term", fields: [{ key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" }, { key: "x", name: "X", type: "string", role: "", look: "sparkle", size: "huge" }] };
+  const d = newDictionary("d", shape, 1);
+  assert.deepEqual(d.fields[0], { key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" });
+  assert.deepEqual(d.fields[1], { key: "x", name: "X", type: "string", role: "" });
+  const read = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))), 2);
+  assert.equal(read.fields[0].look, "quote");
+  assert.equal(read.fields[0].size, "large");
+});

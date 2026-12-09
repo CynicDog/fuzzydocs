@@ -11,9 +11,10 @@
 // Every drag has a keyboard way: a library field's + offers the places to add it to; ↑ and ↓ on a row, its × to
 // remove. A preview shows the JSON the shape makes. Nothing is changed until the person saves.
 
-import { definitionJson, FIELD_ROLES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE } from "../../domain/glossary/index.js";
+import { definitionJson, FIELD_LOOKS, FIELD_ROLES, FIELD_SIZES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { highlightJson } from "./code.js";
+import { lookOf } from "./fields.js";
 
 const TERM_KEY = "∷term";
 
@@ -48,6 +49,17 @@ export function mountShapeEditor(host, app, start, o) {
     for (const [id, list] of [["top", shape.top], ...shape.levels.map((l, i) => ["L" + i, l.fields])]) { const at = list.findIndex((f) => f.key === TERM_KEY); if (at >= 0) return { id, at }; }
     return null;
   };
+  /** Layers put in another order: the term stays at the depth it was, so the groups above it change order and none
+   * of them falls below it (a layer below the term would have no values: its words' would be lost). */
+  const reorderLevels = (change) => {
+    const was = findTerm(), depth = was && was.id !== "top" ? Number(was.id.slice(1)) : -1;
+    change();
+    if (depth < 0) return;
+    const now = findTerm();
+    if (!now || now.id === "L" + depth) return;
+    const [t] = listOf(now.id).splice(now.at, 1);
+    shape.levels[Math.min(depth, shape.levels.length - 1)].fields.push(t);
+  };
   /** Every place a field can go, with a name to say it: the top, each layer, each object field under them. */
   const places = () => {
     const out = [["top", app.t("shape.top")]];
@@ -67,6 +79,11 @@ export function mountShapeEditor(host, app, start, o) {
     `<button type="button" class="shbtn" data-move="${list}:${i}:1" ${i === n - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button>` +
     `<button type="button" class="shbtn" data-remove="${list}:${i}" aria-label="${esc(app.t("shape.remove"))}">×</button>`;
   const types = (attr, at, current, locked) => `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.type"))}">${FIELD_TYPES.map((t) => `<button type="button" ${attr}="${at}:${t}" aria-pressed="${current === t}" ${locked && current !== t ? "disabled" : ""}>${esc(app.t("type." + t))}</button>`).join("")}</div>`;
+  /* how a card and the term's page show the field (fields.js): its look and its size, kept with it in the JSON */
+  const looks = (at, f) => `<div class="shtypes shlooks" role="group" aria-label="${esc(app.t("shape.look"))}"><span class="shlk">${esc(app.t("shape.look"))}</span>` +
+    FIELD_LOOKS.map((k) => `<button type="button" class="shlook-${k}" data-look="${at}:${k}" aria-pressed="${lookOf(f) === k}">${esc(app.t("look." + k))}</button>`).join("") + "</div>" +
+    `<div class="shtypes shlooks" role="group" aria-label="${esc(app.t("shape.size"))}"><span class="shlk">${esc(app.t("shape.size"))}</span>` +
+    FIELD_SIZES.map((k) => `<button type="button" data-size="${at}:${k}" aria-pressed="${(f.size || "normal") === k}">${esc(app.t("size." + k))}</button>`).join("") + "</div>";
   const dropList = (id, fields, emptyKey) => `<ol class="shlist sub" data-drop="${id}">${fields.map((f, j) => fieldRow(id, f, j, fields.length)).join("") || `<li class="shempty">${esc(app.t(emptyKey))}</li>`}</ol>`;
   const fieldRow = (list, f, i, n) => {
     const isTerm = f.key === TERM_KEY;
@@ -75,6 +92,7 @@ export function mountShapeEditor(host, app, start, o) {
       `<span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
       `<input type="text" value="${esc(f.name)}" data-name="${list}:${i}" aria-label="${esc(app.t(isTerm ? "shape.termLabel" : "shape.fieldName", { n: i + 1 }))}">` + badge + btns(list, i, n) + "</div>" +
       (isTerm ? "" : types("data-type", list + ":" + i, f.type, !!f.role)) +
+      (isTerm || f.type === "object" ? "" : looks(list + ":" + i, f)) +
       (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div>` : "") + "</div></li>";
   };
   const levelRow = (l, i, n) => `<li class="shrow shlevel" draggable="true" data-list="levels" data-i="${i}"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
@@ -151,9 +169,19 @@ export function mountShapeEditor(host, app, start, o) {
   host.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
-    if (b.dataset.move) { const [list, i, by] = b.dataset.move.split(":"), a = listOf(list), j = Number(i) + Number(by); if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; render(); host.querySelector(`[data-name="${list}:${j}"]`)?.focus(); return; }
+    if (b.dataset.move) {
+      const [list, i, by] = b.dataset.move.split(":"), a = listOf(list), j = Number(i) + Number(by);
+      const swap = () => { if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; };
+      if (list === "levels") reorderLevels(swap);
+      else swap();
+      render();
+      host.querySelector(`[data-name="${list}:${j}"]`)?.focus();
+      return;
+    }
     if (b.dataset.remove) { const [list, i] = b.dataset.remove.split(":"); listOf(list).splice(Number(i), 1); render(); return; }
     if (b.dataset.type) { const [list, i, t] = b.dataset.type.split(":"), f = listOf(list)[Number(i)]; f.type = t; if (t !== "object") delete f.children; render(); return; }
+    if (b.dataset.look) { const [list, i, k] = b.dataset.look.split(":"); listOf(list)[Number(i)].look = k; render(); return; }
+    if (b.dataset.size) { const [list, i, k] = b.dataset.size.split(":"), f = listOf(list)[Number(i)]; if (k === "normal") delete f.size; else f.size = k; render(); return; }
     if (b.dataset.ltype) { const [i, t] = b.dataset.ltype.split(":"); shape.levels[Number(i)].type = t; render(); return; }
     if (b.dataset.libtype) { const [, i, t] = b.dataset.libtype.split(":"); own[Number(i)].type = t; render(); return; }
     if (b.dataset.unown !== undefined) { own.splice(Number(b.dataset.unown), 1); picking = ""; render(); return; }
@@ -220,9 +248,13 @@ export function mountShapeEditor(host, app, start, o) {
     const to = row && row.parentElement === list ? Number(row.dataset.i) : listOf(id).length;
     if (drag.lib) addTo(drag.lib, id, to);
     else {
-      const from = listOf(drag.list), [it] = from.splice(drag.i, 1);
-      const dest = listOf(id);
-      dest.splice(Math.min(drag.list === id && drag.i < to ? to - 1 : to, dest.length), 0, it);
+      const move = () => {
+        const from = listOf(drag.list), [it] = from.splice(drag.i, 1);
+        const dest = listOf(id);
+        dest.splice(Math.min(drag.list === id && drag.i < to ? to - 1 : to, dest.length), 0, it);
+      };
+      if (drag.list === "levels") reorderLevels(move);
+      else move();
     }
     drag = null;
     render();

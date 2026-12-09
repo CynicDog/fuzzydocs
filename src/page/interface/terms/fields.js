@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: Apache-2.0
+// A term's fields shown as its dictionary's shape says (FIELD_LOOKS, set in 설정): each field in the shape's order, under
+// its own name, as written, in a quote, as chips, as a list, fixed-width, as a code block, bold or muted, small,
+// normal or large; a field set to be
+// left off the cards is. Fields quoted one after another make one quote, titled by the first: an example with its
+// translations. Nothing here knows a field by its name: the dictionary's JSON is what is shown and how.
+
+import { esc } from "../app/index.js";
+
+const byRecord = new WeakMap();
+/** A term's record in its dictionary, by the record's id. */
+const recordOf = (d, id) => {
+  let m = byRecord.get(d);
+  if (!m) { m = new Map(d.records.map((r) => [r.id, r])); byRecord.set(d, m); }
+  return m.get(id);
+};
+
+/**
+ * How a field is shown: as its shape says, else by its role (a formula as a code block, sources as a list), else by
+ * its type (a list as chips, a number fixed-width).
+ * @param {{ type: string, look?: string }} f
+ */
+export const lookOf = (f) => f.look || ROLE_LOOK[f.role] || (f.type === "array" ? "chips" : f.type === "number" ? "code" : "plain");
+/* a role's look when its field has none: a formula as a code block, sources as a list */
+const ROLE_LOOK = { formula: "codeblock", sources: "bullets", sourcesKo: "bullets", synonyms: "chips" };
+
+const hasValue = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v)));
+
+/**
+ * A term's fields that have a value, in the shape's order: the term's own, those of the roles in `skip` left out.
+ * @param {any} d the dictionary
+ * @param {{ record: number }} t
+ * @param {string[]} [skip] roles shown elsewhere
+ */
+export function shownFields(d, t, skip = []) {
+  const r = recordOf(d, t.record);
+  if (!r) return [];
+  return (d.fields || []).filter((f) => f.type !== "object" && !(f.role && skip.includes(f.role))).map((f) => ({ f, v: r.values[f.key] })).filter((x) => hasValue(x.v));
+}
+
+const valueText = (v) => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "✓" : "—") : String(v));
+
+/**
+ * A value as its look shows it (a quote's is its text: the quote is around it).
+ * @param {string} look
+ * @param {any} v
+ */
+export function valueHtml(look, v) {
+  if (look === "chips") {
+    const items = Array.isArray(v) ? v.map(String) : String(v).split(/\s*[;,]\s*/).filter(Boolean);
+    return `<span class="tchips">${items.map((x) => `<span class="tchip">${esc(x)}</span>`).join("")}</span>`;
+  }
+  if (look === "bullets") {
+    const items = Array.isArray(v) ? v.map(String) : String(v).split(/\s*;\s*/).filter(Boolean);
+    return `<ul class="tlk-bullets">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  }
+  if (look === "codeblock") return `<pre class="tlk-block"><code>${esc(Array.isArray(v) ? v.join("\n") : valueText(v))}</code></pre>`;
+  if (look === "code") return `<code class="tlk-code">${esc(valueText(v))}</code>`;
+  if (look === "bold") return `<b>${esc(valueText(v))}</b>`;
+  if (look === "muted") return `<span class="tlk-muted">${esc(valueText(v))}</span>`;
+  return esc(valueText(v));
+}
+
+const sizeClass = (f) => (f.size === "small" || f.size === "large" ? ` tlk-${f.size}` : "");
+
+/**
+ * A term's fields as a card shows them: a row a field (its name, its value as its look shows it), fields quoted one
+ * after another as one quote titled by the first, those set to be left off the cards left off.
+ * @param {any} d
+ * @param {any} t
+ * @param {{ skip?: string[] }} [o]
+ */
+export function cardFieldsHtml(d, t, o = {}) {
+  let out = "", quote = [];
+  const flush = () => {
+    if (!quote.length) return;
+    out += `<blockquote class="tlk-quote${sizeClass(quote[0].f)}"><p class="tlk-qtitle">${esc(quote[0].f.name)}</p>${quote.map(({ f, v }, i) => `<p class="${i ? "" : "tlk-qfirst"}${sizeClass(f)}">${esc(valueText(v))}</p>`).join("")}</blockquote>`;
+    quote = [];
+  };
+  for (const x of shownFields(d, t, o.skip || [])) {
+    const look = lookOf(x.f);
+    if (look === "hidden") continue;
+    if (look === "quote") { quote.push(x); continue; }
+    flush();
+    out += `<div class="tlk-row${sizeClass(x.f)}"><span class="tlk-k">${esc(x.f.name)}</span><span class="tlk-v">${valueHtml(look, x.v)}</span></div>`;
+  }
+  flush();
+  return out ? `<div class="tlk-card">${out}</div>` : "";
+}
+
+/**
+ * A field's value on the term's page, as its look shows it (a quote as one; on the page, every field is shown).
+ * @param {any} f
+ * @param {any} v
+ */
+export function pageValueHtml(f, v) {
+  const look = lookOf(f);
+  const inner = look === "quote" ? `<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst">${esc(valueText(v))}</p></blockquote>` : valueHtml(look === "hidden" ? "plain" : look, v);
+  return f.size === "small" || f.size === "large" ? `<span class="tlk-${f.size}">${inner}</span>` : inner;
+}

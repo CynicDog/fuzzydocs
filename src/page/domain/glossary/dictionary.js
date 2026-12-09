@@ -28,6 +28,14 @@
 export const FIELD_ROLES = Object.freeze(["synonyms", "korean", "formula", "type", "about", "owner", "sensitive", "note", "sources", "aboutKo", "noteKo", "sourcesKo", "commonStd"]);
 /** The JSON types of a field's values. */
 export const FIELD_TYPES = Object.freeze(["string", "number", "boolean", "date", "array", "object"]);
+/**
+ * How a field's value is shown on a term's card (랜덤, the term of the day) and page: as written, in a quote (the
+ * theme's, as a note), as chips, as a list, in a fixed-width font, as a code block, in bold, muted, or left off the
+ * cards; and its size. Set in
+ * the shape (설정), kept with the field; a field without one is shown by its type (a list as chips, a number fixed).
+ */
+export const FIELD_LOOKS = Object.freeze(["plain", "quote", "chips", "bullets", "code", "codeblock", "bold", "muted", "hidden"]);
+export const FIELD_SIZES = Object.freeze(["small", "normal", "large"]);
 /** The type a role's values have. */
 export const ROLE_TYPE = Object.freeze({ synonyms: "array", korean: "string", formula: "string", type: "string", about: "string", owner: "string", sensitive: "boolean", note: "string", sources: "array", aboutKo: "string", noteKo: "string", sourcesKo: "array", commonStd: "object" });
 /** The parts of a 공통표준 field (role commonStd): the standard term, its abbreviation, its domain, and the basis. */
@@ -62,6 +70,9 @@ export function fieldOf(f) {
   else { const [role, type] = V1_KIND[f.kind] || ["", "string"]; out = { key: f.key, name: f.name, type, role }; }
   /* an object holds fields of its own */
   if (out.type === "object" && Array.isArray(f.children) && f.children.length) out.children = f.children.map(fieldOf);
+  /* how it is shown, when set */
+  if (FIELD_LOOKS.includes(f.look)) out.look = f.look;
+  if (f.size === "small" || f.size === "large") out.size = f.size;
   return out;
 }
 /** A level as this version keeps it. */
@@ -154,8 +165,15 @@ const valuesFor = (fields, values) => {
 export function reshape(dict, shape, now = Date.now()) {
   dict = upgrade(dict);
   const next = shapeOf(shape), levels = next.levels, fields = next.fields;
-  const at = new Map(dict.levels.map((l, i) => [l.key, i]));
-  const records = dict.records.map((r) => ({ ...r, path: levels.slice(0, next.termAt + 1).map((l) => (at.has(l.key) ? r.path[at.get(l.key)] || "" : "")), values: valuesFor(fields, r.values) }));
+  /* each record's group at every level it had, by the level's key: above the term in its path, and those now below the
+     term kept with it (held), so a level moved below the term and back again has its values still; a level removed
+     takes its values with it */
+  const records = dict.records.map(({ held, ...r }) => {
+    const had = { ...(held || {}) };
+    dict.levels.forEach((l, i) => { if (i < r.path.length && r.path[i]) had[l.key] = r.path[i]; });
+    const below = levels.slice(next.termAt + 1).filter((l) => had[l.key]);
+    return { ...r, path: levels.slice(0, next.termAt + 1).map((l) => had[l.key] || ""), values: valuesFor(fields, r.values), ...(below.length ? { held: Object.fromEntries(below.map((l) => [l.key, had[l.key]])) } : {}) };
+  });
   const byKey = new Map(levels.map((l) => [l.key, l]));
   const groups = dict.groups.filter((g) => byKey.has(g.level)).map((g) => {
     const old = new Map(dict.levels.map((l, i) => [l.key, g.at[i] || ""]));
@@ -168,7 +186,7 @@ export function reshape(dict, shape, now = Date.now()) {
 /**
  * Adds or replaces a record (by id; a new one when its id is missing or negative).
  * @param {Dictionary} dict
- * @param {{ id?: number, path: string[], name: string, values?: Record<string, any> }} rec
+ * @param {{ id?: number, path: string[], name: string, values?: Record<string, any>, held?: Record<string, string> }} rec
  * @returns {Dictionary}
  */
 export function putRecord(dict, rec, now = Date.now()) {
@@ -179,6 +197,9 @@ export function putRecord(dict, rec, now = Date.now()) {
     name: String(rec.name || "").trim(),
     values: valuesFor(dict.fields, rec.values),
   };
+  /* its groups at the levels below the term (reshape), kept: given, or as the record had them */
+  const was = dict.records.find((r) => r.id === clean.id), held = rec.held || (was && was.held);
+  if (held && typeof held === "object" && Object.keys(held).length) clean.held = Object.fromEntries(Object.entries(held).map(([k, v]) => [k, String(v)]));
   if (!clean.name) throw new Error("no-name");
   const records = dict.records.some((r) => r.id === clean.id) ? dict.records.map((r) => (r.id === clean.id ? clean : r)) : [...dict.records, clean];
   return { ...dict, records, changed: now };
@@ -363,7 +384,7 @@ export function dictionaryFromJson(json, now = Date.now()) {
   if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || !Array.isArray(json.fields)) return null;
   let dict = newDictionary(json.name, { levels: json.levels, top: json.top, termAt: json.termAt, termLabel: json.termLabel, fields: json.fields }, now);
   if (typeof json.readme === "string" && json.readme.trim()) dict = { ...dict, readme: json.readme };
-  for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values }, now);
+  for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values, held: r.held }, now);
   for (const g of json.groups || []) if (dict.levels.some((l) => l.key === g.level)) dict = putGroup(dict, g.level, g.at, g.values, now);
   if (json.dismissed && typeof json.dismissed === "object") {
     const dismissed = Object.fromEntries(Object.entries(json.dismissed).filter(([id, v]) => dict.records.some((r) => String(r.id) === id) && Array.isArray(v)).map(([id, v]) => [id, v.map(String)]));

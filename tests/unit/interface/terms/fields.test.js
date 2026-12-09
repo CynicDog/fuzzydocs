@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: Apache-2.0
+// A term's fields shown as its dictionary's shape says (src/page/interface/terms/fields.js): in the shape's order, under
+// their names, each by its look; quoted fields one after another as one quote; those off the cards left off.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dictionaryTerms, newDictionary, putRecord } from "../../../../src/page/domain/glossary/index.js";
+import { cardFieldsHtml, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
+
+const shape = {
+  levels: [], top: [], termAt: -1, termLabel: "Word",
+  fields: [
+    { key: "about", name: "English", type: "string", role: "about" },
+    { key: "forms", name: "Forms", type: "array", role: "synonyms" },
+    { key: "rank", name: "Rank", type: "number", role: "", look: "hidden" },
+    { key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" },
+    { key: "exEn", name: "In English", type: "string", role: "", look: "quote" },
+    { key: "src", name: "Sources", type: "array", role: "", look: "bullets" },
+    { key: "f", name: "Formula", type: "string", role: "formula" },
+    { key: "g", name: "Gender", type: "string", role: "", look: "code", size: "small" },
+  ],
+};
+const d = putRecord(newDictionary("w", shape, 1), { path: [], name: "Haus", values: { about: "house", forms: ["Häuser"], rank: 7, ex: "Das Haus ist groß.", exEn: "The house is big.", src: ["A", "B"], f: "a + b", g: "n" } }, 1);
+const t = dictionaryTerms(d)[0];
+
+test("a field's look: as the shape says, else its role's, else its type's", () => {
+  assert.equal(lookOf(shape.fields[3]), "quote");
+  assert.equal(lookOf(shape.fields[6]), "codeblock");
+  assert.equal(lookOf(shape.fields[1]), "chips");
+  assert.equal(lookOf({ type: "number", role: "" }), "code");
+  assert.equal(lookOf({ type: "string", role: "" }), "plain");
+});
+
+test("a card: the fields in the shape's order by their names, quotes together, those off the cards left off", () => {
+  assert.deepEqual(shownFields(d, t, ["about"]).map(({ f }) => f.name), ["Forms", "Rank", "Example", "In English", "Sources", "Formula", "Gender"]);
+  const html = cardFieldsHtml(d, t, { skip: ["about"] });
+  assert.ok(!html.includes(">7<"), "the rank is off the cards");
+  assert.equal((html.match(/<blockquote/g) || []).length, 1, "the example and its translation, one quote");
+  assert.match(html, /tlk-qtitle">Example<\/p><p class="tlk-qfirst tlk-large">Das Haus ist groß\.<\/p><p class="">The house is big\.<\/p>/);
+  assert.match(html, /<span class="tchip">Häuser<\/span>/);
+  assert.match(html, /<ul class="tlk-bullets"><li>A<\/li><li>B<\/li><\/ul>/);
+  assert.match(html, /<pre class="tlk-block"><code>a \+ b<\/code><\/pre>/);
+  assert.match(html, /tlk-row tlk-small"><span class="tlk-k">Gender<\/span><span class="tlk-v"><code class="tlk-code">n<\/code>/);
+  assert.ok(html.indexOf("Forms") < html.indexOf("Example") && html.indexOf("Example") < html.indexOf("Sources"));
+});
+
+test("on the term's page every field is shown, a quote as one", () => {
+  assert.match(pageValueHtml(shape.fields[2], 7), /7/);
+  assert.match(pageValueHtml(shape.fields[3], "Das Haus ist groß."), /^<span class="tlk-large"><blockquote class="tlk-quote tlk-inpage">/);
+});
