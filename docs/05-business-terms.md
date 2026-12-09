@@ -85,11 +85,18 @@ be pasted from a sheet whose first row names the columns.
 **The file.** A dictionary's JSON (`definitionJson`, `src/page/domain/glossary/dictionary.js`, version 5) is its shape
 as one tree of fields, as the Shape view draws it. A level is a field of role `group` (an object keyed by its groups'
 names, or an array of groups naming themselves) holding its groups' own fields and the level under it; a level holds
-one level under it at most. The term is a field of role `term`, named as a term is called, whose `fields` are the
-term's, on the level the terms belong to (or among the dictionary's own fields). Nothing else says where a level or the
-term is: it is where it is put. An object's fields are under `fields` at any depth. The records and the groups' values
-follow. Files of version 4 (levels listed) and 3 (`top`, `termAt`, `termLabel`) are still read; a file whose level holds
-two levels, or with two terms, is refused by name.
+one level under it at most, so the levels are one chain. A **kind of entry** is a field of role `term`, named as its
+entries are called, whose `fields` are theirs, on the level its entries belong to (or among the dictionary's own
+fields). A dictionary has as many kinds as it wants, each where it is put: terms on the subject, code values on the
+area, notices at the top, each with fields of its own. Nothing else says where a level or a kind is: it is where it is
+put. An object's fields are under `fields` at any depth. The records (each with its `kind`) and the groups' values
+follow. Files of version 4 (levels listed) and 3 (`top`, `termAt`, `termLabel`) are still read, as one kind; a file
+whose level holds two levels is refused by name.
+
+Each kind is shown as its own: in the tree and on its page, with more than one kind, an entry is tagged with its
+kind's name; its page shows its kind's fields; **입력** picks the kind of a new entry, and the place and fields follow
+it (a code value on the area asks for the area alone). In the **Shape** view, the library's **용어** makes a new kind
+each time it is put somewhere.
 
 ```json
 { "fuzzydocs": "dictionary", "version": 5, "name": "Enterprise Business Dictionary",
@@ -101,7 +108,9 @@ two levels, or with two terms, is refused by name.
           "fields": [
             { "key": "term", "name": "Term", "type": "object", "role": "term",
               "fields": [{ "key": "about", "name": "Definition", "type": "string", "role": "about" },
-                         { "key": "synonyms", "name": "Synonyms", "type": "array", "role": "synonyms" }] }] }] }] }
+                         { "key": "synonyms", "name": "Synonyms", "type": "array", "role": "synonyms" }] }] },
+        { "key": "code", "name": "Code value", "type": "object", "role": "term",
+          "fields": [{ "key": "about", "name": "Meaning", "type": "string", "role": "about" }] }] }] }
 ```
 
 **One in use.** One dictionary is in use at a time: the one last picked (`use`, `src/page/interface/terms/terms.js`).

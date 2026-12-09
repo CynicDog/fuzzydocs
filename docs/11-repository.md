@@ -50,13 +50,17 @@ All in one schema, `fuzzydocs` by default (FUZZYDOCS_DB_SCHEMA), made by the mig
 together run each once.
 
 **The shape.**
-- `dictionary`: its id (uuid), the page's key (`page_key`), name, what a term is called (`term_label`), the level its
-  terms are on (`term_at`, -1 for the top), README, when it was made and changed, and its `revision`.
+- `dictionary`: its id (uuid), the page's key (`page_key`), name, README, when it was made and changed, and its
+  `revision`.
 - `shape_level`: a level a row, in order (`level_no`), its key, name and form (`object` keyed by its groups' names, or
   `array` of groups naming themselves).
-- `shape_field`: a field a row: whose it is (`owner_kind`: the top, a level's group attributes, or the term), its
-  parent (an object's, or a list of objects' fields under it), key, name, `type` (string, number, boolean, date,
-  array, object), a list's `item_type`, its `role` (synonyms, Korean name, formula, definition, …) and its position.
+- `shape_kind`: a kind of entry a row (`kind_no`): its key, what its entries are called, and the level they are on
+  (`level_no`, null for the top). Migration 2 made each dictionary's one term (its `term_label` and `term_at`) its
+  kind 0.
+- `shape_field`: a field a row: whose it is (`owner_kind`: the top, a level's group attributes, or a kind of entry,
+  `kind_no`), its parent (an object's, or a list of objects' fields under it), key, name, `type` (string, number,
+  boolean, date, array, object), a list's `item_type`, its `role` (synonyms, Korean name, formula, definition, …), how
+  the page shows it (`look`, `size`) and its position.
   The type is checked by the table, since the tables a value can go in follow from it; the role is checked by the
   server against the page's roles, so a role the page adds needs no migration.
 
@@ -64,7 +68,8 @@ together run each once.
 - `item`: anything that holds values (a group or a term), so that the value tables have one key.
 - `group_node`: a group of a level (대분류 › 중분류 › …), under its parent group, unique by name under its parent;
   `attrs_position` when it has attributes of its own (the order the page keeps them in).
-- `term`: a term, under the group of its level, its record number and its place in the list.
+- `term`: an entry, of its kind (`kind_no`), under the group of its kind's level, its record number and its place in
+  the list.
 
 **The values**, a row a value, in the table of its type:
 
@@ -106,9 +111,11 @@ dictionary a second and is not made.
 Saved, a dictionary gets a schema of views of its own, `dict_` and its name in ASCII (its key when its name has
 none: `dict_enterprise_business_dictionary`), made again in the same transaction as every save
 (`src/server/infrastructure/repository/views.js`):
-- `terms`: a row a term: `term_id`, `record_no`, a column per level of its place (named as the level is), its name
-  (named as a term is called), and a typed column per single-valued field, an object's fields as `object.field`;
-- `term_<field>`: a row per element of each list (`term_id`, `ord`, `value`; a list of objects, a column per field).
+- `terms`: a row a term (the kind keyed `term`, else the first): `term_id`, `record_no`, a column per level of its
+  place (named as the level is), its name (named as the kind calls its entries), and a typed column per single-valued
+  field, an object's fields as `object.field`;
+- `term_<field>`: a row per element of each list (`term_id`, `ord`, `value`; a list of objects, a column per field);
+- another kind's the same, named as it is: `code_value`, `code_value_<field>`, its place running to its own level.
 
 ```sql
 select "Term", "Korean name", "Public data standard.abbreviation"

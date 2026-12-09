@@ -177,4 +177,38 @@ create table {S}.sensitive_entry (
 create index on {S}.sensitive_entry (column_name);
 `,
   },
+  {
+    version: 2,
+    name: "kinds of entries, each on a level or the top with fields of its own; a field's look and size",
+    sql: `
+create table {S}.shape_kind (
+  dictionary_id uuid not null references {S}.dictionary on delete cascade,
+  kind_no smallint not null check (kind_no >= 0),
+  key text not null,
+  name text not null,
+  level_no smallint,
+  primary key (dictionary_id, kind_no),
+  unique (dictionary_id, key),
+  foreign key (dictionary_id, level_no) references {S}.shape_level on delete cascade
+);
+insert into {S}.shape_kind (dictionary_id, kind_no, key, name, level_no)
+  select id, 0, 'term', term_label, case when term_at >= 0 then term_at end from {S}.dictionary;
+alter table {S}.shape_field add column kind_no smallint, add column look text, add column size text;
+update {S}.shape_field set kind_no = 0 where owner_kind = 'term';
+do $$ declare c text; begin
+  for c in select conname from pg_constraint where conrelid = '{S}.shape_field'::regclass and contype = 'u' loop
+    execute format('alter table {S}.shape_field drop constraint %I', c);
+  end loop;
+end $$;
+alter table {S}.shape_field
+  add check ((owner_kind = 'term') = (kind_no is not null)),
+  add foreign key (dictionary_id, kind_no) references {S}.shape_kind on delete cascade,
+  add unique nulls not distinct (dictionary_id, owner_kind, level_no, kind_no, parent_id, key);
+alter table {S}.term add column kind_no smallint not null default 0;
+alter table {S}.term alter column kind_no drop default;
+alter table {S}.term add foreign key (dictionary_id, kind_no) references {S}.shape_kind on delete cascade;
+create index on {S}.term (dictionary_id, kind_no);
+alter table {S}.dictionary drop column term_label, drop column term_at;
+`,
+  },
 ];

@@ -57,20 +57,35 @@ test("the registry files as rows, and back as text the page reads to the same ta
   assert.throws(() => registryFileRows("meta", "[]"), (e) => e.status === 404);
 });
 
-test("a dictionary's views: in its own schema, a column per level and single-valued field, typed by the field, a view per list", () => {
+test("a dictionary's views: in its own schema, a view per kind of entry, a column per level and single-valued field, typed by the field, a view per list", () => {
   assert.equal(viewSchemaName("Enterprise Business Dictionary", "dx"), "dict_enterprise_business_dictionary");
   assert.equal(viewSchemaName("보험 용어", "dmx1"), "dict_dmx1");
   const fields = [
-    { id: 1, owner_kind: "term", parent_id: null, key: "about", name: "Definition", type: "string", item_type: null, position: 0 },
-    { id: 2, owner_kind: "term", parent_id: null, key: "syn", name: "Synonyms", type: "array", item_type: "string", position: 1 },
-    { id: 3, owner_kind: "term", parent_id: null, key: "std", name: "Standard", type: "object", item_type: null, position: 2 },
-    { id: 4, owner_kind: "term", parent_id: 3, key: "len", name: "length", type: "number", item_type: null, position: 0 },
+    { id: 1, owner_kind: "term", kind_no: 0, parent_id: null, key: "about", name: "Definition", type: "string", item_type: null, position: 0 },
+    { id: 2, owner_kind: "term", kind_no: 0, parent_id: null, key: "syn", name: "Synonyms", type: "array", item_type: "string", position: 1 },
+    { id: 3, owner_kind: "term", kind_no: 0, parent_id: null, key: "std", name: "Standard", type: "object", item_type: null, position: 2 },
+    { id: 4, owner_kind: "term", kind_no: 0, parent_id: 3, key: "len", name: "length", type: "number", item_type: null, position: 0 },
+    { id: 5, owner_kind: "term", kind_no: 1, parent_id: null, key: "about", name: "Meaning", type: "string", item_type: null, position: 0 },
+    { id: 6, owner_kind: "term", kind_no: 1, parent_id: null, key: "sys", name: "Systems", type: "array", item_type: "string", position: 1 },
   ];
-  const st = viewStatements('"fuzzydocs"', "dict_x", "00000000-0000-4000-8000-000000000000", { termLabel: "Term", termAt: 1, levels: [{ level_no: 0, name: "Area" }, { level_no: 1, name: "Subject" }], fields });
+  const kinds = [{ kind_no: 0, name: "Term", level_no: 1 }, { kind_no: 1, name: "Code value", level_no: 0 }];
+  const st = viewStatements('"fuzzydocs"', "dict_x", "00000000-0000-4000-8000-000000000000", { kinds, levels: [{ level_no: 0, name: "Area" }, { level_no: 1, name: "Subject" }], fields });
   assert.match(st[0], /^drop schema if exists "dict_x" cascade$/);
-  const terms = st.find((s) => s.includes('"dict_x".terms'));
+  const terms = st.find((s) => s.startsWith('create view "dict_x"."terms"'));
   for (const col of ['"Area"', '"Subject"', '"Term"', '"Definition"', '"Standard.length"']) assert.ok(terms.includes(" as " + col), col);
   assert.match(terms, /"fuzzydocs"\.value_number v where .* v\.field_id = 4/);
+  assert.match(terms, /t\.kind_no = 0 order by/);
+  assert.ok(!terms.includes('"Meaning"'), "another kind's fields not in it");
   assert.ok(st.some((s) => s.includes('"dict_x"."term_Synonyms"')));
-  assert.throws(() => viewStatements('"f"', "v", "'; drop table x; --", { termLabel: "", termAt: -1, levels: [], fields: [] }), /uuid/);
+  /* the second kind: on the area, named as it is, its list too */
+  const codes = st.find((s) => s.startsWith('create view "dict_x"."code_value"'));
+  for (const col of ['"Area"', '"Code value"', '"Meaning"']) assert.ok(codes.includes(" as " + col), col);
+  assert.ok(!codes.includes('"Subject"'), "its place runs to the area only");
+  assert.match(codes, /t\.kind_no = 1 order by/);
+  assert.ok(st.some((s) => s.includes('"dict_x"."code_value_Systems"')));
+  /* the kind keyed term has `terms` though another comes first */
+  const swapped = viewStatements('"fuzzydocs"', "dict_x", "00000000-0000-4000-8000-000000000000", { kinds: [{ kind_no: 0, key: "code", name: "Code value", level_no: 0 }, { kind_no: 1, key: "term", name: "Term", level_no: 1 }], levels: [{ level_no: 0, name: "Area" }, { level_no: 1, name: "Subject" }], fields: [] });
+  assert.match(swapped.find((s) => s.startsWith('create view "dict_x"."terms"')), /t\.kind_no = 1 order by/);
+  assert.ok(swapped.some((s) => s.startsWith('create view "dict_x"."code_value"')));
+  assert.throws(() => viewStatements('"f"', "v", "'; drop table x; --", { kinds: [], levels: [], fields: [] }), /uuid/);
 });

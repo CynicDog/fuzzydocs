@@ -329,9 +329,9 @@ test("the README counts the dictionary's own terms and draws its tree", () => {
 
 test("a built-in dictionary kept with its references as one line: upgraded to sources, a list; one already upgraded kept", () => {
   const now = enterpriseDictionary("E", 1);
-  const old = { ...now, fields: now.fields.map((f) => (f.key === "reference" ? { key: "reference", name: "Reference", type: "string", role: "" } : f)), records: now.records.map((r) => (Array.isArray(r.values.reference) ? { ...r, values: { ...r.values, reference: r.values.reference.join("; ") } } : r)) };
+  const old = { ...now, kinds: [{ ...now.kinds[0], fields: now.kinds[0].fields.map((f) => (f.key === "reference" ? { key: "reference", name: "Reference", type: "string", role: "" } : f)) }], records: now.records.map((r) => (Array.isArray(r.values.reference) ? { ...r, values: { ...r.values, reference: r.values.reference.join("; ") } } : r)) };
   const up = upgradeEnterprise(old);
-  assert.deepEqual(up.fields.find((f) => f.key === "reference"), { key: "reference", name: "Sources", type: "array", role: "sources" });
+  assert.deepEqual(up.kinds[0].fields.find((f) => f.key === "reference"), { key: "reference", name: "Sources", type: "array", role: "sources" });
   assert.deepEqual(up.records, now.records);
   assert.equal(upgradeEnterprise(now), now);
   assert.deepEqual(dictionaryTerms(up).find((t) => t.name === "12-month Expected Credit Loss").sources, ["IFRS 9 Appendix A; paragraph 5.5.5"]);

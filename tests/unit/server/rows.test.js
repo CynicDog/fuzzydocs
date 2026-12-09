@@ -49,7 +49,7 @@ test("a shape of one's own: nested objects, a group's attributes, a list of obje
   d = putGroup(d, "l1", ["계약"], { owner: "상품팀", since: "2024-07-01" }, 9);
   d = { ...d, readme: "", dismissed: { 0: ["WP_AMT", "wp amt"] } };
   /* a list of objects, which the page's form does not make but a dictionary written by hand can hold */
-  d.fields.push({ key: "codes", name: "코드", type: "array", role: "", children: [{ key: "code", name: "코드", type: "string", role: "" }, { key: "n", name: "순번", type: "number", role: "" }] });
+  d.kinds[0].fields.push({ key: "codes", name: "코드", type: "array", role: "", children: [{ key: "code", name: "코드", type: "string", role: "" }, { key: "n", name: "순번", type: "number", role: "" }] });
   d.records[0].values.codes = [{ code: "A1", n: 1 }, { code: "B2" }, {}];
   const back = roundTrip(d);
   assert.deepStrictEqual(back, d);
@@ -62,11 +62,29 @@ test("a shape of one's own: nested objects, a group's attributes, a list of obje
 
 test("what cannot be kept is refused, not dropped: a nested list in a list of objects, a value of the wrong form", () => {
   /* (written by hand: the page's own shapes have no list of objects) */
-  const d = { ...newDictionary("x", { levels: [], termAt: -1, termLabel: "t", fields: [] }, 1), fields: [{ key: "l", name: "l", type: "array", role: "", children: [{ key: "inner", name: "i", type: "array", role: "" }] }] };
+  const x = newDictionary("x", { levels: [], termAt: -1, termLabel: "t", fields: [] }, 1);
+  const d = { ...x, kinds: [{ ...x.kinds[0], fields: [{ key: "l", name: "l", type: "array", role: "", children: [{ key: "inner", name: "i", type: "array", role: "" }] }] }] };
   assert.throws(() => dictionaryRows(d), /inside a list of objects/);
   const e = { ...newDictionary("y", { levels: [], termAt: -1, termLabel: "t", fields: [{ key: "n", name: "n", type: "number", role: "" }] }, 1) };
   e.records = [{ id: 0, path: [], name: "a", values: { n: [1] } }];
   assert.throws(() => dictionaryRows(e), (err) => err.status === 422);
+});
+
+test("kinds of entries, each on its level with fields of its own (keys alike in two kinds), and the fields' looks, come back as they went in", () => {
+  const level = (key, fields = []) => ({ key, name: key, type: "object", fields });
+  let d = newDictionary("E", { levels: [level("area"), level("subject")], kinds: [
+    { key: "term", name: "Term", at: 1, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "note", name: "Note", type: "string", role: "note", look: "quote", size: "large" }] },
+    { key: "code", name: "Code value", at: 0, fields: [{ key: "about", name: "Meaning", type: "string", role: "about", look: "muted" }] },
+    { key: "top", name: "Notice", at: -1, fields: [] },
+  ] }, 1);
+  d = putRecord(d, { kind: "term", path: ["A", "S"], name: "t", values: { about: "x", note: "y" } }, 2);
+  d = putRecord(d, { kind: "code", path: ["A"], name: "c", values: { about: "z" } }, 3);
+  d = putRecord(d, { kind: "top", path: [], name: "n", values: {} }, 4);
+  const rows = dictionaryRows(d);
+  assert.deepEqual(rows.kinds, [{ kind_no: 0, key: "term", name: "Term", level_no: 1 }, { kind_no: 1, key: "code", name: "Code value", level_no: 0 }, { kind_no: 2, key: "top", name: "Notice", level_no: null }]);
+  assert.deepEqual(rows.terms.map((t) => [t.name, t.kind_no]), [["t", 0], ["c", 1], ["n", 2]]);
+  assert.deepStrictEqual(roundTrip(d), d);
+  assert.throws(() => dictionaryRows({ ...d, kinds: [...d.kinds, { key: "term", name: "Again", at: 0, fields: [] }] }), /two kinds of entry/);
 });
 
 test("a date is kept as a date only when PostgreSQL keeps it as written", () => {

@@ -60,7 +60,7 @@ test("a dictionary through the API: put, read, a new shape cast, one refused wit
   assert.equal(cast.status, 200, JSON.stringify(cast.body));
   const now = (await call("GET", "/api/v1/dictionaries/" + d.id)).body;
   assert.equal(now.dictionary.records[0].values.limit, 100);
-  assert.equal(now.dictionary.fields[0].type, "number");
+  assert.equal(now.dictionary.kinds[0].fields[0].type, "number");
   /* a word in the field: going back to number from text keeps it, but to a boolean it cannot */
   const toBool = { ...shape, fields: [{ key: "limit", name: "한도", type: "boolean", role: "" }] };
   const refused = await call("PUT", `/api/v1/dictionaries/${d.id}/shape`, { shape: toBool, revision: now.revision });
