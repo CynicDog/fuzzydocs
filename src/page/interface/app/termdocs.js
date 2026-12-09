@@ -21,7 +21,8 @@ export function termDocs(app) {
   const by = new Map();
   for (const t of g.terms) {
     const docs = new Map();
-    for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
+    /* the dictionary's own documents (read beside the folder) left out: they name every term */
+    for (const n of termNames(t)) for (const r of c.exactMatches(n)) { if (c.docs[r.doc].dictionary) continue; if (!docs.has(r.doc)) docs.set(r.doc, new Set()); for (const w of r.terms) docs.get(r.doc).add(w); }
     by.set(t.id, docs);
   }
   made = { g, c, key, by };
