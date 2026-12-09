@@ -19,7 +19,8 @@ const setAi = async (page, kind, fields = {}) => {
   await page.click("#setbtn");
   await page.click(`#setbody button.choice[data-group="aikind"][data-v="${kind}"]`);
   for (const [k, v] of Object.entries(fields)) await page.fill(`#setbody [data-ai-field="${k}"]`, v);
-  await page.click("#setbody button[data-ai-apply]");
+  /* a server or an API by Apply; off and hand-off as chosen */
+  if (kind === "pc" || kind === "api") await page.click("#setbody button[data-ai-apply]");
   const state = await page.textContent("#setbody .aistate");
   await page.click("#setclose");
   return state;

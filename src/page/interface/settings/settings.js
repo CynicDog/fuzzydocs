@@ -30,7 +30,11 @@ export function mountSettings(app, values) {
         html += row("ai.keep", choicesHtml("aikeep", [{ value: "0", label: app.t("settings.ai.keep.session") }, { value: "1", label: app.t("settings.ai.keep.browser") }], d.keepKey ? "1" : "0", { label: app.t("settings.ai.keep") }));
       }
     }
-    html += `<div class="dlgrow"><span class="lbl"></span><button type="button" class="primary" data-ai-apply="1">${esc(app.t("settings.ai.apply"))}</button><span class="dlgwhy aistate">${esc(app.ai.kind === "off" ? app.t("ai.state.off") : app.t("ai.state.on", { where: app.ai.label }))}</span></div>`;
+    /* a server or an API is turned on by Apply, once its fields are filled; off and hand-off are on as chosen */
+    const state = app.ai.kind === "off" ? app.t("ai.state.off") : app.t("ai.state.on", { where: app.ai.label });
+    html += d.kind === "pc" || d.kind === "api"
+      ? `<div class="dlgrow"><span class="lbl"></span><button type="button" class="primary" data-ai-apply="1">${esc(app.t("settings.ai.apply"))}</button><span class="aistate">${esc(state)}</span></div>`
+      : `<div class="dlgrow"><span class="lbl"></span><span class="aistate">${esc(state)}</span></div>`;
     return html;
   };
   /* the company's registry files: IT meta, standard words, schema, sensitive (after metchurial); how strictly columns match */
@@ -38,7 +42,7 @@ export function mountSettings(app, values) {
   const registryHtml = () => {
     const r = app.privacy.registry, file = (kind) => {
       const f = r.files[kind];
-      return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : `<span class="regfile">—</span>`}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button>${f ? "" : `<button type="button" data-reg-builtin="${kind}" title="${esc(app.t("registry.builtin.why"))}">${esc(app.t("registry.builtin"))}</button>`}<span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
+      return `<div class="dlgrow"><span class="lbl">${esc(app.t("registry." + kind))}</span>${f ? `<span class="regfile"><b>${esc(f.name)}</b> · ${esc(app.t("registry.entries", { n: f.entries.toLocaleString(app.lang) }))}</span><button type="button" data-reg-clear="${kind}">${esc(app.t("registry.clear"))}</button>` : ""}<button type="button" data-reg-open="${kind}">${esc(app.t(f ? "registry.replace" : "registry.open"))}</button>${f ? "" : `<button type="button" data-reg-builtin="${kind}" title="${esc(app.t("registry.builtin.why"))}">${esc(app.t("registry.builtin"))}</button>`}<span class="dlgwhy">${esc(app.t("registry." + kind + ".why"))}</span></div>`;
     };
     return file("schema") + file("sensitive") +
       row("matching", choicesHtml("strict", [{ value: "0", label: app.t("registry.loose") }, { value: "1", label: app.t("registry.strict") }], r.strict ? "1" : "0", { label: app.t("settings.matching") }), r.strict ? "registry.strict.why" : "registry.loose.why") +
@@ -50,7 +54,7 @@ export function mountSettings(app, values) {
   const modelHtml = () => {
     const m = app.model, n = (v) => Number(v).toLocaleString(app.lang);
     const state = m.state === "ready" ? app.t("model.ready", { name: m.name, dims: m.dims, done: n(m.done), total: n(m.total) }) : m.state === "loading" ? app.t("model.loading", { name: m.name }) : m.state === "error" ? app.t("model.error", { why: m.error }) : app.t("model.none");
-    return `<div class="dlgrow"><span class="lbl">${esc(app.t("model.file"))}</span><span class="modelstate">${esc(state)}</span><button type="button" data-model-open="1">${esc(app.t(m.state === "ready" ? "model.replace" : "model.open"))}</button>${m.state === "ready" && !m.compact ? `<button type="button" data-model-compact="1">${esc(app.t("model.compact"))}</button>` : ""}<span class="dlgwhy">${esc(app.t("model.why"))}</span></div>` +
+    return `<div class="dlgrow"><span class="lbl">${esc(app.t("model.file"))}</span><span class="modelstate">${esc(state)}</span><button type="button" data-model-open="1">${esc(app.t(m.state === "ready" ? "model.replace" : "model.open"))}</button>${m.state === "ready" && !m.compact ? `<button type="button" data-model-compact="1">${esc(app.t("model.compact"))}</button>` : ""}</div>` +
       (m.state === "ready" ? row("modelOn", choicesHtml("modelon", [{ value: "1", label: app.t("settings.on") }, { value: "0", label: app.t("settings.off") }], m.on ? "1" : "0", { label: app.t("settings.modelOn") }), "model.on.why") : "") +
       `<input type="file" data-model-file webkitdirectory multiple hidden>`;
   };
@@ -95,18 +99,19 @@ export function mountSettings(app, values) {
     values[name] = value;
     app.actions.set(name, value);
   };
+  /* the AI draft turned on: its fields read, the section drawn again with what came of it */
+  const applyAi = () => {
+    const d = aiNow();
+    for (const el of body.querySelectorAll("[data-ai-field]")) d[el.dataset.aiField] = el.value.trim();
+    const why = app.actions.setAi({ kind: d.kind, api: d.api || "openai", base: d.base, model: d.model, embedModel: d.embedModel || "", keepKey: !!d.keepKey }, d.key);
+    aiDraft = null;
+    body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
+    if (why) body.querySelector(".aistate").textContent = why;
+  };
   /* a choice: its value kept, then every button of its group marked by the value kept (the settings may have been
      drawn again meanwhile, in another language) */
   body.addEventListener("click", (e) => {
-    if (e.target.closest("button[data-ai-apply]")) {
-      const d = aiNow();
-      for (const el of body.querySelectorAll("[data-ai-field]")) d[el.dataset.aiField] = el.value.trim();
-      const why = app.actions.setAi({ kind: d.kind, api: d.api || "openai", base: d.base, model: d.model, embedModel: d.embedModel || "", keepKey: !!d.keepKey }, d.key);
-      aiDraft = null;
-      body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
-      if (why) body.querySelector(".aistate").textContent = why;
-      return;
-    }
+    if (e.target.closest("button[data-ai-apply]")) { applyAi(); return; }
     const ro = e.target.closest("button[data-reg-open]"), rc = e.target.closest("button[data-reg-clear]");
     if (ro) { registryKind = ro.dataset.regOpen; body.querySelector("input[data-reg-file]").click(); return; }
     if (rc) { app.actions.clearRegistry(rc.dataset.regClear).then(() => { registryProblem = ""; render(); }); return; }
@@ -127,7 +132,8 @@ export function mountSettings(app, values) {
       if (name === "aikind") d.kind = v;
       else if (name === "aiapi") { d.api = v; d.base = ""; d.model = ""; }
       else d.keepKey = v === "1";
-      body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
+      if (name === "aikind" && (v === "off" || v === "handoff")) applyAi();
+      else body.querySelector(".aiset").innerHTML = `<legend>AI</legend>${aiHtml()}`;
       return;
     }
     if (name === "strict") { app.actions.setPrivacy({ strict: v === "1" }); render(); return; }
