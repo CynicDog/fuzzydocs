@@ -144,7 +144,7 @@ dictionary's documents draw every field from it, in the shape's order and under 
 (`src/page/interface/terms/fields.js`). Fields quoted one after another make one quote, titled by the first, in the
 theme's colour (an example with its translations). A field without a look is shown by its role (a formula as a code
 block, sources as a list, synonyms as chips), else by its type (a list as chips, a number fixed-width). The
-language dictionaries come with theirs: the example and its translations quoted, the forms as chips, the gender
+language dictionaries come with theirs: the example and its translations as plain text, the forms as chips, the gender
 small and fixed-width, the note muted, the rank left off.
 
 **A group's page.** A group whose level has fields of its own (a subject area given a definition in 설정) is

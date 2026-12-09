@@ -77,7 +77,7 @@ test("a language dictionary's words as documents: one a band › part of speech,
   const all = docs.map((d) => d.text).join("\n");
   for (const t of terms.slice(0, 200)) {
     assert.ok(all.includes(`## ${t.name}`), t.name);
-    assert.ok(all.includes(`> ${t.extra.Example}`), `${t.name}: its example`);
+    assert.ok(all.split("\n").includes(t.extra.Example), `${t.name}: its example, a line of its own`);
   }
   /* no label on every word for the graph to take as what they are about */
   assert.ok(!docs.some((d) => d.text.split("\n").filter((l) => /^(Plural|Forms): /.test(l) || / · (Plural|Forms): /.test(l)).length > 2));

@@ -362,7 +362,9 @@ export const tests = [
     assert.match(await page.textContent("#termsview .trand-at"), /^1 of 3,000$/);
     const word = await page.textContent("#termsview .trand-word");
     assert.match(await page.textContent("#termsview .trand-ko"), /[가-힣]/);
-    assert.ok(await page.isVisible("#termsview .tlk-quote"));
+    /* its example plain text under its name, not a quote */
+    assert.ok(await page.isVisible('#termsview .tlk-row:has(.tlk-k:text-is("Example"))'));
+    assert.equal(await page.locator("#termsview .tlk-quote").count(), 0);
     const [cardW, hostW] = await page.evaluate(() => [document.querySelector("#termsview .trand-card").getBoundingClientRect().width, document.querySelector("#termsview .trand-host").getBoundingClientRect().width]);
     assert.ok(cardW >= hostW - 2, `the card ${cardW} fills ${hostW}`);
     await page.keyboard.press("ArrowRight");

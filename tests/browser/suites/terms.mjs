@@ -363,6 +363,26 @@ export const tests = [
     const p2 = await probe();
     assert.ok(Math.abs(p2.cam.yaw - p1.cam.yaw) > 0.5 && Math.abs(p2.cam.pitch - p1.cam.pitch) > 0.1, "turned on both axes");
     assert.deepEqual([p2.cam.tx, p2.cam.ty, p2.cam.tz], [p1.cam.tx, p1.cam.ty, p1.cam.tz]);
+    /* Shift and a drag move the picture, not turn it */
+    await page.keyboard.down("Shift");
+    await page.mouse.move(box.x + 40, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 140, box.y + 110, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    const p3 = await probe();
+    assert.ok(Math.abs(p3.cam.yaw - p2.cam.yaw) < 1e-9 && Math.abs(p3.cam.panX - p2.cam.panX) > 40, `Shift and a drag move, not turn: ${JSON.stringify([p2.cam, p3.cam])}`);
+    /* Shift pressed once the drag has begun: from then on it moves */
+    await page.mouse.move(box.x + 40, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 50, box.y + 64, { steps: 2 });
+    const p4 = await probe();
+    await page.keyboard.down("Shift");
+    await page.mouse.move(box.x + 150, box.y + 114, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up("Shift");
+    const p5 = await probe();
+    assert.ok(Math.abs(p5.cam.yaw - p4.cam.yaw) < 1e-9 && Math.abs(p5.cam.panX - p4.cam.panX) > 40, "Shift pressed mid-drag moves");
     /* a word found */
     await page.fill("#termsview .mmfind input", "수입보험료");
     await page.press("#termsview .mmfind input", "Enter");
@@ -561,7 +581,9 @@ export const tests = [
     assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.every((t) => t.path.length === 2 && /–/.test(t.path[0]))), "every word in its band");
     await page.click('#termsview button[data-tab="random"]');
     assert.ok((await page.locator("#termsview .tlk-k").allTextContents()).includes("Rank"));
-    assert.ok(await page.isVisible("#termsview .tlk-quote p.tlk-qfirst.tlk-small"));
+    /* the example plain text, as it comes, made small */
+    assert.ok(await page.isVisible('#termsview .tlk-row.tlk-small:has(.tlk-k:text-is("Example"))'));
+    assert.equal(await page.locator("#termsview .tlk-quote").count(), 0, "no quote by default");
     assert.deepEqual(errors, []);
     await context.close();
   }],

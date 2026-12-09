@@ -30,7 +30,7 @@ export const PARTS_OF_SPEECH = ["noun", "verb", "adjective", "adverb", "pronoun"
 const POS_NAME = { noun: "Noun", verb: "Verb", adjective: "Adjective", adverb: "Adverb", pronoun: "Pronoun", determiner: "Determiner", preposition: "Preposition", conjunction: "Conjunction", numeral: "Numeral", interjection: "Interjection" };
 
 /** A language dictionary's shape: frequency band › part of speech, the word under it; each field with how a card shows
- * it (the example and its translations as one quote, the forms as chips, the rank left off), all changed in 설정. */
+ * it (the example and its translations as plain text, the forms as chips, the rank left off), all changed in 설정. */
 export const LANGUAGE_SHAPE = {
   levels: [{ key: "band", name: "Frequency band", type: "object", fields: [] }, { key: "pos", name: "Part of speech", type: "object", fields: [] }],
   top: [],
@@ -43,9 +43,9 @@ export const LANGUAGE_SHAPE = {
     { key: "rank", name: "Rank", type: "number", role: "", look: "hidden" },
     { key: "gender", name: "Gender", type: "string", role: "", look: "code", size: "small" },
     { key: "plural", name: "Plural", type: "string", role: "", look: "plain" },
-    { key: "example", name: "Example", type: "string", role: "", look: "quote", size: "large" },
-    { key: "exampleEn", name: "Example in English", type: "string", role: "", look: "quote" },
-    { key: "exampleKo", name: "Example in Korean", type: "string", role: "", look: "quote" },
+    { key: "example", name: "Example", type: "string", role: "", look: "plain" },
+    { key: "exampleEn", name: "Example in English", type: "string", role: "", look: "plain" },
+    { key: "exampleKo", name: "Example in Korean", type: "string", role: "", look: "plain" },
     { key: "note", name: "Note", type: "string", role: "note", look: "muted", size: "small" },
   ],
 };
