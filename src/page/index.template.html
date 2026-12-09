@@ -1260,6 +1260,13 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 #termsview .tterm .n{grid-column:3;margin-left:0;text-align:right}
 #termsview .tterm .tstdtag,#sideterms .tsstd{justify-self:start;max-width:100%;box-sizing:border-box;margin:0;padding:0 5px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--dim);font:10.5px/16px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #termsview .tterm .tstdtag{grid-column:2}
+/* a term's name before its standard column's chip: the row a flex whose chip gives way first (shrinking a thousand
+   times faster), down to nothing, before the name is cut; with room, the chips in one column at --tstdw */
+#termsview .tterm{display:flex}
+#termsview .tterm .tlabel{flex:1 1 auto;min-width:0}
+#termsview .tterm .tstdtag{flex:0 1000 var(--tstdw,112px);min-width:0;padding:0;border:0;border-radius:0;overflow:hidden;text-overflow:clip}
+#termsview .tterm .tstdtag>span{display:inline-block;max-width:100%;box-sizing:border-box;padding:0 5px;border:1px solid var(--line);border-radius:4px;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+#termsview .tterm .n{flex:none;width:2.6em}
 #sideterms .tsrow{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) var(--tsstdw,76px) 30px 28px;column-gap:6px}
 #sideterms .tschev{grid-column:1}
 #sideterms .tsname{grid-column:2}

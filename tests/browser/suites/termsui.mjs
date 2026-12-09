@@ -89,10 +89,17 @@ export const tests = [
     /* a dictionary of this size opens at its subjects: three opened, whose terms have standard columns */
     for (const subject of ["Party and role", "Person", "Claim"]) await page.locator("#termsview .ttree .tcat").filter({ hasText: new RegExp(`^.${subject}$`) }).locator(".tchev").click();
     /* the standard columns in the index: neutral chips, one column */
-    const tags = await page.$$eval("#termsview .ttree .tstdtag", (els) => els.slice(0, 30).map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: Math.round(r.left), border: s.borderTopStyle, bg: s.backgroundColor }; }));
+    const tags = await page.$$eval("#termsview .ttree .tstdtag > span", (els) => els.slice(0, 30).map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e), box = e.parentElement.getBoundingClientRect(), name = e.closest(".tterm").querySelector(".tlabel"); return { x: Math.round(r.left), room: Math.round(box.width) >= Math.round(parseFloat(getComputedStyle(e.closest("#termsview")).getPropertyValue("--tstdw")) || 112) - 1, fits: name.scrollWidth <= name.clientWidth + 1, border: s.borderTopStyle, bg: s.backgroundColor }; }));
     assert.ok(tags.length > 3, "standard columns shown");
-    assert.equal(new Set(tags.map((t) => t.x)).size, 1, "every chip starts at the same x");
+    /* a chip with its room starts where the others do; a name too long for the row pushes its own chip along */
+    assert.equal(new Set(tags.filter((t) => t.room).map((t) => t.x)).size, 1, "every chip with its room starts at the same x");
+    assert.ok(tags.every((t) => t.room || t.fits), "a chip gives way only to a name");
     assert.ok(tags.every((t) => t.border === "solid" && (t.bg === "rgba(0, 0, 0, 0)" || t.bg === "transparent")), "bordered, uncoloured");
+    /* the index narrowed: a term's name is cut only once its chip has given way */
+    await page.evaluate(() => document.querySelector("#termsview").style.setProperty("--tindexw", "240px"));
+    const cut = await page.$$eval("#termsview .ttree .tterm:has(.tstdtag)", (rows) => rows.slice(0, 30).filter((r) => { const l = r.querySelector(".tlabel"), c = r.querySelector(".tstdtag"); return l.scrollWidth > l.clientWidth + 1 && c.getBoundingClientRect().width > 1; }).map((r) => r.textContent));
+    assert.deepEqual(cut, [], "no name cut while its chip still shows");
+    await page.evaluate(() => document.querySelector("#termsview").style.removeProperty("--tindexw"));
     /* a term opened from elsewhere, deep in a closed subject: its groups opened, its row in the index's view, lit */
     await page.click('#termsview button[data-tree="shut"]');
     const deep = await page.evaluate(() => { const ts = FUZZYDOCS.app.state.glossary.terms; return ts[ts.length - 5].id; });
