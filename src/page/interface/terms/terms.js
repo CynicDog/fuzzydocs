@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 용어/단어 (Voca): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
+// 단어 / 용어 (Voca): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
 // Three columns: the menus, the picked dictionary's index, and the page. The first two are sized by their grips and
 // folded to a rail, each remembered (./blades.js).
@@ -64,6 +64,8 @@ export function mountTerms(app, store, dicts) {
     `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
+  /* the tools above the tree cast a shadow once the tree is scrolled, so its rows pass under them, not cut off */
+  tree.addEventListener("scroll", () => indexEl.querySelector(".ttools").classList.toggle("scrolled", tree.scrollTop > 0), { passive: true });
   /** @type {any[]} */
   let list = [];
   /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
