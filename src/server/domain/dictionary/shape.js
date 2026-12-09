@@ -4,7 +4,7 @@
 // where nothing is lost, and every value that cannot be is listed instead (the API answers 409 with them, and nothing
 // is written). The page itself reshapes in the browser and saves the whole dictionary; this is for the API's callers.
 
-import { reshape } from "../../../page/domain/glossary/index.js";
+import { entryFields, reshape, shapeOf, upgrade } from "../../../page/domain/glossary/index.js";
 import { isIsoDate } from "./rows.js";
 
 const NUMBER = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
@@ -60,17 +60,20 @@ function castAll(values, fields, next, where, rejected) {
 /**
  * The dictionary in its new shape, or the values that stop it.
  * @param {any} dict
- * @param {{ levels: any[], top?: any[], termAt?: number, termLabel: string, fields: any[] }} shape
+ * @param {import("../../../page/domain/glossary/dictionary.js").ShapeIn} shape its kinds, or (as earlier) its one term
  * @returns {{ dict: any, rejected: { record?: number, term?: string, level?: string, at?: string[], field: string, from: string, to: string, value: any }[] }}
  */
 export function reshapeStrict(dict, shape, now = Date.now()) {
-  const rejected = [];
-  const records = dict.records.map((r) => ({ ...r, values: castAll(r.values, dict.fields, shape.fields, { record: r.id, term: r.name }, rejected) }));
-  const levelsByKey = new Map((shape.levels || []).map((l) => [l.key, l]));
+  dict = upgrade(dict);
+  const next = shapeOf(shape), rejected = [];
+  /* an entry's values cast to its kind's fields in the new shape (a kind taken away takes its entries: nothing cast) */
+  const nextKind = new Map(next.kinds.map((k) => [k.key, k]));
+  const records = dict.records.map((r) => ({ ...r, values: castAll(r.values, entryFields(dict, r), (nextKind.get(r.kind) || { fields: [] }).fields, { record: r.id, term: r.name }, rejected) }));
+  const levelsByKey = new Map(next.levels.map((l) => [l.key, l]));
   const groups = dict.groups.map((g) => {
     const old = dict.levels.find((l) => l.key === g.level), next = levelsByKey.get(g.level);
     return next && old ? { ...g, values: castAll(g.values, old.fields, next.fields, { level: g.level, at: g.at }, rejected) } : g;
   });
   if (rejected.length) return { dict, rejected };
-  return { dict: reshape({ ...dict, records, groups }, shape, now), rejected };
+  return { dict: reshape({ ...dict, records, groups }, next, now), rejected };
 }

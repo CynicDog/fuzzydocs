@@ -73,11 +73,16 @@ export function makeUpHtml(app, d, terms, o) {
   return html ? `<div class="tuse">${html}</div>` : "";
 }
 
-/** The term's fields (the IT meta's left out), each with how many of `terms` have a value in it, in the shape's order. */
+/** Each kind's fields (the IT meta's left out), each with how many of `terms` of the kind have a value in it, in the
+    shape's order; with more than one kind, a field named with its kind's name. */
 function filledRows(d, terms) {
   const records = new Map(d.records.map((r) => [r.id, r]));
   const has = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
-  return (d.fields || []).filter((x) => x.role !== "type" && x.role !== "sensitive").map((x) => [x.name, terms.reduce((k, t) => { const r = records.get(t.record); return k + (r && has(r.values[x.key]) ? 1 : 0); }, 0)]).filter(([, k]) => k > 0);
+  const kinds = d.kinds || [];
+  return kinds.flatMap((kind) => kind.fields.filter((x) => x.role !== "type" && x.role !== "sensitive").map((x) => [kinds.length > 1 ? `${kind.name} · ${x.name}` : x.name, terms.reduce((k, t) => {
+    const r = records.get(t.record);
+    return k + (r && r.kind === kind.key && has(r.values[x.key]) ? 1 : 0);
+  }, 0)])).filter(([, k]) => k > 0);
 }
 
 /**

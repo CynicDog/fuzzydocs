@@ -134,7 +134,9 @@ The words were chosen, ranked and written for this page, under its licence (Apac
  * @param {any} d
  */
 export function upgradeLanguage(d) {
-  if (!d || !d.language || !Array.isArray(d.fields) || d.fields.some((f) => f.look)) return d;
+  const word = d && d.language && Array.isArray(d.kinds) ? d.kinds[0] : null;
+  if (!word || word.fields.some((f) => f.look)) return d;
   const byKey = new Map(LANGUAGE_SHAPE.fields.map((f) => [f.key, f]));
-  return { ...d, fields: d.fields.map((f) => { const s = byKey.get(f.key); return s && s.look ? { ...f, look: s.look, ...(s.size ? { size: s.size } : {}) } : f; }) };
+  const fields = word.fields.map((f) => { const s = byKey.get(f.key); return s && s.look ? { ...f, look: s.look, ...(s.size ? { size: s.size } : {}) } : f; });
+  return { ...d, kinds: d.kinds.map((k) => (k === word ? { ...k, fields } : k)) };
 }

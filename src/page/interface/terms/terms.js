@@ -24,7 +24,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, entryFields, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -231,6 +231,12 @@ export function mountTerms(app, store, dicts) {
     const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}"><span>${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span></span>` : ""; };
     /* the levels, for which groups have fields of their own (and so a page) */
     const layers = dictOf(current) ? termLevels(dictOf(current)) : [];
+    /* with more than one kind of entry, each row says its kind */
+    const kinds = dictOf(current) ? dictOf(current).kinds : [], kindTag = (t) => {
+      if (kinds.length < 2) return "";
+      const k = kinds.find((x) => x.key === t.kind);
+      return k ? `<span class="tkindtag">${esc(k.name)}</span>` : "";
+    };
     let last = [];
     for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000")))) {
       const path = key ? key.split("\u0000") : [];
@@ -244,7 +250,7 @@ export function mountTerms(app, store, dicts) {
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
       for (const t of terms) {
         const n = colCount(t);
-        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tlabel"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}</span>${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
+        html.push(`<div class="tterm${n || !app.corpus ? "" : " unused"}" role="treeitem" tabindex="0" aria-level="${path.length + 1}" aria-selected="${t.id === picked}" data-term="${t.id}" style="padding-left:${24 + path.length * 14}px"><span class="tlabel"><span class="tname">${esc(t.name)}</span>${t.korean && t.korean !== t.name ? `<span class="tko">${esc(t.korean)}</span>` : ""}${kindTag(t)}</span>${tag(t)}${app.corpus ? `<span class="n">${n}</span>` : ""}</div>`);
       }
     }
     tree.innerHTML = html.join("") || `<p class="tnone">${esc(app.t("terms.noneFound"))}</p>`;
@@ -279,14 +285,14 @@ export function mountTerms(app, store, dicts) {
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
-  /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
-  const roleFieldOf = (d, role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null) || { role, type: ROLE_TYPE[role] };
+  /* a role's field of a term's kind, for how its shape shows it (fields.js); one the kind has not, as its role shows it */
+  const roleFieldOf = (d, role, t) => (d && d.kinds ? entryFields(d, t).find((f) => f.role === role) : null) || { role, type: ROLE_TYPE[role] };
   /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there;
      each as its field's look shows it (a list, unless the shape says otherwise) */
   const sourcesRow = (t, d) => {
     const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs]) => xs.length);
     if (!sets.length) return "";
-    const list = (xs, role) => pageValueHtml(roleFieldOf(d, role), xs);
+    const list = (xs, role) => pageValueHtml(roleFieldOf(d, role, t), xs);
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs, role]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs, role)}</div>`).join("") : list(sets[0][1], sets[0][2])}</dd>`;
   };
   const renderOverview = () => {
@@ -358,7 +364,7 @@ export function mountTerms(app, store, dicts) {
      definition and note, then the English; otherwise the English, then the Korean. Each as its field's look shows it
      (a note set to be a quote, as a quote) */
   const definitionRows = (t, d) => {
-    const row = (label, role, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role), v)}</dd>` : "");
+    const row = (label, role, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role, t), v)}</dd>` : "");
     const ko = app.lang === "ko", both = !!(t.aboutKo || t.noteKo);
     const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", "about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", "note", t.note);
     const korean = row("terms.f.aboutKo", "aboutKo", t.aboutKo) + row("terms.f.noteKo", "noteKo", t.noteKo);
@@ -386,16 +392,18 @@ export function mountTerms(app, store, dicts) {
       moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
   };
   const renderTerm = (t, d) => {
-    const roleField = (role) => roleFieldOf(d, role);
+    const roleField = (role) => roleFieldOf(d, role, t);
     const kind = typeKind(t.type);
     /* a language's word is no column of the company's: no data type, formula, personal-data row or standard column
        saying it lacks them */
     const it = !d.language;
     const typeRow = t.type || it;
-    let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
+    /* a role's row, empty, only when the entry's kind has the field: a code value with no synonyms has no row saying so */
+    const hasRole = (role) => entryFields(d, t).some((f) => f.role === role);
+    let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}${d.kinds.length > 1 ? `<span class="tkindtag">${esc(entryKind(d, t).name)}</span>` : ""}</h2>` +
       `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
-      `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` +
-      (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
+      (t.synonyms.length || hasRole("synonyms") ? `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` : "") +
+      (t.formula || (it && hasRole("formula")) ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
       definitionRows(t, d) +
       /* the dictionary's own fields (a reference, an owner's note...) and those of the roles with no row of their own
          (the owner), under their names, as its shape shows them */
@@ -487,7 +495,7 @@ export function mountTerms(app, store, dicts) {
   /* the form as the folder writes it: at its first place, else as found */
   const writtenOf = (m) => (m.places.find((p) => p.written) || {}).written || (m.places.find((p) => p.header) || {}).header || m.form;
   const inferredHtml = (t, items) => {
-    const n = items.reduce((k, m) => k + m.places.length, 0), d = dictOf(current), canAdd = !!(d && d.fields.some((f) => f.role === "synonyms"));
+    const n = items.reduce((k, m) => k + m.places.length, 0), d = dictOf(current), canAdd = !!(d && entryFields(d, t).some((f) => f.role === "synonyms"));
     const undo = inferredUndo && inferredUndo.term === t.id ? `<div class="tinf-undo" role="status"><span>${esc(inferredUndo.text)}</span><button type="button" data-inf-undo>${esc(app.t("inferred.undo"))}</button></div>` : "";
     const forms = items.map((m) => {
       const w = writtenOf(m), p = Math.round(m.confidence * 100);
@@ -503,7 +511,7 @@ export function mountTerms(app, store, dicts) {
   /* a form confirmed: added to the term's synonyms in the dictionary in view, which is put in use again, so the form
      is an exact name from then on; a form dismissed: kept with the dictionary, never put forward for the term again */
   const confirmInferred = (t, form) => {
-    const d = dictOf(current), f = d && d.fields.find((x) => x.role === "synonyms"), r = d && d.records.find((x) => x.id === t.record);
+    const d = dictOf(current), f = d && entryFields(d, t).find((x) => x.role === "synonyms"), r = d && d.records.find((x) => x.id === t.record);
     if (!f || !r) return;
     const was = Array.isArray(r.values[f.key]) ? r.values[f.key] : [];
     const next = putRecord(d, { ...r, values: { ...r.values, [f.key]: [...was, form] } });
@@ -552,7 +560,7 @@ export function mountTerms(app, store, dicts) {
       `<p class="thint">${esc(app.t("dict.start." + start + ".why", { n: WORD_LANGUAGES[start] ? WORD_LANGUAGES[start].words.length.toLocaleString(app.lang) : ENTERPRISE_COUNT, areas: ENTERPRISE_TERMS.length }))}</p>${problem ? `<p class="problem">${esc(problem)}</p>` : ""}<div class="tshape-host"></div></div>`;
     const shapeHost = main.querySelector(".tshape-host");
     if (start === "default" || start === "empty") {
-      const shape = start === "default" ? defaultShape() : { levels: [], top: [], termAt: -2, termLabel: "용어", fields: [] };
+      const shape = start === "default" ? defaultShape() : { levels: [], top: [], kinds: [] };
       newShape = mountShapeEditor(shapeHost, app, shape, { hideSave: true, name: () => main.querySelector(".tname-in")?.value || app.t("dict.untitled"), saveLabel: app.t("dict.create"), onSave: (s) => add(newDictionary(main.querySelector(".tname-in").value || app.t("dict.untitled"), s)), onCancel: list.length ? () => { current = list[list.length - 1].id; render(); } : undefined });
     } else if (start === "file") {
       shapeHost.innerHTML = `<button type="button" class="primary" data-act="open">${esc(app.t("terms.open"))}</button><p class="thint">${esc(app.t("terms.empty.shapes"))}</p>`;

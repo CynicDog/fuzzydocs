@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // A dictionary as the page keeps it (src/page/domain/glossary/dictionary.js), as the repository's rows, and back:
-// - **the shape as rows**: its levels, and its fields (the top's, each level's, the term's), an object field's or an
-//   array of objects' fields under it (`parent`), in their order (`position`);
-// - **the instances**: an item for each group of the levels' tree (대분류 › 중분류 › …) and each term, the groups by
-//   their parent and name, a term under the group of the level it is on;
+// - **the shape as rows**: its levels, its kinds of entries (each named, on a level or the top), and its fields (the
+//   top's, each level's, each kind's), an object field's or an array of objects' fields under it (`parent`), in their
+//   order (`position`), each with how the page shows it (`look`, `size`);
+// - **the instances**: an item for each group of the levels' tree (대분류 › 중분류 › …) and each entry, the groups by
+//   their parent and name, an entry of its kind under the group of the level its kind is on;
 // - **the values**, a row each in the table of its primitive type (text, number, boolean, date), keyed by its item,
 //   its field and `ord` (an array's element, 0 for a single value). An object, or an array, is a row of its own
 //   (`composite`: that it is there, and an array's length), its values under it. A value that is not of its field's
@@ -44,22 +45,29 @@ function tableOf(v, type) {
 
 /**
  * The rows of a dictionary.
- * @param {any} dict a dictionary of version 3, as the page keeps it
+ * @param {any} dict a dictionary of version 4, as the page keeps it
  */
 export function dictionaryRows(dict) {
   if (!dict || typeof dict !== "object") throw new ShapeError("no dictionary");
-  if (dict.version !== 3) throw new ShapeError("a dictionary of version 3 is kept; this one is version " + dict.version);
+  if (dict.version !== 4) throw new ShapeError("a dictionary of version 4 is kept; this one is version " + dict.version);
   if (typeof dict.id !== "string" || !dict.id) throw new ShapeError("a dictionary has an id");
-  const out = { dictionary: null, levels: [], fields: [], items: [], groups: [], terms: [], text: [], number: [], boolean: [], date: [], composite: [], dismissed: [] };
+  const out = { dictionary: null, levels: [], kinds: [], fields: [], items: [], groups: [], terms: [], text: [], number: [], boolean: [], date: [], composite: [], dismissed: [] };
   const levels = dict.levels || [];
   out.dictionary = {
-    page_key: dict.id, name: String(dict.name ?? ""), term_label: String(dict.termLabel ?? ""), term_at: Number.isInteger(dict.termAt) ? dict.termAt : levels.length - 1,
+    page_key: dict.id, name: String(dict.name ?? ""),
     readme: typeof dict.readme === "string" ? dict.readme : null, created_ms: Number(dict.created) || 0, changed_ms: Number(dict.changed) || 0,
   };
+  const kinds = Array.isArray(dict.kinds) ? dict.kinds : [];
+  kinds.forEach((k, i) => {
+    if (!k || typeof k.key !== "string" || !k.key) throw new ShapeError("a kind of entry has a key");
+    if (kinds.findIndex((x) => x.key === k.key) !== i) throw new ShapeError(`two kinds of entry have the key ${k.key}`);
+    if (!Number.isInteger(k.at) || k.at < -1 || k.at >= levels.length) throw new ShapeError(`the kind ${k.key} is on no level there is`);
+    out.kinds.push({ kind_no: i, key: k.key, name: String(k.name ?? ""), level_no: k.at < 0 ? null : k.at });
+  });
 
   /* the fields, depth first, each under its parent */
   let fieldNo = 0;
-  const addFields = (list, owner, levelNo, parent, inArray) => {
+  const addFields = (list, owner, levelNo, parent, inArray, kindNo = null) => {
     const byKey = new Map();
     (list || []).forEach((f, position) => {
       if (!f || typeof f.key !== "string" || !f.key) throw new ShapeError("a field has a key");
@@ -69,14 +77,14 @@ export function dictionaryRows(dict) {
       if (f.role && !FIELD_ROLES.includes(f.role)) throw new ShapeError(`the field ${f.key} has the role ${f.role}, not one of ${FIELD_ROLES.join(", ")}`);
       const kids = Array.isArray(f.children) && f.children.length ? f.children : null;
       if (f.type === "array" && inArray) throw new ShapeError(`the list ${f.key} is inside a list of objects: one level of lists is kept`);
-      const row = { local: fieldNo++, owner_kind: owner, level_no: levelNo, parent, key: f.key, name: String(f.name ?? ""), type: f.type, item_type: f.type === "array" ? (kids ? "object" : "string") : null, role: f.role ? String(f.role) : null, position, field: f, children: null };
+      const row = { local: fieldNo++, owner_kind: owner, level_no: levelNo, kind_no: kindNo, parent, key: f.key, name: String(f.name ?? ""), type: f.type, item_type: f.type === "array" ? (kids ? "object" : "string") : null, role: f.role ? String(f.role) : null, look: f.look ? String(f.look) : null, size: f.size ? String(f.size) : null, position, field: f, children: null };
       out.fields.push(row);
       byKey.set(f.key, row);
-      if (kids && (f.type === "object" || f.type === "array")) row.children = addFields(kids, owner, levelNo, row.local, inArray || f.type === "array");
+      if (kids && (f.type === "object" || f.type === "array")) row.children = addFields(kids, owner, levelNo, row.local, inArray || f.type === "array", kindNo);
     });
     return byKey;
   };
-  const termFields = addFields(dict.fields, "term", null, null, false);
+  const kindFields = new Map(kinds.map((k, i) => [k.key, addFields(k.fields, "term", null, null, false, i)]));
   const levelFields = levels.map((l, i) => {
     if (!l || typeof l.key !== "string" || !l.key) throw new ShapeError("a level has a key");
     out.levels.push({ level_no: i, key: l.key, name: String(l.name ?? ""), form: l.type === "array" ? "array" : "object" });
@@ -139,15 +147,18 @@ export function dictionaryRows(dict) {
     }
     return parent === null ? null : nodes.get(JSON.stringify(at));
   };
-  const depth = out.dictionary.term_at + 1;
   (dict.records || []).forEach((r, position) => {
+    const kindNo = Math.max(0, kinds.findIndex((k) => k.key === r.kind));
+    const kind = kinds[kindNo];
+    if (!kind) throw new ShapeError("an entry where the dictionary has no kind of entry");
+    const depth = kind.at + 1;
     const path = (r.path || []).slice(0, depth).map((x) => String(x ?? ""));
     while (path.length < depth) path.push("");
     const g = groupAt(path);
     const item = itemNo++;
     out.items.push({ local: item, kind: "term" });
-    out.terms.push({ item, group: g ? g.item : null, record_no: r.id, name: String(r.name ?? ""), position });
-    putValues(item, termFields, r.values);
+    out.terms.push({ item, group: g ? g.item : null, kind_no: kindNo, record_no: r.id, name: String(r.name ?? ""), position });
+    putValues(item, kindFields.get(kind.key), r.values);
   });
   (dict.groups || []).forEach((g, position) => {
     const lv = levels.findIndex((l) => l.key === g.level);
@@ -174,18 +185,21 @@ export function dictionaryFromRows(rows) {
   /* a field's number: the repository's id, or the local number rows are made with */
   const fid = (f) => f.id ?? f.local;
   const byParent = new Map();
-  const ownerKey = (f) => `${f.owner_kind}|${f.level_no ?? ""}|${f.parent ?? ""}`;
+  const ownerKey = (f) => `${f.owner_kind}|${f.level_no ?? ""}|${f.kind_no ?? ""}|${f.parent ?? ""}`;
   for (const f of rows.fields) { const k = ownerKey(f); if (!byParent.has(k)) byParent.set(k, []); byParent.get(k).push(f); }
   for (const list of byParent.values()) list.sort((a, b) => a.position - b.position);
-  const kids = (f) => byParent.get(`${f.owner_kind}|${f.level_no ?? ""}|${fid(f)}`) || [];
-  /* a field as the page keeps it: key, name, type, role, and an object's (or list of objects') children */
+  const kids = (f) => byParent.get(`${f.owner_kind}|${f.level_no ?? ""}|${f.kind_no ?? ""}|${fid(f)}`) || [];
+  /* a field as the page keeps it: key, name, type, role, how it is shown when set, and an object's (or list of
+     objects') children */
   const fieldOut = (f) => {
     const out = { key: f.key, name: f.name, type: f.type, role: f.role || "" };
+    if (f.look) out.look = f.look;
+    if (f.size) out.size = f.size;
     const c = kids(f);
     if (c.length) out.children = c.map(fieldOut);
     return out;
   };
-  const list = (owner, levelNo) => byParent.get(`${owner}|${levelNo ?? ""}|`) || [];
+  const list = (owner, levelNo, kindNo) => byParent.get(`${owner}|${levelNo ?? ""}|${kindNo ?? ""}|`) || [];
 
   const leaf = new Map(), composite = new Map(), freeKids = new Map();
   const at = (item, field, ord, path = "") => `${item}|${field}|${ord}|${path}`;
@@ -237,10 +251,11 @@ export function dictionaryFromRows(rows) {
   const levels = [...rows.levels].sort((a, b) => a.level_no - b.level_no).map((l) => ({ key: l.key, name: l.name, type: l.form, fields: list("level", l.level_no).map(fieldOut) }));
   const groups = new Map(rows.groups.map((g) => [g.item, g]));
   const pathOf = (g) => { const p = []; for (let x = g; x; x = x.parent === null ? null : groups.get(x.parent)) p.unshift(x.name); return p; };
-  const termFields = list("term", null);
+  const kinds = [...(rows.kinds || [])].sort((a, b) => a.kind_no - b.kind_no).map((k) => ({ no: k.kind_no, key: k.key, name: k.name, at: k.level_no ?? -1, fields: list("term", null, k.kind_no) }));
+  const kindByNo = new Map(kinds.map((k) => [k.no, k]));
   const records = [...rows.terms].sort((a, b) => a.position - b.position).map((t) => {
-    const path = t.group === null ? [] : pathOf(groups.get(t.group));
-    return { id: Number(t.record_no), path, name: t.name, values: objectOf(t.item, termFields, 0) };
+    const path = t.group === null ? [] : pathOf(groups.get(t.group)), kind = kindByNo.get(t.kind_no ?? 0) || kinds[0];
+    return { id: Number(t.record_no), kind: kind.key, path, name: t.name, values: objectOf(t.item, kind.fields, 0) };
   });
   const attrGroups = rows.groups.filter((g) => g.attrs_position !== null && g.attrs_position !== undefined).sort((a, b) => a.attrs_position - b.attrs_position)
     .map((g) => ({ level: levels[g.level_no].key, at: pathOf(g), values: objectOf(g.item, list("level", g.level_no), 0) }));
@@ -250,8 +265,8 @@ export function dictionaryFromRows(rows) {
     dismissed[r.record_key].push(r.form);
   }
   const dict = {
-    id: d.page_key, name: d.name, version: 3, levels, top: list("top", null).map(fieldOut), termAt: d.term_at, termLabel: d.term_label,
-    fields: termFields.map(fieldOut), records, groups: attrGroups, created: Number(d.created_ms), changed: Number(d.changed_ms),
+    id: d.page_key, name: d.name, version: 4, levels, top: list("top", null).map(fieldOut),
+    kinds: kinds.map((k) => ({ key: k.key, name: k.name, at: k.at, fields: k.fields.map(fieldOut) })), records, groups: attrGroups, created: Number(d.created_ms), changed: Number(d.changed_ms),
   };
   if (d.readme !== null && d.readme !== undefined) dict.readme = d.readme;
   if (Object.keys(dismissed).length) dict.dismissed = dismissed;

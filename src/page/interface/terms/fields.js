@@ -5,6 +5,7 @@
 // left off the cards is. Fields quoted one after another make one quote, titled by the first: an example with its
 // translations. Nothing here knows a field by its name: the dictionary's JSON is what is shown and how.
 
+import { entryFields } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 
 const byRecord = new WeakMap();
@@ -27,7 +28,7 @@ const ROLE_LOOK = { formula: "codeblock", sources: "bullets", sourcesKo: "bullet
 const hasValue = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v)));
 
 /**
- * A term's fields that have a value, in the shape's order: the term's own, those of the roles in `skip` left out.
+ * A term's fields that have a value, in the shape's order: its kind's, those of the roles in `skip` left out.
  * @param {any} d the dictionary
  * @param {{ record: number }} t
  * @param {string[]} [skip] roles shown elsewhere
@@ -35,7 +36,7 @@ const hasValue = (v) => !(v === undefined || v === null || v === "" || (Array.is
 export function shownFields(d, t, skip = []) {
   const r = recordOf(d, t.record);
   if (!r) return [];
-  return (d.fields || []).filter((f) => f.type !== "object" && !(f.role && skip.includes(f.role))).map((f) => ({ f, v: r.values[f.key] })).filter((x) => hasValue(x.v));
+  return entryFields(d, r).filter((f) => f.type !== "object" && !(f.role && skip.includes(f.role))).map((f) => ({ f, v: r.values[f.key] })).filter((x) => hasValue(x.v));
 }
 
 const valueText = (v) => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "✓" : "—") : String(v));

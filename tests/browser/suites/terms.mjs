@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
-import { definitionJson, dictionaryJson } from "../../../src/page/domain/glossary/index.js";
+import { definitionJson, dictionaryJson, newDictionary, putRecord } from "../../../src/page/domain/glossary/index.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary } from "../../../src/page/interface/terms/enterprise.js";
 import { KESTRELMOOR_SCHEMA } from "../../../src/page/interface/terms/kestrelmoor.js";
 import { openPage, openSample } from "../launcher.mjs";
@@ -23,6 +23,17 @@ const shapeIn = (d) => {
   return { levels, term, at };
 };
 const termIn = (d) => { const { term, at } = shapeIn(d); return { term, at }; };
+/** Every kind of entry in a definition (each field of role term), with the level it is on, outermost first. */
+const kindsIn = (d) => {
+  const out = [];
+  const read = (fs, depth) => {
+    for (const f of fs) if (f.role === "term") out.push({ name: f.name, at: depth, fields: f.fields || [] });
+    const next = fs.find((f) => f.role === "group");
+    if (next) read(next.fields, depth + 1);
+  };
+  read(d.fields, -1);
+  return out;
+};
 
 export const tests = [
   ["the menus: 용어 사전 open and IT 메타 folded at first; each card's arrow folds or opens its sections, remembered", async ({ browser }) => {
@@ -606,9 +617,9 @@ export const tests = [
     const { page, context, errors } = await openPage(browser);
     const d = enterpriseDictionary("Enterprise Business Dictionary", 1);
     const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" } };
-    const fields = [...d.fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }];
+    const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }];
     const r = d.records.find((x) => x.name === "Earned Exposure");
-    const one = { ...d, fields, records: [{ ...r, values: { ...r.values, owner: "Pricing team" } }] };
+    const one = { ...d, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team" } }] };
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
@@ -675,6 +686,51 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
+  ["Terms: two kinds of entry on different levels: each tagged in the tree and on its page with its own fields; 입력 picks the kind, its levels and fields follow; kept as that kind", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    const level = (key, name) => ({ key, name, type: "object", fields: [] });
+    let d = newDictionary("Kinds", { levels: [level("area", "Area"), level("subject", "Subject")], kinds: [
+      { key: "term", name: "Term", at: 1, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }] },
+      { key: "code", name: "Code value", at: 0, fields: [{ key: "about", name: "Meaning", type: "string", role: "about" }, { key: "sys", name: "Systems", type: "array", role: "" }] },
+    ] }, 1);
+    d = putRecord(d, { kind: "term", path: ["Pricing", "Rates"], name: "Base Rate", values: { about: "The rate before any factor." } }, 2);
+    d = putRecord(d, { kind: "code", path: ["Pricing"], name: "RT01", values: { about: "Standard rating plan.", sys: ["PAS"] } }, 3);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="file"]');
+    await page.setInputFiles('#termsview input[type="file"]', { name: "kinds.dictionary.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dictionaryJson(d))) });
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const termOf = (name) => page.evaluate((n) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === n), name);
+    const code = await termOf("RT01");
+    assert.deepEqual([code.kind, code.path], ["code", ["Pricing"]], "the code value sits on the area");
+    await page.evaluate((i) => FUZZYDOCS.terms.pick(i), code.id);
+    assert.equal(await page.textContent("#termsview .tname1 .tkindtag"), "Code value");
+    const rows = await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent));
+    assert.ok(rows.includes("Meaning") || (await page.textContent("#termsview .tdef")).includes("Standard rating plan."), rows.join(" | "));
+    assert.ok((await page.textContent("#termsview .ttree")).includes("Code value"), "the tree says each row's kind");
+    assert.ok(!rows.includes("Synonyms") && !rows.includes("Formula"), "no empty row for a role its kind has not");
+    assert.ok(rows.includes("Systems"), "its own field");
+    /* 입력: the code value being edited, its kind kept; a new one, then the kind switched to see its levels follow */
+    await page.click('#termsview .tseg button[data-tab="entry"]');
+    assert.deepEqual(await page.$$eval("#termsview .enkinds button", (bs) => bs.map((b) => [b.textContent, b.getAttribute("aria-pressed"), b.disabled])), [["Code value", "true", false], ["Term", "false", true]], "outermost first, as the file nests them");
+    assert.equal(await page.locator("#termsview .enform .enlevel").count(), 1);
+    await page.click("#termsview [data-reset-rec]");
+    await page.click('#termsview .enkinds button[data-kind="term"]');
+    assert.equal(await page.locator("#termsview .enform .enlevel").count(), 2, "a term's place runs to the subject");
+    assert.ok(await page.isVisible('#termsview .enform .enrow:has-text("Definition")'));
+    await page.click('#termsview .enkinds button[data-kind="code"]');
+    assert.equal(await page.locator("#termsview .enform .enlevel").count(), 1);
+    assert.ok(await page.isVisible('#termsview .enform .enrow:has-text("Systems")'));
+    await page.fill('#termsview .enform [data-level="0"]', "Claims");
+    await page.fill("#termsview .enform [data-name]", "CL09");
+    await page.fill('#termsview .enform [data-f="about"]', "Closed without payment.");
+    await page.click("#termsview [data-save-rec]");
+    await page.waitForFunction(() => FUZZYDOCS.app.state.glossary.terms.some((t) => t.name === "CL09"));
+    const added = await termOf("CL09");
+    assert.deepEqual([added.kind, added.path], ["code", ["Claims"]]);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');
@@ -688,7 +744,7 @@ export const tests = [
     await page.click('#termsview [data-add="level"]');
     await page.fill('#termsview [data-name="levels:1"]', "모델");
     await page.dragAndDrop('#termsview .shlib[data-lib="term"]', '#termsview .shlist[data-drop="L1"]');
-    assert.equal(await page.inputValue('#termsview [data-name="L1:0"]'), "용어");
+    assert.equal(await page.inputValue('#termsview [data-name="L1:0"]'), "Term", "named in the page's language");
     await page.dragAndDrop('#termsview .shlib[data-lib="synonyms"]', '#termsview .shlist[data-drop="L1/0"]');
     await page.click('#termsview [data-pick="owner"]');
     await page.click('#termsview .shpick [data-into="L1/0"]');
@@ -702,7 +758,7 @@ export const tests = [
     /* the preview is the dictionary's definition, as its file writes it */
     const def = async () => JSON.parse(await page.textContent("#termsview .shprev pre"));
     let d = await def();
-    assert.deepEqual([d.fuzzydocs, d.version, shapeIn(d).levels.map((l) => l.name), termIn(d).at, termIn(d).term.name], ["dictionary", 5, ["제품군", "모델"], 1, "용어"]);
+    assert.deepEqual([d.fuzzydocs, d.version, shapeIn(d).levels.map((l) => l.name), termIn(d).at, termIn(d).term.name], ["dictionary", 5, ["제품군", "모델"], 1, "Term"]);
     assert.ok(!("levels" in d || "termAt" in d || "termLabel" in d || "top" in d), "each level and the term where it is, nothing else");
     /* 모델 written as an array; a field of my own, a number, dropped onto 제품군 */
     await page.click('#termsview [data-ltype="1:array"]');
@@ -732,6 +788,13 @@ export const tests = [
     assert.ok(await page.isDisabled('#termsview [data-type="L1/1:0:number"]'), "synonyms stay a list");
     await page.fill('#termsview [data-name="L1:1"]', "제품");
     assert.equal(termIn(await def()).term.name, "제품");
+    /* a second kind of entry, on 제품군: a new one each time the library's 용어 is put, its own name and fields */
+    await page.click('#termsview [data-pick="term"]');
+    await page.click('#termsview .shpick [data-into="L0"]');
+    await page.fill('#termsview [data-name="L0:1"]', "코드값");
+    await page.click('#termsview [data-pick="about"]');
+    await page.click('#termsview .shpick [data-into="L0/1"]');
+    assert.deepEqual(kindsIn(await def()).map((k) => [k.name, k.at, k.fields.length]), [["코드값", 0, 1], ["제품", 1, 2]]);
     await page.click('#termsview .tbar1 button[data-act="new-create"]');
     assert.match(await page.textContent("#termsview .tbar1 h2"), /제품 사전/);
     /* kept in this browser */
@@ -748,6 +811,7 @@ export const tests = [
     d = JSON.parse(await page.textContent("#termsview .shprev pre"));
     assert.equal(d.name, "제품 사전", "its name, as saved");
     assert.ok(termIn(d).term.fields.some((f) => f.name === "출처" && f.fields.some((c) => c.name === "시스템")));
+    assert.deepEqual(kindsIn(d).map((k) => [k.name, k.at]), [["코드값", 0], ["제품", 1]], "both kinds kept, each where it was");
     /* to the letter what JSON으로 보기 writes, but the records */
     const kept = await page.evaluate(() => JSON.parse(JSON.stringify(FUZZYDOCS.terms.list().find((x) => x.name === "제품 사전"))));
     assert.deepEqual(d, definitionJson(kept.name, kept));

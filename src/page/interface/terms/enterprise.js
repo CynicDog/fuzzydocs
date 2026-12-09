@@ -328,9 +328,11 @@ const baseKeys = (fields) => fields.map((f) => f.key).filter((k) => !LATER_FIELD
  * @param {any} d
  */
 export function upgradeEnterprise(d) {
-  const f = isEnterprise(d) && d.fields.find((x) => x.key === "reference");
+  const term = isEnterprise(d) && d.kinds[0], f = term && term.fields.find((x) => x.key === "reference");
   if (!f || f.role === "sources") return d;
   const split = (v) => (typeof v === "string" ? splitSources(v) : v);
-  return { ...d, fields: d.fields.map((x) => (x === f ? { ...x, name: "Sources", type: "array", role: "sources" } : x)), records: d.records.map((r) => (r.values && r.values.reference !== undefined ? { ...r, values: { ...r.values, reference: split(r.values.reference) } } : r)) };
+  const kinds = d.kinds.map((k) => (k === term ? { ...k, fields: k.fields.map((x) => (x === f ? { ...x, name: "Sources", type: "array", role: "sources" } : x)) } : k));
+  return { ...d, kinds, records: d.records.map((r) => (r.kind === term.key && r.values && r.values.reference !== undefined ? { ...r, values: { ...r.values, reference: split(r.values.reference) } } : r)) };
 }
-export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && baseKeys(d.fields) === baseKeys(ENTERPRISE_SHAPE.fields);
+/** Whether a dictionary (as this version keeps it, one kind) is the built-in Enterprise Business Dictionary. */
+export const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.kinds) && d.kinds.length === 1 && baseKeys(d.kinds[0].fields) === baseKeys(ENTERPRISE_SHAPE.fields);

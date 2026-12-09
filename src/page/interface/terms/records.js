@@ -22,7 +22,7 @@
 // Saving keeps the place, so a group's terms are put in one after another.
 
 import { columnsOf, groupModelOf, suggestGroups, suggestSynonyms, suggestTerm, suggestUnknownColumns } from "../../application/glossary/index.js";
-import { groupValues, normalName, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
+import { entryFields, entryKind, groupValues, normalName, putGroup, putRecord, recordsFromPaste, removeRecord, termLevels } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { tableHtml } from "../table/index.js";
 
@@ -36,14 +36,25 @@ const ENTRY_DRAG = "application/x-fuzzydocs-column";
  *   onSave: (dict: any) => void }} o
  */
 export function mountRecords(host, app, o) {
-  const d = o.dict, st = o.state, layers = termLevels(o.dict);
-  if (!st.draft) st.draft = { path: layers.map(() => ""), name: "", values: {}, groups: {} };
+  const d = o.dict, st = o.state, allLayers = termLevels(o.dict);
+  if (!st.draft) st.draft = { path: allLayers.map(() => ""), name: "", values: {}, groups: {} };
   const draft = st.draft;
+  /* the kind the entry is of: the one being edited's, else the one chosen, else the first; its layers and fields */
+  let kind, layers, kindFields;
+  const fitKind = () => {
+    const was = st.editing >= 0 ? d.records.find((r) => r.id === st.editing) : null;
+    kind = entryKind(d, was ? was.kind : draft.kind);
+    draft.kind = kind ? kind.key : undefined;
+    layers = kind ? termLevels(d, kind) : [];
+    kindFields = kind ? kind.fields : [];
+    while (draft.path.length < layers.length) draft.path.push("");
+  };
+  fitKind();
   if (!st.taken) st.taken = [];
   /* the column names offered last, to mark those a term added takes */
   let pool = [];
   const sugBadge = (k) => (draft.suggested && draft.suggested[k] ? ` <small class="ensug" title="${esc(app.t("entry.suggested.why"))}">${esc(app.t("entry.suggested"))}</small>` : "");
-  const roleField = (role) => d.fields.find((f) => f.role === role);
+  const roleField = (role) => kindFields.find((f) => f.role === role);
   const groupsAt = (depth) => [...new Set(d.records.filter((r) => r.path.slice(0, depth).join("\u0000") === draft.path.slice(0, depth).join("\u0000")).map((r) => r.path[depth]).filter(Boolean))].sort();
 
   const input = (f, value, attr) => {
@@ -118,43 +129,46 @@ export function mountRecords(host, app, o) {
   const render = () => {
     const levels = layers.map((_l, i) => `<div class="enlevel" data-at="${i}">${levelBlock(i)}</div>`).join("");
     /* the data type and personal data are the IT meta's to define: not entered here */
-    const fields = d.fields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}${sugBadge(f.key)}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
+    const fields = kindFields.filter((f) => f.role !== "type" && f.role !== "sensitive").map((f) => `<label class="enrow"><span>${esc(f.name)}${f.role && app.t("shape.kind." + f.role) !== f.name ? ` <small>${esc(app.t("shape.kind." + f.role))}</small>` : ""}${sugBadge(f.key)}</span>${input(f, draft.values[f.key], "data-f")}</label>`).join("");
     /* the terms: a column for each layer, the term, its values; the one being edited marked, and on the page shown */
-    const valuesOf = (r) => d.fields.filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · ");
+    const valuesOf = (r) => entryFields(d, r).filter((f) => r.values[f.key] !== undefined && r.values[f.key] !== "").slice(0, 3).map((f) => f.name + ": " + (Array.isArray(r.values[f.key]) ? r.values[f.key].join(", ") : typeof r.values[f.key] === "object" ? JSON.stringify(r.values[f.key]) : String(r.values[f.key]))).join(" · ");
     const list = d.records.length ? tableHtml(app, { id: "entry.list", key: d.id, rows: d.records.slice().reverse(), attrs: (r) => (r.id === st.editing ? ' class="on"' : ""),
       reveal: st.editing >= 0 ? { key: "edit " + st.editing, test: (r) => r.id === st.editing } : undefined, cols: [
-        ...layers.map((l, i) => ({ key: "level" + i, label: l.name, text: (r) => r.path[i] || "" })),
-        { key: "name", label: d.termLabel, text: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b>` },
+        ...allLayers.map((l, i) => ({ key: "level" + i, label: l.name, text: (r) => r.path[i] || "" })),
+        ...(d.kinds.length > 1 ? [{ key: "kind", label: app.t("entry.kind"), text: (r) => (entryKind(d, r) || { name: "" }).name }] : []),
+        { key: "name", label: d.kinds.length > 1 ? app.t("entry.name") : kind ? kind.name : "", text: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b>` },
         { key: "values", label: app.t("entry.values"), text: valuesOf, filter: false },
         { key: "", label: "", sort: false, filter: false, cls: "enacts", html: (r) => `<button type="button" data-edit="${r.id}">${esc(app.t("entry.edit"))}</button><button type="button" data-remove-rec="${r.id}">${esc(app.t("shape.remove"))}</button>` },
       ] }) : "";
     const listSection = `<section class="enlist"><h3>${esc(app.t("entry.list", { n: d.records.length }))}</h3>${list}` +
-      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), d.termLabel, ...d.fields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
+      `<details class="enpaste"${st.pasted ? " open" : ""}><summary>${esc(app.t("entry.paste"))}</summary><p class="thint">${esc(app.t("entry.paste.why", { head: [...layers.map((l) => l.name), kind ? kind.name : "", ...kindFields.map((f) => f.name)].join("\t") }))}</p><textarea data-paste rows="5" spellcheck="false">${esc(st.pasted)}</textarea><div class="shacts"><button type="button" data-paste-add>${esc(app.t("entry.paste.add"))}</button></div></details></section>`;
     /* a group picked: its place, and its level's own fields, nothing of the levels above it nor of its terms */
     if (st.group) {
-      const g = st.group, l = layers[g.level], gk = l.key + "\u0001" + g.at.join("\u0000");
-      const place = g.at.map((x, i) => `<label class="enrow"><span>${esc(layers[i].name)}</span><input type="text" value="${esc(x)}" disabled></label>`).join("");
+      const g = st.group, l = allLayers[g.level], gk = l.key + "\u0001" + g.at.join("\u0000");
+      const place = g.at.map((x, i) => `<label class="enrow"><span>${esc(allLayers[i].name)}</span><input type="text" value="${esc(x)}" disabled></label>`).join("");
       const own = l.fields.map((f) => `<label class="enrow"><span>${esc(f.name)}</span>${input(f, (draft.groups[gk] || groupValues(d, l.key, g.at))[f.key], "data-g")}</label>`).join("");
       host.innerHTML = `<div class="entry"><div class="enform enGroup"><h3>${esc(app.t("entry.groupEditing", { level: l.name }))}</h3>${place}${own}` +
         `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span><button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-group>${esc(app.t("entry.saveEdit"))}</button></div></div>` +
         `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody"><p class="thint">${esc(app.t("entry.groupWhy", { level: l.name }))}</p></div></aside></div>` + listSection;
       return;
     }
-    host.innerHTML = `<div class="entry"><div class="enform" data-drop-label="${esc(app.t("entry.drop"))}"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${levels}` +
-      `<label class="enrow enname"><span>${esc(d.termLabel)}${sugBadge("name")}</span><input type="text" data-name${draft.suggested && draft.suggested.name ? ' class="sug"' : ""} value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
+    /* with more than one kind of entry, which this one is: chosen for a new one, kept for one being edited */
+    const kinds = d.kinds.length > 1 ? `<div class="tseg enkinds" role="group" aria-label="${esc(app.t("entry.kind"))}">${d.kinds.map((k) => `<button type="button" data-kind="${esc(k.key)}" aria-pressed="${!!kind && k.key === kind.key}"${st.editing >= 0 && (!kind || k.key !== kind.key) ? " disabled" : ""}>${esc(k.name)}</button>`).join("")}</div>` : "";
+    host.innerHTML = `<div class="entry"><div class="enform" data-drop-label="${esc(app.t("entry.drop"))}"><h3>${esc(app.t(st.editing >= 0 ? "entry.editing" : "entry.new"))}</h3>${kinds}${levels}` +
+      `<label class="enrow enname"><span>${esc(kind ? kind.name : "")}${sugBadge("name")}</span><input type="text" data-name${draft.suggested && draft.suggested.name ? ' class="sug"' : ""} value="${esc(draft.name)}" autocomplete="off"></label>${fields}` +
       `<div class="shacts enbtns"><span class="ensaid" aria-live="polite">${esc(st.said)}</span>${st.editing >= 0 ? `<button type="button" data-cancel-rec>${esc(app.t("shape.cancel"))}</button>` : ""}<button type="button" data-reset-rec>${esc(app.t("entry.reset"))}</button><button type="button" class="primary" data-save-rec>${esc(app.t(st.editing >= 0 ? "entry.saveEdit" : "entry.add"))}</button></div></div>` +
       `<aside class="enhelp"><h3>${esc(app.t("entry.help"))}</h3><div class="enhelpbody">${help()}</div></aside></div>` + listSection;
   };
   const refreshHelp = () => { const h = host.querySelector(".enhelpbody"); if (h) h.innerHTML = help(); };
-  const fieldOf = (key) => d.fields.find((f) => f.key === key);
-  const levelField = (key) => { for (const l of layers) { const f = l.fields.find((x) => x.key === key); if (f) return [l, f]; } return [null, null]; };
-  const groupKey = (l) => { const i = layers.indexOf(l); return l.key + "\u0001" + draft.path.slice(0, i + 1).join("\u0000"); };
-  const setGroupValue = (key, v) => { const [l] = levelField(key); const gk = groupKey(l); draft.groups[gk] = { ...groupValues(d, l.key, draft.path.slice(0, layers.indexOf(l) + 1)), ...(draft.groups[gk] || {}), [key]: v }; };
+  const fieldOf = (key) => kindFields.find((f) => f.key === key);
+  const levelField = (key) => { for (const l of allLayers) { const f = l.fields.find((x) => x.key === key); if (f) return [l, f]; } return [null, null]; };
+  const groupKey = (l) => { const i = allLayers.indexOf(l); return l.key + "\u0001" + draft.path.slice(0, i + 1).join("\u0000"); };
+  const setGroupValue = (key, v) => { const [l] = levelField(key); const gk = groupKey(l); draft.groups[gk] = { ...groupValues(d, l.key, draft.path.slice(0, allLayers.indexOf(l) + 1)), ...(draft.groups[gk] || {}), [key]: v }; };
   const addToList = (key, word, group) => {
     const w = String(word || "").trim();
     if (!w) return;
     const words = w.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
-    if (group) { const [l] = levelField(key), gk = groupKey(l), cur = (draft.groups[gk] || groupValues(d, l.key, draft.path.slice(0, layers.indexOf(l) + 1)))[key] || []; setGroupValue(key, [...new Set([...cur, ...words])]); }
+    if (group) { const [l] = levelField(key), gk = groupKey(l), cur = (draft.groups[gk] || groupValues(d, l.key, draft.path.slice(0, allLayers.indexOf(l) + 1)))[key] || []; setGroupValue(key, [...new Set([...cur, ...words])]); }
     else draft.values[key] = [...new Set([...(draft.values[key] || []), ...words])];
   };
   let helpTimer = 0;
@@ -276,19 +290,20 @@ export function mountRecords(host, app, o) {
       return;
     }
     if (b.dataset.take) { fillFrom(b.dataset.take, false); return; }
+    if (b.dataset.kind) { draft.kind = b.dataset.kind; fitKind(); render(); return; }
     if (b.dataset.syn) { const f = roleField("synonyms"); if (f) addToList(f.key, b.dataset.syn, false); render(); return; }
     if (b.dataset.place) { const p = JSON.parse(b.dataset.place); draft.path = layers.map((_l, i) => p[i] || ""); render(); return; }
     if (b.dataset.edit) {
       const r = d.records.find((x) => x.id === Number(b.dataset.edit));
       st.editing = r.id;
-      st.draft = { path: [...r.path], name: r.name, values: JSON.parse(JSON.stringify(r.values)), groups: {} };
+      st.draft = { kind: r.kind, path: [...r.path], name: r.name, values: JSON.parse(JSON.stringify(r.values)), groups: {} };
       st.said = "";
       mountRecords(host, app, o);
       return;
     }
     if (b.dataset.removeRec) { o.onSave(removeRecord(d, Number(b.dataset.removeRec))); return; }
     /* 신규 입력: a new term, in the place the form was at (a group's, when one was picked) */
-    if (b.hasAttribute("data-reset-rec")) { st.editing = -1; st.group = null; st.draft = { path: [...draft.path], name: "", values: {}, groups: {} }; st.said = ""; mountRecords(host, app, o); host.querySelector("[data-name]")?.focus(); return; }
+    if (b.hasAttribute("data-reset-rec")) { st.editing = -1; st.group = null; st.draft = { kind: draft.kind, path: [...draft.path], name: "", values: {}, groups: {} }; st.said = ""; mountRecords(host, app, o); host.querySelector("[data-name]")?.focus(); return; }
     if (b.hasAttribute("data-cancel-rec")) { st.editing = -1; st.group = null; st.draft = null; st.said = ""; mountRecords(host, app, o); return; }
     /* a group's own fields saved: its page next */
     if (b.hasAttribute("data-save-group")) {
@@ -303,7 +318,7 @@ export function mountRecords(host, app, o) {
       return;
     }
     if (b.hasAttribute("data-paste-add")) {
-      const r = recordsFromPaste(d, st.pasted);
+      const r = recordsFromPaste(d, st.pasted, Date.now(), kind && kind.key);
       st.said = app.t("entry.paste.done", { n: r.added }) + (r.unknown.length ? " " + app.t("entry.paste.unknown", { cols: r.unknown.join(", ") }) : "");
       if (r.added) { st.pasted = ""; o.onSave(r.dict); } else render();
       return;
@@ -312,15 +327,15 @@ export function mountRecords(host, app, o) {
       const pending = host.querySelectorAll("[data-list]");
       for (const p of pending) if (p.value.trim()) addToList(p.dataset.f || p.dataset.g, p.value, !!p.dataset.g);
       if (!draft.name.trim()) { st.said = app.t("entry.err.name"); render(); host.querySelector("[data-name]").focus(); return; }
-      let next = putRecord(d, { id: st.editing, path: draft.path, name: draft.name, values: draft.values });
+      let next = putRecord(d, { id: st.editing, kind: draft.kind, path: draft.path, name: draft.name, values: draft.values });
       for (const [gk, values] of Object.entries(draft.groups)) { const [lk, at] = gk.split("\u0001"); next = putGroup(next, lk, at.split("\u0000"), values); }
       st.said = app.t(st.editing >= 0 ? "entry.saved" : "entry.added", { name: draft.name.trim() });
       /* the column names the term takes, by its name, a synonym or as dropped: greyed in the list from now on */
       const synF = roleField("synonyms");
       const takes = new Set([draft.name, ...(synF && Array.isArray(draft.values[synF.key]) ? draft.values[synF.key] : []), ...(draft.from || [])].map(normalName).filter(Boolean));
       for (const u of pool) if (takes.has(normalName(u.header)) && !st.taken.some((x) => x.header === u.header)) st.taken.push({ header: u.header, columns: u.columns, term: draft.name.trim() });
-      /* the place is kept, so a group's terms go in one after another */
-      st.draft = { path: [...draft.path], name: "", values: {}, groups: {} };
+      /* the place and the kind are kept, so a group's terms go in one after another */
+      st.draft = { kind: draft.kind, path: [...draft.path], name: "", values: {}, groups: {} };
       st.editing = -1;
       /* the term saved is shown next, on its own page */
       o.onSave(next, { saved: { name: draft.name.trim(), path: [...draft.path] } });

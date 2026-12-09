@@ -4,7 +4,7 @@
 // and read back.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COMMON_STD_FIELDS, comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, ShapeRefusal, shapeJson, upgrade } from "../../../../src/page/domain/glossary/index.js";
+import { COMMON_STD_FIELDS, comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, parseGlossary, putGroup, putRecord, recordsFromPaste, removeRecord, reshape, ShapeRefusal, shapeJson, termLevels, upgrade } from "../../../../src/page/domain/glossary/index.js";
 
 test("records are put into the shape and read as the page's terms, by their fields' kinds", () => {
   let d = newDictionary("영업 사전", defaultShape(), 1);
@@ -15,7 +15,7 @@ test("records are put into the shape and read as the page's terms, by their fiel
   assert.deepEqual(d.records[0].values.synonyms, ["매출", "sales", "revenue"]);
   assert.equal(d.records[0].values.nothing, undefined, "a value of no field is dropped");
   const terms = dictionaryTerms(d);
-  assert.deepEqual(terms[0], { id: 0, path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, note: "", sources: [], aboutKo: "", noteKo: "", sourcesKo: [], commonStd: null, extra: {} });
+  assert.deepEqual(terms[0], { id: 0, kind: "term", path: ["영업", "매출"], name: "매출액", synonyms: ["매출", "sales", "revenue"], formula: "", korean: "", type: "", about: "", owner: "", sensitive: false, record: 0, note: "", sources: [], aboutKo: "", noteKo: "", sourcesKo: [], commonStd: null, extra: {} });
   /* replaced by id; removed */
   d = putRecord(d, { id: 0, path: ["영업", "매출"], name: "매출 금액", values: {} }, 4);
   assert.equal(d.records.find((r) => r.id === 0).name, "매출 금액");
@@ -52,7 +52,7 @@ test("reshaped: a level moved keeps each record's place, a new level is empty, a
   assert.deepEqual(r.records[0].path, ["실적", "매출", ""]);
   assert.equal(r.records[0].values.formula, undefined);
   assert.deepEqual(r.records[0].values.synonyms, ["sales"]);
-  assert.equal(r.termLabel, "항목");
+  assert.equal(r.kinds[0].name, "항목");
   assert.equal(putRecord(r, { id: 0, path: r.records[0].path, name: "매출액", values: { pii: "예" } }).records[0].values.pii, true);
 });
 
@@ -100,9 +100,9 @@ test("fields typed, with a role or the person's own; levels as objects or arrays
 test("a dictionary kept by the first version is read as this one keeps it", () => {
   const v1 = { id: "d1", name: "old", version: 1, levels: [{ key: "l1", name: "대분류" }], termLabel: "용어", fields: [{ key: "s", name: "유사어", kind: "synonyms" }, { key: "p", name: "민감", kind: "sensitive" }, { key: "t", name: "메모", kind: "text" }], records: [{ id: 0, path: ["영업"], name: "매출", values: { s: ["sales"] } }] };
   const d = upgrade(v1);
-  assert.equal(d.version, 3);
-  assert.equal(d.termAt, 0, "the term after the last layer, as before");
-  assert.deepEqual(d.fields, [{ key: "s", name: "유사어", type: "array", role: "synonyms" }, { key: "p", name: "민감", type: "boolean", role: "sensitive" }, { key: "t", name: "메모", type: "string", role: "" }]);
+  assert.equal(d.version, 4);
+  assert.equal(d.kinds[0].at, 0, "the term after the last layer, as before");
+  assert.deepEqual(d.kinds[0].fields, [{ key: "s", name: "유사어", type: "array", role: "synonyms" }, { key: "p", name: "민감", type: "boolean", role: "sensitive" }, { key: "t", name: "메모", type: "string", role: "" }]);
   assert.deepEqual(d.levels, [{ key: "l1", name: "대분류", type: "object", fields: [] }]);
   assert.deepEqual(dictionaryTerms(d)[0].synonyms, ["sales"]);
 });
@@ -126,8 +126,8 @@ test("the term on any layer, not only the last; fields holding fields of their o
   const r = reshape(d, { ...shape, termAt: 2 });
   assert.deepEqual(r.records[0].path, ["영업", "매출", ""]);
   const back = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))));
-  assert.equal(back.termAt, 1);
-  assert.equal(back.fields[1].children[1].children[0].name, "이름");
+  assert.equal(back.kinds[0].at, 1);
+  assert.equal(back.kinds[0].fields[1].children[1].children[0].name, "이름");
   assert.equal(back.top[0].name, "버전");
 });
 
@@ -171,11 +171,11 @@ test("reshaped with the term above a level: that level's values are held, not lo
 test("a field's look and size are kept in the shape and its JSON; an unknown look is dropped", () => {
   const shape = { levels: [], top: [], termAt: -1, termLabel: "Term", fields: [{ key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" }, { key: "x", name: "X", type: "string", role: "", look: "sparkle", size: "huge" }] };
   const d = newDictionary("d", shape, 1);
-  assert.deepEqual(d.fields[0], { key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" });
-  assert.deepEqual(d.fields[1], { key: "x", name: "X", type: "string", role: "" });
+  assert.deepEqual(d.kinds[0].fields[0], { key: "ex", name: "Example", type: "string", role: "", look: "quote", size: "large" });
+  assert.deepEqual(d.kinds[0].fields[1], { key: "x", name: "X", type: "string", role: "" });
   const read = dictionaryFromJson(JSON.parse(JSON.stringify(dictionaryJson(d))), 2);
-  assert.equal(read.fields[0].look, "quote");
-  assert.equal(read.fields[0].size, "large");
+  assert.equal(read.kinds[0].fields[0].look, "quote");
+  assert.equal(read.kinds[0].fields[0].size, "large");
 });
 
 test("reshaped with a field moved between the term and a level: fitted to its new place, as well as it can be", () => {
@@ -225,24 +225,26 @@ test("the file of version 5: one tree of fields; each level a group field holdin
   assert.ok(!("children" in term.fields[1]));
   /* read back as it was */
   const back = dictionaryFromJson(JSON.parse(JSON.stringify(file)), 4);
-  assert.deepEqual([back.levels.map((l) => [l.key, l.type, l.fields.map((f) => f.key)]), back.termAt, back.termLabel, back.top.map((f) => f.key), back.fields.map((f) => f.key), back.fields[1].children.map((c) => c.key)],
+  assert.deepEqual([back.levels.map((l) => [l.key, l.type, l.fields.map((f) => f.key)]), back.kinds[0].at, back.kinds[0].name, back.top.map((f) => f.key), back.kinds[0].fields.map((f) => f.key), back.kinds[0].fields[1].children.map((c) => c.key)],
     [[["area", "object", ["def"]], ["subject", "array", []]], 1, "Term", ["owner"], ["about", "src"], ["sys"]]);
   assert.deepEqual(back.records[0].values, d.records[0].values);
   assert.deepEqual(groupValues(back, "area", ["Actuarial"]), { def: "The pricing and reserving of insurance." });
   /* the term moved up to the first level, or to the top, by where it is put in the file */
   const moved = JSON.parse(JSON.stringify(file));
   moved.fields[1].fields.unshift(moved.fields[1].fields[1].fields.pop());
-  assert.equal(dictionaryFromJson(moved).termAt, 0);
+  assert.equal(dictionaryFromJson(moved).kinds[0].at, 0);
   const atTop = JSON.parse(JSON.stringify(file));
   atTop.fields.push(atTop.fields[1].fields[1].fields.pop());
-  assert.equal(dictionaryFromJson(atTop).termAt, -1);
+  assert.equal(dictionaryFromJson(atTop).kinds[0].at, -1);
 });
 
-test("a file of version 5 the page cannot keep is refused by why: a level holding two levels, two terms", () => {
+test("a file of version 5: a level holding two levels is refused; two kinds are read, each where it is", () => {
   const group = (key, fields = []) => ({ key, name: key, type: "object", role: "group", fields });
   const term = { key: "term", name: "Term", type: "object", role: "term", fields: [] };
   assert.throws(() => dictionaryFromJson({ fuzzydocs: "dictionary", version: 5, name: "x", fields: [group("a", [group("b", [term]), group("c")])] }), (e) => e instanceof ShapeRefusal && e.why === "branch");
-  assert.throws(() => dictionaryFromJson({ fuzzydocs: "dictionary", version: 5, name: "x", fields: [term, group("a", [term])] }), (e) => e instanceof ShapeRefusal && e.why === "twoTerms");
+  /* two kinds, at the top and on a level: both kept, each where it is */
+  const two = dictionaryFromJson({ fuzzydocs: "dictionary", version: 5, name: "x", fields: [term, group("a", [{ ...term, key: "code", name: "Code" }])] });
+  assert.deepEqual(two.kinds.map((k) => [k.key, k.name, k.at]), [["term", "Term", -1], ["code", "Code", 0]]);
 });
 
 test("a file of version 4 (levels listed, the term a field on its level) is still read", () => {
@@ -250,7 +252,7 @@ test("a file of version 4 (levels listed, the term a field on its level) is stil
     levels: [{ key: "l1", name: "대분류", type: "object", fields: [{ key: "term", name: "용어", type: "object", role: "term", fields: [{ key: "about", name: "정의", type: "string", role: "about" }] }] }, { key: "l2", name: "중분류", type: "object", fields: [] }],
     records: [{ id: 0, path: ["영업"], name: "매출액", values: { about: "팔아서 번 돈" } }] };
   const d = dictionaryFromJson(v4, 1);
-  assert.deepEqual([d.levels.map((l) => l.key), d.termAt, d.termLabel], [["l1", "l2"], 0, "용어"]);
+  assert.deepEqual([d.levels.map((l) => l.key), d.kinds[0].at, d.kinds[0].name], [["l1", "l2"], 0, "용어"]);
   assert.equal(dictionaryTerms(d)[0].about, "팔아서 번 돈");
 });
 
@@ -259,6 +261,64 @@ test("a file of version 3 (termAt, termLabel, top, the term's fields apart) is s
     fields: [{ key: "about", name: "정의", type: "string", role: "about" }, { key: "o", name: "출처", type: "object", role: "", children: [{ key: "s", name: "시스템", type: "string", role: "" }] }],
     records: [{ id: 0, path: ["영업"], name: "매출액", values: { about: "팔아서 번 돈" } }] };
   const d = dictionaryFromJson(v3, 1);
-  assert.deepEqual([d.termAt, d.termLabel, d.fields.map((f) => f.key), d.fields[1].children.map((c) => c.key)], [0, "용어", ["about", "o"], ["s"]]);
+  assert.deepEqual([d.kinds[0].at, d.kinds[0].name, d.kinds[0].fields.map((f) => f.key), d.kinds[0].fields[1].children.map((c) => c.key)], [0, "용어", ["about", "o"], ["s"]]);
   assert.equal(dictionaryTerms(d)[0].about, "팔아서 번 돈");
+});
+
+test("kinds of entries: each on its level with its own fields; records of each, read as terms; kept in the file and back", () => {
+  const shape = {
+    levels: [{ key: "area", name: "Subject area", type: "object", fields: [] }, { key: "subject", name: "Subject", type: "object", fields: [] }],
+    kinds: [
+      { key: "term", name: "Term", at: 1, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "syn", name: "Synonyms", type: "array", role: "synonyms" }] },
+      { key: "code", name: "Code value", at: 0, fields: [{ key: "about", name: "Meaning", type: "string", role: "about" }, { key: "sys", name: "System", type: "string", role: "" }] },
+    ],
+  };
+  let d = newDictionary("E", shape, 1);
+  d = putRecord(d, { kind: "term", path: ["Actuarial", "Ratemaking"], name: "Pure Premium", values: { about: "Losses per exposure.", syn: "risk premium", sys: "dropped" } });
+  d = putRecord(d, { kind: "code", path: ["Actuarial", "dropped"], name: "PP01", values: { about: "Pure premium, gross", sys: "CDW", syn: "dropped" } });
+  assert.deepEqual(d.records.map((r) => [r.kind, r.path, Object.keys(r.values)]), [["term", ["Actuarial", "Ratemaking"], ["about", "syn"]], ["code", ["Actuarial"], ["about", "sys"]]]);
+  /* an entry edited keeps its kind */
+  d = putRecord(d, { id: 1, path: ["Actuarial"], name: "PP01", values: { sys: "ODS" } });
+  assert.equal(d.records[1].kind, "code");
+  const terms = dictionaryTerms(d);
+  assert.deepEqual(terms.map((t) => [t.kind, t.path, t.about, t.synonyms, t.extra]), [["term", ["Actuarial", "Ratemaking"], "Losses per exposure.", ["risk premium"], {}], ["code", ["Actuarial"], "", [], { System: "ODS" }]]);
+  /* the layers each kind's place runs through; the tree's down to the deepest */
+  assert.deepEqual([termLevels(d, "term").length, termLevels(d, "code").length, termLevels(d).length], [2, 1, 2]);
+  /* the file: both kinds where they are, and every record's kind */
+  const file = dictionaryJson(d);
+  const area = file.fields[0];
+  assert.deepEqual(area.fields.map((f) => [f.key, f.role]), [["code", "term"], ["subject", "group"]]);
+  assert.deepEqual(area.fields[1].fields.map((f) => [f.key, f.role]), [["term", "term"]]);
+  const back = dictionaryFromJson(JSON.parse(JSON.stringify(file)), 2);
+  assert.deepEqual(back.kinds.map((k) => [k.key, k.name, k.at, k.fields.map((f) => f.key)]), [["code", "Code value", 0, ["about", "sys"]], ["term", "Term", 1, ["about", "syn"]]]);
+  assert.deepEqual(back.records.map((r) => [r.kind, r.name]), [["term", "Pure Premium"], ["code", "PP01"]]);
+  /* rows pasted for a kind are of it */
+  const pasted = recordsFromPaste(d, "Subject area\tCode value\tSystem\nClaims\tCL02\tCDW", 3, "code");
+  assert.deepEqual(pasted.dict.records.at(-1), { id: 2, kind: "code", path: ["Claims"], name: "CL02", values: { sys: "CDW" } });
+});
+
+test("reshaped with kinds: a kind moved to another level, a field moved from a kind onto a level, a kind taken away with its entries", () => {
+  const level = (key, fields = []) => ({ key, name: key, type: "object", fields });
+  let d = newDictionary("E", { levels: [level("area"), level("subject")], kinds: [
+    { key: "term", name: "Term", at: 1, fields: [{ key: "owner", name: "Owner", type: "string", role: "owner" }] },
+    { key: "code", name: "Code", at: 1, fields: [] },
+  ] }, 1);
+  d = putRecord(d, { kind: "term", path: ["A", "S1"], name: "t1", values: { owner: "Pricing" } });
+  d = putRecord(d, { kind: "term", path: ["A", "S1"], name: "t2", values: { owner: "Pricing" } });
+  d = putRecord(d, { kind: "code", path: ["A", "S2"], name: "c1", values: {} });
+  /* the owner moved onto the subject; the code kind moved up to the area */
+  const r = reshape(d, { levels: [level("area"), level("subject", [{ key: "owner", name: "Owner", type: "string", role: "owner" }])], kinds: [{ key: "term", name: "Term", at: 1, fields: [] }, { key: "code", name: "Code", at: 0, fields: [] }] }, 2);
+  assert.deepEqual(groupValues(r, "subject", ["A", "S1"]), { owner: "Pricing" }, "the value most of its entries had");
+  assert.deepEqual(r.records.map((x) => [x.name, x.path, x.values]), [["t1", ["A", "S1"], {}], ["t2", ["A", "S1"], {}], ["c1", ["A"], {}]]);
+  assert.deepEqual(r.records[2].held, { subject: "S2" }, "its subject kept, should it go back down");
+  /* the code kind taken away: its entries go with it */
+  const gone = reshape(r, { levels: r.levels, kinds: [r.kinds[0]] }, 3);
+  assert.deepEqual(gone.records.map((x) => x.name), ["t1", "t2"]);
+});
+
+test("a dictionary of the earlier version: its one term its one kind, keyed term, and every record of it", () => {
+  const v3 = { id: "d", name: "old", version: 3, levels: [{ key: "l1", name: "대분류", type: "object", fields: [] }], top: [], termAt: 0, termLabel: "용어", fields: [{ key: "about", name: "정의", type: "string", role: "about" }], records: [{ id: 0, path: ["영업"], name: "매출", values: { about: "x" } }], groups: [] };
+  const d = upgrade(v3);
+  assert.deepEqual([d.version, d.kinds, d.records[0].kind, "termAt" in d, "fields" in d], [4, [{ key: "term", name: "용어", at: 0, fields: [{ key: "about", name: "정의", type: "string", role: "about" }] }], "term", false, false]);
+  assert.equal(upgrade(d), d);
 });
