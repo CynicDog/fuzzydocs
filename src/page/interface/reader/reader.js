@@ -3,7 +3,7 @@
 // who wrote it and when; four tabs follow.
 // - Content: the blocks in order: headings, paragraphs, lists, tables (the first row as the header, numbers to the
 //   right), a slide or a sheet as a framed section with its title, a slide's notes under it. The words the search
-//   matched are marked; or, a business term followed here (its page's 언급한 문서, the 보카 tab), its names, the
+//   matched are marked; or, a business term followed here (its page's 언급한 문서, the 용어/단어 tab), its names, the
 //   content opened at its first mention, a bar on top stepping to the others.
 // - Keywords: the document's heaviest words, each with a bar of its weight.
 // - Related: the documents joined to it, most alike first, each with why (the words they share, nearly the same, or a
@@ -277,10 +277,10 @@ export function mountReader(app) {
   body.addEventListener("click", (e) => {
     if (e.target.closest("[data-read-again]")) { app.actions.readAgain(); return; }
     if (e.target.closest("[data-more]")) { blocksShown += BLOCKS_SHOWN; renderBody(app.state.selected); return; }
-    /* a term of the 보카 tab: its page in Voca, or its documents lit on the canvas (again, let go) */
+    /* a term of the 용어/단어 tab: its page in Voca, or its documents lit on the canvas (again, let go) */
     const tp = e.target.closest("button[data-rtermpage]");
     if (tp) { app.setView("terms"); app.actions.openTerm(Number(tp.dataset.rtermpage)); return; }
-    /* a term of the 보카 tab: its documents lit on the canvas, and this one read at its first mention */
+    /* a term of the 용어/단어 tab: its documents lit on the canvas, and this one read at its first mention */
     const rt = e.target.closest("button[data-rterm]");
     if (rt) {
       const t = app.state.glossary && app.state.glossary.terms.find((x) => x.id === Number(rt.dataset.rterm)), d = app.state.selected;
