@@ -590,6 +590,17 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .doc td.masked{color:var(--dim);letter-spacing:.04em}
 #termsview .trandbtn{margin-left:8px;border-radius:999px;padding:5px 14px}
 #termsview .trandbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tface{display:flex;flex-direction:column;gap:16px;margin:0 0 20px}
+.tftoday{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.tftoday h3{margin:0;font-size:12px;font-weight:600;color:var(--accent)}
+.tftoday p{margin:0}
+.tfpath{font:11px var(--mono);color:var(--dim)}
+.tfword{font-size:30px;font-weight:650;line-height:1.15}
+.tfko{font-size:17px;font-weight:600}
+.tfabout{font-size:14px}
+.tftoday .trand-ex{margin-top:4px}
+.tfacts{display:flex;gap:8px;margin-top:6px}
+#termsview .tface>section,#termsview .tface .tuse,#termsview .tface .tbox{margin:0}
 .trand{margin:18px 0;display:flex;flex-direction:column;gap:14px;outline:none}
 .trand-bar{display:flex;align-items:center;gap:10px;font-size:12px}
 .trand-at{font:600 12px var(--mono);color:var(--dim)}
@@ -817,7 +828,7 @@ table.docs td .why{color:var(--warn)}
 #termsview .tdfold{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--dim);font-size:12px;line-height:24px;cursor:pointer}
 #termsview .tdfold:hover{background:var(--accent-soft);color:var(--accent)}
 #termsview .tdsubs[hidden]{display:none}
-#termsview .tdsubs{display:flex;flex-direction:column;margin:-2px 0 4px 14px;border-left:1px solid var(--line);padding-left:6px}
+#termsview .tdsubs{display:flex;flex-direction:column;gap:3px;margin:-2px 0 4px 14px;border-left:1px solid var(--line);padding-left:6px}
 #termsview .tdsub{text-align:left;background:none;border:0;border-radius:6px;padding:5px 9px;font:inherit;font-size:13px;color:var(--dim);cursor:pointer}
 #termsview .tdsub:hover{background:var(--hover,rgba(127,127,127,.08));color:var(--ink)}
 #termsview .tdsub small{display:block;font-size:11px;color:var(--faint);font-weight:400}
@@ -11622,7 +11633,7 @@ const EN = Object.freeze({
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
   "search.results": "{n} documents found", "search.inName": "in the name",
-  "open.button": "Open a folder", "open.big": "Open a folder", "dict.fold": "Fold {name}", "dict.unfold": "Open {name}", "dict.tab.random": "Random", "rand.none": "No terms yet.", "rand.next": "Next", "rand.prev": "Previous", "rand.at": "{i} of {n}", "rand.keys": "Space or →: next · ←: previous", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
+  "open.button": "Open a folder", "open.big": "Open a folder", "dict.fold": "Fold {name}", "dict.unfold": "Open {name}", "dict.tab.random": "Random", "face.today": "Term of the day", "face.learn": "Learn at random", "face.by": "By {level}", "face.missing.about": "Terms without a definition", "face.missing.korean": "Terms without a Korean name", "rand.none": "No terms yet.", "rand.next": "Next", "rand.prev": "Previous", "rand.at": "{i} of {n}", "rand.keys": "Space or →: next · ←: previous", "rand.open": "Open its page", "rand.forms": "Forms", "rand.plural": "Plural",
   "write.button": "Write a doc", "write.title": "Write a doc", "write.name": "Name", "write.namePh": "From the first line, as .md", "write.textPh": "Paste or type the document here.", "write.add": "Add to the page", "write.save": "Add and save as a file", "write.empty": "Write or paste something first.", "write.added": "Added {name} to the folder {folder}.", "write.addedSaved": "Added {name} to the folder {folder}, and saved it as a file.", "write.addedDownloaded": "Added {name} to the folder {folder}. The file is in your downloads.",
   "open.drop": "or drop a folder anywhere on this page", "open.dropTitle": "Drop a folder here", "open.dropNow": "Drop the folder to open it",
   "open.blocked": "This browser did not open a folder window here, which an organisation's settings can turn off. Drag the folder from Explorer onto this page instead.",
@@ -11684,7 +11695,7 @@ const KO = Object.freeze({
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
   "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
-  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.next": "다음", "rand.prev": "이전", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스 또는 →: 다음 · ←: 이전", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
+  "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "face.today": "오늘의 용어", "face.learn": "랜덤으로 익히기", "face.by": "{level}별", "face.missing.about": "정의가 없는 용어", "face.missing.korean": "한글명이 없는 용어", "rand.none": "아직 용어가 없습니다.", "rand.next": "다음", "rand.prev": "이전", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스 또는 →: 다음 · ←: 이전", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
   "write.button": "문서 쓰기", "write.title": "문서 쓰기", "write.name": "이름", "write.namePh": "첫 줄로 짓습니다 (.md)", "write.textPh": "문서 내용을 붙여 넣거나 쓰세요.", "write.add": "페이지에 추가", "write.save": "추가하고 파일로 저장", "write.empty": "먼저 내용을 쓰거나 붙여 넣으세요.", "write.added": "{name}을(를) {folder} 폴더에 추가했습니다.", "write.addedSaved": "{name}을(를) {folder} 폴더에 추가하고 파일로 저장했습니다.", "write.addedDownloaded": "{name}을(를) {folder} 폴더에 추가했습니다. 파일은 다운로드 폴더에 있습니다.",
   "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요", "open.dropTitle": "여기에 폴더를 끌어다 놓기", "open.dropNow": "놓으면 폴더를 엽니다",
   "open.blocked": "이 브라우저에서 폴더 창이 열리지 않았습니다. 회사 설정으로 막혀 있을 수 있습니다. 탐색기에서 폴더를 이 페이지로 끌어다 놓으세요.",
@@ -19337,6 +19348,95 @@ function upgradeEnterprise(d) {
   return { ...d, fields: d.fields.map((x) => (x === f ? { ...x, name: "Sources", type: "array", role: "sources" } : x)), records: d.records.map((r) => (r.values && r.values.reference !== undefined ? { ...r, values: { ...r.values, reference: split(r.values.reference) } } : r)) };
 }
 const isEnterprise = (d) => !!d && Array.isArray(d.levels) && d.levels.map((l) => l.key).join() === "area,subject" && Array.isArray(d.fields) && baseKeys(d.fields) === baseKeys(ENTERPRISE_SHAPE.fields);
+
+// A dictionary's own face, shown while no folder is open: a term of the day to learn; how its terms fall by each of
+// its levels and by its own fields of a few values (a noun's gender); and the terms still without a definition or a
+// Korean name, to fill in. With a folder open, the folder's use of the terms is shown instead.
+
+
+/* a field of the dictionary's own shown by its values when it has a few of them, each short, on enough of its terms */
+const FEW_VALUES = 8, SHORT_VALUE = 30, ON_SHARE = 0.2;
+
+/**
+ * What a dictionary's terms come to.
+ * @param {any[]} terms its terms (dictionaryTerms)
+ */
+function dictionaryFacts(terms) {
+  const n = terms.length;
+  const count = (f) => terms.reduce((k, t) => k + (f(t) ? 1 : 0), 0);
+  const hasAbout = (t) => !!(t.about || t.aboutKo);
+  const filled = { about: count(hasAbout), korean: count((t) => t.korean), synonyms: count((t) => t.synonyms && t.synonyms.length), example: count((t) => t.extra && t.extra.Example) };
+  const groups = new Set(terms.map((t) => t.path.join("\u0000"))).size;
+  const depth = terms.reduce((m, t) => Math.max(m, t.path.length), 0);
+  /* each level: its values and how many terms each holds; the first in the dictionary's order, the others by size */
+  const levels = Array.from({ length: depth }, (_x, i) => {
+    const m = new Map();
+    for (const t of terms) { const v = t.path[i] || ""; if (v) m.set(v, (m.get(v) || 0) + 1); }
+    const rows = [...m];
+    rows.sort(i === 0 ? (a, b) => comparePaths([a[0]], [b[0]]) : (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    return rows;
+  });
+  /* the dictionary's own fields of a few short values */
+  const byField = new Map();
+  for (const t of terms) for (const [k, v] of Object.entries(t.extra || {})) {
+    if (typeof v !== "string" || !v || v.length > SHORT_VALUE) continue;
+    const m = byField.get(k) || new Map();
+    m.set(v, (m.get(v) || 0) + 1);
+    byField.set(k, m);
+  }
+  const fields = [...byField].filter(([, m]) => m.size >= 2 && m.size <= FEW_VALUES && [...m.values()].reduce((a, b) => a + b, 0) >= n * ON_SHARE)
+    .map(([name, m]) => [name, [...m].sort((a, b) => b[1] - a[1])]);
+  /* what is still to fill: only where the dictionary has the field on some of its terms */
+  const missing = {
+    about: filled.about ? terms.filter((t) => !hasAbout(t)) : [],
+    korean: filled.korean ? terms.filter((t) => !t.korean) : [],
+  };
+  return { n, groups, filled, levels, fields, missing };
+}
+
+/**
+ * The term of the day: the same all day, another the next, each dictionary its own.
+ * @param {number} n how many terms
+ * @param {string} key the dictionary's id
+ * @param {Date} [day]
+ */
+function dayPick(n, key, day = new Date()) {
+  if (!n) return -1;
+  const s = `${key}|${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`;
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % n;
+}
+
+/**
+ * The face of a dictionary with no folder open (`full`): its term of the day, its make-up and what is still to fill;
+ * nothing with a folder open.
+ * @param {any} app
+ * @param {any} d the dictionary
+ * @param {any[]} terms
+ * @param {{ full: boolean, bars: (rows: [string, number][], total: number, label?: any, ids?: any, more?: any) => string, levels: { name: string }[] }} o
+ */
+function faceHtml(app, d, terms, o) {
+  const f = dictionaryFacts(terms), fmt = (v) => Number(v).toLocaleString(app.lang);
+  if (!o.full || !f.n) return "";
+  /* the term of the day */
+  const t = terms[dayPick(f.n, d.id)];
+  const lang = d.language ? ` lang="${esc(d.language)}"` : "";
+  const today = `<section class="tftoday"><h3>${esc(app.t("face.today"))}</h3><small class="tfpath">${esc(t.path.join(" · "))}</small>` +
+    `<p class="tfword"${lang}>${esc(t.name)}${t.extra && t.extra.Gender ? ` <span class="trand-g">${esc(t.extra.Gender)}</span>` : ""}</p>` +
+    (t.korean && t.korean !== t.name ? `<p class="tfko">${esc(t.korean)}</p>` : "") + (t.about || t.aboutKo ? `<p class="tfabout">${esc(app.lang === "ko" && t.aboutKo ? t.aboutKo : t.about || t.aboutKo)}</p>` : "") +
+    (t.extra && t.extra.Example ? `<blockquote class="trand-ex"><p${lang}>${esc(t.extra.Example)}</p>${["Example in English", "Example in Korean"].map((k) => (t.extra[k] ? `<p>${esc(t.extra[k])}</p>` : "")).join("")}</blockquote>` : "") +
+    `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button><button type="button" class="primary" data-tab="random">${esc(app.t("face.learn"))}</button></div></section>`;
+  /* the make-up: by each level, then by the dictionary's own fields of a few values */
+  const sections = f.levels.map((rows, i) => (rows.length > 1 || i === 0
+    ? `<section><h3>${esc(app.t("face.by", { level: (o.levels[i] && o.levels[i].name) || String(i + 1) }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])), (k) => k, null, rows.length > 12 ? { id: "face.level" + i, key: d.id, first: 12, step: 24 } : null)}</section>` : ""))
+    .concat(f.fields.map(([name, rows]) => `<section><h3>${esc(app.t("face.by", { level: name }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])))}</section>`)).join("");
+  const makeUp = sections ? `<div class="tuse">${sections}</div>` : "";
+  /* what is still to fill */
+  const todo = ["about", "korean"].filter((k) => f.missing[k].length).map((k) => `<section class="tbox"><h3>${esc(app.t("face.missing." + k))} <small class="tsub">${fmt(f.missing[k].length)}</small></h3>` +
+    moreHtml(app, { id: "face.missing." + k, key: d.id, first: 30, step: 60, chips: true, cls: "tchips", items: f.missing[k].map((x) => `<button type="button" class="tchip" data-term="${x.id}">${esc(x.name)}</button>`) }) + "</section>").join("");
+  return `<div class="tface">${today}${makeUp}${todo}</div>`;
+}
 
 // The dictionary's pivot, on its front page (application/glossary/pivot.js): rows are the dictionary's layers down to
 // its terms, columns a dimension of the corpus, cells a count. In the manner of Power BI's matrix:
@@ -27797,12 +27897,14 @@ function mountTerms(app, store, dicts) {
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs)}</div>`).join("") : list(sets[0][1])}</dd>`;
   };
   const renderOverview = () => {
-    const terms = glossary.terms, ix = cols();
-    let html = "";
+    const terms = glossary.terms, ix = cols(), d = dictOf(current);
+    /* the dictionary's own face while no folder is open */
+    const face = d ? faceHtml(app, d, terms, { full: !ix, bars, levels: termLevels(d) }) : "";
     if (!ix) {
-      main.innerHTML = `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
+      main.innerHTML = face + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`;
       return;
     }
+    let html = face;
     const counts = terms.map((t) => [t, colCount(t)]);
     const used = counts.filter(([, n]) => n > 0);
     const top = used.sort((a, b) => b[1] - a[1]).slice(0, 12);
@@ -27817,7 +27919,6 @@ function mountTerms(app, store, dicts) {
     if (unusedList.length) html += `<section class="tbox"><h3>${esc(app.t("terms.unused"))} <small class="tsub">${unusedList.length}</small></h3>${moreHtml(app, { id: "terms.unused", key: current, first: 30, step: 60, chips: true, cls: "tchips", items: unusedList.map(([t]) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) })}</section>`;
     main.innerHTML = html;
     /* the pivot: the corpus counted by the dictionary's layers and terms, opened and folded on both axes */
-    const d = dictOf(current);
     if (d) {
       if (!pivotStates.has(d.id)) pivotStates.set(d.id, { measure: "mentions", dim: "folder", rowsOpen: new Set(), colsOpen: new Set(), cell: null });
       main.insertAdjacentHTML("beforeend", '<div class="tpivot-host"></div>');
