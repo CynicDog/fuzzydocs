@@ -66,6 +66,8 @@ export function mountTerms(app, store, dicts) {
   /** @type {any[]} */
   let list = [];
   /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
+  /* a dictionary's views: the switch's, 랜덤 and 설정 */
+  const TABS = ["readme", "overview", "map", "entry", "json", "random", "shape"];
   let current = "governance", tab = "overview", readmeEdit = false, glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
@@ -627,6 +629,8 @@ export function mountTerms(app, store, dicts) {
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
+    /* where the view now is, for the browser's history (shell/history.js) */
+    app.emit("place");
   };
   /* the map drawn again at the width its column has, when that is not the width it was drawn at; and so on every resize */
   function fitSpace() {
@@ -962,5 +966,30 @@ export function mountTerms(app, store, dicts) {
   /* the dictionaries read again from where they are kept: another's save since this page read them (the server's
      repository), shown as it now is */
   const reload = () => { const was = current; return load().then(() => { if (dictOf(was)) current = was; render(); }); };
-  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, reload, list: () => list, saved: () => writing };
+  /* where the view is, for the browser's history: the dictionary (or the IT meta and its section), its view, its term */
+  const place = () => ({ at: current, tab, term: picked, gov: current === "governance" ? governancePage.tab() : "" });
+  /** Goes to a place the history kept: the dictionary put in use if it is not, its view and term shown. */
+  const go = async (p) => {
+    await ready;
+    readmeEdit = false;
+    confirmDelete = false;
+    if (p.at === "governance") {
+      current = "governance";
+      if (p.gov && governancePage.sections.includes(p.gov)) governancePage.setTab(p.gov);
+      render();
+      return;
+    }
+    if (p.at === "new") { current = "new"; problem = ""; render(); return; }
+    const d = dictOf(p.at) || dictOf(store.remembered(ACTIVE_KEY, ""));
+    if (!d) { render(); return; }
+    current = d.id;
+    tab = TABS.includes(p.tab) ? p.tab : "overview";
+    if (tab === "overview") picked = p.term >= 0 ? p.term : -1;
+    if (!inUseNow(d)) await switchTo(d);
+    if (picked >= 0 && !(glossary && glossary.terms[picked])) picked = -1;
+    if (picked >= 0) reveal(picked);
+    render();
+    main.scrollTop = 0;
+  };
+  return { glossary: () => glossary, pick: (id) => { picked = id; reveal(id); render(); }, ready, reload, list: () => list, saved: () => writing, place, go };
 }
