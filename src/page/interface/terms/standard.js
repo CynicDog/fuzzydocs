@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // A business term with what it is in the company's data (./semantic.js), the IT meta being the source of truth: on the
 // term's page, the standard columns it is (its key, its label, its values), each with what made the match: read only,
-// the IT meta's standards taking the business terms, not the other way (a standard's term is set in 스키마 › 표준 컬럼,
+// the IT meta's standards taking the business terms, not the other way (a standard's term is set in IT 메타 › 표준 컬럼,
 // where a standard's name leads, with the servers' tables that have it); the standards it may be that have no term yet; whether it is personal data, as
 // the IT meta says; and the tables of every server that have its standards. The choice of a standard's term is the
-// same control here and in 스키마 › IT 메타.
+// same control here and in IT 메타 › 표준 컬럼.
 
 import { esc } from "../app/index.js";
 
@@ -14,7 +14,7 @@ const stdRule = (app, encType, rule) => esc([encType, rule].filter(Boolean).join
 /**
  * The picker of a standard's business term, opened by its +: the suggested terms first (best first, with their
  * scores), any term of the dictionary found by name, and a new term registered by the standard's logical name. The same
- * here and in 스키마 › IT 메타.
+ * here and in IT 메타 › 표준 컬럼.
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {ReturnType<import("./semantic.js").createSemantic>} sem
  * @param {any} row the standard's row (semantic.standards())

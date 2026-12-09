@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 용어 (Terms): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
+// 보카 (Voca): the dictionaries, and how their terms are used in the folder read. The dictionary is the page's lead:
 // the one picked here is the one search, Ask, the space of meaning and the pivot go by.
 // Three columns: the menus, the picked dictionary's index, and the page. The first two are sized by their grips and
 // folded to a rail, each remembered (./blades.js).
@@ -24,7 +24,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -39,6 +39,7 @@ import { mapDetailHtml } from "./mapdetail.js";
 import { markdownHtml } from "./markdown.js";
 import { mountMeaningMap } from "./meaningmap.js";
 import { mountPivot } from "./pivot.js";
+import { mountRandom } from "./random.js";
 import { mountRecords } from "./records.js";
 import { createSemantic } from "./semantic.js";
 import { mountShapeEditor } from "./shape.js";
@@ -70,7 +71,7 @@ export function mountTerms(app, store, dicts) {
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
   const open = new Set();
   /* the pivot's state, by dictionary, and the terms' uses, made again when the folder or the dictionary changes */
-  const pivotStates = new Map(), entryStates = new Map();
+  const pivotStates = new Map(), entryStates = new Map(), decks = new Map();
   /* the word whose cosine with the term is worked out on the term's page */
   let spacePick = "", spaceLast = null;
   const spaceRot = { yaw: 0.6, pitch: -0.35 };
@@ -217,7 +218,7 @@ export function mountTerms(app, store, dicts) {
     if (app.meta && sem.ready()) for (const r of sem.standards()) if (r.term) { if (!stdOf.has(r.term.id)) stdOf.set(r.term.id, []); stdOf.get(r.term.id).push(r); }
     const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}">${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span>` : ""; };
     let last = [];
-    for (const [key, terms] of [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000")))) {
       const path = key ? key.split("\u0000") : [];
       for (let d = 0; d < path.length; d++) {
         if (last[d] === path[d] && last.slice(0, d).join() === path.slice(0, d).join()) continue;
@@ -524,7 +525,9 @@ export function mountTerms(app, store, dicts) {
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "map", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "map", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div>` +
+      /* the terms one at a time, shuffled, to learn them: a button of its own beside the views */
+      `<button type="button" class="trandbtn" data-tab="random" aria-pressed="${tab === "random"}">${esc(app.t("dict.tab.random"))}</button><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
     if (tab === "readme") {
       const md = readmeOf(d);
@@ -540,6 +543,17 @@ export function mountTerms(app, store, dicts) {
         terms: glossary ? glossary.terms : [],
         open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; },
         detail: (el, w) => { el.innerHTML = mapDetailHtml(app, sem, w, { docLink, ix: cols(), kindName }); el.dataset.mmTerm = w.term ? String(w.term.id) : ""; },
+      });
+      return;
+    }
+    if (tab === "random") {
+      main.innerHTML = bar + '<div class="trand-host"></div>';
+      if (!decks.has(d.id)) decks.set(d.id, { order: [], at: 0, shown: false });
+      mountRandom(main.querySelector(".trand-host"), app, {
+        terms: glossary ? glossary.terms : dictionaryTerms(d),
+        deck: decks.get(d.id),
+        lang: d.language || "",
+        open: (id) => { tab = "overview"; picked = id; reveal(id); render(); main.scrollTop = 0; },
       });
       return;
     }
@@ -574,13 +588,13 @@ export function mountTerms(app, store, dicts) {
   };
 
   const renderList = () => {
-    listEl.innerHTML =       `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
-      /* its sections, indented under it */
-      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
-      /* the business dictionaries, under 용어 사전 as 스키마's sections are under it */
-      `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
+    /* the business dictionaries first, under 용어 사전 */
+    listEl.innerHTML = `<button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot role="listitem"><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>` +
       `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}">${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>` +
+      /* the IT metadata (IT 메타) below, its sections indented under it */
+      `<button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance" role="listitem"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>` +
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("gov.title"))}">${governancePage.sections.map((k) => `<button type="button" class="tdsub${current === "governance" && governancePage.tab() === k ? " on" : ""}" data-govsub="${k}" aria-pressed="${current === "governance" && governancePage.tab() === k}">${esc(app.t("gov.tab." + k))}</button>`).join("")}</div>` +
       /* where they are kept: this browser, or the server's repository */
       `<p class="tdwhere">${esc(app.t("dict.where." + dicts.where()))}</p>`;
   };
@@ -791,7 +805,7 @@ export function mountTerms(app, store, dicts) {
   app.on("schema", () => render());
   app.on("meta", () => { if (glossary) { giveStandards(); app.emit("glossary", glossary); } else sem.forget(); render(); });
   main.addEventListener("click", (e) => {
-    /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in 스키마 › IT 메타 */
+    /* a standard's business term chosen (a term's key, "" for none, "?" to choose again), on a term's page or in IT 메타 › 표준 컬럼 */
     const sp = e.target.closest("[data-space-pick]");
     if (sp) {
       e.stopPropagation();

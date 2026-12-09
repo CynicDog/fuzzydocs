@@ -1,6 +1,6 @@
 # Dictionary principles: lessons from building a dictionary
 
-This document holds what building fuzzydocs' Terms page and its built-in Enterprise Business Dictionary taught about
+This document holds what building fuzzydocs' Voca page and its built-in Enterprise Business Dictionary taught about
 organizing meaning: sixteen lessons, the principles without IT, and where this dictionary still falls short. What the
 dictionary is and how the page uses it is in [Business terms](05-business-terms.md); how the page suggests a new
 term's place and synonyms is in [Term suggestions](07-term-suggestions.md).

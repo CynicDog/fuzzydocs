@@ -164,7 +164,7 @@ frame (#176).
 ## The reader
 
 The reader shows any document in one layout, with its tabs: **Content**, **Keywords** (its heaviest terms),
-**Terms** (the dictionary's terms found in it), **Related** (its edges, most related first), and for a SQL file
+**Voca** (the dictionary's terms found in it), **Related** (its edges, most related first), and for a SQL file
 **SQL**. Opening a search result or a term's mention opens Content at that passage, the match marked.
 
 ## Seeing it work

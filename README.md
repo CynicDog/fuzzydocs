@@ -11,7 +11,7 @@ files are read on your machine and never leave it.
 - **Graph** of related documents: Network (in 2D or 3D), Tree or Radial, grouped by topic, folder or both; beside it,
   the folders and files, or the dictionary's terms, as a tree.
 - **Read** any document in one layout, with its keywords and related documents.
-- **Terms**: the company's dictionary of terms leads, or the built-in Enterprise Business Dictionary (about 760 terms,
+- **Voca**: the company's dictionary of terms leads, or the built-in Enterprise Business Dictionary (about 760 terms,
   each in English and Korean). See where each term is used and drill down a pivot of the folder by it, run its formulas
   on the folder's tables, and see the folder's space of meaning as a map.
 - **Data governance**: from the company's database schema and sensitive columns, the standard columns (IT meta), each

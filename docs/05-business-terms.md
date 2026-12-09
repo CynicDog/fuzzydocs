@@ -2,7 +2,7 @@
 
 This document covers the business dictionary in the page: the shapes a dictionary is read in, the built-in
 Enterprise Business Dictionary, how a term is found in the folder (columns, mentions, near names, the pivot), what the
-Terms view shows, formulas run on the folder's tables, and putting a term in. How the dictionary was organized, and
+Voca view shows, formulas run on the folder's tables, and putting a term in. How the dictionary was organized, and
 why, is in [Dictionary principles](06-dictionary-principles.md); how the suggestions while putting a term in were
 measured is in [Term suggestions](07-term-suggestions.md); how terms meet the company's standard columns is in [Data
 governance](08-data-governance.md).
@@ -78,7 +78,7 @@ English keys are read too: `major`, `middle`, `minor`, `name`, `synonyms`, `form
 `sensitive`, `pii`) field is read and kept, but it masks nothing: personal data is the IT meta's to say ([Data
 governance](08-data-governance.md#personal-data-and-masking)).
 
-**Adding one.** **Terms › + 사전 추가** starts from the usual shape, an empty shape (drag in the fields, add the
+**Adding one.** **Voca › + 사전 추가** starts from the usual shape, an empty shape (drag in the fields, add the
 levels), a JSON file, or the built-in Enterprise Business Dictionary. A shape is changed in its **Shape** view; rows can
 be pasted from a sheet whose first row names the columns.
 
@@ -126,6 +126,13 @@ preposition's case). A form spelled like another word is that word's (Spanish *f
 The words were chosen, ranked by an estimate of each word's frequency (a Zipf value judged word by word) and written
 for the page; no published frequency dictionary was copied, and the ranks are approximate. A test holds the data to
 its rules (`tests/unit/interface/terms/languages.test.js`).
+
+**Random (랜덤).** A button beside a dictionary's views shows its terms one at a time in a shuffled order, to learn
+them (`src/page/interface/terms/random.js`). The card shows the word and its group. *Show meaning* (or Space) adds the
+Korean name, the definition, the forms, the example with its translations, and the note. → goes to the next word,
+← to the one before, and *Shuffle again* starts a new order. The order and the place in it are kept for each
+dictionary while the page is open. A dictionary's groups are listed by number where their names start with one
+(`comparePaths`, `src/page/domain/glossary/dictionary.js`), so the bands run 1–500, 501–1000, … 2501–3000.
 
 Its README tab draws the whole tree with each subject's count. Its insurance terms are the business terms the insurer
 corpus's databases name in their remarks (`fixtures/insurer`), and Settings › Personal data › Built-in example loads
@@ -256,7 +263,7 @@ physical and logical names ([Data governance](08-data-governance.md#what-the-ter
 
 ### The documents a term is in
 
-The graph's side panel, the reader's Terms tab and a term's documents count a document when it writes one of the
+The graph's side panel, the reader's Voca tab and a term's documents count a document when it writes one of the
 term's names as a phrase (`Corpus.exactMatches`, `src/page/application/indexing/corpus.js`): the index narrows the
 documents to those holding every word of the name, and the text decides. No near spelling and no word of the name alone
 counts: a search's typo tolerance would find "Order Date" in every query with `ORDER BY` and a date. To stay fast:
@@ -265,7 +272,7 @@ counts: a search's typo tolerance would find "Order Date" in every query with `O
   `ORDER BY` is not "Order";
 - a name of several words in Latin letters is looked up in the word pairs a document holds, found once by one pass over
   its words, not by reading its text for each name;
-- the reader's Terms tab asks only of the document open (`Corpus.exactIn`), and a term clicked finds that one term's
+- the reader's Voca tab asks only of the document open (`Corpus.exactIn`), and a term clicked finds that one term's
   documents (`docsOfTerm`, `src/page/interface/app/termdocs.js`);
 - the folder's index of terms to documents is kept while the terms' names are the same.
 
@@ -334,11 +341,11 @@ Korean edition and 239 ms on 40 PDF books (27 million characters), at most 321 m
 
 The graph's side panel lists the dictionary's terms by subject area and subject, each with its documents and its
 standard column as a chip; picked, a term lights every document that has it; its ⋯ menu (or a right click) goes to its
-page, lights its documents or copies its name. The reader's **Terms** tab lists the terms found in the document open,
+page, lights its documents or copies its name. The reader's **Voca** tab lists the terms found in the document open,
 most often first; a term's ↗ opens its page. Opening a document from a term's mentions, or a term from the reader's
 tab, opens Content at the first mention, marked, with ‹ › through the others.
 
-## The Terms view
+## The Voca view
 
 **Overview** (`renderOverview`, `src/page/interface/terms/terms.js`):
 

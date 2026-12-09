@@ -371,3 +371,21 @@ export function dictionaryFromJson(json, now = Date.now()) {
   }
   return dict;
 }
+
+const leadingNumber = (s) => { const m = /^\d+/.exec(s); return m ? Number(m[0]) : Number.NaN; };
+
+/**
+ * Two groups' paths in the order a tree lists them: a level at a time, a group before its own subgroups, and two
+ * names that start with numbers by those numbers ("1–500", "501–1000", "1001–1500"), others as written.
+ * @param {string[]} a
+ * @param {string[]} b
+ */
+export function comparePaths(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] === b[i]) continue;
+    const x = leadingNumber(a[i]), y = leadingNumber(b[i]);
+    if (!Number.isNaN(x) && !Number.isNaN(y) && x !== y) return x - y;
+    return a[i] < b[i] ? -1 : 1;
+  }
+  return a.length - b.length;
+}
