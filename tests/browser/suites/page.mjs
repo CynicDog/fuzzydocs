@@ -379,4 +379,37 @@ export const tests = [
     await context.close();
     rmSync(path.dirname(dir), { recursive: true, force: true });
   }],
+  ["a folder dropped on the page is opened; a folder window the browser refuses falls back to the file input and says to drop", async ({ browser, browserName }) => {
+    const { page, context, errors } = await openPage(browser);
+    /* no folder yet: Home has a place to drop one, with its own button */
+    assert.match(await page.textContent("#homecards .card.dropzone"), /Drop a folder here/);
+    /* files dropped anywhere are read, as a folder would be (a drop made up by a script: Chromium's DataTransfer only) */
+    if (browserName !== "chromium") { assert.deepEqual(errors, []); await context.close(); return; }
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.items.add(new File(["Claims handling notes: a claim is paid after the adjuster's report."], "claims.txt", { type: "text/plain" }));
+      dt.items.add(new File(["Interview notes: two candidates for the data team."], "interview.txt", { type: "text/plain" }));
+      document.dispatchEvent(new DragEvent("dragenter", { dataTransfer: dt, bubbles: true }));
+      document.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction(() => FUZZYDOCS.app.corpus && FUZZYDOCS.app.corpus.docs.length === 2, null, { timeout: 20000 });
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.corpus.search("adjuster").length > 0));
+    assert.equal(await page.evaluate(() => document.body.classList.contains("dragging")), false);
+    assert.equal(await page.locator("#homecards .card.dropzone").count(), 0);
+    /* the folder picker refused, as an organisation's settings can: the file input opens instead, and the page says to drop */
+    {
+      await page.evaluate(() => { window.showDirectoryPicker = () => Promise.reject(new DOMException("blocked", "SecurityError")); });
+      const chooser = page.waitForEvent("filechooser");
+      await page.click("#openbtn");
+      await chooser;
+      await page.waitForFunction(() => /drag the folder/i.test(document.querySelector("#errtext").textContent));
+      assert.ok(await page.isVisible("#err"));
+      /* and the next time, the input at once */
+      const again = page.waitForEvent("filechooser");
+      await page.click("#openbtn");
+      await again;
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
 ];

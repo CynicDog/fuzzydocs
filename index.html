@@ -543,6 +543,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .homesearch .srchbox::after{content:"";position:absolute;left:28px;top:50%;width:6px;height:2px;transform:translateY(5px) rotate(45deg);background:var(--accent);border-radius:1px;pointer-events:none}
 .homesearch .srchres{position:absolute;left:0;right:0;top:100%;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-14px}
+body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:8px;background:var(--panel);border:1px solid var(--accent);color:var(--accent);font:600 15px var(--sans,inherit);pointer-events:none;z-index:50}
 .homecards{max-width:var(--homew);margin:22px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;white-space:normal;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 .card h3{margin:0;font:600 13px var(--mono)}
@@ -586,6 +587,9 @@ body.dragging #work{background:var(--accent-soft);outline:2px dashed var(--accen
 .srcho .sp{font:11px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doc td.masked{color:var(--dim);letter-spacing:.04em}
 #homecards .card.kept{border-color:var(--accent)}
+#homecards .card.dropzone{grid-column:1/-1;align-items:center;text-align:center;padding:28px 16px;border:2px dashed var(--line)}
+#homecards .card.dropzone p{margin:0 0 6px;color:var(--dim);font-size:13px}
+body.dragging #homecards .card.dropzone{border-color:var(--accent)}
 #homecards .card.kept p{margin:4px 0 10px;color:var(--dim);font-size:13px}
 .doc .ocrfix{text-decoration:underline dotted var(--accent);text-underline-offset:3px;cursor:help}
 #termsview .tocr{font:600 10px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;margin-left:4px}
@@ -11566,7 +11570,8 @@ const EN = Object.freeze({
   "search.placeholderEmpty": "Open a folder first, then search it here", "search.none": "Nothing matches “{q}”.",
   "search.dialog": "Search documents", "search.keys.move": "move", "search.keys.open": "open", "search.keys.close": "close",
   "search.results": "{n} documents found", "search.inName": "in the name",
-  "open.button": "Open a folder", "open.big": "Open a folder", "open.drop": "or drop a folder anywhere on this page",
+  "open.button": "Open a folder", "open.big": "Open a folder", "open.drop": "or drop a folder anywhere on this page", "open.dropTitle": "Drop a folder here", "open.dropWhy": "Dragging a folder from Explorer onto this page works even where the browser's folder window is blocked.", "open.dropNow": "Drop the folder to open it",
+  "open.blocked": "This browser did not open a folder window here, which an organisation's settings can turn off. Drag the folder from Explorer onto this page instead.",
   "open.private": "Your files are read on this computer only. Nothing is sent anywhere, and nothing is kept after you close the page.",
   "open.reads": "Reads", "open.notYet": "Listed, not read yet: {list}",
   "home.sub": "Find anything in your documents, and see which ones belong together.",
@@ -11625,7 +11630,8 @@ const KO = Object.freeze({
   "search.placeholderEmpty": "먼저 폴더를 연 다음 여기에서 검색하세요", "search.none": "“{q}”와 맞는 문서가 없습니다.",
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
   "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
-  "open.button": "폴더 열기", "open.big": "폴더 열기", "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요",
+  "open.button": "폴더 열기", "open.big": "폴더 열기", "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요", "open.dropTitle": "여기에 폴더를 끌어다 놓기", "open.dropWhy": "브라우저의 폴더 창이 막힌 곳에서도 탐색기에서 폴더를 이 페이지로 끌어다 놓으면 열립니다.", "open.dropNow": "놓으면 폴더를 엽니다",
+  "open.blocked": "이 브라우저에서 폴더 창이 열리지 않았습니다. 회사 설정으로 막혀 있을 수 있습니다. 탐색기에서 폴더를 이 페이지로 끌어다 놓으세요.",
   "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",
   "open.reads": "읽는 파일", "open.notYet": "목록에만 보이고 아직 읽지 못하는 파일: {list}",
   "home.sub": "문서 속 내용을 찾고, 서로 관련된 문서를 한눈에 봅니다.",
@@ -16693,7 +16699,12 @@ function mountHome(app) {
   const cards = document.getElementById("homecards");
   const renderCards = () => {
     const c = app.corpus;
-    if (!c || !c.docs.length) { cards.innerHTML = ""; return; }
+    /* no folder yet: a place to drop one, which works where the folder window is blocked */
+    if (!c || !c.docs.length) {
+      cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3><p>${esc(app.t("open.dropWhy"))}</p>` +
+        `<div><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
+      return;
+    }
     const n = (v) => Number(v).toLocaleString(app.lang);
     const unread = c.docs.filter((d) => d.unreadable).length;
     const same = c.edges.filter((e) => e.kind === "same").length;
@@ -16715,6 +16726,7 @@ function mountHome(app) {
   cards.addEventListener("click", (e) => {
     const kb = e.target.closest("button[data-kept]");
     if (kb) { if (kb.dataset.kept === "again") app.actions.readAgain(); else app.actions.forgetFolder(); return; }
+    if (e.target.closest("button[data-open]")) { app.actions.openFolder(); return; }
     const b = e.target.closest("button[data-go]");
     if (!b) return;
     /* the list is on Home, below: there is nowhere else to go for it */
@@ -16725,6 +16737,7 @@ function mountHome(app) {
   app.on("kept", renderCards);
   app.on("edges", renderCards);
   app.on("lang", renderCards);
+  renderCards();
   return { search };
 }
 
@@ -29203,7 +29216,12 @@ function mountShell(app) {
   /* opening a folder */
   let depth = 0;
   const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
-  document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
+  document.addEventListener("dragenter", (e) => {
+    if (!isFiles(e)) return;
+    depth++;
+    $("work").dataset.drop = app.t("open.dropNow");
+    document.body.classList.add("dragging");
+  });
   document.addEventListener("dragleave", (e) => { if (isFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove("dragging"); } });
   document.addEventListener("dragover", (e) => { if (isFiles(e)) e.preventDefault(); });
   document.addEventListener("drop", (e) => {
@@ -29870,10 +29888,30 @@ picker.addEventListener("change", () => {
   picker.value = "";
   if (files.length) load(async () => folderFromInput(files), "input");
 });
+/*
+ * A folder window an organisation's settings turn off: the folder picker refused (the File System Access API blocked)
+ * is tried once more as the file input, which some settings still allow, and from then on the input is used; a window
+ * "closed" sooner than a person could close it was never shown, and the page says to drag the folder in instead.
+ */
+const NO_WINDOW_MS = 400;
+let pickerRefused = false;
+const openInput = () => {
+  const asked = performance.now();
+  picker.addEventListener("cancel", () => { if (performance.now() - asked < NO_WINDOW_MS) app.actions.notice(app.t("open.blocked")); }, { once: true });
+  picker.click();
+};
 app.actions.openFolder = () => {
-  if (!canPickFolder()) { picker.click(); return; }
+  if (!canPickFolder() || pickerRefused) { openInput(); return; }
+  const asked = performance.now();
   load(async () => {
-    const handle = await pickFolder();
+    let handle;
+    try { handle = await pickFolder(); } catch (_e) {
+      pickerRefused = true;
+      app.actions.notice(app.t("open.blocked"));
+      picker.click();
+      return null;
+    }
+    if (!handle && performance.now() - asked < NO_WINDOW_MS) app.actions.notice(app.t("open.blocked"));
     if (handle) handles[handle.name] = handle;
     return handle ? folderFromHandle(handle) : null;
   }, "picker");

@@ -68,7 +68,12 @@ export function mountShell(app) {
   /* opening a folder */
   let depth = 0;
   const isFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
-  document.addEventListener("dragenter", (e) => { if (isFiles(e)) { depth++; document.body.classList.add("dragging"); } });
+  document.addEventListener("dragenter", (e) => {
+    if (!isFiles(e)) return;
+    depth++;
+    $("work").dataset.drop = app.t("open.dropNow");
+    document.body.classList.add("dragging");
+  });
   document.addEventListener("dragleave", (e) => { if (isFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove("dragging"); } });
   document.addEventListener("dragover", (e) => { if (isFiles(e)) e.preventDefault(); });
   document.addEventListener("drop", (e) => {

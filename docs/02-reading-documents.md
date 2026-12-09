@@ -16,6 +16,12 @@ The folder comes from the folder picker, a folder input or a drop (`src/page/inf
 - Only files of a kind the page reads are kept (`kindOf`, `src/page/domain/document/kinds.js`), up to `FILES_MAX`,
   20,000. Past that the folder is said to be cut.
 
+A folder can be dropped anywhere on the page, and Home shows a place to drop one until a folder is open. Dragging a
+folder from Explorer works where an organisation's browser settings turn the folder window off. When the folder picker
+is refused, *Open a folder* tries the folder input once and uses it from then on. When a window "closes" within 400 ms,
+sooner than a person could close it, the page says to drag the folder in instead (`openFolder`,
+`src/page/bootstrap/main.js`).
+
 ## The workers
 
 `readRoots` (`src/page/bootstrap/main.js`) caches each file's read by folder, path, size and modified time, so only
