@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Where the page is, in the address after `#`, so the browser's Back and Forward move within the page and keep what
 // was open: Home (`#/home`), the graph and the document read in it (`#/graph/<its path>`), and a dictionary with its
-// view and its term (`#/terms/<dictionary>/<view>/<term>`) or a section of the IT meta (`#/terms/governance/<section>`).
+// view and its term (`#/terms/<dictionary>/<view>/<term>`), a group of it (`#/terms/<dictionary>/overview/g/<its path>`), or
+// a section of the IT meta (`#/terms/governance/<section>`).
 // Only the part after `#` changes, so it works where the page is served (GitHub Pages) and opened as a file alike.
 // A document of a folder not read yet is picked once the folder is read.
 
@@ -9,7 +10,7 @@ const VIEWS = ["home", "graph", "terms"];
 
 /**
  * A place as the part of the address after `#`.
- * @param {{ view: string, doc?: string, at?: string, tab?: string, term?: number, gov?: string }} p
+ * @param {{ view: string, doc?: string, at?: string, tab?: string, term?: number, group?: string[], gov?: string }} p
  */
 export function routeOf(p) {
   const e = encodeURIComponent;
@@ -19,6 +20,7 @@ export function routeOf(p) {
     if (p.at === "governance") return `#/terms/governance${p.gov ? "/" + e(p.gov) : ""}`;
     if (p.at === "new") return "#/terms/new";
     const tab = p.tab || "overview";
+    if (tab === "overview" && p.group && p.group.length) return `#/terms/${e(p.at)}/overview/g/${p.group.map(e).join("/")}`;
     return `#/terms/${e(p.at)}/${e(tab)}${tab === "overview" && p.term !== undefined && p.term >= 0 ? "/" + p.term : ""}`;
   }
   return "#/home";
@@ -36,6 +38,7 @@ export function parseRoute(hash) {
   if (view === "terms") {
     const at = parts[1] ? d(parts[1]) : "";
     if (at === "governance") return { view, at, gov: parts[2] ? d(parts[2]) : "" };
+    if (parts[3] === "g" && parts.length > 4) return { view, at, tab: "overview", term: -1, group: parts.slice(4).map(d) };
     const term = parts[3] !== undefined && /^\d+$/.test(parts[3]) ? Number(parts[3]) : -1;
     return { view, at, tab: parts[2] ? d(parts[2]) : "overview", term };
   }

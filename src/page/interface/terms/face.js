@@ -50,6 +50,37 @@ export function dictionaryFacts(terms) {
 }
 
 /**
+ * How terms fall, worked out from the dictionary's shape alone: by each of its levels from `from` down (the first in
+ * the dictionary's order, the rest by size), by each of its own fields of a few values, and how many of them have each
+ * of the term's fields filled. For the dictionary's face (every term) and a group's page (the terms under it).
+ * @param {any} app
+ * @param {any} d
+ * @param {any[]} terms
+ * @param {{ bars: (rows: [string, number][], total: number, label?: any, ids?: any, more?: any) => string, levels: { name: string }[], from: number, key: string }} o
+ */
+export function makeUpHtml(app, d, terms, o) {
+  const f = dictionaryFacts(terms);
+  if (!f.n) return "";
+  const levelName = (i) => (o.levels[i] && o.levels[i].name) || String(i + 1);
+  const more = (id, rows) => (rows.length > 12 ? { id, key: o.key, first: 12, step: 24 } : null);
+  const sections = f.levels.map((rows, i) => (i >= o.from && (rows.length > 1 || i === o.from)
+    ? `<section><h3>${esc(app.t("face.by", { level: levelName(i) }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])), (k) => k, null, more(`mk.level${i}`, rows))}</section>` : ""))
+    .concat(f.fields.map(([name, rows]) => `<section><h3>${esc(app.t("face.by", { level: name }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])))}</section>`));
+  /* each of the term's fields: how many of these terms have it */
+  const filled = filledRows(d, terms);
+  if (filled.length) sections.push(`<section><h3>${esc(app.t("face.filled"))}</h3>${o.bars(filled, f.n, (k) => k, null, more("mk.filled", filled))}</section>`);
+  const html = sections.join("");
+  return html ? `<div class="tuse">${html}</div>` : "";
+}
+
+/** The term's fields (the IT meta's left out), each with how many of `terms` have a value in it, in the shape's order. */
+function filledRows(d, terms) {
+  const records = new Map(d.records.map((r) => [r.id, r]));
+  const has = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
+  return (d.fields || []).filter((x) => x.role !== "type" && x.role !== "sensitive").map((x) => [x.name, terms.reduce((k, t) => { const r = records.get(t.record); return k + (r && has(r.values[x.key]) ? 1 : 0); }, 0)]).filter(([, k]) => k > 0);
+}
+
+/**
  * The term of the day: the same all day, another the next, each dictionary its own.
  * @param {number} n how many terms
  * @param {string} key the dictionary's id
@@ -83,11 +114,7 @@ export function faceHtml(app, d, terms, o) {
     /* its other fields as the dictionary's shape shows them */
     cardFieldsHtml(d, t, { skip: ["about", "korean", "aboutKo"] }) +
     `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button></div></section>`;
-  /* the make-up: by each level, then by the dictionary's own fields of a few values */
-  const sections = f.levels.map((rows, i) => (rows.length > 1 || i === 0
-    ? `<section><h3>${esc(app.t("face.by", { level: (o.levels[i] && o.levels[i].name) || String(i + 1) }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])), (k) => k, null, rows.length > 12 ? { id: "face.level" + i, key: d.id, first: 12, step: 24 } : null)}</section>` : ""))
-    .concat(f.fields.map(([name, rows]) => `<section><h3>${esc(app.t("face.by", { level: name }))}</h3>${o.bars(rows, Math.max(...rows.map((r) => r[1])))}</section>`)).join("");
-  const makeUp = sections ? `<div class="tuse">${sections}</div>` : "";
+  const makeUp = makeUpHtml(app, d, terms, { bars: o.bars, levels: o.levels, from: 0, key: d.id });
   /* what is still to fill */
   const todo = ["about", "korean"].filter((k) => f.missing[k].length).map((k) => `<section class="tbox"><h3>${esc(app.t("face.missing." + k))} <small class="tsub">${fmt(f.missing[k].length)}</small></h3>` +
     moreHtml(app, { id: "face.missing." + k, key: d.id, first: 30, step: 60, chips: true, cls: "tchips", items: f.missing[k].map((x) => `<button type="button" class="tchip" data-term="${x.id}">${esc(x.name)}</button>`) }) + "</section>").join("");

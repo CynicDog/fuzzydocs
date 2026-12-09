@@ -24,7 +24,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, groupValues, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -32,7 +32,7 @@ import { moreHtml, tableHtml } from "../table/index.js";
 import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
-import { faceHtml } from "./face.js";
+import { faceHtml, makeUpHtml } from "./face.js";
 import { pageValueHtml, shownFields } from "./fields.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
@@ -72,6 +72,8 @@ export function mountTerms(app, store, dicts) {
   /* what is shown: "governance" (스키마), "new", or a dictionary's id; the dictionary in use is the last one picked */
   /* a dictionary's views: the switch's, 랜덤 and 설정 */
   const TABS = ["readme", "overview", "map", "entry", "json", "random", "shape"];
+  /* a group picked in the tree (one whose level has fields of its own): its level and its path, outermost first */
+  let pickedGroup = null;
   let current = "governance", tab = "overview", readmeEdit = false, glossary = null, picked = -1, filter = "", index = null, problem = "", confirmDelete = false;
   const sem = createSemantic(app, { glossary: () => glossary, dictionary: () => inUse() });
   const governancePage = governanceView(app, { glossary: () => glossary, semantic: sem });
@@ -224,13 +226,16 @@ export function mountTerms(app, store, dicts) {
     const stdOf = new Map();
     if (app.meta && sem.ready()) for (const r of sem.standards()) if (r.term) { if (!stdOf.has(r.term.id)) stdOf.set(r.term.id, []); stdOf.get(r.term.id).push(r); }
     const tag = (t) => { const rs = (stdOf.get(t.id) || []).sort((a, b) => (a.role === "key" ? 0 : a.role === "label" ? 1 : 2) - (b.role === "key" ? 0 : b.role === "label" ? 1 : 2)); return rs.length ? `<span class="tstdtag" title="${esc(rs.map((r) => r.column.physical).join(", "))}"><span>${esc(rs[0].column.physical)}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span></span>` : ""; };
+    /* the levels, for which groups have fields of their own (and so a page) */
+    const layers = dictOf(current) ? termLevels(dictOf(current)) : [];
     let last = [];
     for (const [key, terms] of [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000")))) {
       const path = key ? key.split("\u0000") : [];
       for (let d = 0; d < path.length; d++) {
         if (last[d] === path[d] && last.slice(0, d).join() === path.slice(0, d).join()) continue;
         const p = path.slice(0, d + 1).join("\u0000"), shown = filter || d === 0 || path.slice(0, d).every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")));
-        if (shown) html.push(`<div class="tcat" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${filter || open.has(p)}" data-cat="${esc(p)}" style="padding-left:${10 + d * 14}px"><span class="tchev">${filter || open.has(p) ? "▾" : "▸"}</span>${esc(path[d])}</div>`);
+        const own = !!(layers[d] && layers[d].fields.length), on = own && !!pickedGroup && picked < 0 && pickedGroup.at.join("\u0000") === p;
+        if (shown) html.push(`<div class="tcat${own ? " pickable" : ""}" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${filter || open.has(p)}"${own ? ` aria-selected="${on}"` : ""} data-cat="${esc(p)}" style="padding-left:${10 + d * 14}px"><span class="tchev">${filter || open.has(p) ? "▾" : "▸"}</span><span class="tcname">${esc(path[d])}</span></div>`);
       }
       last = path;
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
@@ -353,6 +358,27 @@ export function mountTerms(app, store, dicts) {
     const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", t.note);
     const korean = row("terms.f.aboutKo", t.aboutKo) + row("terms.f.noteKo", t.noteKo);
     return ko ? korean + english : english + korean;
+  };
+  /** 입력 put to what is picked: a term, to edit; a group, its own fields to fill; else as it was left. */
+  const entryFrom = (d) => {
+    if (!d) return;
+    const t = picked >= 0 && glossary ? glossary.terms[picked] : null, r = t ? d.records.find((x) => x.id === t.record) : null;
+    /* the column names terms took, kept: they stay greyed in the list */
+    const taken = (entryStates.get(d.id) || {}).taken || [];
+    if (r) entryStates.set(d.id, { draft: { path: [...r.path], name: r.name, values: JSON.parse(JSON.stringify(r.values)), groups: {} }, editing: r.id, group: null, pasted: "", said: "", taken });
+    else if (pickedGroup) entryStates.set(d.id, { draft: { path: termLevels(d).map((_l, i) => pickedGroup.at[i] || ""), name: "", values: {}, groups: {} }, editing: -1, group: pickedGroup, pasted: "", said: "", taken });
+  };
+  /* a group's page: its own fields, how the terms under it fall (worked out from the shape), and those terms */
+  const renderGroup = (d, g) => {
+    const layers = termLevels(d), l = layers[g.level];
+    const vals = groupValues(d, l.key, g.at);
+    const under = glossary.terms.filter((t) => g.at.every((x, i) => t.path[i] === x));
+    const has = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
+    main.innerHTML = `<div class="tpath">${g.at.slice(0, -1).map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(g.at[g.at.length - 1])} <span class="tko">${esc(l.name)}</span></h2>` +
+      `<dl class="tdef">${l.fields.map((f) => `<dt>${esc(f.name)}</dt><dd>${has(vals[f.key]) ? pageValueHtml(f, vals[f.key]) : "—"}</dd>`).join("")}</dl>` +
+      makeUpHtml(app, d, under, { bars, levels: layers, from: g.level + 1, key: d.id + "\u0001" + g.at.join("\u0000") }) +
+      `<section class="tbox"><h3>${esc(app.t("group.terms"))} <small class="tsub">${under.length.toLocaleString(app.lang)}</small></h3>` +
+      moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
   };
   const renderTerm = (t, d) => {
     /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
@@ -542,9 +568,9 @@ export function mountTerms(app, store, dicts) {
     /* the views: the overview (with the pivot), putting terms in, and the dictionary as JSON; the
        shape is the dictionary's settings, beside renaming and deleting */
     /* the dictionary's name leads back to its front page from any of its terms or views */
-    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "map", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div>` +
-      /* the terms one at a time, shuffled, to learn them: a button of its own beside the views */
-      `<button type="button" class="trandbtn" data-tab="random" aria-pressed="${tab === "random"}">${esc(app.t("dict.tab.random"))}</button><span class="grow"></span>` +
+    const bar = `<div class="tbar1"><h2><button type="button" class="tdhome" data-home title="${esc(app.t("dict.home"))}">${esc(d.name)}</button></h2><div class="tseg" role="group" aria-label="${esc(app.t("dict.view"))}">${["readme", "overview", "entry", "json"].map((k) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div>` +
+      /* to learn and to see the terms: one at a time, shuffled (랜덤), or on the map of meaning; a switch of their own */
+      `<div class="tseg tswitch" role="group" aria-label="${esc(app.t("dict.learn"))}">${["random", "map"].map((k) => `<button type="button" class="trandbtn" data-tab="${k}" aria-pressed="${tab === k}">${esc(app.t("dict.tab." + k))}</button>`).join("")}</div><span class="grow"></span>` +
       `<button type="button" data-tab="shape" aria-pressed="${tab === "shape"}">${esc(app.t("dict.settings"))}</button><button type="button" data-act="rename">${esc(app.t("dict.rename"))}</button><button type="button" data-act="delete" class="${confirmDelete ? "danger" : ""}">${esc(app.t(confirmDelete ? "dict.deleteSure" : "dict.delete"))}</button>${tab === "shape" ? `<button type="button" class="primary" data-act="shape-save">${esc(app.t("dict.save"))}</button>` : ""}</div>`;
     if (tab === "readme") {
       const md = readmeOf(d);
@@ -584,6 +610,8 @@ export function mountTerms(app, store, dicts) {
         /* a term added or saved: its page, not the form again */
         const saved = info && info.saved, t = saved && glossary ? glossary.terms.filter((x) => x.name === saved.name.trim()).sort((a, b) => Number(b.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) - Number(a.path.join("\u0000") === saved.path.filter(Boolean).join("\u0000")) || b.record - a.record)[0] : null;
         if (t) { tab = "overview"; picked = t.id; reveal(t.id); main.scrollTop = 0; }
+        /* a group's fields saved: its page */
+        if (info && info.group) { tab = "overview"; picked = -1; pickedGroup = info.group; main.scrollTop = 0; }
         render();
       } });
       return;
@@ -599,7 +627,9 @@ export function mountTerms(app, store, dicts) {
       return;
     }
     const t = glossary && glossary.terms[picked];
+    const groupThere = !t && pickedGroup && glossary && termLevels(d)[pickedGroup.level] && glossary.terms.some((x) => pickedGroup.at.every((y, i) => x.path[i] === y));
     if (t) renderTerm(t, d);
+    else if (groupThere) renderGroup(d, pickedGroup);
     else if (glossary && glossary.terms.length) renderOverview();
     else main.innerHTML = `<p class="thint">${esc(app.t("dict.noRecords"))}</p>`;
     main.insertAdjacentHTML("afterbegin", bar);
@@ -667,6 +697,7 @@ export function mountTerms(app, store, dicts) {
     if (dd) {
       current = dd.dataset.dict;
       picked = -1;
+      pickedGroup = null;
       readmeEdit = false;
       tab = "overview";
       confirmDelete = false;
@@ -686,10 +717,25 @@ export function mountTerms(app, store, dicts) {
     }
     /* a group folds and unfolds by its arrow only (and Enter or Space on it), not by its name */
     const cat = e.target.closest("[data-cat]");
-    if (cat) { if (e.target.closest(".tchev") || e.detail === 0) { /* (an attribute cannot hold NUL, the separator of a group's path: the parser makes it U+FFFD) */ const p = cat.dataset.cat.replace(/\uFFFD/g, "\u0000"); if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
+    if (cat) {
+      /* (an attribute cannot hold NUL, the separator of a group's path: the parser makes it U+FFFD) */
+      const p = cat.dataset.cat.replace(/\uFFFD/g, "\u0000");
+      if (e.target.closest(".tchev") || e.detail === 0 || !cat.classList.contains("pickable")) { if (e.target.closest(".tchev") || e.detail === 0) { if (open.has(p)) open.delete(p); else open.add(p); renderTree(); } return; }
+      /* a group with fields of its own, picked by its name: its page, or in 입력 its fields to fill */
+      const at = p.split("\u0000");
+      pickedGroup = { level: at.length - 1, at };
+      picked = -1;
+      confirmDelete = false;
+      if (tab === "entry") entryFrom(dictOf(current));
+      else tab = "overview";
+      render();
+      main.scrollTop = 0;
+      return;
+    }
     const term = e.target.closest("[data-term]");
     if (!term) return;
     picked = Number(term.dataset.term);
+    pickedGroup = null;
     /* in 용어 입력, a term picked is the one being edited: put in the form, marked in the list */
     const d = dictOf(current), t = glossary && glossary.terms[picked], r = d && t ? d.records.find((x) => x.id === t.record) : null;
     if (tab === "entry" && r) {
@@ -741,11 +787,13 @@ export function mountTerms(app, store, dicts) {
     }
     const st = e.target.closest("[data-start]");
     if (st) { draftName = main.querySelector(".tname-in")?.value || draftName; start = st.dataset.start; problem = ""; render(); return; }
-    if (e.target.closest("[data-home]")) { picked = -1; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
+    if (e.target.closest("[data-home]")) { picked = -1; pickedGroup = null; tab = "overview"; confirmDelete = false; render(); main.scrollTop = 0; return; }
     const tb = e.target.closest("[data-tab]");
     if (tb) {
       /* the 랜덤 button: a new shuffle each time it is pressed */
       if (tb.dataset.tab === "random") decks.delete(current);
+      /* 입력: the term or the group picked, put in the form */
+      if (tb.dataset.tab === "entry" && tab !== "entry") entryFrom(dictOf(current));
       tab = tb.dataset.tab; confirmDelete = false; readmeEdit = false; render(); return;
     }
     const a = e.target.closest("button[data-act]");
@@ -979,7 +1027,7 @@ export function mountTerms(app, store, dicts) {
      repository), shown as it now is */
   const reload = () => { const was = current; return load().then(() => { if (dictOf(was)) current = was; render(); }); };
   /* where the view is, for the browser's history: the dictionary (or the IT meta and its section), its view, its term */
-  const place = () => ({ at: current, tab, term: picked, gov: current === "governance" ? governancePage.tab() : "" });
+  const place = () => ({ at: current, tab, term: picked, group: picked < 0 && pickedGroup ? pickedGroup.at : null, gov: current === "governance" ? governancePage.tab() : "" });
   /** Goes to a place the history kept: the dictionary put in use if it is not, its view and term shown. */
   const go = async (p) => {
     await ready;
@@ -997,6 +1045,7 @@ export function mountTerms(app, store, dicts) {
     current = d.id;
     tab = TABS.includes(p.tab) ? p.tab : "overview";
     if (tab === "overview") picked = p.term >= 0 ? p.term : -1;
+    pickedGroup = tab === "overview" && p.group && p.group.length ? { level: p.group.length - 1, at: p.group } : null;
     if (!inUseNow(d)) await switchTo(d);
     if (picked >= 0 && !(glossary && glossary.terms[picked])) picked = -1;
     if (picked >= 0) reveal(picked);

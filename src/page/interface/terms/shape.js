@@ -79,11 +79,14 @@ export function mountShapeEditor(host, app, start, o) {
     `<button type="button" class="shbtn" data-move="${list}:${i}:1" ${i === n - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button>` +
     `<button type="button" class="shbtn" data-remove="${list}:${i}" aria-label="${esc(app.t("shape.remove"))}">×</button>`;
   const types = (attr, at, current, locked) => `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.type"))}">${FIELD_TYPES.map((t) => `<button type="button" ${attr}="${at}:${t}" aria-pressed="${current === t}" ${locked && current !== t ? "disabled" : ""}>${esc(app.t("type." + t))}</button>`).join("")}</div>`;
-  /* how a card and the term's page show the field (fields.js): its look and its size, kept with it in the JSON */
-  const looks = (at, f) => `<div class="shtypes shlooks" role="group" aria-label="${esc(app.t("shape.look"))}"><span class="shlk">${esc(app.t("shape.look"))}</span>` +
-    FIELD_LOOKS.map((k) => `<button type="button" class="shlook-${k}" data-look="${at}:${k}" aria-pressed="${lookOf(f) === k}">${esc(app.t("look." + k))}</button>`).join("") + "</div>" +
-    `<div class="shtypes shlooks" role="group" aria-label="${esc(app.t("shape.size"))}"><span class="shlk">${esc(app.t("shape.size"))}</span>` +
-    FIELD_SIZES.map((k) => `<button type="button" data-size="${at}:${k}" aria-pressed="${(f.size || "normal") === k}">${esc(app.t("size." + k))}</button>`).join("") + "</div>";
+  /* how a card and the term's page show the field (fields.js), kept with it in the JSON: a UI part of its own, folded
+     until opened (and kept open, by field, while the editor is), its look and its text size each a card */
+  const uiOpen = new Set();
+  const looks = (at, f) => `<details class="shui" data-ui="${esc(f.key)}"${uiOpen.has(f.key) ? " open" : ""}><summary>${esc(app.t("shape.ui"))}<span class="shuinow">${esc(app.t("look." + lookOf(f)))}${f.size ? " · " + esc(app.t("size." + f.size)) : ""}</span></summary>` +
+    `<div class="shuicard"><span class="shuihead">${esc(app.t("shape.look"))}</span><div class="shtypes" role="group" aria-label="${esc(app.t("shape.look"))}">` +
+    FIELD_LOOKS.map((k) => `<button type="button" class="shlook-${k}" data-look="${at}:${k}" aria-pressed="${lookOf(f) === k}">${esc(app.t("look." + k))}</button>`).join("") + "</div></div>" +
+    `<div class="shuicard"><span class="shuihead">${esc(app.t("shape.size"))}</span><div class="shtypes" role="group" aria-label="${esc(app.t("shape.size"))}">` +
+    FIELD_SIZES.map((k) => `<button type="button" data-size="${at}:${k}" aria-pressed="${(f.size || "normal") === k}">${esc(app.t("size." + k))}</button>`).join("") + "</div></div></details>";
   const dropList = (id, fields, emptyKey) => `<ol class="shlist sub" data-drop="${id}">${fields.map((f, j) => fieldRow(id, f, j, fields.length)).join("") || `<li class="shempty">${esc(app.t(emptyKey))}</li>`}</ol>`;
   const fieldRow = (list, f, i, n) => {
     const isTerm = f.key === TERM_KEY;
@@ -259,6 +262,7 @@ export function mountShapeEditor(host, app, start, o) {
     drag = null;
     render();
   });
+  host.addEventListener("toggle", (e) => { const d = e.target.closest && e.target.closest("details[data-ui]"); if (d) { if (d.open) uiOpen.add(d.dataset.ui); else uiOpen.delete(d.dataset.ui); } }, true);
   host.addEventListener("dragend", () => { drag = null; for (const x of host.querySelectorAll(".over")) x.classList.remove("over"); });
   render();
   return { shape: () => output(), refresh: refreshPreview };

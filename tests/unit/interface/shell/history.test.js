@@ -22,6 +22,7 @@ test("a place written in the address and read back: Home, the graph and its docu
     { view: "terms", at: "d1", tab: "overview", term: 12 },
     { view: "terms", at: "d 2", tab: "random", term: -1 },
     { view: "terms", at: "governance", gov: "catalog" },
+    { view: "terms", at: "d1", tab: "overview", term: -1, group: ["Actuarial", "Claims / development"] },
   ]) assert.deepEqual(parseRoute(routeOf(p)), p, routeOf(p));
   /* an address the page does not know is Home */
   assert.deepEqual(parseRoute(""), { view: "home" });

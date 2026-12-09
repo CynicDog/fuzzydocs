@@ -168,18 +168,59 @@ export function reshape(dict, shape, now = Date.now()) {
   /* each record's group at every level it had, by the level's key: above the term in its path, and those now below the
      term kept with it (held), so a level moved below the term and back again has its values still; a level removed
      takes its values with it */
-  const records = dict.records.map(({ held, ...r }) => {
-    const had = { ...(held || {}) };
+  const hadOf = new Map(dict.records.map((r) => {
+    const had = { ...(r.held || {}) };
     dict.levels.forEach((l, i) => { if (i < r.path.length && r.path[i]) had[l.key] = r.path[i]; });
+    return [r.id, had];
+  }));
+  /* a field moved between the term and a level (or from one level to another) fitted to its new place as well as it
+     can be: each term's value is its own, or its group's where the field was the group's; a group's value is the one
+     most of its terms have. A field gone takes its values with it. */
+  const oldPlace = new Map([...dict.fields.map((f) => [f.key, ""]), ...dict.levels.flatMap((l) => l.fields.map((f) => [f.key, l.key]))]);
+  const newPlace = new Map([...fields.map((f) => [f.key, ""]), ...levels.flatMap((l) => l.fields.map((f) => [f.key, l.key]))]);
+  const moved = [...newPlace].filter(([k, at]) => oldPlace.has(k) && oldPlace.get(k) !== at);
+  const groupKey = (lk, at) => lk + "\u0001" + at.join("\u0000");
+  const oldGroups = new Map(dict.groups.map((g) => [groupKey(g.level, g.at), g.values]));
+  const atOf = (lks, had, lk) => lks.slice(0, lks.indexOf(lk) + 1).map((k) => had[k] || "");
+  const oldKeys = dict.levels.map((l) => l.key), newKeys = levels.map((l) => l.key);
+  const oldValue = (r, k) => { const from = oldPlace.get(k); if (!from) return r.values[k]; const v = oldGroups.get(groupKey(from, atOf(oldKeys, hadOf.get(r.id), from))); return v ? v[k] : undefined; };
+  const filled = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
+  const records = dict.records.map(({ held, ...r }) => {
+    const had = hadOf.get(r.id);
+    const values = { ...r.values };
+    for (const [k, to] of moved) if (!to) { const v = oldValue(r, k); if (filled(v)) values[k] = v; }
     const below = levels.slice(next.termAt + 1).filter((l) => had[l.key]);
-    return { ...r, path: levels.slice(0, next.termAt + 1).map((l) => had[l.key] || ""), values: valuesFor(fields, r.values), ...(below.length ? { held: Object.fromEntries(below.map((l) => [l.key, had[l.key]])) } : {}) };
+    return { ...r, path: levels.slice(0, next.termAt + 1).map((l) => had[l.key] || ""), values: valuesFor(fields, values), ...(below.length ? { held: Object.fromEntries(below.map((l) => [l.key, had[l.key]])) } : {}) };
   });
   const byKey = new Map(levels.map((l) => [l.key, l]));
-  const groups = dict.groups.filter((g) => byKey.has(g.level)).map((g) => {
+  const groupsBy = new Map();
+  for (const g of dict.groups.filter((x) => byKey.has(x.level))) {
     const old = new Map(dict.levels.map((l, i) => [l.key, g.at[i] || ""]));
     const depth = levels.findIndex((l) => l.key === g.level);
-    return { level: g.level, at: levels.slice(0, depth + 1).map((l) => old.get(l.key) || ""), values: valuesFor(byKey.get(g.level).fields, g.values) };
-  });
+    const at = levels.slice(0, depth + 1).map((l) => old.get(l.key) || "");
+    groupsBy.set(groupKey(g.level, at), { level: g.level, at, values: { ...g.values } });
+  }
+  /* a field moved onto a level: each of its groups given the value most of its terms have, where it has none */
+  for (const [k, to] of moved) {
+    if (!to || newKeys.indexOf(to) > next.termAt) continue;
+    const counts = new Map();
+    for (const r of dict.records) {
+      const v = oldValue(r, k);
+      if (!filled(v)) continue;
+      const gk = groupKey(to, atOf(newKeys, hadOf.get(r.id), to)), s = JSON.stringify(v);
+      if (!counts.has(gk)) counts.set(gk, new Map());
+      const c = counts.get(gk);
+      c.set(s, (c.get(s) || 0) + 1);
+    }
+    for (const [gk, c] of counts) {
+      const [best] = [...c].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+      const [lk, path] = gk.split("\u0001"), at = path.split("\u0000");
+      const g = groupsBy.get(gk) || { level: lk, at, values: {} };
+      if (!filled(g.values[k])) g.values[k] = JSON.parse(best);
+      groupsBy.set(gk, g);
+    }
+  }
+  const groups = [...groupsBy.values()].map((g) => ({ ...g, values: valuesFor(byKey.get(g.level).fields, g.values) }));
   return { ...dict, ...next, records, groups, changed: now };
 }
 

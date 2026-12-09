@@ -177,3 +177,29 @@ test("a field's look and size are kept in the shape and its JSON; an unknown loo
   assert.equal(read.fields[0].look, "quote");
   assert.equal(read.fields[0].size, "large");
 });
+
+test("reshaped with a field moved between the term and a level: fitted to its new place, as well as it can be", () => {
+  const area = { key: "area", name: "Area", type: "object", fields: [{ key: "desc", name: "Description", type: "string", role: "" }] };
+  const shape = { levels: [area], top: [], termAt: 0, termLabel: "Term", fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "owner", name: "Owner", type: "string", role: "owner" }] };
+  let d = newDictionary("e", shape, 1);
+  d = putRecord(d, { path: ["Sales"], name: "Revenue", values: { about: "Money in.", owner: "Finance" } }, 1);
+  d = putRecord(d, { path: ["Sales"], name: "Discount", values: { about: "Money off.", owner: "Finance" } }, 1);
+  d = putRecord(d, { path: ["Sales"], name: "Quota", values: { about: "A target.", owner: "Sales ops" } }, 1);
+  d = putRecord(d, { path: ["Risk"], name: "Exposure", values: { about: "What could be lost.", owner: "Risk" } }, 1);
+  d = putGroup(d, "area", ["Sales"], { desc: "Selling." });
+  d = putGroup(d, "area", ["Risk"], { desc: "Losing." });
+  /* the owner moved up onto the area, the area's description down onto the term */
+  const up = { ...shape, levels: [{ ...area, fields: [{ key: "owner", name: "Owner", type: "string", role: "owner" }] }], fields: [shape.fields[0], { key: "desc", name: "Description", type: "string", role: "" }] };
+  const r = reshape(d, up, 2);
+  assert.deepEqual(groupValues(r, "area", ["Sales"]), { owner: "Finance" }, "the owner most of its terms have");
+  assert.deepEqual(groupValues(r, "area", ["Risk"]), { owner: "Risk" });
+  assert.deepEqual(r.records.map((x) => x.values.desc), ["Selling.", "Selling.", "Selling.", "Losing."], "each term its group's description");
+  assert.ok(r.records.every((x) => x.values.owner === undefined), "the owner no longer the term's");
+  /* and back: the owner each term's again (its group's), the description the area's again */
+  const back = reshape(r, shape, 3);
+  assert.deepEqual(back.records.map((x) => x.values.owner), ["Finance", "Finance", "Finance", "Risk"]);
+  assert.deepEqual(groupValues(back, "area", ["Sales"]), { desc: "Selling." });
+  /* a field taken away takes its values with it */
+  const gone = reshape(d, { ...shape, fields: [shape.fields[0]] }, 4);
+  assert.ok(gone.records.every((x) => x.values.owner === undefined));
+});
