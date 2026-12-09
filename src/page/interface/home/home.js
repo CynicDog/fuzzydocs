@@ -27,7 +27,7 @@ export function mountHome(app) {
     const c = app.corpus;
     /* no folder yet: a place to drop one, which works where the folder window is blocked */
     if (!c || !c.docs.length) {
-      cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3><p>${esc(app.t("open.dropWhy"))}</p>` +
+      cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3>` +
         `<div><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
       return;
     }

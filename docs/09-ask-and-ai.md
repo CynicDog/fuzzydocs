@@ -89,7 +89,7 @@ A page opened from a file has the origin `null`, so the server must allow it:
 ## Setting up a model server on Windows
 
 The page is opened as a file, so its requests come from the origin `null`; a server on this PC must allow it (CORS).
-In Settings › AI choose **This PC's server**, put the address and the model's name, and press Apply.
+In Settings › AI choose **This PC's server**, put the address and the model's name, and press Apply. (Off and **Hand off** take effect as soon as they are chosen; only a server or an API, whose fields are filled first, waits for Apply.)
 
 - **Ollama** (`http://localhost:11434`):
   1. Install Ollama and pull a model: `ollama pull llama3.2`, and for embeddings `ollama pull nomic-embed-text`.
