@@ -82,23 +82,26 @@ governance](08-data-governance.md#personal-data-and-masking)).
 levels), a JSON file, or the built-in Enterprise Business Dictionary. A shape is changed in its **Shape** view; rows can
 be pasted from a sheet whose first row names the columns.
 
-**The file.** A dictionary's JSON (`definitionJson`, `src/page/domain/glossary/dictionary.js`, version 4) is its shape
-as the Shape view draws it: `fields`, those of the whole dictionary, and `levels`, outermost first, each with its own
-`fields`. The term is one of those fields: an object of role `term`, named as a term is called, whose `fields` are the
-term's, on the level the terms belong to (or among the dictionary's own fields). Nothing else says where the term is:
-it is where it is put. An object's fields are under `fields` at any depth. The records and the groups' values follow.
-A file of version 3 (`top`, `termAt`, `termLabel`, the term's fields apart) is still read.
+**The file.** A dictionary's JSON (`definitionJson`, `src/page/domain/glossary/dictionary.js`, version 5) is its shape
+as one tree of fields, as the Shape view draws it. A level is a field of role `group` (an object keyed by its groups'
+names, or an array of groups naming themselves) holding its groups' own fields and the level under it; a level holds
+one level under it at most. The term is a field of role `term`, named as a term is called, whose `fields` are the
+term's, on the level the terms belong to (or among the dictionary's own fields). Nothing else says where a level or the
+term is: it is where it is put. An object's fields are under `fields` at any depth. The records and the groups' values
+follow. Files of version 4 (levels listed) and 3 (`top`, `termAt`, `termLabel`) are still read; a file whose level holds
+two levels, or with two terms, is refused by name.
 
 ```json
-{ "fuzzydocs": "dictionary", "version": 4, "name": "Enterprise Business Dictionary",
-  "fields": [],
-  "levels": [
-    { "key": "area", "name": "Subject area", "type": "object",
-      "fields": [{ "key": "def", "name": "Definition", "type": "string", "role": "about" }] },
-    { "key": "subject", "name": "Subject", "type": "object",
-      "fields": [{ "key": "term", "name": "Term", "type": "object", "role": "term",
-        "fields": [{ "key": "about", "name": "Definition", "type": "string", "role": "about" },
-                   { "key": "synonyms", "name": "Synonyms", "type": "array", "role": "synonyms" }] }] }] }
+{ "fuzzydocs": "dictionary", "version": 5, "name": "Enterprise Business Dictionary",
+  "fields": [
+    { "key": "area", "name": "Subject area", "type": "object", "role": "group",
+      "fields": [
+        { "key": "def", "name": "Definition", "type": "string", "role": "about" },
+        { "key": "subject", "name": "Subject", "type": "object", "role": "group",
+          "fields": [
+            { "key": "term", "name": "Term", "type": "object", "role": "term",
+              "fields": [{ "key": "about", "name": "Definition", "type": "string", "role": "about" },
+                         { "key": "synonyms", "name": "Synonyms", "type": "array", "role": "synonyms" }] }] }] }] }
 ```
 
 **One in use.** One dictionary is in use at a time: the one last picked (`use`, `src/page/interface/terms/terms.js`).

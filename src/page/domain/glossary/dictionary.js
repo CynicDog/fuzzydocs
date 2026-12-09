@@ -8,8 +8,9 @@
 //   owner, its description), beside the level under it.
 // - **The term:** an object field (named as a term is called, 용어) keyed by the terms' names, put on the layer the
 //   terms belong to, not necessarily the last, or at the top; its **fields** are the term's. The page keeps where it is
-//   as `termAt` (-1 for the top) and its name as `termLabel`; the file (version 4, `definitionJson`) has neither: the
-//   term is one of its level's fields there, role `term`, and is where it is put.
+//   as `termAt` (-1 for the top) and its name as `termLabel`; the file (version 5, `definitionJson`) has neither: there
+//   the shape is one tree of fields, each level a field of role `group` holding the level under it, the term a field
+//   of role `term`, each where it is put.
 // - **Fields** anywhere (at the top, on a layer, in a term) may be objects holding fields of their own, as deep as
 //   wanted.
 //
@@ -409,6 +410,14 @@ export function dictionaryJson(dict) {
 
 /** The role of the field that is the term, in a definition's file: an object keyed by the terms' names. */
 export const TERM_ROLE = "term";
+/** The role of the field that is a level, in a definition's file: an object keyed by its groups' names (or an array of
+ * groups naming themselves), holding the groups' own fields and the level under it. */
+export const GROUP_ROLE = "group";
+/** A file whose shape the page cannot keep, by why: a group holding two groups, two terms. */
+export class ShapeRefusal extends Error {
+  /** @param {"branch" | "twoTerms"} why */
+  constructor(why) { super("shape:" + why); this.why = why; }
+}
 /* a field as the file writes it: an object's own fields under "fields", as a level's are */
 const fileField = (f) => { const { children, ...rest } = f; return children && children.length ? { ...rest, fields: children.map(fileField) } : rest; };
 /* a field of the file as the page keeps it: its own fields (under "fields", or "children" as version 3 wrote them) */
@@ -418,11 +427,12 @@ const fromFileField = (f) => {
 };
 
 /**
- * A dictionary's definition as its file writes it (version 4): what it is, its version, its name, the fields of the
- * whole dictionary, and its levels, outermost first, each with its fields. The term is one of those fields, where it
- * is put: an object (role `term`) named as a term is called, holding the term's fields, on the level the terms belong
- * to, or among the dictionary's own fields when they belong to none. An object's fields are under `fields`, at any
- * depth. Nothing says where the term is but where it is. Without its records. The 설정 view shows this, so what is
+ * A dictionary's definition as its file writes it (version 5): what it is, its version, its name, and its fields, as a
+ * tree. A level is a field (role `group`, an object keyed by its groups' names or an array of groups naming
+ * themselves) holding its groups' own fields and the level under it, outermost first; a group holds one level under
+ * it at most. The term is a field too (role `term`, named as a term is called), holding the term's fields, on the level
+ * the terms belong to, or among the dictionary's own. An object's fields are under `fields`, at any depth. Nothing
+ * says where a level or the term is but where it is. Without its records. The 설정 view shows this, so what is
  * configured is what is saved, to the letter.
  * @param {string} name
  * @param {{ levels: any[], top?: any[], termAt?: number, termLabel?: string, fields?: any[] }} shape
@@ -430,19 +440,45 @@ const fromFileField = (f) => {
 export function definitionJson(name, shape) {
   const s = shapeOf(shape);
   const term = { key: "term", name: s.termLabel, type: "object", role: TERM_ROLE, fields: s.fields.map(fileField) };
-  return {
-    fuzzydocs: "dictionary", version: 4, name: String(name || ""),
-    fields: [...s.top.map(fileField), ...(s.termAt === -1 ? [term] : [])],
-    levels: s.levels.map((l, i) => ({ ...l, fields: [...l.fields.map(fileField), ...(i === s.termAt ? [term] : [])] })),
-  };
+  /* from the innermost level out: each its own fields, the term if it is there, the level under it */
+  let inner = null;
+  for (let i = s.levels.length - 1; i >= 0; i--) {
+    const l = s.levels[i];
+    inner = { key: l.key, name: l.name, type: l.type, role: GROUP_ROLE, fields: [...l.fields.map(fileField), ...(i === s.termAt ? [term] : []), ...(inner ? [inner] : [])] };
+  }
+  return { fuzzydocs: "dictionary", version: 5, name: String(name || ""), fields: [...s.top.map(fileField), ...(s.termAt === -1 ? [term] : []), ...(inner ? [inner] : [])] };
 }
 
 /**
- * The shape a definition's file gives: of version 4, the term found where it is put; of version 3, as it says
- * (`top`, `termAt`, `termLabel`, the term's `fields`).
+ * The shape a definition's file gives: of version 5, its levels and the term found where they are put, nested; of
+ * version 4, the term found where it is put on its listed levels; of version 3, as it says (`top`, `termAt`,
+ * `termLabel`, the term's `fields`). A group holding two groups, or a second term, is refused (ShapeRefusal).
  * @param {any} json
  */
 function shapeFromFile(json) {
+  if (json.version >= 5) {
+    const levels = [];
+    let term = null, termAt = -2;
+    /* a list's own fields; its term and its level taken out, the level read in turn */
+    const read = (fs, at) => {
+      const own = [];
+      let group = null;
+      for (const f of Array.isArray(fs) ? fs : []) {
+        if (!f) continue;
+        if (f.role === TERM_ROLE) { if (term) throw new ShapeRefusal("twoTerms"); term = f; termAt = at; }
+        else if (f.role === GROUP_ROLE) { if (group) throw new ShapeRefusal("branch"); group = f; }
+        else own.push(fromFileField(f));
+      }
+      if (group) {
+        const level = { key: group.key, name: group.name, type: group.type === "array" ? "array" : "object", fields: [] };
+        levels.push(level);
+        level.fields = read(group.fields, levels.length - 1);
+      }
+      return own;
+    };
+    const top = read(json.fields, -1);
+    return { levels, top, termAt: term ? termAt : undefined, termLabel: term ? term.name : undefined, fields: term ? (Array.isArray(term.fields) ? term.fields : []).map(fromFileField) : [] };
+  }
   if (!(json.version >= 4)) return { levels: json.levels, top: json.top, termAt: json.termAt, termLabel: json.termLabel, fields: json.fields };
   let term = null, termAt = -2;
   /* a list's fields but the term, taken out and its place kept (the first, if there were more) */
@@ -462,7 +498,8 @@ function shapeFromFile(json) {
  * @returns {Dictionary | null} null when it is not a dictionary written by `dictionaryJson`
  */
 export function dictionaryFromJson(json, now = Date.now()) {
-  if (!json || json.fuzzydocs !== "dictionary" || !Array.isArray(json.levels) || (!(json.version >= 4) && !Array.isArray(json.fields))) return null;
+  if (!json || json.fuzzydocs !== "dictionary") return null;
+  if (json.version >= 5 ? !Array.isArray(json.fields) : !Array.isArray(json.levels) || (!(json.version >= 4) && !Array.isArray(json.fields))) return null;
   let dict = newDictionary(json.name, shapeFromFile(json), now);
   if (typeof json.readme === "string" && json.readme.trim()) dict = { ...dict, readme: json.readme };
   for (const r of json.records || []) dict = putRecord(dict, { id: r.id, path: r.path, name: r.name, values: r.values, held: r.held }, now);

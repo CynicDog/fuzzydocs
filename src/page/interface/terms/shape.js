@@ -98,7 +98,8 @@ export function mountShapeEditor(host, app, start, o) {
       (isTerm || f.type === "object" ? "" : looks(list + ":" + i, f)) +
       (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div>` : "") + "</div></li>";
   };
-  const levelRow = (l, i, n) => `<li class="shrow shlevel" draggable="true" data-list="levels" data-i="${i}"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
+  /* each layer set in under the one above, as the file nests it */
+  const levelRow = (l, i, n) => `<li class="shrow shlevel" draggable="true" data-list="levels" data-i="${i}" style="margin-left:${Math.min(i, 6) * 16}px"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
     `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + btns("levels", i, n) + "</div>" +
     `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.levelType"))}">${["object", "array"].map((t) => `<button type="button" data-ltype="${i}:${t}" aria-pressed="${l.type === t}" title="${esc(app.t("shape.level." + t + ".why"))}">${esc(app.t("shape.level." + t))}</button>`).join("")}</div>` +
     `<div class="shattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: l.name || "…" }))}</span>${dropList("L" + i, l.fields, "shape.noAttrs")}</div></div></li>`;
