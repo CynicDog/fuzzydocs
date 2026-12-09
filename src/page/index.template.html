@@ -592,6 +592,29 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .doc td.masked{color:var(--dim);letter-spacing:.04em}
 #termsview .trandbtn{margin-left:8px;border-radius:999px;padding:5px 14px}
 #termsview .trandbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tlk-card{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;margin-top:4px}
+.tlk-row{display:flex;gap:12px;align-items:baseline;font-size:13.5px}
+.tlk-k{flex:none;min-width:6.5em;font-size:12px;font-weight:600;color:var(--dim)}
+.tlk-v{min-width:0;word-break:break-word}
+.tlk-code{font:12.5px var(--mono);background:var(--line2);border-radius:4px;padding:1px 6px}
+.tlk-muted{color:var(--dim)}
+.tlk-bullets{margin:0;padding-left:18px}
+.tlk-bullets li{margin:1px 0}
+.tlk-block{margin:0;padding:8px 12px;background:var(--line2);border-radius:6px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;overflow:auto}
+.tlk-row:has(.tlk-block),.tlk-row:has(.tlk-bullets){flex-direction:column;gap:4px}
+.tlk-small,.tlk-row.tlk-small .tlk-v{font-size:12px}
+.tlk-large,.tlk-row.tlk-large .tlk-v{font-size:16px}
+.tlk-quote{margin:4px 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;text-align:left}
+.tlk-quote p{margin:2px 0;font-size:13px;color:var(--dim)}
+.tlk-quote p.tlk-qtitle{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--accent)}
+.tlk-quote p.tlk-qtitle::before{content:"ⓘ ";font-weight:700}
+.tlk-quote p.tlk-qfirst{font-size:15px;color:var(--ink)}
+.tlk-quote p.tlk-large{font-size:17px}
+.tlk-quote p.tlk-small{font-size:12px}
+.tlk-inpage{margin:0;padding:6px 12px}
+.tlk-inpage p.tlk-qfirst{font-size:13.5px}
+.shlooks{align-items:center}
+.shlooks .shlk{font-size:11px;color:var(--dim);margin-right:2px}
 .tface{display:flex;flex-direction:column;gap:16px;margin:0 0 20px}
 .tftoday{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 20px;display:flex;flex-direction:column;gap:6px}
 .tftoday h3{margin:0;font-size:12px;font-weight:600;color:var(--accent)}
@@ -600,8 +623,7 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .tfword{font-size:30px;font-weight:650;line-height:1.15}
 .tfko{font-size:17px;font-weight:600}
 .tfabout{font-size:14px}
-.tftoday .trand-ex{margin-top:4px}
-.tfacts{display:flex;gap:8px;margin-top:6px}
+.tftoday .tfacts{display:flex;gap:8px;margin-top:6px}
 #termsview .tface>section,#termsview .tface .tuse,#termsview .tface .tbox{margin:0}
 .trand{margin:18px 0;display:flex;flex-direction:column;gap:14px;outline:none}
 .trand-bar{display:flex;align-items:center;gap:10px;font-size:12px}
@@ -609,17 +631,10 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .trand-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:28px 28px 22px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-height:220px}
 .trand-path{font:11px var(--mono);color:var(--dim)}
 .trand-word{margin:6px 0;font-size:40px;font-weight:650;line-height:1.15;word-break:break-word}
-.trand-g{font:500 13px var(--mono);color:var(--dim);vertical-align:middle;margin-left:6px}
 .trand-meaning{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 .trand-meaning p{margin:0}
 .trand-ko{font-size:20px;font-weight:600}
 .trand-en{font-size:15px;color:var(--ink)}
-.trand-forms{font-size:13px;color:var(--dim);align-self:flex-start;text-align:left}
-.trand-forms b{font-weight:600;margin-right:4px}
-.trand-ex{margin:8px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;text-align:left;width:100%;box-sizing:border-box}
-.trand-ex p{margin:2px 0;font-size:13px;color:var(--dim)}
-.trand-ex p:first-child{font-size:15px;color:var(--ink)}
-.trand-note{font-size:13px;color:var(--dim)}
 .trand-nav{display:flex;justify-content:space-between}
 #homecards .card.kept{border-color:var(--accent)}
 #homecards .card.dropzone{grid-column:1/-1;align-items:center;text-align:center;padding:28px 16px;border:2px dashed var(--line)}

@@ -563,7 +563,7 @@ const syncExamples = async (g) => {
   const key = g && g.language ? `${g.id}|${g.changed}|${g.terms.length}` : "";
   if (key === (examples ? examples.key : "")) return;
   if (key) {
-    const records = examplesDocs(g.terms, g.name).map(({ path, text }) => {
+    const records = examplesDocs(g.dict).map(({ path, text }) => {
       const name = path.split("/").pop();
       const file = new File([text], name, { type: "text/markdown", lastModified: g.changed || 1 });
       return { path, name, size: file.size, modified: file.lastModified, file };

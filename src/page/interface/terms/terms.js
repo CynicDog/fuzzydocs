@@ -24,7 +24,7 @@
 // A file opens in the graph's reader.
 
 import { columnIndex, formulaRuns, inferredOf, placeOfTable, termUses, unknownColumns, usageOf } from "../../application/glossary/index.js";
-import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
+import { comparePaths, defaultShape, dictionaryFromJson, dictionaryFromTerms, dictionaryJson, dictionaryTerms, newDictionary, normalName, parseGlossary, putRecord, ROLE_TYPE, reshape, termLevels, typeKind, upgrade } from "../../domain/glossary/index.js";
 import { keyOfName } from "../../domain/privacy/index.js";
 import { tableName } from "../../domain/schema/index.js";
 import { esc, familyClass, folderOf, sourceText, termDocs } from "../app/index.js";
@@ -33,9 +33,10 @@ import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
 import { faceHtml } from "./face.js";
+import { pageValueHtml, shownFields } from "./fields.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
-import { languageDictionary, WORD_LANGUAGES } from "./languages.js";
+import { languageDictionary, upgradeLanguage, WORD_LANGUAGES } from "./languages.js";
 import { mapDetailHtml } from "./mapdetail.js";
 import { markdownHtml } from "./markdown.js";
 import { mountMeaningMap } from "./meaningmap.js";
@@ -117,7 +118,7 @@ export function mountTerms(app, store, dicts) {
      the standards given, and the dictionary told to the page */
   const adopt = (d, terms) => {
     /* with which dictionary it is: a language dictionary's words are also read as documents (bootstrap) */
-    glossary = d ? { terms: terms || dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size, id: d.id, name: d.name, language: d.language || "", changed: d.changed || 0 } : null;
+    glossary = d ? { terms: terms || dictionaryTerms(d), categories: new Set(d.records.map((r) => r.path.filter(Boolean).join("\u0000")).filter(Boolean)).size, id: d.id, name: d.name, language: d.language || "", changed: d.changed || 0, dict: d } : null;
   };
   const use = (d) => {
     adopt(d);
@@ -271,11 +272,13 @@ export function mountTerms(app, store, dicts) {
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
   /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there */
-  const sourcesRow = (t) => {
-    const sets = [["intl", t.sources || []], ["ko", t.sourcesKo || []]].filter(([, xs]) => xs.length);
+  const sourcesRow = (t, d) => {
+    const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs]) => xs.length);
     if (!sets.length) return "";
-    const list = (xs) => `<ul class="tsources">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
-    return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs)}</div>`).join("") : list(sets[0][1])}</dd>`;
+    /* as a list, unless the shape shows the sources' field otherwise */
+    const fieldOfSet = (role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null);
+    const list = (xs, role) => { const f = fieldOfSet(role); return f && f.look && f.look !== "bullets" ? pageValueHtml(f, xs) : `<ul class="tsources">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`; };
+    return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs, role]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs, role)}</div>`).join("") : list(sets[0][1], sets[0][2])}</dd>`;
   };
   const renderOverview = () => {
     const terms = glossary.terms, ix = cols(), d = dictOf(current);
@@ -352,6 +355,8 @@ export function mountTerms(app, store, dicts) {
     return ko ? korean + english : english + korean;
   };
   const renderTerm = (t, d) => {
+    /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
+    const roleField = (role) => (d.fields || []).find((f) => f.role === role) || { role, type: ROLE_TYPE[role] };
     const kind = typeKind(t.type);
     /* a language's word is no column of the company's: no data type, formula, personal-data row or standard column
        saying it lacks them */
@@ -359,12 +364,12 @@ export function mountTerms(app, store, dicts) {
     const typeRow = t.type || it;
     let html = `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(t.name)}${t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h2>` +
       `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
-      `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? `<span class="tchips">${t.synonyms.map((s) => `<span class="tchip">${esc(s)}</span>`).join("")}</span>` : "—"}</dd>` +
-      (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? `<code class="tformula">${esc(t.formula)}</code>` : "—"}</dd>` : "") +
+      `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` +
+      (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
       definitionRows(t) +
-      /* the dictionary's own fields (a reference, an owner's note...), as written */
-      Object.entries(t.extra || {}).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== "" && v !== null && typeof v !== "object")).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(", ") : String(v))}</dd>`).join("") +
-      sourcesRow(t) +
+      /* the dictionary's own fields (a reference, an owner's note...), as its shape shows them */
+      shownFields(d, t).filter((x) => !x.f.role).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
+      sourcesRow(t, d) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";
     if (it) html += termStandardHtml(app, sem, t);
@@ -562,6 +567,7 @@ export function mountTerms(app, store, dicts) {
       main.innerHTML = bar + '<div class="trand-host"></div>';
       if (!decks.has(d.id)) decks.set(d.id, { order: [], at: 0 });
       mountRandom(main.querySelector(".trand-host"), app, {
+        dict: d,
         terms: glossary ? glossary.terms : dictionaryTerms(d),
         deck: decks.get(d.id),
         lang: d.language || "",
@@ -939,7 +945,7 @@ export function mountTerms(app, store, dicts) {
   /* the dictionaries kept: the one in use last time is put in use again; a dictionary kept by an older page (one JSON
      text) becomes a dictionary of the list */
   const load = async () => {
-    list = (await dicts.list()).map(upgrade).map(upgradeEnterprise);
+    list = (await dicts.list()).map(upgrade).map(upgradeEnterprise).map(upgradeLanguage);
     const old = store.remembered(OLD_KEY, "");
     if (old) {
       try { list.push(fromText(old, app.t("dict.sampleName"))); await dicts.put(list[list.length - 1]); } catch (_e) { /* not a dictionary */ }

@@ -12,7 +12,8 @@
 // this page from general knowledge of how common the words are; no published frequency dictionary's list, order or
 // text was copied, and the ranks are approximate.
 
-import { comparePaths, newDictionary, putRecord } from "../../domain/glossary/index.js";
+import { comparePaths, dictionaryTerms, newDictionary, putRecord } from "../../domain/glossary/index.js";
+import { lookOf, shownFields } from "./fields.js";
 import { DE_WORDS } from "./languages/de.js";
 import { ES_WORDS } from "./languages/es.js";
 
@@ -29,7 +30,8 @@ export const LANGUAGE_BAND = 500;
 export const PARTS_OF_SPEECH = ["noun", "verb", "adjective", "adverb", "pronoun", "determiner", "preposition", "conjunction", "numeral", "interjection"];
 const POS_NAME = { noun: "Noun", verb: "Verb", adjective: "Adjective", adverb: "Adverb", pronoun: "Pronoun", determiner: "Determiner", preposition: "Preposition", conjunction: "Conjunction", numeral: "Numeral", interjection: "Interjection" };
 
-/** A language dictionary's shape: frequency band › part of speech, the word under it. */
+/** A language dictionary's shape: frequency band › part of speech, the word under it; each field with how a card shows
+ * it (the example and its translations as one quote, the forms as chips, the rank left off), all changed in 설정. */
 export const LANGUAGE_SHAPE = {
   levels: [{ key: "band", name: "Frequency band", type: "object", fields: [] }, { key: "pos", name: "Part of speech", type: "object", fields: [] }],
   top: [],
@@ -38,14 +40,14 @@ export const LANGUAGE_SHAPE = {
   fields: [
     { key: "about", name: "English", type: "string", role: "about" },
     { key: "korean", name: "Korean", type: "string", role: "korean" },
-    { key: "synonyms", name: "Forms", type: "array", role: "synonyms" },
-    { key: "rank", name: "Rank", type: "number", role: "" },
-    { key: "gender", name: "Gender", type: "string", role: "" },
-    { key: "plural", name: "Plural", type: "string", role: "" },
-    { key: "example", name: "Example", type: "string", role: "" },
-    { key: "exampleEn", name: "Example in English", type: "string", role: "" },
-    { key: "exampleKo", name: "Example in Korean", type: "string", role: "" },
-    { key: "note", name: "Note", type: "string", role: "note" },
+    { key: "synonyms", name: "Forms", type: "array", role: "synonyms", look: "chips" },
+    { key: "rank", name: "Rank", type: "number", role: "", look: "hidden" },
+    { key: "gender", name: "Gender", type: "string", role: "", look: "code", size: "small" },
+    { key: "plural", name: "Plural", type: "string", role: "", look: "plain" },
+    { key: "example", name: "Example", type: "string", role: "", look: "quote", size: "large" },
+    { key: "exampleEn", name: "Example in English", type: "string", role: "", look: "quote" },
+    { key: "exampleKo", name: "Example in Korean", type: "string", role: "", look: "quote" },
+    { key: "note", name: "Note", type: "string", role: "note", look: "muted", size: "small" },
   ],
 };
 
@@ -129,13 +131,15 @@ The words were chosen, ranked and written for this page, under its licence (Apac
 
 /**
  * A language dictionary's words as documents, to be read with a folder's: one Markdown file a group (frequency band ›
- * part of speech), its words in rank order, each with its meanings, forms and example sentence with its translations,
- * so the graph relates the groups and the search finds a sentence. Made from the dictionary's terms as they now are.
- * @param {any[]} terms the dictionary's terms (dictionaryTerms)
- * @param {string} name the dictionary's name
+ * part of speech), its words in the dictionary's order, each with its meanings and its other fields as the shape shows
+ * them: quoted fields (the example and its translations) as quotes, the rest a line each, unlabelled (a label on every
+ * word would be what the documents seem to be about), those left off the cards left out. So the graph relates the
+ * groups and the search finds a sentence. Made from the dictionary as it now is.
+ * @param {any} d the dictionary
  * @returns {{ path: string, text: string }[]}
  */
-export function examplesDocs(terms, name) {
+export function examplesDocs(d) {
+  const terms = dictionaryTerms(d);
   const groups = new Map();
   for (const t of terms) {
     const key = t.path.filter(Boolean).join("\u0000");
@@ -143,22 +147,32 @@ export function examplesDocs(terms, name) {
     groups.get(key).push(t);
   }
   const safe = (s) => String(s).replace(/[\\/:*?"<>|]/g, "-");
-  const rank = (t) => Number((t.extra && t.extra.Rank) || 0);
+  const line = (v) => (Array.isArray(v) ? `(${v.join(", ")})` : String(v));
   return [...groups].sort((a, b) => comparePaths(a[0].split("\u0000"), b[0].split("\u0000"))).map(([key, ts]) => {
     const path = key.split("\u0000");
-    const lines = [`# ${path.join(" · ")}`, "", name, ""];
-    for (const t of ts.sort((a, b) => rank(a) - rank(b))) {
-      const x = t.extra || {};
-      lines.push(`## ${t.name}${x.Gender ? ` (${x.Gender})` : ""}${t.korean ? ` — ${t.korean}` : ""}`);
-      /* the plural and the forms unlabelled: a label on every word would be what the documents seem to be about */
-      const facts = [t.about, x.Plural ? `pl. ${x.Plural}` : "", t.synonyms.length ? `(${t.synonyms.join(", ")})` : ""].filter(Boolean);
-      if (facts.length) lines.push(facts.join(" · "));
-      if (x.Example) for (const e of [x.Example, x["Example in English"], x["Example in Korean"]]) if (e) lines.push(`> ${e}`);
-      if (t.note) lines.push(t.note);
+    const lines = [`# ${path.join(" · ")}`, "", d.name, ""];
+    for (const t of ts) {
+      lines.push(`## ${t.name}${t.korean ? ` — ${t.korean}` : ""}`);
+      if (t.about) lines.push(t.about);
+      for (const { f, v } of shownFields(d, t, ["about", "korean"])) {
+        const look = lookOf(f);
+        if (look !== "hidden") lines.push(look === "quote" ? `> ${line(v)}` : line(v));
+      }
       lines.push("");
     }
     /* the file named by its last level and the one above (Noun (501–1000).md): the graph shows file names alone */
     const last = safe(path[path.length - 1] || "words"), above = path.length > 1 ? safe(path[path.length - 2]) : "";
     return { path: (above ? above + "/" : "") + last + (above ? ` (${above})` : "") + ".md", text: lines.join("\n") };
   });
+}
+
+/**
+ * A language dictionary made before its fields said how they are shown: the looks of its shape given to the fields it
+ * still has (by key), unless one of its fields has a look already (then the person's are kept, as they are).
+ * @param {any} d
+ */
+export function upgradeLanguage(d) {
+  if (!d || !d.language || !Array.isArray(d.fields) || d.fields.some((f) => f.look)) return d;
+  const byKey = new Map(LANGUAGE_SHAPE.fields.map((f) => [f.key, f]));
+  return { ...d, fields: d.fields.map((f) => { const s = byKey.get(f.key); return s && s.look ? { ...f, look: s.look, ...(s.size ? { size: s.size } : {}) } : f; }) };
 }

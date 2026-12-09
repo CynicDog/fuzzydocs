@@ -520,6 +520,45 @@ export const tests = [
     assert.deepEqual(await page.$$eval("#termsview .tdict[data-dict]", (els) => els.map((e) => e.dataset.dict)), ["governance"], "no dictionary left");
     await context.close();
   }],
+  ["Terms: the levels swapped in 설정 regroup the tree, and swapped back regroup it again, no word losing its group; a field's look shows on the card", async ({ browser }) => {
+    const { page, context, errors } = await openPage(browser);
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="de"]');
+    await page.click('#termsview button[data-act="language"][data-lang="de"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const tops = () => page.locator('#termsview .ttree .tcat[aria-level="1"]').allTextContents();
+    const def = async () => JSON.parse(await page.textContent("#termsview .shprev pre"));
+    const save = async () => { await page.click('#termsview .tbar1 button[data-act="shape-save"]'); await page.waitForSelector('#termsview .tseg [data-tab="overview"][aria-pressed="true"]'); };
+    assert.ok((await tops())[0].includes("1–500"));
+    /* the band moved below the part of speech: the word stays the deepest */
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.click('#termsview [data-move="levels:0:1"]');
+    let d = await def();
+    assert.deepEqual([d.levels.map((l) => l.key), d.termAt], [["pos", "band"], 1]);
+    await save();
+    assert.ok((await tops())[0].includes("Adjective"), (await tops()).join(" | "));
+    /* and back: every word in its band again */
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.click('#termsview [data-move="levels:0:1"]');
+    d = await def();
+    assert.deepEqual([d.levels.map((l) => l.key), d.termAt], [["band", "pos"], 1]);
+    /* the rank, left off the cards, put on them, and the example made small */
+    assert.equal(d.fields.find((f) => f.key === "rank").look, "hidden");
+    const at = d.fields.findIndex((f) => f.key === "rank"), ex = d.fields.findIndex((f) => f.key === "example");
+    await page.click(`#termsview [data-look="L1/0:${at}:plain"]`);
+    await page.click(`#termsview [data-size="L1/0:${ex}:small"]`);
+    d = await def();
+    assert.deepEqual([d.fields[at].look, d.fields[ex].size], ["plain", "small"]);
+    await save();
+    assert.ok((await tops())[0].includes("1–500"), (await tops()).join(" | "));
+    assert.ok(await page.evaluate(() => FUZZYDOCS.app.state.glossary.terms.every((t) => t.path.length === 2 && /–/.test(t.path[0]))), "every word in its band");
+    await page.click('#termsview button[data-tab="random"]');
+    assert.ok((await page.locator("#termsview .tlk-k").allTextContents()).includes("Rank"));
+    assert.ok(await page.isVisible("#termsview .tlk-quote p.tlk-qfirst.tlk-small"));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }],
   ["Terms: a dictionary's shape drawn, levels and fields added, dragged and reordered, kept across a reload", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');

@@ -134,6 +134,20 @@ with its meanings, plural, forms, example sentence and translations, in rank ord
 document at it. The folder sits beside any folder opened, is never kept as one of them, and changes with the
 dictionary; with only it, Home still offers to open a folder, and 개요 still shows the dictionary's face.
 
+**How fields are shown.** A dictionary's JSON says how each of its fields is shown, set in **설정** beside its type: a
+`look` (`plain`, `quote`, `chips`, `bullets`, `code`, `codeblock`, `bold`, `muted`, or `hidden` to leave it off the
+cards) and a `size` (`small`, `large`). The Random card, the term of the day, the term's page and a language
+dictionary's documents draw every field from it, in the shape's order and under the shape's names
+(`src/page/interface/terms/fields.js`). Fields quoted one after another make one quote, titled by the first, in the
+theme's colour (an example with its translations). A field without a look is shown by its role (a formula as a code
+block, sources as a list, synonyms as chips), else by its type (a list as chips, a number fixed-width). The
+language dictionaries come with theirs: the example and its translations quoted, the forms as chips, the gender
+small and fixed-width, the note muted, the rank left off.
+
+**Levels reordered.** Moving a level in 설정 keeps the term at its depth, so the groups above it change order
+(band › part of speech becomes part of speech › band). A level that ends up below the term (the term moved up) keeps
+each record's group there as `held`, in the JSON, so moving it back puts every term in its group again.
+
 **A dictionary's face.** With no folder open, a dictionary's 개요 shows the dictionary itself: a term of the day
 (the same all day, each dictionary its own) with its meaning and example, opened to its page; how its terms fall by each level and by its own fields of a few values (a noun's gender); and the terms still
 without a definition or a Korean name, to fill in (`src/page/interface/terms/face.js`). With a folder open, 개요 shows

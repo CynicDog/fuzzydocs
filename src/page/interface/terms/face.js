@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-// A dictionary's own face, shown while no folder is open: a term of the day to learn; how its terms fall by each of
-// its levels and by its own fields of a few values (a noun's gender); and the terms still without a definition or a
-// Korean name, to fill in. With a folder open, the folder's use of the terms is shown instead.
+// A dictionary's own face, shown while no folder is open: a term of the day to learn, its fields as the shape shows
+// them (fields.js); how its terms fall by each of its levels and by its own fields of a few values (a noun's gender);
+// and the terms still without a definition or a Korean name, to fill in. With a folder open, the folder's use of the
+// terms is shown instead.
 
 import { comparePaths } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { moreHtml } from "../table/index.js";
+import { cardFieldsHtml } from "./fields.js";
 
 /* a field of the dictionary's own shown by its values when it has a few of them, each short, on enough of its terms */
 const FEW_VALUES = 8, SHORT_VALUE = 30, ON_SHARE = 0.2;
@@ -18,7 +20,7 @@ export function dictionaryFacts(terms) {
   const n = terms.length;
   const count = (f) => terms.reduce((k, t) => k + (f(t) ? 1 : 0), 0);
   const hasAbout = (t) => !!(t.about || t.aboutKo);
-  const filled = { about: count(hasAbout), korean: count((t) => t.korean), synonyms: count((t) => t.synonyms && t.synonyms.length), example: count((t) => t.extra && t.extra.Example) };
+  const filled = { about: count(hasAbout), korean: count((t) => t.korean) };
   const groups = new Set(terms.map((t) => t.path.join("\u0000"))).size;
   const depth = terms.reduce((m, t) => Math.max(m, t.path.length), 0);
   /* each level: its values and how many terms each holds; the first in the dictionary's order, the others by size */
@@ -76,9 +78,10 @@ export function faceHtml(app, d, terms, o) {
   const t = terms[dayPick(f.n, d.id)];
   const lang = d.language ? ` lang="${esc(d.language)}"` : "";
   const today = `<section class="tftoday"><h3>${esc(app.t("face.today"))}</h3><small class="tfpath">${esc(t.path.join(" · "))}</small>` +
-    `<p class="tfword"${lang}>${esc(t.name)}${t.extra && t.extra.Gender ? ` <span class="trand-g">${esc(t.extra.Gender)}</span>` : ""}</p>` +
+    `<p class="tfword"${lang}>${esc(t.name)}</p>` +
     (t.korean && t.korean !== t.name ? `<p class="tfko">${esc(t.korean)}</p>` : "") + (t.about || t.aboutKo ? `<p class="tfabout">${esc(app.lang === "ko" && t.aboutKo ? t.aboutKo : t.about || t.aboutKo)}</p>` : "") +
-    (t.extra && t.extra.Example ? `<blockquote class="trand-ex"><p${lang}>${esc(t.extra.Example)}</p>${["Example in English", "Example in Korean"].map((k) => (t.extra[k] ? `<p>${esc(t.extra[k])}</p>` : "")).join("")}</blockquote>` : "") +
+    /* its other fields as the dictionary's shape shows them */
+    cardFieldsHtml(d, t, { skip: ["about", "korean", "aboutKo"] }) +
     `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button></div></section>`;
   /* the make-up: by each level, then by the dictionary's own fields of a few values */
   const sections = f.levels.map((rows, i) => (rows.length > 1 || i === 0
