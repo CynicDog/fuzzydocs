@@ -106,6 +106,18 @@ folder open that use it, in a column or in text). An entry with nothing to group
 there, last. A view's groups have no page of their own; its entries open their pages as anywhere. Views are made in
 the Shape view, under the levels (`viewPlaces`, `src/page/application/glossary/views.js`).
 
+**Layout.** A kind of entry says how its entries are shown in its `layout`, each part only when it says it: `card`,
+the fields its cards show (the term of the day, Random), in order, a field off the cards by its look shown when listed;
+`label`, the field whose value is beside an entry's name in the tree, on its page and its cards (else its Korean
+name); `page`, its page's sections in order, one not listed left off: `fields`, `standard`, `formula`, `database`,
+`use`, `near`, `mentions`, `inferred`, `columns`, `related` (`PAGE_SECTIONS`). The Shape view sets it in each kind's
+**Layout**, each part back to as usual by its own button.
+
+```json
+{ "key": "word", "name": "Word", "type": "object", "role": "term", "fields": [ … ],
+  "layout": { "label": "gloss", "card": ["gloss", "example"], "page": ["fields", "mentions", "columns"] } }
+```
+
 ```json
 "views": [{ "key": "bySystem", "name": "By system", "by": ["field:systems", "level:area"] },
           { "key": "byUse", "name": "By folder", "by": ["use:folder", "kind"] }]

@@ -4,8 +4,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dictionaryTerms, newDictionary, putRecord } from "../../../../src/page/domain/glossary/index.js";
-import { cardFieldsHtml, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
+import { dictionaryTerms, newDictionary, putRecord, reshape } from "../../../../src/page/domain/glossary/index.js";
+import { cardFields, cardFieldsHtml, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
 
 const shape = {
   levels: [], top: [], termAt: -1, termLabel: "Word",
@@ -49,4 +49,13 @@ test("on the term's page every field is shown, a quote as one", () => {
   assert.match(pageValueHtml(shape.fields[3], "Das Haus ist groß."), /^<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst tlk-large">/);
   assert.equal(pageValueHtml(shape.fields[7], "n"), '<div class="tlk-small"><code class="tlk-code">n</code></div>');
   assert.match(pageValueHtml({ type: "array", role: "sources" }, ["A"]), /^<ul class="tlk-bullets">/);
+});
+
+test("a card as its kind's layout says: its fields in its order, one off the cards by its look shown when listed", () => {
+  const laid = reshape(d, { ...shape, termAt: undefined, fields: undefined, kinds: [{ ...d.kinds[0], layout: { card: ["g", "rank", "about"] } }] });
+  const lt = dictionaryTerms(laid)[0];
+  assert.deepEqual(cardFields(laid, lt, ["about"]).map(({ f }) => f.name), ["Gender", "Rank"], "in its order, the card's roles shown elsewhere left out");
+  assert.match(cardFieldsHtml(laid, lt, { skip: ["about"] }), /Gender.*Rank.*>7</);
+  const none = reshape(d, { ...shape, termAt: undefined, fields: undefined, kinds: [{ ...d.kinds[0], layout: { card: [] } }] });
+  assert.equal(cardFieldsHtml(none, dictionaryTerms(none)[0]), "", "a card of nothing");
 });

@@ -57,6 +57,8 @@ together run each once.
 - `shape_kind`: a kind of entry a row (`kind_no`): its key, what its entries are called, and the level they are on
   (`level_no`, null for the top). Migration 2 made each dictionary's one term (its `term_label` and `term_at`) its
   kind 0.
+- `shape_kind_layout`: a kind's layout's lists (`part`: `card` or `page`, in order); the field beside its entries'
+  names is `shape_kind.label`, and `card_set`, `page_set` say whether it gives each list (one of none is one said).
 - `shape_view`, `shape_view_by`: a view a row (`view_no`, its key and name), and its ways to group by in order (`ord`,
   `source`: `kind`, `level:<key>`, `field:<key>`, `use:folder`, `use:family`).
 - `shape_field`: a field a row: whose it is (`owner_kind`: the top, a level's group attributes, or a kind of entry,

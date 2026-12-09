@@ -13,6 +13,7 @@ import { columnsOf } from "../../application/glossary/index.js";
 import { normalName } from "../../domain/glossary/index.js";
 import { docsOfTerm, esc } from "../app/index.js";
 import { moreHtml, tableHtml } from "../table/index.js";
+import { besideOf } from "./fields.js";
 import { stdType } from "./standard.js";
 
 /* a word's uses, by the corpus and the dictionary they were found for */
@@ -49,7 +50,7 @@ export function mapDetailHtml(app, sem, w, h) {
   const about = t ? (ko ? t.aboutKo || t.about : t.about || t.aboutKo) : "";
   let html = `<section class="mmd-card mmd-word">` +
     (t && t.path.length ? `<div class="tpath">${t.path.map(esc).join(' <span aria-hidden="true">›</span> ')}</div>` : "") +
-    `<div class="mmd-head"><h3 class="mmd-name">${esc(w.name)}${t && t.korean && t.korean !== t.name ? ` <span class="tko">${esc(t.korean)}</span>` : ""}</h3><span class="grow"></span>` +
+    `<div class="mmd-head"><h3 class="mmd-name">${esc(w.name)}${t && besideOf(t) && besideOf(t) !== t.name ? ` <span class="tko">${esc(besideOf(t))}</span>` : ""}</h3><span class="grow"></span>` +
     (t ? `<button type="button" class="asklink" data-mm-open="${t.id}">${esc(app.t("map.d.open"))} ↗</button>` : `<span class="tsub">${esc(app.t("map.d.word"))}</span>`) + "</div>" +
     (about ? `<p class="mmd-about">${esc(about)}</p>` : "") +
     (w.placed ? `<p class="thint mmd-placed">${esc(app.t("map.d.placed"))}</p>` : "") +

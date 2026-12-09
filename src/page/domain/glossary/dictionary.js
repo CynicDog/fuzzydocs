@@ -54,8 +54,11 @@ const V1_KIND = { synonyms: ["synonyms", "array"], korean: ["korean", "string"],
 /**
  * @typedef {{ key: string, name: string, type: string, role: string, children?: Field[] }} Field
  * @typedef {{ key: string, name: string, type: "object" | "array", fields: Field[] }} Level
- * @typedef {{ key: string, name: string, at: number, fields: Field[] }} Kind a kind of entry: named as its entries are
- *   called, on the layer they belong to (`at`, -1 the top), with their fields
+ * @typedef {{ card?: string[], label?: string, page?: string[] }} Layout how a kind's entries are shown, when it says:
+ *   the fields its cards show (`card`, by key, in order), the field beside its name in the tree and on its page
+ *   (`label`), its page's sections (`page`, PAGE_SECTIONS, in order; one not listed left off)
+ * @typedef {{ key: string, name: string, at: number, fields: Field[], layout?: Layout }} Kind a kind of entry: named as
+ *   its entries are called, on the layer they belong to (`at`, -1 the top), with their fields, and its layout
  * @typedef {{ id: number, kind: string, path: string[], name: string, values: Record<string, any> }} DictRecord
  * @typedef {{ level: string, at: string[], values: Record<string, any> }} Group
  * @typedef {{ key: string, name: string, by: string[] }} View a grouping of the same entries, another way than their
@@ -91,6 +94,25 @@ export function levelOf(l) {
   return { key: l.key, name: l.name, type: l.type === "array" ? "array" : "object", fields: (l.fields || []).map(fieldOf) };
 }
 
+/** The sections of an entry's page, in the order shown when its kind's layout does not say: its fields, its standard
+ * column, its formula run on the folder, its columns in the company's database, its use (by name, folder, kind of file,
+ * values), columns named near it, the documents mentioning it, the forms inferred, its columns, the words near it. */
+export const PAGE_SECTIONS = ["fields", "standard", "formula", "database", "use", "near", "mentions", "inferred", "columns", "related"];
+/**
+ * A kind's layout as this version keeps it: only what it says, each part as it can be read; nothing when it says
+ * nothing.
+ * @param {any} l
+ * @returns {Layout | undefined}
+ */
+export function layoutOf(l) {
+  if (!l || typeof l !== "object") return undefined;
+  const keys = (xs) => [...new Set((Array.isArray(xs) ? xs : []).filter((x) => typeof x === "string" && x))];
+  const out = {};
+  if (Array.isArray(l.card)) out.card = keys(l.card);
+  if (typeof l.label === "string" && l.label) out.label = l.label;
+  if (Array.isArray(l.page)) out.page = keys(l.page).filter((s) => PAGE_SECTIONS.includes(s));
+  return Object.keys(out).length ? out : undefined;
+}
 /** Where a view can take an entry's group from in the folder open: its documents' top folders, their kinds of file. */
 export const VIEW_USES = ["folder", "family"];
 /* a view's `by` that can be read: a kind, a level's or a field's key, a use */
@@ -156,7 +178,8 @@ export function shapeOf(shape) {
     let key = base;
     for (let n = 2; seen.has(key); n++) key = base + n;
     seen.add(key);
-    return { key, name: String(k.name || "용어"), at: fit(k.at), fields: (k.fields || []).map(fieldOf) };
+    const layout = layoutOf(k.layout);
+    return { key, name: String(k.name || "용어"), at: fit(k.at), fields: (k.fields || []).map(fieldOf), ...(layout ? { layout } : {}) };
   });
   return { levels, top: (shape.top || []).map(fieldOf), kinds, ...(Array.isArray(shape.views) ? { views: viewsOf(shape.views) } : {}) };
 }
@@ -372,11 +395,19 @@ export function groupValues(dict, level, at) {
   return g ? g.values : {};
 }
 
+/* the words beside an entry's name: its kind's layout's label field's value (a list's first), else its Korean name */
+const labelOf = (dict, r) => {
+  const kind = entryKind(dict, r), key = kind && kind.layout && kind.layout.label;
+  if (!key) { const f = entryFields(dict, r).find((x) => x.role === "korean"); return f ? String(r.values[f.key] || "") : ""; }
+  const v = r.values[key];
+  return Array.isArray(v) ? String(v[0] ?? "") : v === undefined || v === null || typeof v === "object" ? "" : String(v);
+};
+
 /**
  * The dictionary's records as the page's terms (domain/glossary's Term), each of every kind: the first field of each
  * role of its kind gives the term's synonyms, 한글명, formula, type, definition and note, their Korean definition, note
  * and sources, and the 공통표준 it maps to; the record's path is the term's categories; its kind's custom fields ride
- * along as `extra`; `kind` is its kind's key.
+ * along as `extra`; `kind` is its kind's key; `label` the words beside its name (labelOf).
  * @param {Dictionary} dict
  * @returns {import("./glossary.js").Term[]}
  */
@@ -389,7 +420,7 @@ export function dictionaryTerms(dict) {
     return {
       id: i, kind: r.kind, path: r.path.filter(Boolean), name: r.name,
       synonyms: [...new Set(Array.isArray(syn) ? syn : [])].filter((s) => s !== r.name),
-      formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
+      formula: String(get(r, "formula") || ""), korean: String(get(r, "korean") || ""), label: labelOf(dict, r), type: String(get(r, "type") || ""), about: String(get(r, "about") || ""),
       owner: String(get(r, "owner") || ""), sensitive: get(r, "sensitive") === true, record: r.id,
       note: String(get(r, "note") || ""), aboutKo: String(get(r, "aboutKo") || ""), noteKo: String(get(r, "noteKo") || ""),
       sources: sourcesOf(get(r, "sources")), sourcesKo: sourcesOf(get(r, "sourcesKo")), commonStd: commonStdOf(get(r, "commonStd")),
@@ -540,7 +571,7 @@ const fromFileField = (f) => {
  */
 export function definitionJson(name, shape) {
   const s = shapeOf(shape);
-  const kindsAt = (at) => s.kinds.filter((k) => k.at === at).map((k) => ({ key: k.key, name: k.name, type: "object", role: TERM_ROLE, fields: k.fields.map(fileField) }));
+  const kindsAt = (at) => s.kinds.filter((k) => k.at === at).map((k) => ({ key: k.key, name: k.name, type: "object", role: TERM_ROLE, fields: k.fields.map(fileField), ...(k.layout ? { layout: k.layout } : {}) }));
   /* from the innermost level out: each its own fields, the kinds on it, the level under it */
   let inner = null;
   for (let i = s.levels.length - 1; i >= 0; i--) {
@@ -561,7 +592,7 @@ export function definitionJson(name, shape) {
 function shapeFromFile(json) {
   if (!(json.version >= 4)) return { levels: json.levels, top: json.top, termAt: json.termAt, termLabel: json.termLabel, fields: json.fields };
   const kinds = [];
-  const kindFrom = (f, at) => ({ key: f.key, name: f.name, at, fields: (Array.isArray(f.fields) ? f.fields : f.children || []).map(fromFileField) });
+  const kindFrom = (f, at) => ({ key: f.key, name: f.name, at, fields: (Array.isArray(f.fields) ? f.fields : f.children || []).map(fromFileField), layout: f.layout });
   if (json.version >= 5) {
     const levels = [];
     /* a list's own fields; its kinds and its level taken out, the level read in turn */

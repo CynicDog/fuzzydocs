@@ -54,7 +54,8 @@ export function postgresRepository(db, o = {}) {
     const rows = {
       dictionary,
       levels: await q(`select level_no, key, name, form from {S}.shape_level where dictionary_id = $1`),
-      kinds: await q(`select kind_no, key, name, level_no from {S}.shape_kind where dictionary_id = $1`),
+      kinds: await q(`select kind_no, key, name, level_no, label, card_set, page_set from {S}.shape_kind where dictionary_id = $1`),
+      kindLayout: await q(`select kind_no, part, ord, key from {S}.shape_kind_layout where dictionary_id = $1`),
       views: await q(`select view_no, key, name from {S}.shape_view where dictionary_id = $1`),
       viewBy: await q(`select view_no, ord, source from {S}.shape_view_by where dictionary_id = $1`),
       fields: await q(`select id, owner_kind, level_no, kind_no, parent_id as parent, key, name, type, item_type, role, look, size, position from {S}.shape_field where dictionary_id = $1`),
@@ -153,7 +154,8 @@ export function postgresRepository(db, o = {}) {
       const fieldIds = await ids(tx, "shape_field_id_seq", rows.fields.length), itemIds = await ids(tx, "item_id_seq", rows.items.length);
       const F = (local) => (local === null ? null : fieldIds[local]), I = (local) => (local === null ? null : itemIds[local]);
       await insert(tx, "shape_level", ["dictionary_id", "level_no", "key", "name", "form"], ["uuid", "smallint", "text", "text", "text"], rows.levels.map((l) => ({ ...l, dictionary_id: id })));
-      await insert(tx, "shape_kind", ["dictionary_id", "kind_no", "key", "name", "level_no"], ["uuid", "smallint", "text", "text", "smallint"], rows.kinds.map((k) => ({ ...k, dictionary_id: id })));
+      await insert(tx, "shape_kind", ["dictionary_id", "kind_no", "key", "name", "level_no", "label", "card_set", "page_set"], ["uuid", "smallint", "text", "text", "smallint", "text", "boolean", "boolean"], rows.kinds.map((k) => ({ ...k, dictionary_id: id })));
+      await insert(tx, "shape_kind_layout", ["dictionary_id", "kind_no", "part", "ord", "key"], ["uuid", "smallint", "text", "smallint", "text"], rows.kindLayout.map((x) => ({ ...x, dictionary_id: id })));
       await insert(tx, "shape_view", ["dictionary_id", "view_no", "key", "name"], ["uuid", "smallint", "text", "text"], rows.views.map((v) => ({ ...v, dictionary_id: id })));
       await insert(tx, "shape_view_by", ["dictionary_id", "view_no", "ord", "source"], ["uuid", "smallint", "smallint", "text"], rows.viewBy.map((b) => ({ ...b, dictionary_id: id })));
       const fieldRows = rows.fields.map((f) => ({ ...f, id: F(f.local), parent_id: F(f.parent), dictionary_id: id }));

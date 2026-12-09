@@ -14,7 +14,7 @@
 // Every drag has a keyboard way: a library field's + offers the places to add it to; ↑ and ↓ on a row, its × to
 // remove. A preview shows the JSON the shape makes. Nothing is changed until the person saves.
 
-import { definitionJson, FIELD_LOOKS, FIELD_ROLES, FIELD_SIZES, FIELD_TYPES, fieldOf, levelOf, newKey, ROLE_TYPE, shapeOf, VIEW_USES } from "../../domain/glossary/index.js";
+import { definitionJson, FIELD_LOOKS, FIELD_ROLES, FIELD_SIZES, FIELD_TYPES, fieldOf, levelOf, newKey, PAGE_SECTIONS, ROLE_TYPE, shapeOf, VIEW_USES } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { highlightJson } from "./code.js";
 import { lookOf } from "./fields.js";
@@ -38,7 +38,7 @@ export function mountShapeEditor(host, app, start, o) {
   const order = given.kinds.map((k) => k.key);
   /* the views, as edited: each its key, name and ways */
   const views = (given.views || []).map((v) => ({ key: v.key, name: v.name, by: [...v.by] }));
-  for (const k of given.kinds) (k.at >= 0 && shape.levels[k.at] ? shape.levels[k.at].fields : shape.top).push({ key: KIND_PREFIX + k.key, name: k.name, type: "object", role: "term", children: k.fields.map(fieldOf) });
+  for (const k of given.kinds) (k.at >= 0 && shape.levels[k.at] ? shape.levels[k.at].fields : shape.top).push({ key: KIND_PREFIX + k.key, name: k.name, type: "object", role: "term", children: k.fields.map(fieldOf), ...(k.layout ? { layout: JSON.parse(JSON.stringify(k.layout)) } : {}) });
   /* the person's own fields, made once and dragged where wanted: those the shape already has, by name */
   const own = [];
   const walk = (fs, f) => { for (const x of fs) { f(x); if (x.children) walk(x.children, f); } };
@@ -103,6 +103,26 @@ export function mountShapeEditor(host, app, start, o) {
     FIELD_LOOKS.map((k) => `<button type="button" class="shlook-${k}" data-look="${at}:${k}" aria-pressed="${lookOf(f) === k}">${esc(app.t("look." + k))}</button>`).join("") + "</div></div>" +
     `<div class="shuicard"><span class="shuihead">${esc(app.t("shape.size"))}</span><div class="shtypes" role="group" aria-label="${esc(app.t("shape.size"))}">` +
     FIELD_SIZES.map((k) => `<button type="button" data-size="${at}:${k}" aria-pressed="${(f.size || "normal") === k}">${esc(app.t("size." + k))}</button>`).join("") + "</div></div></details>";
+  /* a kind's layout, folded as a field's UI is: the field beside its entries' names, the fields its cards show, its
+     page's sections in order; each as the page does it until set, set again by its own reset */
+  const layoutHtml = (at, f) => {
+    const l = f.layout || {}, kids = (f.children || []).filter((x) => x.type !== "object");
+    const onCard = l.card ? new Set(l.card) : new Set(kids.filter((x) => lookOf(x) !== "hidden").map((x) => x.key));
+    const page = l.page || PAGE_SECTIONS, sections = [...page, ...PAGE_SECTIONS.filter((s) => !page.includes(s))];
+    const reset = (part) => `<button type="button" class="shlink" data-lreset="${at}:${part}"${l[part] === undefined ? " hidden" : ""}>${esc(app.t("layout.reset"))}</button>`;
+    return `<details class="shui shlayout" data-ui="${esc("layout:" + f.key)}"${uiOpen.has("layout:" + f.key) ? " open" : ""}><summary>${esc(app.t("layout.title"))}<span class="shuinow">${esc(app.t(l.card || l.label || l.page ? "layout.set" : "layout.default"))}</span></summary>` +
+      `<div class="shuicard"><span class="shuihead">${esc(app.t("layout.label"))}${reset("label")}</span><select data-llabel="${at}"><option value="">${esc(app.t("layout.label.default"))}</option>${kids.filter((x) => x.type !== "boolean").map((x) => `<option value="${esc(x.key)}"${l.label === x.key ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>` +
+      `<div class="shuicard"><span class="shuihead">${esc(app.t("layout.card"))}${reset("card")}</span><div class="shchecks">${kids.map((x) => `<label><input type="checkbox" data-lcard="${at}:${esc(x.key)}"${onCard.has(x.key) ? " checked" : ""}>${esc(x.name)}</label>`).join("") || `<span class="tsub">${esc(app.t("shape.noFields"))}</span>`}</div></div>` +
+      `<div class="shuicard"><span class="shuihead">${esc(app.t("layout.page"))}${reset("page")}</span><ol class="shsections">${sections.map((s) => {
+        const on = page.includes(s), i = page.indexOf(s);
+        return `<li class="${on ? "" : "off"}"><label><input type="checkbox" data-lpage="${at}:${s}"${on ? " checked" : ""}>${esc(app.t("layout.section." + s))}</label>` +
+          (on ? `<button type="button" class="shbtn" data-lmove="${at}:${s}:-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(app.t("shape.up"))}">↑</button><button type="button" class="shbtn" data-lmove="${at}:${s}:1" ${i === page.length - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button>` : "") + "</li>";
+      }).join("")}</ol></div></details>`;
+  };
+  /* a kind's field, by "list:i", and its layout, made when first set */
+  const kindAt = (at) => { const [list, i] = at.split(":"); return listOf(list)[Number(i)]; };
+  const layoutAt = (at) => { const f = kindAt(at); if (!f.layout) f.layout = {}; return f.layout; };
+  const tidyLayout = (f) => { if (f.layout && !Object.keys(f.layout).length) delete f.layout; };
   const dropList = (id, fields, emptyKey) => `<ol class="shlist sub" data-drop="${id}">${fields.map((f, j) => fieldRow(id, f, j, fields.length)).join("") || `<li class="shempty">${esc(app.t(emptyKey))}</li>`}</ol>`;
   const fieldRow = (list, f, i, n) => {
     const isTerm = isKind(f);
@@ -112,6 +132,7 @@ export function mountShapeEditor(host, app, start, o) {
       `<input type="text" value="${esc(f.name)}" data-name="${list}:${i}" aria-label="${esc(app.t(isTerm ? "shape.termLabel" : "shape.fieldName", { n: i + 1 }))}">` + badge + btns(list, i, n) + "</div>" +
       (isTerm ? "" : types("data-type", list + ":" + i, f.type, !!f.role)) +
       (isTerm || f.type === "object" ? "" : looks(list + ":" + i, f)) +
+      (isTerm ? layoutHtml(list + ":" + i, f) : "") +
       (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div>` : "") + "</div></li>";
   };
   /* each layer set in under the one above, as the file nests it */
@@ -135,7 +156,7 @@ export function mountShapeEditor(host, app, start, o) {
      order they were made */
   const output = () => {
     const strip = (fs) => fs.filter((f) => !isKind(f)), rank = (k) => { const i = order.indexOf(k.key); return i < 0 ? order.length : i; };
-    const kinds = findKinds().map(({ f, depth }) => ({ key: f.key.slice(KIND_PREFIX.length), name: f.name, at: depth, fields: f.children || [] })).sort((a, b) => rank(a) - rank(b));
+    const kinds = findKinds().map(({ f, depth }) => ({ key: f.key.slice(KIND_PREFIX.length), name: f.name, at: depth, fields: f.children || [], ...(f.layout ? { layout: f.layout } : {}) })).sort((a, b) => rank(a) - rank(b));
     return { levels: shape.levels.map((l) => ({ ...l, fields: strip(l.fields) })), top: strip(shape.top), kinds, views: views.map((v) => ({ key: v.key, name: v.name, by: [...v.by] })) };
   };
   /* what a view can group by, as the shape is now: the kind (with more than one), each level, each field of a kind
@@ -164,6 +185,8 @@ export function mountShapeEditor(host, app, start, o) {
   const preview = () => JSON.stringify(definitionJson(nameOf(), output()), null, 2);
 
   const render = () => {
+    /* the panels open as the page has them now (a toggle's event may not have come yet) */
+    for (const d of host.querySelectorAll("details[data-ui]")) { if (d.open) uiOpen.add(d.dataset.ui); else uiOpen.delete(d.dataset.ui); }
     host.innerHTML = `<div class="shape">` +
       `<div class="shcol"><h3>${esc(app.t("shape.library"))}</h3><p class="thint">${esc(app.t("shape.library.why"))}</p>` +
       `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.filter((r) => r !== "type" && r !== "sensitive" && ROLE_TYPE[r] !== "object").map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
@@ -201,9 +224,25 @@ export function mountShapeEditor(host, app, start, o) {
     const vn = e.target.closest("[data-vname]");
     if (vn) { views[Number(vn.dataset.vname)].name = vn.value; refreshPreview(); }
   });
-  /* a way picked for a view: put last in it */
+  /* a way picked for a view: put last in it; a kind's layout set by its controls */
   host.addEventListener("change", (e) => {
-    const s = e.target.closest("select[data-vadd]");
+    const t = e.target;
+    if (t.dataset.llabel) { const l = layoutAt(t.dataset.llabel); if (t.value) l.label = t.value; else delete l.label; tidyLayout(kindAt(t.dataset.llabel)); render(); return; }
+    if (t.dataset.lcard) {
+      const [list, i, key] = t.dataset.lcard.split(":"), at = list + ":" + i, f = kindAt(at), kids = (f.children || []).filter((x) => x.type !== "object");
+      const on = new Set(f.layout && f.layout.card ? f.layout.card : kids.filter((x) => lookOf(x) !== "hidden").map((x) => x.key));
+      if (t.checked) on.add(key); else on.delete(key);
+      layoutAt(at).card = kids.map((x) => x.key).filter((k) => on.has(k));
+      render();
+      return;
+    }
+    if (t.dataset.lpage) {
+      const [list, i, s] = t.dataset.lpage.split(":"), at = list + ":" + i, l = layoutAt(at), page = [...(l.page || PAGE_SECTIONS)];
+      l.page = t.checked ? [...page.filter((x) => x !== s), s] : page.filter((x) => x !== s);
+      render();
+      return;
+    }
+    const s = t.closest("select[data-vadd]");
     if (!s || !s.value) return;
     views[Number(s.dataset.vadd)].by.push(s.value);
     render();
@@ -239,6 +278,14 @@ export function mountShapeEditor(host, app, start, o) {
       render();
       const el = host.querySelector(`[data-vname="${views.length - 1}"]`);
       if (el) { el.focus(); el.select(); }
+      return;
+    }
+    if (b.dataset.lreset) { const [list, i, part] = b.dataset.lreset.split(":"), at = list + ":" + i; delete layoutAt(at)[part]; tidyLayout(kindAt(at)); render(); return; }
+    if (b.dataset.lmove) {
+      const [list, i, s, by] = b.dataset.lmove.split(":"), l = layoutAt(list + ":" + i), page = [...(l.page || PAGE_SECTIONS)], j = page.indexOf(s), k = j + Number(by);
+      if (j >= 0 && k >= 0 && k < page.length) [page[j], page[k]] = [page[k], page[j]];
+      l.page = page;
+      render();
       return;
     }
     if (b.dataset.vremove !== undefined) { views.splice(Number(b.dataset.vremove), 1); render(); return; }
