@@ -351,6 +351,9 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tcode .cc{color:var(--faint);font-style:italic}
 #termsview .tfind{margin:12px 14px 4px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
 #termsview .ttools{display:flex;justify-content:flex-end;gap:2px;padding:0 10px 6px}
+#termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s}
+#termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.22)}
+[data-theme="dark"] #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.6)}
 #termsview .ttools button{border:0;background:none;color:var(--dim);border-radius:6px;padding:3px 7px;cursor:pointer;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .ttools button:hover,#termsview .ttools button:focus-visible{background:var(--line2);color:var(--accent)}
 #termsview .ttree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
