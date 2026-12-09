@@ -200,7 +200,7 @@ export function mountTerms(app, store, dicts) {
     try {
       await add(fromText(text, name));
     } catch (e) {
-      problem = app.t(String(e.message) === "no-terms" ? "terms.err.empty" : "terms.err.json");
+      problem = app.t(String(e.message) === "no-terms" ? "terms.err.empty" : String(e.message).startsWith("shape:") ? "terms.err." + String(e.message).slice(6) : "terms.err.json");
       current = "new";
       render();
     }

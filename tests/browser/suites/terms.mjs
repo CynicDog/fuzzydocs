@@ -9,11 +9,20 @@ import { KESTRELMOOR_SCHEMA } from "../../../src/page/interface/terms/kestrelmoo
 import { openPage, openSample } from "../launcher.mjs";
 
 const SAMPLE = path.join(import.meta.dirname, "../../../fixtures/insurer/glossary.test.json");
-/** A definition's term (the object field of role term) and the level it is on, -1 at the top: as the file says it. */
-const termIn = (d) => {
-  const all = [...d.fields.map((f) => [-1, f]), ...d.levels.flatMap((l, i) => l.fields.map((f) => [i, f]))], [at, term] = all.find(([, f]) => f.role === "term");
-  return { at, term };
+/** A definition's levels as the file nests them (the group fields, outermost first, each with its own fields but the
+ * term and the level under it), and its term (the field of role term) with the level it is on, -1 at the top. */
+const shapeIn = (d) => {
+  const levels = [];
+  let term = null, at = -1;
+  const read = (fs, depth) => {
+    const next = fs.find((f) => f.role === "group"), t = fs.find((f) => f.role === "term");
+    if (t) { term = t; at = depth; }
+    if (next) { levels.push({ ...next, fields: next.fields.filter((f) => f.role !== "term" && f.role !== "group") }); read(next.fields, levels.length - 1); }
+  };
+  read(d.fields, -1);
+  return { levels, term, at };
 };
+const termIn = (d) => { const { term, at } = shapeIn(d); return { term, at }; };
 
 export const tests = [
   ["the menus: 용어 사전 open and IT 메타 folded at first; each card's arrow folds or opens its sections, remembered", async ({ browser }) => {
@@ -561,14 +570,14 @@ export const tests = [
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     await page.click('#termsview [data-move="levels:0:1"]');
     let d = await def();
-    assert.deepEqual([d.levels.map((l) => l.key), termIn(d).at], [["pos", "band"], 1]);
+    assert.deepEqual([shapeIn(d).levels.map((l) => l.key), termIn(d).at], [["pos", "band"], 1]);
     await save();
     assert.ok((await tops())[0].includes("Adjective"), (await tops()).join(" | "));
     /* and back: every word in its band again */
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
     await page.click('#termsview [data-move="levels:0:1"]');
     d = await def();
-    assert.deepEqual([d.levels.map((l) => l.key), termIn(d).at], [["band", "pos"], 1]);
+    assert.deepEqual([shapeIn(d).levels.map((l) => l.key), termIn(d).at], [["band", "pos"], 1]);
     /* the rank, left off the cards, put on them, and the example made small */
     const wordFields = (x) => termIn(x).term.fields;
     assert.equal(wordFields(d).find((f) => f.key === "rank").look, "hidden");
@@ -693,17 +702,17 @@ export const tests = [
     /* the preview is the dictionary's definition, as its file writes it */
     const def = async () => JSON.parse(await page.textContent("#termsview .shprev pre"));
     let d = await def();
-    assert.deepEqual([d.fuzzydocs, d.version, d.levels.map((l) => l.name), termIn(d).at, termIn(d).term.name], ["dictionary", 4, ["제품군", "모델"], 1, "용어"]);
-    assert.ok(!("termAt" in d || "termLabel" in d || "top" in d), "the term's place is where it is, nothing else");
+    assert.deepEqual([d.fuzzydocs, d.version, shapeIn(d).levels.map((l) => l.name), termIn(d).at, termIn(d).term.name], ["dictionary", 5, ["제품군", "모델"], 1, "용어"]);
+    assert.ok(!("levels" in d || "termAt" in d || "termLabel" in d || "top" in d), "each level and the term where it is, nothing else");
     /* 모델 written as an array; a field of my own, a number, dropped onto 제품군 */
     await page.click('#termsview [data-ltype="1:array"]');
-    assert.equal((await def()).levels[1].type, "array");
+    assert.equal(shapeIn(await def()).levels[1].type, "array");
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:0"]', "제품군 설명");
     await page.click('#termsview [data-libtype="c:0:number"]');
     await page.dragAndDrop('#termsview .shlib[data-lib="c:0"]', '#termsview .shlist[data-drop="L0"]');
     assert.equal(await page.inputValue('#termsview [data-name="L0:0"]'), "제품군 설명");
-    assert.deepEqual((await def()).levels[0].fields.map((f) => [f.name, f.type]), [["제품군 설명", "number"]]);
+    assert.deepEqual(shapeIn(await def()).levels[0].fields.map((f) => [f.name, f.type]), [["제품군 설명", "number"]]);
     /* an object of my own in the term, holding a field of its own */
     await page.click('#termsview [data-add="custom"]');
     await page.fill('#termsview [data-libname="c:1"]', "출처");
