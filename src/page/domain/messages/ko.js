@@ -21,7 +21,7 @@ export const KO = Object.freeze({
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
   "load.listing": "파일 목록을 만드는 중…", "load.reading": "문서 {total}개 중 {done}개 읽는 중",
   "load.relating": "관련 문서를 찾는 중… {total}개 중 {done}개", "load.done": "{folder}의 문서 {n}개",
-  "load.none": "{folder}에서 이 페이지가 읽는 문서를 찾지 못했습니다.", "load.tooMany": "폴더에 문서가 {total}개 있어 처음 {n}개만 읽습니다.",
+  "load.refused": "브라우저가 {folder}의 파일을 내주지 않았습니다 ({why}). Windows에서는 경로가 260자를 넘을 때 이렇게 됩니다. 폴더를 드라이브 최상위 가까이(예: C:\\docs)로 옮기거나 더 안쪽 폴더를 끌어다 놓으세요. 이 컴퓨터에 내려받지 않은 OneDrive 파일도 거부됩니다. 폴더에서 \"항상 이 디바이스에 유지\"를 고르세요.", "load.refusedSome": "브라우저가 내주지 않은 파일이나 폴더 {n}개를 빼고 열었습니다. 첫 번째는 {path}입니다 ({why}). Windows에서 경로가 260자를 넘거나, 이 컴퓨터에 내려받지 않은 OneDrive 파일입니다.", "load.none": "{folder}에서 이 페이지가 읽는 문서를 찾지 못했습니다.", "load.tooMany": "폴더에 문서가 {total}개 있어 처음 {n}개만 읽습니다.",
   "why.damaged": "파일이 손상되었거나, 이름과 다른 형식입니다.",
   "why.encrypted": "문서 보안 프로그램(DRM)으로 보호된 파일입니다. Office에서 열어 보호 없는 사본으로 저장하면 포함할 수 있습니다.",
   "why.protected": "암호로 보호된 파일입니다. Office에서 암호를 해제하면(파일 › 정보 › 문서 보호) 포함할 수 있습니다.",

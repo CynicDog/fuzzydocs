@@ -21,7 +21,7 @@ export const EN = Object.freeze({
   "side.unread": "Could not read", "side.resize": "Resize the side panel",
   "load.listing": "Listing files…", "load.reading": "Reading {done} of {total} documents",
   "load.relating": "Finding related documents… {done} of {total}", "load.done": "{n} documents in {folder}",
-  "load.none": "No documents this page reads were found in {folder}.", "load.tooMany": "The folder holds {total} documents; the first {n} are read.",
+  "load.refused": "The browser would not give the files of {folder} ({why}). On Windows this happens to a path longer than 260 characters: move the folder nearer the drive's root (C:\\docs, say) or drop a folder further down. A OneDrive file not kept on this computer is refused too: choose \"Always keep on this device\" for the folder.", "load.refusedSome": "{n} file(s) or folder(s) the browser would not give were left out, {path} the first ({why}). On Windows: a path longer than 260 characters, or a OneDrive file not kept on this computer.", "load.none": "No documents this page reads were found in {folder}.", "load.tooMany": "The folder holds {total} documents; the first {n} are read.",
   "why.damaged": "The file is damaged, or is not what its name says.",
   "why.encrypted": "Protected by a document security program (DRM). Open it in Office and save a copy without protection to include it.",
   "why.protected": "Protected by a password. Remove the password in Office (File › Info › Protect Document) to include it.",

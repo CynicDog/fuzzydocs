@@ -11784,7 +11784,7 @@ const EN = Object.freeze({
   "side.unread": "Could not read", "side.resize": "Resize the side panel",
   "load.listing": "Listing files…", "load.reading": "Reading {done} of {total} documents",
   "load.relating": "Finding related documents… {done} of {total}", "load.done": "{n} documents in {folder}",
-  "load.none": "No documents this page reads were found in {folder}.", "load.tooMany": "The folder holds {total} documents; the first {n} are read.",
+  "load.refused": "The browser would not give the files of {folder} ({why}). On Windows this happens to a path longer than 260 characters: move the folder nearer the drive's root (C:\\docs, say) or drop a folder further down. A OneDrive file not kept on this computer is refused too: choose \"Always keep on this device\" for the folder.", "load.refusedSome": "{n} file(s) or folder(s) the browser would not give were left out, {path} the first ({why}). On Windows: a path longer than 260 characters, or a OneDrive file not kept on this computer.", "load.none": "No documents this page reads were found in {folder}.", "load.tooMany": "The folder holds {total} documents; the first {n} are read.",
   "why.damaged": "The file is damaged, or is not what its name says.",
   "why.encrypted": "Protected by a document security program (DRM). Open it in Office and save a copy without protection to include it.",
   "why.protected": "Protected by a password. Remove the password in Office (File › Info › Protect Document) to include it.",
@@ -11846,7 +11846,7 @@ const KO = Object.freeze({
   "side.unread": "읽지 못한 파일", "side.resize": "옆 패널 크기 조절",
   "load.listing": "파일 목록을 만드는 중…", "load.reading": "문서 {total}개 중 {done}개 읽는 중",
   "load.relating": "관련 문서를 찾는 중… {total}개 중 {done}개", "load.done": "{folder}의 문서 {n}개",
-  "load.none": "{folder}에서 이 페이지가 읽는 문서를 찾지 못했습니다.", "load.tooMany": "폴더에 문서가 {total}개 있어 처음 {n}개만 읽습니다.",
+  "load.refused": "브라우저가 {folder}의 파일을 내주지 않았습니다 ({why}). Windows에서는 경로가 260자를 넘을 때 이렇게 됩니다. 폴더를 드라이브 최상위 가까이(예: C:\\docs)로 옮기거나 더 안쪽 폴더를 끌어다 놓으세요. 이 컴퓨터에 내려받지 않은 OneDrive 파일도 거부됩니다. 폴더에서 \"항상 이 디바이스에 유지\"를 고르세요.", "load.refusedSome": "브라우저가 내주지 않은 파일이나 폴더 {n}개를 빼고 열었습니다. 첫 번째는 {path}입니다 ({why}). Windows에서 경로가 260자를 넘거나, 이 컴퓨터에 내려받지 않은 OneDrive 파일입니다.", "load.none": "{folder}에서 이 페이지가 읽는 문서를 찾지 못했습니다.", "load.tooMany": "폴더에 문서가 {total}개 있어 처음 {n}개만 읽습니다.",
   "why.damaged": "파일이 손상되었거나, 이름과 다른 형식입니다.",
   "why.encrypted": "문서 보안 프로그램(DRM)으로 보호된 파일입니다. Office에서 열어 보호 없는 사본으로 저장하면 포함할 수 있습니다.",
   "why.protected": "암호로 보호된 파일입니다. Office에서 암호를 해제하면(파일 › 정보 › 문서 보호) 포함할 수 있습니다.",
@@ -12192,6 +12192,9 @@ function openaiProvider(o) {
 // browser), and a folder dropped on the page (`webkitGetAsEntry`). Each walks every subfolder and keeps only the files
 // the page lists (domain/document's `kindOf`); folders whose names start with "." or "$" (system folders such as
 // $RECYCLE.BIN) are not walked. A file's path is relative to the folder given, with "/" between its parts.
+// A file or folder the browser refuses while the folder is walked is left out and named, and the walk goes on: on
+// Windows, Chromium refuses a path longer than its 260 characters (EncodingError, "A URI supplied to the API was
+// malformed"), and a OneDrive file not kept on the computer (NotFoundError, NotReadableError).
 // The drop walk began as paris-parquet's `entriesFromDrop` (PROVENANCE.md).
 
 
@@ -12200,7 +12203,8 @@ const FILES_MAX = 20000;
 
 /**
  * @typedef {{ path: string, name: string, size: number, modified: number, file: File }} FileRecord
- * @typedef {{ root: string, records: FileRecord[], skipped: number, cut: boolean }} Folder
+ * @typedef {{ path: string, why: string }} Refused a file or folder the browser would not give, and its error
+ * @typedef {{ root: string, records: FileRecord[], skipped: number, cut: boolean, refused: Refused[] }} Folder
  */
 
 const skipDir = (name) => name.startsWith(".") || name.startsWith("$") || name === "node_modules";
@@ -12208,6 +12212,9 @@ const skipDir = (name) => name.startsWith(".") || name.startsWith("$") || name =
 function record(file, path) {
   return { path, name: file.name, size: file.size, modified: file.lastModified || 0, file };
 }
+
+/** A browser's error as a person reads it: its name and message. */
+const whyOf = (e) => (e && e.name && e.message ? `${e.name}: ${e.message}` : String((e && e.message) || e));
 
 /**
  * The files of a file input (with `webkitdirectory`, each knows its path under the folder picked).
@@ -12226,7 +12233,7 @@ function folderFromInput(list) {
     if (records.length >= FILES_MAX) return { root, records, skipped, cut: true };
     records.push(record(f, rel));
   }
-  return { root, records, skipped, cut: false };
+  return { root, records, skipped, cut: false, refused: [] };
 }
 
 /**
@@ -12235,20 +12242,27 @@ function folderFromInput(list) {
  * @returns {Promise<Folder>}
  */
 async function folderFromHandle(handle) {
-  const records = [];
+  const records = [], refused = [];
   let skipped = 0, cut = false;
   const walk = async (dir, prefix) => {
-    for await (const entry of dir.values()) {
-      if (cut) return;
-      if (entry.kind === "directory") {
-        if (!skipDir(entry.name)) await walk(entry, prefix + entry.name + "/");
-      } else if (!kindOf(entry.name)) skipped++;
-      else if (records.length >= FILES_MAX) cut = true;
-      else records.push(record(await entry.getFile(), prefix + entry.name));
+    try {
+      for await (const entry of dir.values()) {
+        if (cut) return;
+        if (entry.kind === "directory") {
+          if (!skipDir(entry.name)) await walk(entry, prefix + entry.name + "/");
+        } else if (!kindOf(entry.name)) skipped++;
+        else if (records.length >= FILES_MAX) cut = true;
+        else {
+          try { records.push(record(await entry.getFile(), prefix + entry.name)); } catch (e) { refused.push({ path: prefix + entry.name, why: whyOf(e) }); }
+        }
+      }
+    } catch (e) {
+      /* a folder that cannot be listed (or stops being listable midway): what it gave is kept */
+      refused.push({ path: prefix || dir.name, why: whyOf(e) });
     }
   };
   await walk(handle, "");
-  return { root: handle.name, records, skipped, cut };
+  return { root: handle.name, records, skipped, cut, refused };
 }
 
 /** Every entry of a directory entry: `readEntries` gives them in batches, until a batch is empty. */
@@ -12272,7 +12286,7 @@ async function folderFromDrop(dt) {
     if (e) entries.push(e);
   }
   if (!entries.length) return folderFromInput(dt.files || []);
-  const records = [];
+  const records = [], refused = [];
   let skipped = 0, cut = false;
   const root = entries.length === 1 && entries[0].isDirectory ? entries[0].name : "";
   /* the one folder dropped is the root: its files' paths start below it */
@@ -12281,13 +12295,17 @@ async function folderFromDrop(dt) {
     if (entry.isDirectory) {
       if (!isRoot && skipDir(entry.name)) return;
       const inner = isRoot && root ? "" : prefix + entry.name + "/";
-      for (const child of await readAll(entry.createReader())) await walk(child, inner, false);
+      let children;
+      try { children = await readAll(entry.createReader()); } catch (e) { refused.push({ path: inner || entry.name, why: whyOf(e) }); return; }
+      for (const child of children) await walk(child, inner, false);
     } else if (!kindOf(entry.name)) skipped++;
     else if (records.length >= FILES_MAX) cut = true;
-    else records.push(record(await new Promise((res, rej) => entry.file(res, rej)), prefix + entry.name));
+    else {
+      try { records.push(record(await new Promise((res, rej) => entry.file(res, rej)), prefix + entry.name)); } catch (e) { refused.push({ path: prefix + entry.name, why: whyOf(e) }); }
+    }
   };
   for (const e of entries) await walk(e, "", true);
-  return { root, records, skipped, cut };
+  return { root, records, skipped, cut, refused };
 }
 
 /** Whether this browser has the folder picker of the File System Access API. */
@@ -30488,10 +30506,12 @@ async function load(list, how = "input") {
   }
   if (gen !== generation) return;
   if (!folder) { app.emit("busy", null); return; }
-  filesTrace.on && filesTrace.info("listed", folder.records.length, "skipped", folder.skipped, "cut", folder.cut);
+  filesTrace.on && filesTrace.info("listed", folder.records.length, "skipped", folder.skipped, "cut", folder.cut, "refused", folder.refused);
+  /* files the browser would not give (a Windows path too long, a OneDrive file not on the computer): left out, named */
+  const refused = folder.refused || [];
   if (!folder.records.length) {
     app.emit("busy", null);
-    app.actions.error(app.t("load.none", { folder: folder.root || "" }));
+    app.actions.error(refused.length ? app.t("load.refused", { folder: folder.root || "", why: refused[0].why }) : app.t("load.none", { folder: folder.root || "" }));
     return;
   }
   const next = { name: folder.root || "", records: folder.records };
@@ -30514,6 +30534,7 @@ async function load(list, how = "input") {
   } else roots.push(next);
   await readRoots(roots, gen, folder.cut);
   if (place.kind === "contains") app.actions.notice(app.t("load.contains", { folder: next.name, n: place.within.length }));
+  if (refused.length) app.actions.notice(app.t("load.refusedSome", { n: refused.length, path: refused[0].path, why: refused[0].why }));
 }
 
 /* metchurial-js, inlined as text and started only when a SQL file is read */
