@@ -8,6 +8,7 @@ export const KO = Object.freeze({
   "search.dialog": "문서 검색", "search.keys.move": "이동", "search.keys.open": "열기", "search.keys.close": "닫기",
   "search.results": "문서 {n}개를 찾았습니다", "search.inName": "이름에서",
   "open.button": "폴더 열기", "open.big": "폴더 열기", "dict.fold": "{name} 접기", "dict.unfold": "{name} 펼치기", "dict.tab.random": "랜덤", "rand.none": "아직 용어가 없습니다.", "rand.show": "뜻 보기", "rand.next": "다음", "rand.prev": "이전", "rand.shuffle": "다시 섞기", "rand.at": "{n}개 중 {i}번째", "rand.keys": "스페이스: 뜻, 다시 누르면 다음 · ← →", "rand.open": "용어 페이지 열기", "rand.forms": "형태", "rand.plural": "복수형",
+  "write.button": "문서 쓰기", "write.title": "문서 쓰기", "write.name": "이름", "write.namePh": "첫 줄로 짓습니다 (.md)", "write.textPh": "문서 내용을 붙여 넣거나 쓰세요.", "write.add": "페이지에 추가", "write.save": "추가하고 파일로 저장", "write.empty": "먼저 내용을 쓰거나 붙여 넣으세요.", "write.added": "{name}을(를) {folder} 폴더에 추가했습니다.", "write.addedSaved": "{name}을(를) {folder} 폴더에 추가하고 파일로 저장했습니다.", "write.addedDownloaded": "{name}을(를) {folder} 폴더에 추가했습니다. 파일은 다운로드 폴더에 있습니다.",
   "open.drop": "또는 이 페이지 아무 곳에나 폴더를 끌어다 놓으세요", "open.dropTitle": "여기에 폴더를 끌어다 놓기", "open.dropNow": "놓으면 폴더를 엽니다",
   "open.blocked": "이 브라우저에서 폴더 창이 열리지 않았습니다. 회사 설정으로 막혀 있을 수 있습니다. 탐색기에서 폴더를 이 페이지로 끌어다 놓으세요.",
   "open.private": "파일은 이 컴퓨터 안에서만 읽습니다. 어디로도 보내지 않으며, 페이지를 닫으면 아무것도 남지 않습니다.",

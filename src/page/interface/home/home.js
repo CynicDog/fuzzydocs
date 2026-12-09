@@ -27,7 +27,7 @@ export function mountHome(app) {
     /* no folder yet: a place to drop one, which works where the folder window is blocked */
     if (!c || !c.docs.length) {
       cards.innerHTML = `<div class="card dropzone"><h3>${esc(app.t("open.dropTitle"))}</h3>` +
-        `<div><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button></div></div>`;
+        `<div style="display:flex;gap:8px"><button type="button" class="primary" data-open>${esc(app.t("open.big"))}</button><button type="button" data-write>${esc(app.t("write.button"))}</button></div></div>`;
       return;
     }
     /* a copy kept in this browser, shown after a refresh: when it was read, and how to read it again; else nothing but the search */
@@ -39,6 +39,7 @@ export function mountHome(app) {
     const kb = e.target.closest("button[data-kept]");
     if (kb) { if (kb.dataset.kept === "again") app.actions.readAgain(); else app.actions.forgetFolder(); return; }
     if (e.target.closest("button[data-open]")) app.actions.openFolder();
+    else if (e.target.closest("button[data-write]")) app.actions.writeOpen();
   });
   app.on("corpus", renderCards);
   app.on("kept", renderCards);
