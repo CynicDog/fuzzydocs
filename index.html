@@ -407,8 +407,8 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tdef{display:grid;grid-template-columns:7em 1fr;gap:8px 14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 #termsview .tdef dt{color:var(--dim);font-size:12px}
 #termsview .tdef dd{margin:0}
-#termsview .tdef .tsources{margin:0;padding-left:1.1em}
-#termsview .tdef .tsources li{margin:0 0 2px}
+#termsview .tdef .tlk-bullets{margin:0;padding-left:1.1em}
+#termsview .tdef .tlk-bullets li{margin:0 0 2px}
 #termsview .tdef .tsrcset+.tsrcset{margin-top:6px}
 #termsview .tdef .tsrcof{display:block;font:600 11px var(--mono);color:var(--dim);margin:0 0 2px}
 #termsview .tdef .tcommonstd code{font-weight:600}
@@ -619,6 +619,11 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .tlk-quote p.tlk-small{font-size:12px}
 .tlk-inpage{margin:0;padding:6px 12px}
 .tlk-inpage p.tlk-qfirst{font-size:13.5px}
+.tlk-inpage p.tlk-qfirst.tlk-small{font-size:12px}
+.tlk-inpage p.tlk-qfirst.tlk-large{font-size:16px}
+#termsview .tlk-block code{padding:0;border-radius:0;background:none;font:inherit}
+.tlk-small :is(.tlk-code,.tlk-block),#termsview .tlk-small :is(.tlk-code,.tchip){font-size:11px}
+.tlk-large :is(.tlk-code,.tlk-block),#termsview .tlk-large :is(.tlk-code,.tchip){font-size:14.5px}
 .shui{margin-top:6px;border-top:1px dashed var(--line);padding-top:4px}
 .shui>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--dim);padding:2px 0}
 .shui>summary::-webkit-details-marker{display:none}
@@ -17936,14 +17941,16 @@ function cardFieldsHtml(d, t, o = {}) {
 }
 
 /**
- * A field's value on the term's page, as its look shows it (a quote as one; on the page, every field is shown).
+ * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; on the
+ * page, every field is shown).
  * @param {any} f
  * @param {any} v
  */
 function pageValueHtml(f, v) {
-  const look = lookOf(f);
-  const inner = look === "quote" ? `<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst">${esc(valueText(v))}</p></blockquote>` : valueHtml(look === "hidden" ? "plain" : look, v);
-  return f.size === "small" || f.size === "large" ? `<span class="tlk-${f.size}">${inner}</span>` : inner;
+  const look = lookOf(f), size = sizeClass(f);
+  if (look === "quote") return `<blockquote class="tlk-quote tlk-inpage"><p class="tlk-qfirst${size}">${esc(valueText(v))}</p></blockquote>`;
+  const inner = valueHtml(look === "hidden" ? "plain" : look, v);
+  return size ? `<div class="${size.trim()}">${inner}</div>` : inner;
 }
 
 // The dictionary in use read as documents too (bootstrap): its terms, a document a group, beside the folders open.
@@ -28036,6 +28043,9 @@ function mountShapeEditor(host, app, start, o) {
 
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
+/* the roles the term's page draws in rows of their own (its name, its type, its definitions, its sources...): every
+   other field, a role's (the owner) or the dictionary's own, is shown under its name in the shape's order */
+const OWN_ROW_ROLES = new Set(["synonyms", "korean", "formula", "type", "about", "note", "aboutKo", "noteKo", "sources", "sourcesKo", "commonStd", "sensitive"]);
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -28263,13 +28273,14 @@ function mountTerms(app, store, dicts) {
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
-  /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there */
+  /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
+  const roleFieldOf = (d, role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null) || { role, type: ROLE_TYPE[role] };
+  /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there;
+     each as its field's look shows it (a list, unless the shape says otherwise) */
   const sourcesRow = (t, d) => {
     const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs]) => xs.length);
     if (!sets.length) return "";
-    /* as a list, unless the shape shows the sources' field otherwise */
-    const fieldOfSet = (role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null);
-    const list = (xs, role) => { const f = fieldOfSet(role); return f && f.look && f.look !== "bullets" ? pageValueHtml(f, xs) : `<ul class="tsources">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`; };
+    const list = (xs, role) => pageValueHtml(roleFieldOf(d, role), xs);
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs, role]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs, role)}</div>`).join("") : list(sets[0][1], sets[0][2])}</dd>`;
   };
   const renderOverview = () => {
@@ -28338,12 +28349,13 @@ function mountTerms(app, store, dicts) {
     return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
   };
   /* the definition and its note in the page's language first, the other language's beneath: in Korean the Korean
-     definition and note, then the English; otherwise the English, then the Korean */
-  const definitionRows = (t) => {
-    const row = (label, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${esc(v)}</dd>` : "");
+     definition and note, then the English; otherwise the English, then the Korean. Each as its field's look shows it
+     (a note set to be a quote, as a quote) */
+  const definitionRows = (t, d) => {
+    const row = (label, role, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role), v)}</dd>` : "");
     const ko = app.lang === "ko", both = !!(t.aboutKo || t.noteKo);
-    const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", t.note);
-    const korean = row("terms.f.aboutKo", t.aboutKo) + row("terms.f.noteKo", t.noteKo);
+    const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", "about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", "note", t.note);
+    const korean = row("terms.f.aboutKo", "aboutKo", t.aboutKo) + row("terms.f.noteKo", "noteKo", t.noteKo);
     return ko ? korean + english : english + korean;
   };
   /** 입력 put to what is picked: a term, to edit; a group, its own fields to fill; else as it was left. */
@@ -28368,8 +28380,7 @@ function mountTerms(app, store, dicts) {
       moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
   };
   const renderTerm = (t, d) => {
-    /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
-    const roleField = (role) => (d.fields || []).find((f) => f.role === role) || { role, type: ROLE_TYPE[role] };
+    const roleField = (role) => roleFieldOf(d, role);
     const kind = typeKind(t.type);
     /* a language's word is no column of the company's: no data type, formula, personal-data row or standard column
        saying it lacks them */
@@ -28379,9 +28390,10 @@ function mountTerms(app, store, dicts) {
       `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` +
       (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
-      definitionRows(t) +
-      /* the dictionary's own fields (a reference, an owner's note...), as its shape shows them */
-      shownFields(d, t).filter((x) => !x.f.role).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
+      definitionRows(t, d) +
+      /* the dictionary's own fields (a reference, an owner's note...) and those of the roles with no row of their own
+         (the owner), under their names, as its shape shows them */
+      shownFields(d, t).filter((x) => !OWN_ROW_ROLES.has(x.f.role)).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
       sourcesRow(t, d) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";

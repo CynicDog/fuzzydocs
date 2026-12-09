@@ -49,6 +49,9 @@ import { space3dInner, spaceFacing, spaceHtml, spaceLayout, spaceSize } from "./
 import { termPickerResults, termSensitiveRow, termStandardHtml } from "./standard.js";
 
 const OLD_KEY = "glossary", ACTIVE_KEY = "dictionary-active";
+/* the roles the term's page draws in rows of their own (its name, its type, its definitions, its sources...): every
+   other field, a role's (the owner) or the dictionary's own, is shown under its name in the shape's order */
+const OWN_ROW_ROLES = new Set(["synonyms", "korean", "formula", "type", "about", "note", "aboutKo", "noteKo", "sources", "sourcesKo", "commonStd", "sensitive"]);
 
 /**
  * @param {ReturnType<import("../app/app.js").createApp>} app
@@ -276,13 +279,14 @@ export function mountTerms(app, store, dicts) {
   const docLink = (d, extra = "") => { const doc = app.corpus.docs[d]; return `<button type="button" class="tdoc" data-doc="${d}" title="${esc(doc.path)}"><span class="dot ${familyClass(doc.family)}"></span>${esc(doc.name)}${extra}</button>`; };
   const kindName = (k) => (k ? app.t("terms.kind." + k) : app.t("terms.kind.unknown"));
 
-  /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there */
+  /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
+  const roleFieldOf = (d, role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null) || { role, type: ROLE_TYPE[role] };
+  /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there;
+     each as its field's look shows it (a list, unless the shape says otherwise) */
   const sourcesRow = (t, d) => {
     const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs]) => xs.length);
     if (!sets.length) return "";
-    /* as a list, unless the shape shows the sources' field otherwise */
-    const fieldOfSet = (role) => (d && d.fields ? d.fields.find((f) => f.role === role) : null);
-    const list = (xs, role) => { const f = fieldOfSet(role); return f && f.look && f.look !== "bullets" ? pageValueHtml(f, xs) : `<ul class="tsources">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`; };
+    const list = (xs, role) => pageValueHtml(roleFieldOf(d, role), xs);
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs, role]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs, role)}</div>`).join("") : list(sets[0][1], sets[0][2])}</dd>`;
   };
   const renderOverview = () => {
@@ -351,12 +355,13 @@ export function mountTerms(app, store, dicts) {
     return `<section class="tformulas"><h3>${esc(app.t("formula.title"))}</h3><p class="thint">${esc(app.t("formula.why"))}</p>${body}</section>`;
   };
   /* the definition and its note in the page's language first, the other language's beneath: in Korean the Korean
-     definition and note, then the English; otherwise the English, then the Korean */
-  const definitionRows = (t) => {
-    const row = (label, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${esc(v)}</dd>` : "");
+     definition and note, then the English; otherwise the English, then the Korean. Each as its field's look shows it
+     (a note set to be a quote, as a quote) */
+  const definitionRows = (t, d) => {
+    const row = (label, role, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role), v)}</dd>` : "");
     const ko = app.lang === "ko", both = !!(t.aboutKo || t.noteKo);
-    const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", t.note);
-    const korean = row("terms.f.aboutKo", t.aboutKo) + row("terms.f.noteKo", t.noteKo);
+    const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", "about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", "note", t.note);
+    const korean = row("terms.f.aboutKo", "aboutKo", t.aboutKo) + row("terms.f.noteKo", "noteKo", t.noteKo);
     return ko ? korean + english : english + korean;
   };
   /** 입력 put to what is picked: a term, to edit; a group, its own fields to fill; else as it was left. */
@@ -381,8 +386,7 @@ export function mountTerms(app, store, dicts) {
       moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
   };
   const renderTerm = (t, d) => {
-    /* a role's field, for how its shape shows it (fields.js); one the shape has not, as its role shows it */
-    const roleField = (role) => (d.fields || []).find((f) => f.role === role) || { role, type: ROLE_TYPE[role] };
+    const roleField = (role) => roleFieldOf(d, role);
     const kind = typeKind(t.type);
     /* a language's word is no column of the company's: no data type, formula, personal-data row or standard column
        saying it lacks them */
@@ -392,9 +396,10 @@ export function mountTerms(app, store, dicts) {
       `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
       `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` +
       (t.formula || it ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
-      definitionRows(t) +
-      /* the dictionary's own fields (a reference, an owner's note...), as its shape shows them */
-      shownFields(d, t).filter((x) => !x.f.role).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
+      definitionRows(t, d) +
+      /* the dictionary's own fields (a reference, an owner's note...) and those of the roles with no row of their own
+         (the owner), under their names, as its shape shows them */
+      shownFields(d, t).filter((x) => !OWN_ROW_ROLES.has(x.f.role)).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
       sourcesRow(t, d) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";
