@@ -297,10 +297,12 @@ async function load(list, how = "input") {
   }
   if (gen !== generation) return;
   if (!folder) { app.emit("busy", null); return; }
-  filesTrace.on && filesTrace.info("listed", folder.records.length, "skipped", folder.skipped, "cut", folder.cut);
+  filesTrace.on && filesTrace.info("listed", folder.records.length, "skipped", folder.skipped, "cut", folder.cut, "refused", folder.refused);
+  /* files the browser would not give (a Windows path too long, a OneDrive file not on the computer): left out, named */
+  const refused = folder.refused || [];
   if (!folder.records.length) {
     app.emit("busy", null);
-    app.actions.error(app.t("load.none", { folder: folder.root || "" }));
+    app.actions.error(refused.length ? app.t("load.refused", { folder: folder.root || "", why: refused[0].why }) : app.t("load.none", { folder: folder.root || "" }));
     return;
   }
   const next = { name: folder.root || "", records: folder.records };
@@ -323,6 +325,7 @@ async function load(list, how = "input") {
   } else roots.push(next);
   await readRoots(roots, gen, folder.cut);
   if (place.kind === "contains") app.actions.notice(app.t("load.contains", { folder: next.name, n: place.within.length }));
+  if (refused.length) app.actions.notice(app.t("load.refusedSome", { n: refused.length, path: refused[0].path, why: refused[0].why }));
 }
 
 /* metchurial-js, inlined as text and started only when a SQL file is read */
