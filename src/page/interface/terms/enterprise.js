@@ -93,9 +93,18 @@ export const ENTERPRISE_COUNT = ENTERPRISE_TERMS.reduce((n, area) => n + termsOf
 /**
  * The built-in dictionary, made new (a dictionary of the page's own, to change as one's own).
  * @param {string} name
+ * @param {number} [now]
+ * @param {(key: string) => string} [named] its fields' names in the page's language, by role (and "commonStd.<part>"
+ *   for the parts of 공통표준), and its kind's by "term": its pages show its fields under their names, as any
+ *   dictionary's do
  */
-export function enterpriseDictionary(name, now = Date.now()) {
-  const dict = { ...newDictionary(name, ENTERPRISE_SHAPE, now), readme: enterpriseReadme() };
+export function enterpriseDictionary(name, now = Date.now(), named) {
+  const shape = !named ? ENTERPRISE_SHAPE : {
+    ...ENTERPRISE_SHAPE,
+    termLabel: named("term") || ENTERPRISE_SHAPE.termLabel,
+    fields: ENTERPRISE_SHAPE.fields.map((f) => ({ ...f, name: (f.role && named(f.role)) || f.name, ...(f.children ? { children: f.children.map((c) => ({ ...c, name: named(f.role + "." + c.key) || c.name })) } : {}) })),
+  };
+  const dict = { ...newDictionary(name, shape, now), readme: enterpriseReadme() };
   const records = [];
   for (const [area, subjects] of ENTERPRISE_TERMS) {
     for (const [subject, terms] of subjects) {

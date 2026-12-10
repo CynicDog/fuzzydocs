@@ -7,7 +7,7 @@
 import { comparePaths } from "../../domain/glossary/index.js";
 import { esc } from "../app/index.js";
 import { moreHtml } from "../table/index.js";
-import { besideOf, cardFieldsHtml, roleHidden } from "./fields.js";
+import { besideOf, cardFieldsHtml, labelKeyOf } from "./fields.js";
 
 /* a field of the dictionary's own shown by its values when it has a few of them, each short, on enough of its terms */
 const FEW_VALUES = 8, SHORT_VALUE = 30, ON_SHARE = 0.2;
@@ -113,13 +113,11 @@ export function faceHtml(app, d, terms, o) {
   /* the term of the day */
   const t = terms[dayPick(f.n, d.id)];
   const lang = d.language ? ` lang="${esc(d.language)}"` : "";
-  /* its definition, the Korean one in Korean, as its fields not hidden give it */
-  const about = (app.lang === "ko" ? ["aboutKo", "about"] : ["about", "aboutKo"]).map((r) => (roleHidden(d, t, r) ? "" : t[r])).find(Boolean) || "";
   const today = `<section class="tftoday"><h3>${esc(app.t("face.today"))}</h3><small class="tfpath">${esc(t.path.join(" · "))}</small>` +
     `<p class="tfword"${lang}>${esc(t.name)}</p>` +
-    (besideOf(t) && besideOf(t) !== t.name ? `<p class="tfko">${esc(besideOf(t))}</p>` : "") + (about ? `<p class="tfabout">${esc(about)}</p>` : "") +
+    (besideOf(t) && besideOf(t) !== t.name ? `<p class="tfko">${esc(besideOf(t))}</p>` : "") +
     /* its other fields as the dictionary's shape shows them */
-    cardFieldsHtml(d, t, { skip: ["about", "korean", "aboutKo"] }) +
+    cardFieldsHtml(d, t, { skip: [labelKeyOf(d, t)] }) +
     `<div class="tfacts"><button type="button" data-term="${t.id}">${esc(app.t("rand.open"))}</button></div></section>`;
   const makeUp = makeUpHtml(app, d, terms, { bars: o.bars, levels: o.levels, from: 0, key: d.id });
   /* what is still to fill */

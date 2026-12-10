@@ -351,7 +351,7 @@ export const tests = [
     await page.fill("#termsview .mmfind input", "tener");
     await page.press("#termsview .mmfind input", "Enter");
     await page.waitForFunction(() => document.querySelector("#termsview canvas.mmcanvas").mapProbe().focus === "tener");
-    assert.match(await page.textContent("#termsview .mmd-about"), /have/);
+    assert.match(await page.textContent("#termsview .mmd-word .tlk-card"), /have/);
     /* the bands in the index by number: 1–500 first, 2501–3000 last */
     const bands = await page.locator('#termsview .ttree .tcat[aria-level="1"]').allTextContents();
     const order = ["1–500", "501–1000", "1001–1500", "1501–2000", "2001–2500", "2501–3000"];

@@ -196,9 +196,12 @@ do not shape the space of meaning (they are placed in it after it is made).
 **How fields are shown.** A dictionary's JSON says how each of its fields is shown, set in **설정** beside its type: a
 `look` (`plain`, `quote`, `chips`, `bullets`, `code`, `codeblock`, `bold`, `muted`, or `hidden` to leave it off the
 cards and off the term's and the group's pages, still filled in **입력** and kept in the JSON; a kind's `layout.card`
-may still list it on its cards) and a `size` (`small`, `large`). The Random card, the term of the day, the term's page and a language
-dictionary's documents draw every field from it, in the shape's order and under the shape's names
-(`src/page/interface/terms/fields.js`). Fields quoted one after another make one quote, titled by the first, in the
+may still list it on its cards) and a `size` (`small`, `large`). The Random card, the term of the day, the map's card, the term's
+page, a group's page and a language dictionary's documents draw every field from it, in the shape's order and under
+the shape's names, nothing known by its role or name (`src/page/interface/terms/fields.js`): the field beside the
+entry's name (its kind's `layout.label`, else its 한글명) is not repeated below it; on a page a field with no value is
+a dash and an object's fields are nested under its name. Only the data type and personal data rows are the page's
+own, worked out from the IT meta. Fields quoted one after another make one quote, titled by the first, in the
 theme's colour (an example with its translations). A field without a look is shown by its role (a formula as a code
 block, sources as a list, synonyms as chips), else by its type (a list as chips, a number fixed-width). The
 language dictionaries come with theirs: the example and its translations as plain text, the forms as chips, the gender
@@ -249,8 +252,9 @@ renamed in one place.
 **In Korean.** Each term's line ends with its Korean content: `{ about, note, sources, std }`, the Korean definition
 (one noun phrase, by KS X ISO 704), the Korean note, the Korean sources by article, paragraph or entry, and the
 공공데이터 공통표준 mapping (`{ term, abbr, domain, basis }`, `registered` or `composed`). The dictionary keeps them in
-fields of their own roles (Korean definition, Korean note, Korean sources, 공통표준), which a term's page shows, the
-Korean definition and note first when the page speaks Korean, and which the JSON export keeps. The Korean name is the
+fields of their own roles (Korean definition, Korean note, Korean sources, 공통표준), which a term's page shows in the
+shape's order under their names (named in the page's language when the dictionary is added), and which the JSON
+export keeps. The Korean name is the
 official one where a law, K-IFRS or the 공통표준용어 has one; the earlier or practice name is a synonym. 59 terms are
 Korean standards of their own: Korea's identifiers and addresses (주민등록번호, 법인등록번호, 도로명주소), the kinds of
 personal data (Party › Personal data), value-added tax and withholding, the Commercial Act's insurance concepts, and
@@ -313,7 +317,7 @@ standards, laws and texts it agrees with: by paragraph, article or chapter for I
 - **References.** Names only (ISO 4217, ISO 3166-1, ISO 8601, ISO 17442, ISO 13616, ISO 9362, GS1, ICC Incoterms
   2020, UN/CEFACT Recommendation 20, UN/LOCODE, schema.org, Microsoft CDM, W3C ORG, IFRS and IAS paragraphs, EU and
   Korean regulations by article); no text is copied from them. 674 of the 838 terms cite an international or another
-  country's source, shown first under 출처 (국제·해외): EN 16931-1 business terms, UN/EDIFACT and ISO 20022 messages,
+  country's source, under Sources (its Korean ones under Korean sources): EN 16931-1 business terms, UN/EDIFACT and ISO 20022 messages,
   the XBRL Global Ledger taxonomy, the IASB's Conceptual Framework, the ILO's classifications, the BLS, the SEC's and
   the NAIC's publications and model laws, the CAS texts, and the life insurance texts of Black, Skipper and Black
   and of Dickson, Hardy and Waters among them. Korean laws and standards are only ever Korean sources (국내):
