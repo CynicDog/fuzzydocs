@@ -876,7 +876,8 @@ table.docs td .why{color:var(--warn)}
 #termsview .gcolfind:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 #termsview .gcols{max-height:62vh;overflow:auto}
 #termsview .gcols thead th{position:sticky;top:0;background:var(--panel);z-index:1}
-#termsview .glegend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin:6px 0}
+#termsview .glegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dim);margin:6px 0}
+#termsview .tbar1>.glegend{margin:0 0 0 10px}
 #termsview .glegend span{display:inline-flex;align-items:center;gap:5px}
 #termsview .gpane{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel);min-width:0}
 #termsview .gpane-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:8px}
@@ -1299,7 +1300,9 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 #termsview .gmd-words summary{cursor:pointer;font:600 12px var(--mono);color:var(--accent)}
 #termsview .gmd-words[open]>.dt-more{max-height:30vh;overflow:auto;margin-top:8px}
 @media (min-width:901px){
-  #termsview .tmain:has(>.gmd){display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+  #termsview .tmain:has(>.gmd){display:flex;flex-direction:column;overflow:hidden;padding-top:14px;padding-bottom:14px}
+  /* master and detail: the title's line kept short, so the list and the table get the height */
+  #termsview .tmain:has(>.gmd)>.tbar1{margin:0 0 10px;padding:0;position:static}
   #termsview .tmain:has(>.gmd)>*{flex:none}
   #termsview .tmain>.gmd{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;margin-top:8px}
   #termsview .gmd-side{min-height:0}
