@@ -246,6 +246,11 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 .shrow:not(.shfolded)>.shmain>.shline>.shfold{transform:rotate(90deg)}
 .shrow.shfolded>.shmain>.shbody{display:none}
 .shbody{display:flex;flex-direction:column;gap:4px}
+.shegs{display:flex;gap:8px;min-width:0;margin:-2px 0 0 44px;font-size:11.5px;color:var(--faint);white-space:nowrap}
+.shegs:empty{display:none}
+.sheg{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.shegs>.shcount{flex:none}
+.shrow:not(.shfolded)>.shmain>.shegs>.shcount{display:none}
 .shcount{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font:11px var(--mono);color:var(--faint);white-space:nowrap}
 .shline>.shfold+input,.shline>.shfold+.shdepth+input{min-width:7ch}
 .shrow:not(.shfolded)>.shmain>.shline>.shcount{display:none}
@@ -692,7 +697,7 @@ body.dragging #work::after{content:attr(data-drop);position:absolute;left:50%;to
 .trand-meaning p{margin:0}
 .trand-ko{font-size:20px;font-weight:600}
 .trand-en{font-size:15px;color:var(--ink)}
-.trand-nav{display:flex;justify-content:space-between}
+.trand-nav{display:inline-flex;gap:6px}
 #homecards .card.kept{border-color:var(--accent)}
 #homecards .card.dropzone{grid-column:1/-1;align-items:center;text-align:center;padding:28px 16px;border:2px dashed var(--line)}
 body.dragging #homecards .card.dropzone{border-color:var(--accent)}

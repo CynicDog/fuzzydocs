@@ -27,7 +27,8 @@ const isKind = (f) => !!f && f.role === "term" && String(f.key).startsWith(KIND_
  * @param {HTMLElement} host
  * @param {ReturnType<import("../app/app.js").createApp>} app
  * @param {import("../../domain/glossary/dictionary.js").ShapeIn} start its kinds of entry, or (as earlier) its one term
- * @param {{ onSave: (shape: any) => void, onCancel?: () => void, saveLabel?: string, hideSave?: boolean }} o
+ * @param {{ onSave: (shape: any) => void, onCancel?: () => void, saveLabel?: string, hideSave?: boolean, examples?: Record<string, string[]> }} o
+ *   `examples`: each level's groups, by the level's key, as the dictionary has them (shown under the level's name)
  *   `hideSave`: the save is the page's (a button of its own bar, clicking this one's); the data type and personal data
  *   are the IT meta's, not offered as fields
  */
@@ -168,8 +169,14 @@ export function mountShapeEditor(host, app, start, o) {
       (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div></div>` : "") + "</div></li>";
   };
   /* each layer set in under the one above, as the file nests it */
+  /* the groups a level holds now, a few of them, so it is plain which level is which */
+  const egs = (l) => {
+    const all = (o.examples || {})[l.key] || [], few = all.slice(0, 3).join(", ");
+    const eg = !all.length ? "" : `<span class="sheg">${esc(all.length > 3 ? app.t("shape.examplesMore", { names: few, n: all.length - 3 }) : app.t("shape.examples", { names: few }))}</span>`;
+    return `<div class="shegs"${all.length ? ` title="${esc(all.slice(0, 40).join(", "))}"` : ""}>${foldCount(l.fields.filter((f) => !isKind(f)).length)}${eg}</div>`;
+  };
   const levelRow = (l, i, n) => `<li class="shrow shlevel${unfolded.has(l) ? "" : " shfolded"}" draggable="true" data-list="levels" data-i="${i}" style="margin-left:${Math.min(i, 6) * 16}px"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
-    foldBtn(l) + `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + foldCount(l.fields.length) + btns("levels", i, n) + "</div>" +
+    foldBtn(l) + `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + btns("levels", i, n) + "</div>" + egs(l) +
     `<div class="shbody"><div class="shtypes" role="group" aria-label="${esc(app.t("shape.levelType"))}">${["object", "array"].map((t) => `<button type="button" data-ltype="${i}:${t}" aria-pressed="${l.type === t}" title="${esc(app.t("shape.level." + t + ".why"))}">${esc(app.t("shape.level." + t))}</button>`).join("")}</div>` +
     `<div class="shattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: l.name || "…" }))}</span>${dropList("L" + i, l.fields, "shape.noAttrs")}</div></div></div></li>`;
   const libCard = (lib, name, type, role) => {

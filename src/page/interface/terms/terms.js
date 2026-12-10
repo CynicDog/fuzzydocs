@@ -288,7 +288,10 @@ export function mountTerms(app, store, dicts) {
         if (last[d] === path[d] && last.slice(0, d).join() === path.slice(0, d).join()) continue;
         const p = path.slice(0, d + 1).join("\u0000"), shown = filter || d === 0 || path.slice(0, d).every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")));
         const own = !!(layers[d] && layers[d].fields.length), on = own && !!pickedGroup && picked < 0 && pickedGroup.at.join("\u0000") === p;
-        if (shown) html.push(`<div class="tcat${own ? " pickable" : ""}" role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${filter || open.has(p)}"${own ? ` aria-selected="${on}"` : ""} data-cat="${esc(p)}" style="padding-left:${10 + d * 14}px"><span class="tchev">${filter || open.has(p) ? "▾" : "▸"}</span><span class="tcname">${esc(path[d])}</span></div>`);
+        /* on hover, the group's level; a level with no fields of its own says where to give it some */
+        const lv = layers[d] || (dictOf(current) && !view ? dictOf(current).levels[d] : null);
+        const tip = lv ? (own ? lv.name : app.t("terms.groupNoFields", { level: lv.name })) : "";
+        if (shown) html.push(`<div class="tcat${own ? " pickable" : ""}"${tip ? ` title="${esc(tip)}"` : ""} role="treeitem" tabindex="0" aria-level="${d + 1}" aria-expanded="${filter || open.has(p)}"${own ? ` aria-selected="${on}"` : ""} data-cat="${esc(p)}" style="padding-left:${10 + d * 14}px"><span class="tchev">${filter || open.has(p) ? "▾" : "▸"}</span><span class="tcname">${esc(path[d])}</span></div>`);
       }
       last = path;
       if (!filter && !path.every((_x, k) => open.has(path.slice(0, k + 1).join("\u0000")))) continue;
@@ -685,7 +688,9 @@ export function mountTerms(app, store, dicts) {
     }
     if (tab === "shape") {
       main.innerHTML = bar + `<p class="thint">${esc(app.t("dict.shape.why", { n: d.records.length }))}</p><div class="tshape-host"></div>`;
-      mountShapeEditor(main.querySelector(".tshape-host"), app, d, { hideSave: true, onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
+      /* each level's groups as the dictionary has them, so a level shows which of its groups it is */
+      const examples = Object.fromEntries(d.levels.map((l, i) => [l.key, [...new Set(d.records.map((r) => (r.path || [])[i]).filter(Boolean))]]));
+      mountShapeEditor(main.querySelector(".tshape-host"), app, d, { examples, hideSave: true, onSave: (s) => { const next = reshape(d, s); save(next); use(next); tab = "overview"; render(); } });
       return;
     }
     const t = glossary && glossary.terms[picked];
