@@ -37,12 +37,12 @@ export function mountRandom(host, app, { dict, terms, deck, lang = "", open }) {
     const meaning = `<div class="trand-meaning">${t.korean ? `<p class="trand-ko">${esc(t.korean)}</p>` : ""}${t.about ? `<p class="trand-en">${esc(t.about)}</p>` : ""}` +
       cardFieldsHtml(dict, t, { skip: ["about", "korean"] }) + "</div>";
     host.innerHTML = `<div class="trand" tabindex="0" aria-label="${esc(app.t("dict.tab.random"))}">` +
-      `<div class="trand-bar"><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span><span class="grow"></span>` +
+      /* the way on and back at the top, where it stays put whatever the card's height */
+      `<div class="trand-bar"><span class="trand-nav"><button type="button" data-rand="prev"${deck.at ? "" : " disabled"}>← ${esc(app.t("rand.prev"))}</button>` +
+      `<button type="button" class="primary" data-rand="next">${esc(app.t("rand.next"))} →</button></span><span class="trand-at">${esc(app.t("rand.at", { i: fmt(deck.at + 1), n: fmt(n) }))}</span><span class="grow"></span>` +
       `<span class="thint">${esc(app.t("rand.keys"))}</span>` +
       `<button type="button" class="trand-open" data-rand="open">${esc(app.t("rand.open"))}</button></div>` +
-      `<div class="trand-card"><small class="trand-path">${esc(t.path.join(" · "))}</small><p class="trand-word"${lang ? ` lang="${esc(lang)}"` : ""}>${esc(t.name)}</p>${meaning}</div>` +
-      `<div class="trand-nav"><button type="button" data-rand="prev"${deck.at ? "" : " disabled"}>← ${esc(app.t("rand.prev"))}</button>` +
-      `<button type="button" class="primary" data-rand="next">${esc(app.t("rand.next"))} →</button></div></div>`;
+      `<div class="trand-card"><small class="trand-path">${esc(t.path.join(" · "))}</small><p class="trand-word"${lang ? ` lang="${esc(lang)}"` : ""}>${esc(t.name)}</p>${meaning}</div></div>`;
   };
   const act = (what) => {
     if (what === "next") deck.at = (deck.at + 1) % n;

@@ -1175,6 +1175,12 @@ export const tests = [
     assert.match(await page.textContent("#termsview .tnew .thint"), new RegExp(`${ENTERPRISE_COUNT} terms in ${ENTERPRISE_TERMS.length} subject areas`));
     await page.click('#termsview button[data-act="standard"]');
     assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
+    /* a group of a level with no fields says so on hover; the Shape view shows each level's groups under its name */
+    assert.match(await page.getAttribute('#termsview .tcat:has-text("Claims development")', "title"), /^Subject: no fields of its own/);
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    assert.match(await page.textContent("#termsview .shlevel[data-i='0'] .sheg"), /^e\.g\. Party, Product and service, .* and \d+ more$/);
+    assert.match(await page.getAttribute("#termsview .shlevel[data-i='1'] .shegs", "title"), /^Party and role, Person, /);
+    await page.click('#termsview .tbar1 button[data-tab="overview"]');
     const pathOf = (pick) => page.evaluate((p) => FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === p || t.korean === p).path, pick);
     assert.deepEqual(await pathOf("Customer Identifier"), ["Party", "Party and role"]);
     assert.deepEqual(await pathOf("Case Reserve"), ["Claims", "Claim financials"]);
