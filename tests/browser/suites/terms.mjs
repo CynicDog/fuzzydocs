@@ -567,6 +567,33 @@ export const tests = [
     assert.deepEqual(await page.$$eval("#termsview .tdict[data-dict]", (els) => els.map((e) => e.dataset.dict)), ["governance"], "no dictionary left");
     await context.close();
   }],
+  ["Terms: the page's bar and the index's head end on one line, on every tab, scrolled or not, wide or narrow", async ({ browser }) => {
+    const { page, context } = await openPage(browser);
+    await page.setViewportSize({ width: 1400, height: 820 });
+    await page.click('#navbar button[data-view="terms"]');
+    await page.click('#termsview button[data-act="new"]');
+    await page.click('#termsview button[data-start="de"]');
+    await page.click('#termsview button[data-act="language"][data-lang="de"]');
+    await page.waitForFunction(() => document.querySelector("#termsview .tcount").textContent !== "");
+    const level = async (what) => {
+      await page.waitForFunction(() => {
+        const b = (s) => document.querySelector(s).getBoundingClientRect().bottom;
+        return Math.abs(b("#termsview .ttools") - b("#termsview .tmain>.tbar1")) < 1;
+      }, null, { timeout: 3000 }).catch(() => {});
+      const [tools, bar] = await page.$$eval("#termsview .ttools, #termsview .tmain>.tbar1", (els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+      assert.equal(bar, tools, what);
+    };
+    for (const tab of ["overview", "entry", "json", "shape", "readme"]) {
+      await page.click(`#termsview .tbar1 button[data-tab="${tab}"]`);
+      await level(tab);
+    }
+    await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.evaluate(() => { document.querySelector("#termsview .tmain").scrollTop = 400; });
+    await level("scrolled");
+    await page.setViewportSize({ width: 900, height: 820 });
+    await level("narrow");
+    await context.close();
+  }],
   ["Terms: the levels swapped in 설정 regroup the tree, and swapped back regroup it again, no word losing its group; a field's look shows on the card", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     await page.click('#navbar button[data-view="terms"]');

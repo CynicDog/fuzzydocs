@@ -195,7 +195,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tbar1 h2{margin:0 6px 0 0;font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tbar1 .grow{flex:1}
 /* the dictionary's own bar stays at the top of its page as the page scrolls, under the app's bar */
-#termsview .tmain>.tbar1{position:sticky;top:-22px;z-index:6;margin:-22px -28px 14px;padding:22px 28px 10px;background:var(--bg);transition:box-shadow .15s}
+#termsview .tmain>.tbar1{position:sticky;top:-22px;z-index:6;margin:-22px -28px 14px;padding:14px 28px 10px;box-sizing:border-box;min-height:var(--tbarh,0);align-content:space-between;background:var(--bg);transition:box-shadow .15s}
 #termsview .tmain.tstuck>.tbar1{box-shadow:0 1px 0 var(--line),0 6px 12px -10px rgba(0,0,0,.25)}
 #termsview .tdhome{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
 #termsview .tdhome:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
@@ -395,7 +395,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tviewsel[hidden]{display:none}
 #termsview .tviewsel select{min-width:0;max-width:150px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
 #termsview .tviewhint{margin:6px 12px}
-#termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s;margin-left:0;align-self:stretch;box-sizing:border-box}
+#termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s;margin-left:0;align-self:stretch;box-sizing:border-box;min-height:var(--ttoolsh,0);align-items:flex-end}
 #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.22)}
 [data-theme="dark"] #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.6)}
 #termsview .ttools button{border:0;background:none;color:var(--dim);border-radius:6px;padding:3px 7px;cursor:pointer;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
