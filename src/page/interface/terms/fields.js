@@ -2,7 +2,7 @@
 // A term's fields shown as its dictionary's shape says (FIELD_LOOKS, set in 설정): each field in the shape's order, under
 // its own name, as written, in a quote, as chips, as a list, fixed-width, as a code block, bold or muted, small,
 // normal or large; a field set to be
-// left off the cards is. Fields quoted one after another make one quote, titled by the first: an example with its
+// hidden is left off the page and the cards. Fields quoted one after another make one quote, titled by the first: an example with its
 // translations. Nothing here knows a field by its name: the dictionary's JSON is what is shown and how.
 
 import { entryFields, entryKind } from "../../domain/glossary/index.js";
@@ -26,6 +26,57 @@ export const lookOf = (f) => f.look || ROLE_LOOK[f.role] || (f.type === "array" 
 const ROLE_LOOK = { formula: "codeblock", sources: "bullets", sourcesKo: "bullets", synonyms: "chips" };
 
 /**
+ * A field set to be hidden (숨김): left off the entry's page, a group's page and its cards (a card's layout may still
+ * list it); kept in the dictionary and filled in 입력.
+ * @param {{ look?: string } | null | undefined} f
+ */
+export const isHidden = (f) => !!f && f.look === "hidden";
+/**
+ * The key of the field shown beside an entry's name (besideOf): its kind's layout's `label`, else its 한글명's.
+ * @param {any} d
+ * @param {any} t
+ */
+export function labelKeyOf(d, t) {
+  const r = recordOf(d, t.record) || t, kind = entryKind(d, r);
+  if (kind && kind.layout && kind.layout.label) return kind.layout.label;
+  const f = entryFields(d, r).find((x) => x.role === "korean");
+  return f ? f.key : "";
+}
+
+/* a value there: an object, when any of its parts is */
+const valueFilled = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !Object.values(v).some(valueFilled)));
+
+/**
+ * Fields as rows of a page (a term's, a group's): each in the order given, under its name, as its look shows it at its
+ * size; an object as its own fields' rows, nested; a hidden one left off; one with no value a dash. Nothing here knows
+ * a field by its name or role.
+ * @param {any[]} fields
+ * @param {Record<string, any> | undefined} values
+ */
+export function fieldRowsHtml(fields, values) {
+  return fields.filter((f) => !isHidden(f)).map((f) => {
+    const v = values ? values[f.key] : undefined;
+    const body = !valueFilled(v) ? "—"
+      : f.type === "object" ? (f.children && f.children.length ? `<dl class="tdef tsubdef">${fieldRowsHtml(f.children, v)}</dl>` : `<code class="tlk-code">${esc(JSON.stringify(v))}</code>`)
+      : pageValueHtml(f, v);
+    return `<dt>${esc(f.name)}</dt><dd>${body}</dd>`;
+  }).join("");
+}
+
+/**
+ * An entry's fields as rows of its page (fieldRowsHtml), in its kind's order; the one beside its name not again.
+ * @param {any} d
+ * @param {any} t
+ * @param {string[]} [omit] roles the page works out itself (the IT meta's data type and personal data)
+ */
+export function entryRowsHtml(d, t, omit = []) {
+  const r = recordOf(d, t.record);
+  if (!r) return "";
+  const beside = besideOf(t) ? labelKeyOf(d, t) : "";
+  return fieldRowsHtml(entryFields(d, r).filter((f) => !omit.includes(f.role) && f.key !== beside), r.values);
+}
+
+/**
  * The words beside an entry's name, in the tree, on its page and its cards: its `label` (its kind's layout says which
  * field) when the dictionary gave one, else its Korean name.
  * @param {{ korean?: string, label?: string }} t
@@ -35,15 +86,15 @@ export const besideOf = (t) => (t.label !== undefined ? t.label : t.korean || ""
 const hasValue = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v)));
 
 /**
- * A term's fields that have a value, in the shape's order: its kind's, those of the roles in `skip` left out.
+ * A term's fields that have a value, in the shape's order: its kind's, those in `skip` (by key) left out.
  * @param {any} d the dictionary
  * @param {{ record: number }} t
- * @param {string[]} [skip] roles shown elsewhere
+ * @param {string[]} [skip] fields shown elsewhere, by key (the one beside the name)
  */
 export function shownFields(d, t, skip = []) {
   const r = recordOf(d, t.record);
   if (!r) return [];
-  return entryFields(d, r).filter((f) => f.type !== "object" && !(f.role && skip.includes(f.role))).map((f) => ({ f, v: r.values[f.key] })).filter((x) => hasValue(x.v));
+  return entryFields(d, r).filter((f) => f.type !== "object" && !skip.includes(f.key)).map((f) => ({ f, v: r.values[f.key] })).filter((x) => hasValue(x.v));
 }
 
 const valueText = (v) => (Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "✓" : "—") : String(v));
@@ -76,12 +127,14 @@ const sizeClass = (f) => (f.size === "small" || f.size === "large" ? ` tlk-${f.s
  * (a field so listed is shown, whatever its look); else every one but those set to be left off the cards.
  * @param {any} d
  * @param {any} t
- * @param {string[]} skip roles the card shows elsewhere
+ * @param {string[]} skip fields the card shows elsewhere, by key
  */
 export function cardFields(d, t, skip = []) {
-  const shown = shownFields(d, t, skip), kind = entryKind(d, recordOf(d, t.record) || t), card = kind && kind.layout && kind.layout.card;
-  if (!card) return shown.filter((x) => lookOf(x.f) !== "hidden");
-  return card.map((k) => shown.find((x) => x.f.key === k)).filter(Boolean);
+  const kind = entryKind(d, recordOf(d, t.record) || t), card = kind && kind.layout && kind.layout.card;
+  if (!card) return shownFields(d, t, skip).filter((x) => !isHidden(x.f));
+  /* a card's list is said outright: what it names is shown, the field beside the name too */
+  const all = shownFields(d, t);
+  return card.map((k) => all.find((x) => x.f.key === k)).filter(Boolean);
 }
 
 /**
@@ -109,8 +162,8 @@ export function cardFieldsHtml(d, t, o = {}) {
 }
 
 /**
- * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; on the
- * page, every field is shown).
+ * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; a hidden
+ * field is not on the page: its callers leave it off).
  * @param {any} f
  * @param {any} v
  */

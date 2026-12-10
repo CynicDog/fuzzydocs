@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dictionaryTerms, newDictionary, putRecord, reshape } from "../../../../src/page/domain/glossary/index.js";
-import { cardFields, cardFieldsHtml, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
+import { cardFields, cardFieldsHtml, entryRowsHtml, fieldRowsHtml, isHidden, labelKeyOf, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
 
 const shape = {
   levels: [], top: [], termAt: -1, termLabel: "Word",
@@ -31,6 +31,22 @@ test("a field's look: as the shape says, else its role's, else its type's", () =
   assert.equal(lookOf({ type: "string", role: "" }), "plain");
 });
 
+test("hidden (숨김): a field so set is hidden; nothing else is", () => {
+  assert.equal(isHidden(shape.fields[2]), true);
+  assert.equal(isHidden(shape.fields[0]), false);
+  assert.equal(isHidden(undefined), false);
+});
+
+test("a page's rows: every field in the shape's order under its name, in its look; hidden left off; empty a dash; an object nested", () => {
+  const rows = (html) => [...html.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1]);
+  assert.deepEqual(rows(entryRowsHtml(d, t)), ["English", "Forms", "Example", "In English", "Sources", "Formula", "Gender"], "the rank hidden");
+  assert.match(entryRowsHtml(d, t), /<dt>Forms<\/dt><dd>[^<]*<[^>]*><span class="tchip">Häuser<\/span>/, "a list as chips, its look by its role");
+  const fields = [{ key: "a", name: "A", type: "string" }, { key: "o", name: "Std", type: "object", children: [{ key: "x", name: "X", type: "string" }, { key: "y", name: "Y", type: "string", look: "hidden" }] }];
+  assert.equal(fieldRowsHtml(fields, {}), "<dt>A</dt><dd>—</dd><dt>Std</dt><dd>—</dd>");
+  assert.equal(fieldRowsHtml(fields, { a: "1", o: { x: "2", y: "3" } }), '<dt>A</dt><dd>1</dd><dt>Std</dt><dd><dl class="tdef tsubdef"><dt>X</dt><dd>2</dd></dl></dd>');
+  assert.equal(labelKeyOf(d, t), "", "no label said and no 한글명");
+});
+
 test("a card: the fields in the shape's order by their names, quotes together, those off the cards left off", () => {
   assert.deepEqual(shownFields(d, t, ["about"]).map(({ f }) => f.name), ["Forms", "Rank", "Example", "In English", "Sources", "Formula", "Gender"]);
   const html = cardFieldsHtml(d, t, { skip: ["about"] });
@@ -54,8 +70,8 @@ test("on the term's page every field is shown, a quote as one", () => {
 test("a card as its kind's layout says: its fields in its order, one off the cards by its look shown when listed", () => {
   const laid = reshape(d, { ...shape, termAt: undefined, fields: undefined, kinds: [{ ...d.kinds[0], layout: { card: ["g", "rank", "about"] } }] });
   const lt = dictionaryTerms(laid)[0];
-  assert.deepEqual(cardFields(laid, lt, ["about"]).map(({ f }) => f.name), ["Gender", "Rank"], "in its order, the card's roles shown elsewhere left out");
-  assert.match(cardFieldsHtml(laid, lt, { skip: ["about"] }), /Gender.*Rank.*>7</);
+  assert.deepEqual(cardFields(laid, lt, ["about"]).map(({ f }) => f.name), ["Gender", "Rank", "English"], "in its order, all it names: a list said outright is not cut");
+  assert.match(cardFieldsHtml(laid, lt, { skip: ["about"] }), /Gender.*Rank.*>7<.*English/);
   const none = reshape(d, { ...shape, termAt: undefined, fields: undefined, kinds: [{ ...d.kinds[0], layout: { card: [] } }] });
   assert.equal(cardFieldsHtml(none, dictionaryTerms(none)[0]), "", "a card of nothing");
 });

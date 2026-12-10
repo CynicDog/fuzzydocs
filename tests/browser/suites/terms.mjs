@@ -472,7 +472,8 @@ export const tests = [
     await page.fill("#termsview .mmfind input", "Claim Number");
     await page.press("#termsview .mmfind input", "Enter");
     await page.waitForFunction(() => /^Claim Number/.test(document.querySelector("#termsview .mmd-name").textContent.trim()));
-    assert.ok((await page.textContent("#termsview .mmd-about")).length > 20, "its definition");
+    /* its card's fields, as its dictionary's shape says: its definition among them */
+    assert.match(await page.textContent("#termsview .mmd-word .tlk-card"), /Definition.{20,}/, "its definition");
     assert.ok((await page.locator("#termsview .mmd-near [data-mm-focus]").count()) >= 5, "its nearest terms");
     assert.ok((await page.locator("#termsview .mmd-used .tdoc").count()) >= 1, "documents that use it");
     assert.ok((await page.locator("#termsview .mmd-meta .mmd-stds [data-goto-std]").count()) >= 1, "its standard columns");
@@ -626,10 +627,12 @@ export const tests = [
   ["Terms: on a term's page every field is shown as its shape says: a note as a quote at its size, the sources as chips, the owner under its name", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     const d = enterpriseDictionary("Enterprise Business Dictionary", 1);
-    const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" } };
-    const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }];
+    const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" }, aboutKo: { look: "hidden" } };
+    const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }, { key: "internal", name: "Internal", type: "string", role: "", look: "hidden" }];
     const r = d.records.find((x) => x.name === "Earned Exposure");
-    const one = { ...d, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team" } }] };
+    /* a level's own fields, one of them hidden */
+    const levels = d.levels.map((l, i) => (i === 1 ? { ...l, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "secret", name: "Secret", type: "string", role: "", look: "hidden" }] } : l));
+    const one = { ...d, levels, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team", internal: "Not for the page" } }] };
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
@@ -645,6 +648,12 @@ export const tests = [
     assert.deepEqual(await page.locator("#termsview .tdef dd .tchip").allTextContents(), [...r.values.synonyms, ...r.values.reference]);
     const rows = await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => [e.textContent, e.nextElementSibling.textContent]));
     assert.ok(rows.some(([k, v]) => k === "Steward" && v === "Pricing team"), JSON.stringify(rows));
+    /* a field set hidden (숨김) is not on the page: neither an own field nor a role's row */
+    assert.ok(!rows.some(([k]) => k === "Internal" || k === "Korean definition"), JSON.stringify(rows));
+    assert.ok(!(await page.textContent("#termsview .tmain")).includes(r.values.aboutKo));
+    /* nor on a group's page */
+    await page.click("#termsview .tcat.pickable .tcname");
+    assert.deepEqual(await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent)), ["Definition"]);
     assert.deepEqual(errors, []);
     await context.close();
   }],
@@ -1207,7 +1216,7 @@ export const tests = [
     assert.deepEqual(errors, []);
     await context.close();
   }],
-  ["Terms: a built-in term's page in Korean shows the Korean definition and note first, the English beneath, its sources and 공통표준; in English the reverse", async ({ browser }) => {
+  ["Terms: a built-in term's page shows every field as its dictionary's shape says: in its order, under its names (the built-in one named in the page's language when added), 공통표준's parts nested", async ({ browser }) => {
     const addAndOpen = async (page, name) => {
       await page.click('#navbar button[data-view="terms"]');
       if (!(await page.evaluate(() => !!FUZZYDOCS.app.state.glossary))) {
@@ -1217,27 +1226,23 @@ export const tests = [
       }
       await page.evaluate((n) => FUZZYDOCS.app.actions.openTerm(FUZZYDOCS.app.state.glossary.terms.find((t) => t.name === n).id), name);
       await page.waitForSelector("#termsview .tdef");
-      return page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent));
+      return page.$$eval("#termsview .tdef:not(.tsubdef) > dt", (els) => els.map((e) => e.textContent));
     };
     const ko = await openPage(browser, { locale: "ko-KR" });
-    const labels = await addAndOpen(ko.page, "Customer Identifier");
-    assert.ok(labels.indexOf("정의") >= 0 && labels.indexOf("정의") < labels.indexOf("영문 정의"), labels.join(" | "));
-    assert.ok(labels.indexOf("주석") < 0 || labels.indexOf("주석") < labels.indexOf("영문 정의"), labels.join(" | "));
-    const def = await ko.page.textContent("#termsview .tdef");
-    assert.match(def, /정의\s*기업 안에서 한 고객을 다른 모든 고객과 구별하는 식별자/);
-    assert.match(def, /공통표준\s*CUST_NO 고객번호 · 번호V10\s*등록된 표준용어/);
-    /* 출처: the international sources, then the Korean */
-    assert.match(def, /출처\s*국제·해외\s*ISO\/IEC 11179-5 naming\s*국내\s*공통표준용어\(8차\) 「고객번호」/);
+    /* the IT meta's data type first and personal data last; between them the shape's fields, 한글명 beside the name */
+    assert.deepEqual(await addAndOpen(ko.page, "Customer Identifier"), ["데이터타입", "정의", "주석", "유사어", "계산식", "출처", "한국어 정의", "한국어 주석", "한국어 출처", "공통표준", "개인정보"]);
+    const def = (await ko.page.textContent("#termsview .tdef")).replace(/\s+/g, " ");
+    assert.match(def, /한국어 정의 ?기업 안에서 한 고객을 다른 모든 고객과 구별하는 식별자/);
+    assert.match(def, /주석 ?—/, "a field with no value a dash");
+    assert.match(def, /공통표준 ?표준용어 ?고객번호 ?영문약어 ?CUST_NO ?표준도메인 ?번호V10/);
     /* the K-ICS ratio by its legal name, its earlier name a synonym */
     await addAndOpen(ko.page, "K-ICS Ratio");
     assert.match(await ko.page.textContent("#termsview .tname1"), /지급여력비율/);
-    assert.match(await ko.page.textContent("#termsview .tdef"), /K-ICS 비율[\s\S]*정의\s*지급여력금액을 지급여력기준금액으로 나눈 비율[\s\S]*주석\s*보험회사는[\s\S]*영문 정의\s*The available capital/);
+    assert.match(await ko.page.textContent("#termsview .tdef"), /유사어[\s\S]*K-ICS 비율[\s\S]*한국어 정의\s*지급여력금액을 지급여력기준금액으로 나눈 비율/);
     assert.deepEqual(ko.errors, []);
     await ko.context.close();
     const en = await openPage(browser);
-    const enLabels = await addAndOpen(en.page, "Customer Identifier");
-    assert.ok(enLabels.indexOf("Definition") < enLabels.indexOf("Korean definition"), enLabels.join(" | "));
-    assert.ok(enLabels.includes("Public data standard"), enLabels.join(" | "));
+    assert.deepEqual(await addAndOpen(en.page, "Customer Identifier"), ["Data type", "Definition", "Note", "Synonyms", "Formula", "Sources", "Korean definition", "Korean note", "Korean sources", "Public data standard", "Personal data"]);
     assert.deepEqual(en.errors, []);
     await en.context.close();
   }],

@@ -398,7 +398,8 @@ export function groupValues(dict, level, at) {
 /* the words beside an entry's name: its kind's layout's label field's value (a list's first), else its Korean name */
 const labelOf = (dict, r) => {
   const kind = entryKind(dict, r), key = kind && kind.layout && kind.layout.label;
-  if (!key) { const f = entryFields(dict, r).find((x) => x.role === "korean"); return f ? String(r.values[f.key] || "") : ""; }
+  /* without a label said, the 한글명, unless it is set hidden (a label said is shown whatever its look) */
+  if (!key) { const f = entryFields(dict, r).find((x) => x.role === "korean"); return f && f.look !== "hidden" ? String(r.values[f.key] || "") : ""; }
   const v = r.values[key];
   return Array.isArray(v) ? String(v[0] ?? "") : v === undefined || v === null || typeof v === "object" ? "" : String(v);
 };
