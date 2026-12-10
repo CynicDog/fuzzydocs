@@ -152,6 +152,8 @@ export function governanceView(app, o) {
 
   /* 스키마: the servers' tables on the left, each with a square a column coloured by its standing; the one picked on
      the right, its columns with their standard, term and masking, and the folder's files that use it */
+  /* the catalog's legend, on its title's line (main), so the list and the table below get the height */
+  const catLegend = () => `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i class="none"></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
   const schemaHtml = () => {
     const s = app.schema;
     if (!s || !s.size) return `<div class="govempty"><p>${esc(app.t("schema.none"))}</p>${openFile("schema")}</div>`;
@@ -190,7 +192,6 @@ export function governanceView(app, o) {
       return `<span class="cbar" title="${esc(app.t("gov.barTitle", { n: t.columns.length, ok: n.ok, warn: n.warn, bad: n.bad, none: n.none }))}">${["ok", "warn", "bad", "none"].filter((k) => n[k]).map((k) => `<i class="${k}" style="flex:${n[k]}"></i>`).join("")}</span><span class="cbar-n">${t.columns.length}</span>`;
     };
     const item = (t) => { const u = usesOf(t), on = sel === t; return `<button type="button" class="gitem${on ? " on" : ""}" data-gtable="${esc(keyOfTable(t))}" data-find="${esc(keyOfTable(t).toLowerCase())}" aria-pressed="${on}"><span class="gitem-top"><span class="mphys">${esc([t.schema, t.table].filter(Boolean).join("."))}</span><span class="grow"></span>${u.extracts.length ? `<span class="gcount" title="${esc(app.t("gov.extracts", { n: u.extracts.length }))}">▦ ${u.extracts.length}</span>` : ""}${u.queries.length ? `<span class="gcount" title="${esc(app.t("gov.queries", { n: u.queries.length }))}">⌘ ${u.queries.length}</span>` : ""}</span><span class="gitem-bar">${strip(t)}</span></button>`; };
-    const legend = `<div class="glegend"><span><i class="ok"></i>${esc(app.t("gov.std.standard"))}</span><span><i class="warn"></i>${esc(app.t("gov.legend.off"))}</span><span><i class="bad"></i>${esc(app.t("gov.legend.masked"))}</span><span><i class="none"></i>${esc(app.t("gov.legend.unknown"))}</span></div>`;
     /* the table's joins, from the semantic model: to the home of a key it holds, from the tables that hold its key */
     const joinsHtml = (t) => {
       const m = model();
@@ -227,7 +228,7 @@ export function governanceView(app, o) {
     /* master and detail, each scrolling on its own in a workspace as tall as the window: the tables by server (its
        heading kept at the list's top while its tables pass), found by a box; the picked one's columns, joins and files */
     const groups = [...servers].map(([server, tables]) => `<div class="gmd-group"><div class="glist-h">${esc(server)} <span class="tsub">${tables.length}</span></div>${tables.map(item).join("")}</div>`).join("");
-    return cards + legend + `<div class="gsplit gmd"><div class="gmd-side">${masterFind(app.t("gov.catFind", { n: s.tables.length }))}<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.catalog"))}">${groups}<p class="tnone gmd-none" hidden>${esc(app.t("gov.catNone"))}</p></div></div><div class="gpane gmd-pane">${pane(sel)}</div></div>`;
+    return cards + `<div class="gsplit gmd"><div class="gmd-side">${masterFind(app.t("gov.catFind", { n: s.tables.length }))}<div class="glist" role="list" aria-label="${esc(app.t("gov.tab.catalog"))}">${groups}<p class="tnone gmd-none" hidden>${esc(app.t("gov.catNone"))}</p></div></div><div class="gpane gmd-pane">${pane(sel)}</div></div>`;
   };
 
   /* 개인정보 현황: the rows its table was last drawn with, and its pivot's state */
@@ -317,7 +318,7 @@ export function governanceView(app, o) {
   return {
     main() {
       const body = tab === "meta" ? metaHtml() : tab === "catalog" ? schemaHtml() : tab === "privacy" ? privacyHtml() : tab === "model" ? modelHtml() : filesHtml();
-      return `<div class="tbar1"><h2>${esc(app.t("gov.tab." + tab))}</h2></div>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
+      return `<div class="tbar1"><h2>${esc(app.t("gov.tab." + tab))}</h2>${tab === "catalog" && app.schema && app.schema.size ? catLegend() : ""}</div>${body}` + (tab !== "files" ? `<input type="file" data-gov-file accept=".json,.csv,.tsv,.txt" hidden>` : "");
     },
     setTab(t) { if (GOV_VIEWS.includes(t)) tab = t; },
     /** The code shown (the model's YAML), for Copy and Save. */
