@@ -201,7 +201,7 @@ export const tests = [
     });
     assert.deepEqual([phase.shown, phase.phase], [true, "dictionary"]);
     assert.match(phase.text, /Switching dictionary/);
-    await page.waitForFunction(() => /Enterprise/.test(document.querySelector("#termsview .tiname").textContent) && FUZZYDOCS.app.state.glossary.terms.length > 100);
+    await page.waitForFunction(() => /Enterprise/.test(document.querySelector("#termsview .tmain>.tbar1 h2").textContent) && FUZZYDOCS.app.state.glossary.terms.length > 100);
     await page.waitForFunction(() => document.querySelector(".fdprog").hidden, null, { timeout: 10000 });
     assert.deepEqual(errors, []);
     await context.close();

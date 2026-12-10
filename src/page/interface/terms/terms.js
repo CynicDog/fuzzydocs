@@ -60,9 +60,11 @@ export function mountTerms(app, store, dicts) {
   /* each left panel: a rail it folds to, its fold button in its head, and a grip at its right edge that sizes it */
   const rail = (k) => `<button type="button" class="trail" data-fold="${k}"><span aria-hidden="true">»</span><span class="trail-name"></span></button>`;
   const fold = (k) => `<button type="button" class="tfold" data-fold="${k}">«</button>`;
+  /* the index's one row: the search, holding the count, then open all, shut all and the fold, as icons named on hover */
+  const treeBtn = (k, d) => `<button type="button" class="ticon" data-tree="${k}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const grip = '<div class="grip tgrip" role="separator" aria-orientation="vertical" tabindex="0"></div>';
   host.innerHTML = `<aside class="tside">${rail("side")}<div class="thead"><h2></h2><span class="grow"></span>${fold("side")}</div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside>${grip}` +
-    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><label class="tviewsel" hidden><span></span><select></select></label><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
+    `<nav class="tindex" hidden>${rail("index")}<div class="ttools"><label class="tfindbox"><input class="tfind" type="search"><span class="tcount"></span></label>${treeBtn("open", "M4 6l4-4 4 4M4 10l4 4 4-4")}${treeBtn("shut", "M4 2l4 4 4-4M4 14l4-4 4 4")}${fold("index")}<label class="tviewsel" hidden><span></span><select></select></label></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /* the dictionary's bar, held at the top, marks itself off from the page under it once the page scrolls */
@@ -694,13 +696,16 @@ export function mountTerms(app, store, dicts) {
     side.querySelector("h2").textContent = app.t("dict.title");
     const d = dictOf(current);
     indexEl.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
-    indexEl.querySelector(".tiname").textContent = d ? d.name : "";
     blades.label("side", app.t("dict.title"));
     if (d) blades.label("index", d.name);
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    for (const b of indexEl.querySelectorAll("[data-tree]")) b.textContent = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
+    for (const b of indexEl.querySelectorAll("[data-tree]")) {
+      const name = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
+      b.title = name;
+      b.setAttribute("aria-label", name);
+    }
     /* the tree's grouping: the entries' own places, or one of the dictionary's views */
     const vs = indexEl.querySelector(".tviewsel"), views = d ? d.views || [] : [];
     vs.hidden = !views.length;
