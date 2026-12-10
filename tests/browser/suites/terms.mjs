@@ -507,7 +507,7 @@ export const tests = [
     assert.equal(await page.textContent("#termsview .tcount"), `${ENTERPRISE_COUNT} terms`);
     assert.equal(await page.textContent("#termsview .tbar1 h2"), "Enterprise Business Dictionary");
     /* its index in a panel of its own, between the menus and the page */
-    assert.equal(await page.textContent("#termsview .tindex .tiname"), "Enterprise Business Dictionary");
+    assert.equal(await page.getAttribute("#termsview .tindex", "aria-label"), "Enterprise Business Dictionary index");
     const cols = await page.$$eval("#termsview > *", (els) => els.filter((e) => !e.hidden && e.offsetWidth).map((e) => e.className));
     assert.deepEqual(cols, ["tside", "grip tgrip", "tindex", "grip tgrip", "tmain"]);
     /* each sized by its grip and folded to a rail, both remembered */

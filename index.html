@@ -184,9 +184,7 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .folded>.trail{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;width:100%;padding:12px 0;border:0;background:none;color:var(--dim);cursor:pointer;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .folded>.trail:hover,#termsview .folded>.trail:focus-visible{background:var(--line2);color:var(--accent)}
 #termsview .trail-name{writing-mode:vertical-rl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:70vh}
-#termsview .tindex .thead{padding-bottom:0}
-#termsview .tiname{flex:1;margin:0;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-#termsview .tindex .tcount{flex:none}
+#termsview .tindex .tcount{flex:none;padding-left:6px}
 #termsview .tdict{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 10px;cursor:pointer;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #termsview .tdict small{font:11px var(--mono);color:var(--faint)}
 #termsview .tdict:hover{border-color:var(--accent)}
@@ -390,13 +388,17 @@ body.onhome #side,body.onhome #sidegrip,body.onhome #reader,body.noreader #reade
 #termsview .tcode .cl,#termsview .shprev .cl{color:#8e44ad}
 #termsview .tcode .cv{color:var(--ink)}
 #termsview .tcode .cc{color:var(--faint);font-style:italic}
-#termsview .tfind{margin:12px 14px 4px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:12px var(--mono)}
-#termsview .ttools{display:flex;justify-content:flex-end;gap:2px;padding:0 10px 6px}
-#termsview .tviewsel{display:flex;align-items:center;gap:6px;margin-right:auto;min-width:0;font-size:12px;color:var(--dim)}
+/* the index's head is one row: the search with the count in it, then the tree's buttons and the fold */
+#termsview .tfindbox{flex:1;min-width:0;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-right:4px}
+#termsview .tfindbox:focus-within{border-color:var(--accent)}
+#termsview .tfind{flex:1;min-width:0;border:0;outline:0;padding:6px 0;background:none;color:var(--ink);font:12px var(--mono)}
+#termsview .ttools{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:6px 2px;padding:14px 10px 10px 14px}
+#termsview .ttools .ticon{display:inline-flex;align-items:center;justify-content:center;padding:6px}
+#termsview .tviewsel{flex-basis:100%;order:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--dim)}
 #termsview .tviewsel[hidden]{display:none}
 #termsview .tviewsel select{min-width:0;max-width:150px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px}
 #termsview .tviewhint{margin:6px 12px}
-#termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s;margin-left:0;align-self:stretch;box-sizing:border-box;min-height:var(--ttoolsh,0);align-items:flex-end}
+#termsview .ttools{position:relative;z-index:1;background:var(--panel);transition:box-shadow .15s;margin-left:0;align-self:stretch;box-sizing:border-box;min-height:var(--ttoolsh,0)}
 #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.22)}
 [data-theme="dark"] #termsview .ttools.scrolled{box-shadow:0 8px 10px -8px rgba(0,0,0,.6)}
 #termsview .ttools button{border:0;background:none;color:var(--dim);border-radius:6px;padding:3px 7px;cursor:pointer;font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -28677,9 +28679,11 @@ function mountTerms(app, store, dicts) {
   /* each left panel: a rail it folds to, its fold button in its head, and a grip at its right edge that sizes it */
   const rail = (k) => `<button type="button" class="trail" data-fold="${k}"><span aria-hidden="true">»</span><span class="trail-name"></span></button>`;
   const fold = (k) => `<button type="button" class="tfold" data-fold="${k}">«</button>`;
+  /* the index's one row: the search, holding the count, then open all, shut all and the fold, as icons named on hover */
+  const treeBtn = (k, d) => `<button type="button" class="ticon" data-tree="${k}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const grip = '<div class="grip tgrip" role="separator" aria-orientation="vertical" tabindex="0"></div>';
   host.innerHTML = `<aside class="tside">${rail("side")}<div class="thead"><h2></h2><span class="grow"></span>${fold("side")}</div><div class="tdicts" role="list"></div><input type="file" accept=".json,application/json" hidden></aside>${grip}` +
-    `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><label class="tviewsel" hidden><span></span><select></select></label><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
+    `<nav class="tindex" hidden>${rail("index")}<div class="ttools"><label class="tfindbox"><input class="tfind" type="search"><span class="tcount"></span></label>${treeBtn("open", "M4 6l4-4 4 4M4 10l4 4 4-4")}${treeBtn("shut", "M4 2l4 4 4-4M4 14l4-4 4 4")}${fold("index")}<label class="tviewsel" hidden><span></span><select></select></label></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
   /* the dictionary's bar, held at the top, marks itself off from the page under it once the page scrolls */
@@ -29311,13 +29315,16 @@ function mountTerms(app, store, dicts) {
     side.querySelector("h2").textContent = app.t("dict.title");
     const d = dictOf(current);
     indexEl.querySelector(".tcount").textContent = d ? app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }) : "";
-    indexEl.querySelector(".tiname").textContent = d ? d.name : "";
     blades.label("side", app.t("dict.title"));
     if (d) blades.label("index", d.name);
     if (current === "schema") current = "governance";
     find.placeholder = app.t("terms.find");
     find.setAttribute("aria-label", find.placeholder);
-    for (const b of indexEl.querySelectorAll("[data-tree]")) b.textContent = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
+    for (const b of indexEl.querySelectorAll("[data-tree]")) {
+      const name = app.t(b.dataset.tree === "open" ? "terms.expandAll" : "terms.collapseAll");
+      b.title = name;
+      b.setAttribute("aria-label", name);
+    }
     /* the tree's grouping: the entries' own places, or one of the dictionary's views */
     const vs = indexEl.querySelector(".tviewsel"), views = d ? d.views || [] : [];
     vs.hidden = !views.length;
