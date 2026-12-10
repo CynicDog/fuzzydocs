@@ -123,23 +123,55 @@ export function mountShapeEditor(host, app, start, o) {
   const kindAt = (at) => { const [list, i] = at.split(":"); return listOf(list)[Number(i)]; };
   const layoutAt = (at) => { const f = kindAt(at); if (!f.layout) f.layout = {}; return f.layout; };
   const tidyLayout = (f) => { if (f.layout && !Object.keys(f.layout).length) delete f.layout; };
+  /* a layer or an object field folds to its line: folded until opened, kept open (by the object itself) while the
+     editor is; the line then counts its fields */
+  const unfolded = new WeakSet();
+  const foldBtn = (x) => `<button type="button" class="shbtn shfold" data-fold aria-expanded="${unfolded.has(x)}" aria-label="${esc(app.t(unfolded.has(x) ? "shape.fold" : "shape.unfold"))}">▸</button>`;
+  const foldCount = (n) => `<span class="shcount">${esc(app.t("shape.nFields", { n }))}</span>`;
+  const foldables = () => {
+    const out = [], walk = (fs) => { for (const f of fs || []) if (f.type === "object") { out.push(f); walk(f.children); } };
+    walk(shape.top);
+    for (const l of shape.levels) { out.push(l); walk(l.fields); }
+    return out;
+  };
+  const allOpen = () => foldables().every((x) => unfolded.has(x));
+  /* every object on the way to a list opened, so what is put there shows */
+  const openPath = (id) => {
+    const [base, ...path] = id.split("/");
+    let list = shape.top;
+    if (base !== "top") { const l = shape.levels[Number(base.slice(1))]; unfolded.add(l); list = l.fields; }
+    for (const n of path) { const f = list[Number(n)]; if (!f) return; unfolded.add(f); list = f.children || []; }
+  };
+  /* folded or opened in place: a drag under way keeps its rows */
+  const setFold = (row, open) => {
+    const x = listOf(row.dataset.list)[Number(row.dataset.i)];
+    if (!x) return;
+    if (open) unfolded.add(x); else unfolded.delete(x);
+    row.classList.toggle("shfolded", !open);
+    const b = row.querySelector(":scope > .shmain > .shline > .shfold");
+    if (b) { b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-label", app.t(open ? "shape.fold" : "shape.unfold")); }
+    const all = host.querySelector("[data-foldall]");
+    if (all) all.textContent = app.t(allOpen() ? "shape.foldAll" : "shape.unfoldAll");
+  };
   const dropList = (id, fields, emptyKey) => `<ol class="shlist sub" data-drop="${id}">${fields.map((f, j) => fieldRow(id, f, j, fields.length)).join("") || `<li class="shempty">${esc(app.t(emptyKey))}</li>`}</ol>`;
   const fieldRow = (list, f, i, n) => {
     const isTerm = isKind(f);
     const badge = isTerm ? `<span class="shkind term">${esc(app.t("shape.kind.term"))}</span>` : f.role ? `<span class="shkind" title="${esc(app.t("shape.kind." + f.role + ".why"))}">${esc(app.t("shape.kind." + f.role))}</span>` : `<span class="shkind own">${esc(app.t("shape.kind.custom"))}</span>`;
-    return `<li class="shrow shfield${isTerm ? " shterm-field" : ""}" draggable="true" data-list="${list}" data-i="${i}">` +
-      `<span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
-      `<input type="text" value="${esc(f.name)}" data-name="${list}:${i}" aria-label="${esc(app.t(isTerm ? "shape.termLabel" : "shape.fieldName", { n: i + 1 }))}">` + badge + btns(list, i, n) + "</div>" +
+    const obj = f.type === "object", folded = obj && !unfolded.has(f);
+    return `<li class="shrow shfield${isTerm ? " shterm-field" : ""}${folded ? " shfolded" : ""}" draggable="true" data-list="${list}" data-i="${i}">` +
+      `<span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` + (obj ? foldBtn(f) : "") +
+      `<input type="text" value="${esc(f.name)}" data-name="${list}:${i}" aria-label="${esc(app.t(isTerm ? "shape.termLabel" : "shape.fieldName", { n: i + 1 }))}">` + (obj ? foldCount((f.children || []).length) : "") + badge + btns(list, i, n) + "</div>" +
+      (obj ? `<div class="shbody">` : "") +
       (isTerm ? "" : types("data-type", list + ":" + i, f.type, !!f.role)) +
       (isTerm || f.type === "object" ? "" : looks(list + ":" + i, f)) +
       (isTerm ? layoutHtml(list + ":" + i, f) : "") +
-      (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div>` : "") + "</div></li>";
+      (f.type === "object" ? `<div class="shattrs"><span class="shsub">${esc(app.t(isTerm ? "shape.termFields" : "shape.objectFields", { name: f.name || "…" }))}</span>${dropList(list + "/" + i, f.children || [], isTerm ? "shape.noFields" : "shape.noKids")}</div></div>` : "") + "</div></li>";
   };
   /* each layer set in under the one above, as the file nests it */
-  const levelRow = (l, i, n) => `<li class="shrow shlevel" draggable="true" data-list="levels" data-i="${i}" style="margin-left:${Math.min(i, 6) * 16}px"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
-    `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + btns("levels", i, n) + "</div>" +
-    `<div class="shtypes" role="group" aria-label="${esc(app.t("shape.levelType"))}">${["object", "array"].map((t) => `<button type="button" data-ltype="${i}:${t}" aria-pressed="${l.type === t}" title="${esc(app.t("shape.level." + t + ".why"))}">${esc(app.t("shape.level." + t))}</button>`).join("")}</div>` +
-    `<div class="shattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: l.name || "…" }))}</span>${dropList("L" + i, l.fields, "shape.noAttrs")}</div></div></li>`;
+  const levelRow = (l, i, n) => `<li class="shrow shlevel${unfolded.has(l) ? "" : " shfolded"}" draggable="true" data-list="levels" data-i="${i}" style="margin-left:${Math.min(i, 6) * 16}px"><span class="shgrip" aria-hidden="true">⠿</span><div class="shmain"><div class="shline">` +
+    foldBtn(l) + `<span class="shdepth" aria-hidden="true">${i + 1}</span><input type="text" value="${esc(l.name)}" data-name="levels:${i}" aria-label="${esc(app.t("shape.levelName", { n: i + 1 }))}">` + foldCount(l.fields.length) + btns("levels", i, n) + "</div>" +
+    `<div class="shbody"><div class="shtypes" role="group" aria-label="${esc(app.t("shape.levelType"))}">${["object", "array"].map((t) => `<button type="button" data-ltype="${i}:${t}" aria-pressed="${l.type === t}" title="${esc(app.t("shape.level." + t + ".why"))}">${esc(app.t("shape.level." + t))}</button>`).join("")}</div>` +
+    `<div class="shattrs"><span class="shsub">${esc(app.t("shape.attrs", { name: l.name || "…" }))}</span>${dropList("L" + i, l.fields, "shape.noAttrs")}</div></div></div></li>`;
   const libCard = (lib, name, type, role) => {
     const placed = lib === "term" ? findKinds().length : 0;
     const targets = lib === "term" ? places().filter(([id]) => !id.includes("/")) : places();
@@ -178,7 +210,7 @@ export function mountShapeEditor(host, app, start, o) {
     const rows = views.map((v, i) => `<li class="shrow shview" data-view="${i}"><div class="shmain"><div class="shline"><input type="text" value="${esc(v.name)}" data-vname="${i}" aria-label="${esc(app.t("view.name", { n: i + 1 }))}"><button type="button" class="shbtn" data-vremove="${i}" aria-label="${esc(app.t("shape.remove"))}">×</button></div>` +
       `<ol class="shvby">${v.by.map((b, j) => `<li><span class="shvn">${j + 1}</span><span class="shvk">${esc(byLabel(b))}</span><button type="button" class="shbtn" data-vmove="${i}:${j}:-1" ${j === 0 ? "disabled" : ""} aria-label="${esc(app.t("shape.up"))}">↑</button><button type="button" class="shbtn" data-vmove="${i}:${j}:1" ${j === v.by.length - 1 ? "disabled" : ""} aria-label="${esc(app.t("shape.down"))}">↓</button><button type="button" class="shbtn" data-vdrop="${i}:${j}" aria-label="${esc(app.t("shape.remove"))}">×</button></li>`).join("")}</ol>` +
       `<label class="shvadd"><span>${esc(app.t("view.then"))}</span><select data-vadd="${i}"><option value="">…</option>${sources.filter(([k]) => !v.by.includes(k)).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select></label></div></li>`).join("");
-    return `<div class="shviews"><h3>${esc(app.t("view.title"))}</h3><p class="thint">${esc(app.t("view.why"))}</p><ol class="shlist">${rows}</ol><button type="button" class="shadd" data-add="view">+ ${esc(app.t("view.add"))}</button></div>`;
+    return `<div class="shviews"><div class="shhead"><h3>${esc(app.t("view.title"))}</h3><button type="button" class="shadd" data-add="view">+ ${esc(app.t("view.add"))}</button></div><p class="thint">${esc(app.t("view.why"))}</p><ol class="shlist">${rows}</ol></div>`;
   };
   /* the definition as the dictionary's file writes it, to the letter: what is configured is what is saved */
   const nameOf = () => (typeof o.name === "function" ? o.name() : o.name || start.name || "");
@@ -192,10 +224,10 @@ export function mountShapeEditor(host, app, start, o) {
       `<span class="shsub">${esc(app.t("shape.library.page"))}</span><ul class="shlibs">${libCard("term", app.t("shape.kind.term"), "object", "term")}${FIELD_ROLES.filter((r) => r !== "type" && r !== "sensitive" && ROLE_TYPE[r] !== "object").map((r) => libCard(r, app.t("shape.kind." + r), ROLE_TYPE[r], r)).join("")}</ul>` +
       `<span class="shsub">${esc(app.t("shape.library.own"))}</span><ul class="shlibs">${own.map((d, i) => libCard("c:" + i, d.name, d.type, "")).join("")}</ul>` +
       `<button type="button" class="shadd" data-add="custom">+ ${esc(app.t("shape.addCustom"))}</button></div>` +
-      `<div class="shcol"><h3>${esc(app.t("shape.layers"))}</h3><p class="thint">${esc(app.t("shape.layers.why"))}</p>` +
+      `<div class="shcol"><div class="shhead"><h3>${esc(app.t("shape.layers"))}</h3><button type="button" class="shlink shfoldall" data-foldall>${esc(app.t(allOpen() ? "shape.foldAll" : "shape.unfoldAll"))}</button><button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button></div><p class="thint">${esc(app.t("shape.layers.why"))}</p>` +
       `<div class="shrow shtop"><div class="shmain"><div class="shline"><b>${esc(app.t("shape.top"))}</b></div><div class="shattrs">${dropList("top", shape.top, "shape.noTop")}</div></div></div>` +
       `<ol class="shlist" data-drop="levels">${shape.levels.map((l, i) => levelRow(l, i, shape.levels.length)).join("")}</ol>` +
-      `<button type="button" class="shadd" data-add="level">+ ${esc(app.t("shape.addLevel"))}</button>${viewsHtml()}</div>` +
+      `${viewsHtml()}</div>` +
       `<div class="shcol shprev"><h3>${esc(app.t("shape.preview"))}</h3><pre class="code">${highlightJson(preview())}</pre>` +
       `<div class="shacts"${o.hideSave ? " hidden" : ""}><button type="button" class="primary" data-save>${esc(o.saveLabel || app.t("shape.save"))}</button>${o.onCancel ? `<button type="button" data-cancel>${esc(app.t("shape.cancel"))}</button>` : ""}</div><p class="problem" hidden></p></div></div>`;
   };
@@ -206,7 +238,10 @@ export function mountShapeEditor(host, app, start, o) {
     const list = listOf(id);
     const to = at ?? list.length;
     if (lib === "term" && id.includes("/")) return null;
-    list.splice(Math.min(to, list.length), 0, fromLib(lib));
+    openPath(id);
+    const made = fromLib(lib);
+    if (made.type === "object") unfolded.add(made);
+    list.splice(Math.min(to, list.length), 0, made);
     return id + ":" + Math.min(to, list.length - 1);
   };
   const say = (key) => { const p = host.querySelector(".problem"); p.hidden = false; p.textContent = app.t(key); };
@@ -260,8 +295,10 @@ export function mountShapeEditor(host, app, start, o) {
       host.querySelector(`[data-name="${list}:${j}"]`)?.focus();
       return;
     }
+    if (b.dataset.fold !== undefined) { const row = b.closest(".shrow"); setFold(row, row.classList.contains("shfolded")); return; }
+    if (b.dataset.foldall !== undefined) { const open = !allOpen(); for (const x of foldables()) { if (open) unfolded.add(x); else unfolded.delete(x); } render(); return; }
     if (b.dataset.remove) { const [list, i] = b.dataset.remove.split(":"); listOf(list).splice(Number(i), 1); render(); return; }
-    if (b.dataset.type) { const [list, i, t] = b.dataset.type.split(":"), f = listOf(list)[Number(i)]; f.type = t; if (t !== "object") delete f.children; render(); return; }
+    if (b.dataset.type) { const [list, i, t] = b.dataset.type.split(":"), f = listOf(list)[Number(i)]; f.type = t; if (t !== "object") delete f.children; else unfolded.add(f); render(); return; }
     if (b.dataset.look) { const [list, i, k] = b.dataset.look.split(":"); listOf(list)[Number(i)].look = k; render(); return; }
     if (b.dataset.size) { const [list, i, k] = b.dataset.size.split(":"), f = listOf(list)[Number(i)]; if (k === "normal") delete f.size; else f.size = k; render(); return; }
     if (b.dataset.ltype) { const [i, t] = b.dataset.ltype.split(":"); shape.levels[Number(i)].type = t; render(); return; }
@@ -269,7 +306,7 @@ export function mountShapeEditor(host, app, start, o) {
     if (b.dataset.unown !== undefined) { own.splice(Number(b.dataset.unown), 1); picking = ""; render(); return; }
     if (b.dataset.pick) { picking = picking === b.dataset.pick ? "" : b.dataset.pick; render(); host.querySelector(".shpick button")?.focus(); return; }
     if (b.dataset.into) { const at = addTo(picking, b.dataset.into); picking = ""; render(); if (at) focusName(at); return; }
-    if (b.dataset.add === "level") { shape.levels.push({ key: newKey("l"), name: app.t("shape.newLevel", { n: shape.levels.length + 1 }), type: "object", fields: [] }); render(); focusName(`levels:${shape.levels.length - 1}`); return; }
+    if (b.dataset.add === "level") { const l = { key: newKey("l"), name: app.t("shape.newLevel", { n: shape.levels.length + 1 }), type: "object", fields: [] }; unfolded.add(l); shape.levels.push(l); render(); focusName(`levels:${shape.levels.length - 1}`); return; }
     if (b.dataset.add === "view") {
       const taken = new Set(views.map((v) => v.key));
       let key = "view" + (views.length + 1);
@@ -342,7 +379,15 @@ export function mountShapeEditor(host, app, start, o) {
     };
     return lists.find((l) => fine(l.dataset.drop)) || null;
   };
+  /* a folded row held under a drag opens, so a field can go in it */
+  let spring = null, springT = 0;
   host.addEventListener("dragover", (e) => {
+    const shut = e.target.closest && e.target.closest(".shrow.shfolded");
+    if (shut !== spring) {
+      clearTimeout(springT);
+      spring = shut;
+      if (shut && !(drag && drag.list === shut.dataset.list && drag.i === Number(shut.dataset.i))) springT = setTimeout(() => { if (spring === shut) setFold(shut, true); }, 600);
+    }
     const list = target(e);
     if (!list) return;
     e.preventDefault();
@@ -373,7 +418,7 @@ export function mountShapeEditor(host, app, start, o) {
     render();
   });
   host.addEventListener("toggle", (e) => { const d = e.target.closest && e.target.closest("details[data-ui]"); if (d) { if (d.open) uiOpen.add(d.dataset.ui); else uiOpen.delete(d.dataset.ui); } }, true);
-  host.addEventListener("dragend", () => { drag = null; for (const x of host.querySelectorAll(".over")) x.classList.remove("over"); });
+  host.addEventListener("dragend", () => { drag = null; clearTimeout(springT); spring = null; for (const x of host.querySelectorAll(".over")) x.classList.remove("over"); });
   render();
   return { shape: () => output(), refresh: refreshPreview };
 }
