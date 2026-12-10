@@ -864,14 +864,14 @@ table.docs td .why{color:var(--warn)}
 #termsview .gstrip i.ok,#termsview .glegend i.ok{background:#4f9d72}
 #termsview .gstrip i.warn,#termsview .glegend i.warn{background:#d49a2a}
 #termsview .gstrip i.bad,#termsview .glegend i.bad{background:#c4472f}
-#termsview .cbar{display:flex;width:120px;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+#termsview .cbar{display:flex;flex:1;min-width:40px;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
 #termsview .cbar i{display:block;height:100%}
 #termsview .cbar i.ok,#termsview .glegend i.ok{background:#4f9d72}
 #termsview .cbar i.warn,#termsview .glegend i.warn{background:#d49a2a}
 #termsview .cbar i.bad,#termsview .glegend i.bad{background:#c4472f}
 #termsview .cbar i.none,#termsview .glegend i.none{background:var(--line)}
-#termsview .gitem .cbar-n{font:10.5px var(--mono);color:var(--faint);margin-left:6px}
-#termsview .gitem-bar{display:flex;align-items:center}
+#termsview .gitem .cbar-n{flex:none;font:10.5px var(--mono);color:var(--faint);margin-left:8px;min-width:2ch;text-align:right}
+#termsview .gitem-bar{display:flex;align-items:center;width:100%}
 #termsview .gcoltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
 #termsview .gcolfind{flex:1;min-width:180px;max-width:300px;height:32px;padding:0 12px 0 32px;border:1px solid var(--line);border-radius:8px;background:var(--bg) no-repeat 11px 50%/13px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.8'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");font:inherit;font-size:13px;color:var(--ink);outline:none}
 #termsview .gcolfind:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -1284,6 +1284,8 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
 #termsview .gitem-sub{min-width:0;overflow-wrap:anywhere}
 #termsview .gpane-head{overflow-wrap:anywhere}
 #termsview .gcols code,#termsview .gcols td>b{white-space:nowrap}
+/* a term's chip wraps in its cell, so the table keeps inside its card */
+#termsview .gcols .tchip{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere;border-radius:10px}
 /* Master and detail (.gmd), 스키마's 표준 컬럼 and 카탈로그 alike: in a wide window, one workspace as tall as the view
    below the header and no page scroll, the filters above it kept in place; the list (a box finding its items, a
    group's heading kept at its top) and the item picked (its name at the top, then its tables, each with its search and
@@ -1310,6 +1312,8 @@ button.gword[aria-pressed="true"] .k{color:var(--accent);font-weight:600}
   #termsview .gpane-body>:first-child:not(.dt){margin-top:12px}
   #termsview .gpane-body .dt>.dt-tools{position:sticky;top:0;z-index:2;flex-wrap:nowrap;height:48px;box-sizing:border-box;margin:0;padding:10px 0 8px;background:var(--panel)}
   #termsview .gmd .gpane-body .ttable{max-height:none;overflow:visible}
+  /* a table too wide for the pane keeps its frame round it, the pane scrolling sideways; otherwise it fills the pane */
+  #termsview .gmd .gpane-body .ttable{width:fit-content;min-width:100%;box-sizing:border-box}
   #termsview .gmd .gpane-body thead th{z-index:1}
   #termsview .gmd .gpane-body .dt:has(>.dt-tools) thead th{top:48px}
 }
@@ -20551,7 +20555,7 @@ function governanceView(app, o) {
     const cards = "";
     /* a column's standing: masked, off-standard, standard, or no standard known */
     const standing = (t, c) => { const { k, r } = colInfo(t, c); return r ? "bad" : !k ? "none" : k.status === "standard" ? "ok" : "warn"; };
-    /* a table's columns as one bar of fixed width, a segment for each standing: 8 columns or 200 alike */
+    /* a table's columns as one bar across its row, a segment for each standing: 8 columns or 200 alike */
     const strip = (t) => {
       const n = { ok: 0, warn: 0, bad: 0, none: 0 };
       for (const c of t.columns) n[standing(t, c)]++;
