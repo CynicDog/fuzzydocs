@@ -183,7 +183,7 @@ export function governanceView(app, o) {
     const cards = "";
     /* a column's standing: masked, off-standard, standard, or no standard known */
     const standing = (t, c) => { const { k, r } = colInfo(t, c); return r ? "bad" : !k ? "none" : k.status === "standard" ? "ok" : "warn"; };
-    /* a table's columns as one bar of fixed width, a segment for each standing: 8 columns or 200 alike */
+    /* a table's columns as one bar across its row, a segment for each standing: 8 columns or 200 alike */
     const strip = (t) => {
       const n = { ok: 0, warn: 0, bad: 0, none: 0 };
       for (const c of t.columns) n[standing(t, c)]++;
