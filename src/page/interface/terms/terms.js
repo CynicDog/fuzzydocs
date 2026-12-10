@@ -404,13 +404,15 @@ export function mountTerms(app, store, dicts) {
     if (r) entryStates.set(d.id, { draft: { path: [...r.path], name: r.name, values: JSON.parse(JSON.stringify(r.values)), groups: {} }, editing: r.id, group: null, pasted: "", said: "", taken });
     else if (pickedGroup) entryStates.set(d.id, { draft: { path: termLevels(d).map((_l, i) => pickedGroup.at[i] || ""), name: "", values: {}, groups: {} }, editing: -1, group: pickedGroup, pasted: "", said: "", taken });
   };
+  /* a page's fields as one card; with nothing to show (every field hidden), no card */
+  const defList = (rows) => (rows ? `<dl class="tdef">${rows}</dl>` : "");
   /* a group's page: its own fields, how the terms under it fall (worked out from the shape), and those terms */
   const renderGroup = (d, g) => {
     const layers = termLevels(d), l = layers[g.level];
     const vals = groupValues(d, l.key, g.at);
     const under = glossary.terms.filter((t) => g.at.every((x, i) => t.path[i] === x));
     main.innerHTML = `<div class="tpath">${g.at.slice(0, -1).map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(g.at[g.at.length - 1])} <span class="tko">${esc(l.name)}</span></h2>` +
-      `<dl class="tdef">${fieldRowsHtml(l.fields, vals)}</dl>` +
+      defList(fieldRowsHtml(l.fields, vals)) +
       makeUpHtml(app, d, under, { bars, levels: layers, from: g.level + 1, key: d.id + "\u0001" + g.at.join("\u0000") }) +
       `<section class="tbox"><h3>${esc(app.t("group.terms"))} <small class="tsub">${under.length.toLocaleString(app.lang)}</small></h3>` +
       moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
@@ -426,12 +428,12 @@ export function mountTerms(app, store, dicts) {
     const parts = {};
     const order = (entryKind(d, t) && entryKind(d, t).layout && entryKind(d, t).layout.page) || PAGE_SECTIONS;
     const pageOf = () => head + order.map((k) => parts[k] || "").join("");
-    parts.fields = `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
+    parts.fields = defList(`${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
       /* every field of its kind as its dictionary's shape says: in its order, under its name, in its look and size;
          a hidden one left off, the one beside the name not again, one with no value a dash. The data type (above) and
          the personal data (below) are the IT meta's, worked out, not fields of the dictionary */
       entryRowsHtml(d, t, ["type", "sensitive"]) +
-      (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";
+      (it ? termSensitiveRow(app, sem, t) : ""));
     if (it) parts.standard = termStandardHtml(app, sem, t);
     const ix = cols();
     if (!ix) { main.innerHTML = pageOf() + `<p class="thint">${esc(app.t("terms.openFolder"))}</p>`; return; }

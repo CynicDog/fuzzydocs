@@ -631,7 +631,7 @@ export const tests = [
     const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }, { key: "internal", name: "Internal", type: "string", role: "", look: "hidden" }];
     const r = d.records.find((x) => x.name === "Earned Exposure");
     /* a level's own fields, one of them hidden */
-    const levels = d.levels.map((l, i) => (i === 1 ? { ...l, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "secret", name: "Secret", type: "string", role: "", look: "hidden" }] } : l));
+    const levels = d.levels.map((l, i) => (i === 1 ? { ...l, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "secret", name: "Secret", type: "string", role: "", look: "hidden" }] } : { ...l, fields: [{ key: "memo", name: "Memo", type: "string", role: "", look: "hidden" }] }));
     const one = { ...d, levels, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team", internal: "Not for the page" } }] };
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
@@ -651,8 +651,11 @@ export const tests = [
     /* a field set hidden (숨김) is not on the page: neither an own field nor a role's row */
     assert.ok(!rows.some(([k]) => k === "Internal" || k === "Korean definition"), JSON.stringify(rows));
     assert.ok(!(await page.textContent("#termsview .tmain")).includes(r.values.aboutKo));
-    /* nor on a group's page */
-    await page.click("#termsview .tcat.pickable .tcname");
+    /* nor on a group's page; one whose every field is hidden has no card of fields at all */
+    await page.click('#termsview .tcat.pickable[aria-level="1"] .tcname');
+    await page.waitForFunction((n) => document.querySelector("#termsview .tname1 .tko")?.textContent === n, levels[0].name);
+    assert.equal(await page.locator("#termsview .tmain .tdef").count(), 0, "no empty card");
+    await page.click('#termsview .tcat.pickable[aria-level="2"] .tcname');
     assert.deepEqual(await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent)), ["Definition"]);
     assert.deepEqual(errors, []);
     await context.close();
