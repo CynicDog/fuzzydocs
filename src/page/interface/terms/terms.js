@@ -68,6 +68,8 @@ export function mountTerms(app, store, dicts) {
     `<nav class="tindex" hidden>${rail("index")}<div class="thead"><b class="tiname"></b><span class="tcount"></span>${fold("index")}</div><input class="tfind" type="search"><div class="ttools"><label class="tviewsel" hidden><span></span><select></select></label><button type="button" data-tree="open"></button><button type="button" data-tree="shut"></button></div><div class="ttree" role="tree"></div></nav>${grip}<section class="tmain" tabindex="-1"></section>`;
   const blades = mountBlades(host, store, (k) => app.t(k));
   const side = host.querySelector(".tside"), indexEl = host.querySelector(".tindex"), main = host.querySelector(".tmain"), tree = host.querySelector(".ttree"), find = host.querySelector(".tfind"), file = host.querySelector("input[type=file]"), listEl = host.querySelector(".tdicts");
+  /* the dictionary's bar, held at the top, marks itself off from the page under it once the page scrolls */
+  main.addEventListener("scroll", () => main.classList.toggle("tstuck", main.scrollTop > 4), { passive: true });
   /* the tools above the tree cast a shadow once the tree is scrolled, so its rows pass under them, not cut off */
   tree.addEventListener("scroll", () => indexEl.querySelector(".ttools").classList.toggle("scrolled", tree.scrollTop > 0), { passive: true });
   /** @type {any[]} */
@@ -703,7 +705,7 @@ export function mountTerms(app, store, dicts) {
   const renderList = () => {
     /* the business dictionaries first, under 용어 사전 */
     listEl.innerHTML = `<div class="tdroot" role="listitem"><button type="button" class="tdict${dictOf(current) || current === "new" ? " on" : ""}" data-dictroot><b>${esc(app.t("dict.root"))}</b><small>${esc(app.t("dict.rootSub", { n: list.length }))}</small></button>${foldBtn("dicts", app.t("dict.root"))}</div>` +
-      `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}"${folded("dicts") ? " hidden" : ""}>${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}">${esc(d.name)}<small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
+      `<div class="tdsubs" role="group" aria-label="${esc(app.t("dict.root"))}"${folded("dicts") ? " hidden" : ""}>${list.map((d) => `<button type="button" class="tdsub${current === d.id ? " on" : ""}" data-dict="${esc(d.id)}" aria-pressed="${current === d.id}" title="${esc(d.name)}"><span class="tdname">${esc(d.name)}</span><small>${esc(app.t("terms.count", { n: d.records.length.toLocaleString(app.lang) }))}${glossary && store.remembered(ACTIVE_KEY, "") === d.id ? " · " + esc(app.t("dict.inUse")) : ""}</small></button>`).join("")}` +
       `<button type="button" class="tdsub add${current === "new" ? " on" : ""}" data-act="new">+ ${esc(app.t("dict.add"))}</button></div>` +
       /* the IT metadata (IT 메타) below, its sections indented under it */
       `<div class="tdroot" role="listitem"><button type="button" class="tdict${current === "governance" ? " on" : ""}" data-dict="governance"><b>${esc(app.t("gov.title"))}</b><small>${esc(app.t("gov.sub", { n: (app.privacy.matches || []).length }))}</small></button>${foldBtn("gov", app.t("gov.title"))}</div>` +

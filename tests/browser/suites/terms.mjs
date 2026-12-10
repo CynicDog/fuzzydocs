@@ -595,6 +595,16 @@ export const tests = [
     const at = wordFields(d).findIndex((f) => f.key === "rank"), ex = wordFields(d).findIndex((f) => f.key === "example");
     /* each field's UI folded until opened; open, it stays open while choosing */
     assert.equal(await page.isVisible(`#termsview [data-look="L1/0:${at}:plain"]`), false, "folded at first");
+    /* the layers and the kind folded to their lines until opened */
+    assert.equal(await page.isVisible('#termsview details[data-ui="rank"] > summary'), false, "objects folded at first");
+    await page.click("#termsview [data-foldall]");
+    assert.equal(await page.locator("#termsview .shrow.shfolded").count(), 0, "all opened");
+    assert.equal(await page.textContent("#termsview [data-foldall]"), "Fold all");
+    /* one folded again by its own toggle, the rest left open */
+    await page.click("#termsview .shlevel[data-i='0'] > .shmain > .shline > .shfold");
+    assert.equal(await page.locator("#termsview .shrow.shfolded").count(), 1);
+    assert.equal(await page.textContent("#termsview [data-foldall]"), "Unfold all");
+    await page.click("#termsview .shlevel[data-i='0'] > .shmain > .shline > .shfold");
     await page.click('#termsview details[data-ui="rank"] > summary');
     await page.click(`#termsview [data-look="L1/0:${at}:plain"]`);
     assert.ok(await page.isVisible(`#termsview [data-look="L1/0:${at}:hidden"]`), "still open");
@@ -808,6 +818,7 @@ export const tests = [
     assert.equal(await page.locator("#termsview .tmain .tuse, #termsview .tmain .tinferred").count(), 0);
     /* the Shape view: the kind's layout, the label set again, the note put on its cards, the page as usual */
     await page.click('#termsview .tbar1 button[data-tab="shape"]');
+    await page.click("#termsview [data-foldall]");
     await page.click('#termsview .shlayout summary');
     assert.equal(await page.inputValue("#termsview select[data-llabel]"), "gloss");
     await page.selectOption("#termsview select[data-llabel]", "note");
