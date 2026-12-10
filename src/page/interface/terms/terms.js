@@ -715,6 +715,7 @@ export function mountTerms(app, store, dicts) {
     else if (current === "new" || !d) renderNew();
     else renderDict(d);
     fitSpace();
+    alignHeads();
     /* where the view now is, for the browser's history (shell/history.js) */
     app.emit("place");
   };
@@ -726,6 +727,24 @@ export function mountTerms(app, store, dicts) {
   }
   let fitting = 0;
   if (typeof ResizeObserver === "function") new ResizeObserver(() => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitSpace); }).observe(main);
+  /* the page's bar and the index's head end on one line: each is measured as it is, and the shorter one is drawn as tall as the other */
+  const tools = indexEl.querySelector(".ttools");
+  function alignHeads() {
+    host.style.removeProperty("--tbarh");
+    host.style.removeProperty("--ttoolsh");
+    const bar = main.querySelector(":scope>.tbar1");
+    /* only when the two stand side by side: the index folded to its rail or stacked above the page has no head beside the bar */
+    if (indexEl.hidden || !bar || !tools.offsetParent || indexEl.getBoundingClientRect().right > main.getBoundingClientRect().left + 1) return;
+    const top = indexEl.getBoundingClientRect().top, mtop = main.getBoundingClientRect().top;
+    const t = tools.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    const line = Math.max(t.bottom - top, b.bottom - mtop);
+    host.style.setProperty("--tbarh", `${line - (b.top - mtop)}px`);
+    host.style.setProperty("--ttoolsh", `${line - (t.top - top)}px`);
+  }
+  let aligning = 0;
+  const alignSoon = () => { cancelAnimationFrame(aligning); aligning = requestAnimationFrame(alignHeads); };
+  if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(alignSoon); ro.observe(main); ro.observe(indexEl); }
+  new MutationObserver(alignSoon).observe(main, { childList: true });
 
   /* the menus and the index, one handler: a menu's buttons are only in the one, the tree's rows only in the other */
   const onNav = (e) => {
