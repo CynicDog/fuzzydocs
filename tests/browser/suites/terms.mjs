@@ -626,10 +626,12 @@ export const tests = [
   ["Terms: on a term's page every field is shown as its shape says: a note as a quote at its size, the sources as chips, the owner under its name", async ({ browser }) => {
     const { page, context, errors } = await openPage(browser);
     const d = enterpriseDictionary("Enterprise Business Dictionary", 1);
-    const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" } };
-    const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }];
+    const look = { note: { look: "quote", size: "large" }, noteKo: { look: "code", size: "small" }, reference: { look: "chips" }, aboutKo: { look: "hidden" } };
+    const fields = [...d.kinds[0].fields.map((f) => ({ ...f, ...(look[f.key] || {}) })), { key: "owner", name: "Steward", type: "string", role: "owner" }, { key: "internal", name: "Internal", type: "string", role: "", look: "hidden" }];
     const r = d.records.find((x) => x.name === "Earned Exposure");
-    const one = { ...d, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team" } }] };
+    /* a level's own fields, one of them hidden */
+    const levels = d.levels.map((l, i) => (i === 1 ? { ...l, fields: [{ key: "about", name: "Definition", type: "string", role: "about" }, { key: "secret", name: "Secret", type: "string", role: "", look: "hidden" }] } : l));
+    const one = { ...d, levels, kinds: [{ ...d.kinds[0], fields }], records: [{ ...r, values: { ...r.values, owner: "Pricing team", internal: "Not for the page" } }] };
     await page.click('#navbar button[data-view="terms"]');
     await page.click('#termsview button[data-act="new"]');
     await page.click('#termsview button[data-start="file"]');
@@ -645,6 +647,12 @@ export const tests = [
     assert.deepEqual(await page.locator("#termsview .tdef dd .tchip").allTextContents(), [...r.values.synonyms, ...r.values.reference]);
     const rows = await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => [e.textContent, e.nextElementSibling.textContent]));
     assert.ok(rows.some(([k, v]) => k === "Steward" && v === "Pricing team"), JSON.stringify(rows));
+    /* a field set hidden (숨김) is not on the page: neither an own field nor a role's row */
+    assert.ok(!rows.some(([k]) => k === "Internal" || k === "Korean definition"), JSON.stringify(rows));
+    assert.ok(!(await page.textContent("#termsview .tmain")).includes(r.values.aboutKo));
+    /* nor on a group's page */
+    await page.click("#termsview .tcat.pickable .tcname");
+    assert.deepEqual(await page.$$eval("#termsview .tdef dt", (els) => els.map((e) => e.textContent)), ["Definition"]);
     assert.deepEqual(errors, []);
     await context.close();
   }],

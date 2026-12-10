@@ -195,7 +195,8 @@ do not shape the space of meaning (they are placed in it after it is made).
 
 **How fields are shown.** A dictionary's JSON says how each of its fields is shown, set in **설정** beside its type: a
 `look` (`plain`, `quote`, `chips`, `bullets`, `code`, `codeblock`, `bold`, `muted`, or `hidden` to leave it off the
-cards) and a `size` (`small`, `large`). The Random card, the term of the day, the term's page and a language
+cards and off the term's and the group's pages, still filled in **입력** and kept in the JSON; a kind's `layout.card`
+may still list it on its cards) and a `size` (`small`, `large`). The Random card, the term of the day, the term's page and a language
 dictionary's documents draw every field from it, in the shape's order and under the shape's names
 (`src/page/interface/terms/fields.js`). Fields quoted one after another make one quote, titled by the first, in the
 theme's colour (an example with its translations). A field without a look is shown by its role (a formula as a code

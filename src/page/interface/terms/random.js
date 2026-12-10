@@ -5,7 +5,7 @@
 // dictionary (`deck`), and the 랜덤 button shuffles it anew.
 
 import { esc } from "../app/index.js";
-import { cardFieldsHtml } from "./fields.js";
+import { cardFieldsHtml, roleHidden } from "./fields.js";
 
 /**
  * The order of `n` terms, shuffled (Fisher–Yates).
@@ -34,7 +34,7 @@ export function mountRandom(host, app, { dict, terms, deck, lang = "", open }) {
   const fmt = (v) => Number(v).toLocaleString(app.lang);
   const render = () => {
     const t = terms[deck.order[deck.at]];
-    const meaning = `<div class="trand-meaning">${t.korean ? `<p class="trand-ko">${esc(t.korean)}</p>` : ""}${t.about ? `<p class="trand-en">${esc(t.about)}</p>` : ""}` +
+    const meaning = `<div class="trand-meaning">${t.korean && !roleHidden(dict, t, "korean") ? `<p class="trand-ko">${esc(t.korean)}</p>` : ""}${t.about && !roleHidden(dict, t, "about") ? `<p class="trand-en">${esc(t.about)}</p>` : ""}` +
       cardFieldsHtml(dict, t, { skip: ["about", "korean"] }) + "</div>";
     host.innerHTML = `<div class="trand" tabindex="0" aria-label="${esc(app.t("dict.tab.random"))}">` +
       /* the way on and back at the top, where it stays put whatever the card's height */

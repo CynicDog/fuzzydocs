@@ -33,7 +33,7 @@ import { mountBlades } from "./blades.js";
 import { codeBlock } from "./code.js";
 import { ENTERPRISE_COUNT, ENTERPRISE_TERMS, enterpriseDictionary, enterpriseReadme, isEnterprise, upgradeEnterprise } from "./enterprise.js";
 import { faceHtml, makeUpHtml } from "./face.js";
-import { besideOf, pageValueHtml, shownFields } from "./fields.js";
+import { besideOf, isHidden, pageValueHtml, roleHidden, shownFields } from "./fields.js";
 import { governanceView } from "./governance.js";
 import { KESTRELMOOR_SCHEMA, KESTRELMOOR_SENSITIVE } from "./kestrelmoor.js";
 import { languageDictionary, upgradeLanguage, WORD_LANGUAGES } from "./languages.js";
@@ -338,7 +338,7 @@ export function mountTerms(app, store, dicts) {
   /* 출처: the international (and other countries') sources first, then the Korean; each set named when both are there;
      each as its field's look shows it (a list, unless the shape says otherwise) */
   const sourcesRow = (t, d) => {
-    const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs]) => xs.length);
+    const sets = [["intl", t.sources || [], "sources"], ["ko", t.sourcesKo || [], "sourcesKo"]].filter(([, xs, role]) => xs.length && !roleHidden(d, t, role));
     if (!sets.length) return "";
     const list = (xs, role) => pageValueHtml(roleFieldOf(d, role, t), xs);
     return `<dt>${esc(app.t("terms.f.sources"))}</dt><dd>${sets.length > 1 ? sets.map(([k, xs, role]) => `<div class="tsrcset"><span class="tsrcof">${esc(app.t("terms.src." + k))}</span>${list(xs, role)}</div>`).join("") : list(sets[0][1], sets[0][2])}</dd>`;
@@ -412,7 +412,7 @@ export function mountTerms(app, store, dicts) {
      definition and note, then the English; otherwise the English, then the Korean. Each as its field's look shows it
      (a note set to be a quote, as a quote) */
   const definitionRows = (t, d) => {
-    const row = (label, role, v) => (v ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role, t), v)}</dd>` : "");
+    const row = (label, role, v) => (v && !roleHidden(d, t, role) ? `<dt>${esc(app.t(label))}</dt><dd>${pageValueHtml(roleFieldOf(d, role, t), v)}</dd>` : "");
     const ko = app.lang === "ko", both = !!(t.aboutKo || t.noteKo);
     const english = row(ko && both ? "terms.f.aboutEn" : "terms.f.about", "about", t.about) + row(ko && both ? "terms.f.noteEn" : "terms.f.note", "note", t.note);
     const korean = row("terms.f.aboutKo", "aboutKo", t.aboutKo) + row("terms.f.noteKo", "noteKo", t.noteKo);
@@ -434,7 +434,7 @@ export function mountTerms(app, store, dicts) {
     const under = glossary.terms.filter((t) => g.at.every((x, i) => t.path[i] === x));
     const has = (v) => !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
     main.innerHTML = `<div class="tpath">${g.at.slice(0, -1).map(esc).join(' <span aria-hidden="true">›</span> ')}</div><h2 class="tname1">${esc(g.at[g.at.length - 1])} <span class="tko">${esc(l.name)}</span></h2>` +
-      `<dl class="tdef">${l.fields.map((f) => `<dt>${esc(f.name)}</dt><dd>${has(vals[f.key]) ? pageValueHtml(f, vals[f.key]) : "—"}</dd>`).join("")}</dl>` +
+      `<dl class="tdef">${l.fields.filter((f) => !isHidden(f)).map((f) => `<dt>${esc(f.name)}</dt><dd>${has(vals[f.key]) ? pageValueHtml(f, vals[f.key]) : "—"}</dd>`).join("")}</dl>` +
       makeUpHtml(app, d, under, { bars, levels: layers, from: g.level + 1, key: d.id + "\u0001" + g.at.join("\u0000") }) +
       `<section class="tbox"><h3>${esc(app.t("group.terms"))} <small class="tsub">${under.length.toLocaleString(app.lang)}</small></h3>` +
       moreHtml(app, { id: "group.terms", key: d.id + "\u0001" + g.at.join("\u0000"), first: 40, step: 80, chips: true, cls: "tchips", items: under.map((t) => `<button type="button" class="tchip" data-term="${t.id}">${esc(t.name)}</button>`) }) + "</section>";
@@ -454,12 +454,12 @@ export function mountTerms(app, store, dicts) {
     const order = (entryKind(d, t) && entryKind(d, t).layout && entryKind(d, t).layout.page) || PAGE_SECTIONS;
     const pageOf = () => head + order.map((k) => parts[k] || "").join("");
     parts.fields = `<dl class="tdef">${typeRow ? `<dt>${esc(app.t("terms.f.type"))}</dt><dd>${t.type ? `<code>${esc(t.type)}</code> <span class="tkind">${esc(kindName(kind))}</span> <span class="tsub">${esc(app.t("std.byStandardNo", { col: t.standardType }))}</span>` : `<span class="tsub">${esc(app.t(app.meta ? "std.typeNone" : "std.sensitiveNoMeta"))}</span>`}</dd>` : ""}` +
-      (t.synonyms.length || hasRole("synonyms") ? `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` : "") +
-      (t.formula || (it && hasRole("formula")) ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
+      (!roleHidden(d, t, "synonyms") && (t.synonyms.length || hasRole("synonyms")) ? `<dt>${esc(app.t("terms.f.synonyms"))}</dt><dd>${t.synonyms.length ? pageValueHtml(roleField("synonyms"), t.synonyms) : "—"}</dd>` : "") +
+      (!roleHidden(d, t, "formula") && (t.formula || (it && hasRole("formula"))) ? `<dt>${esc(app.t("terms.f.formula"))}</dt><dd>${t.formula ? pageValueHtml(roleField("formula"), t.formula) : "—"}</dd>` : "") +
       definitionRows(t, d) +
       /* the dictionary's own fields (a reference, an owner's note...) and those of the roles with no row of their own
          (the owner), under their names, as its shape shows them */
-      shownFields(d, t).filter((x) => !OWN_ROW_ROLES.has(x.f.role)).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
+      shownFields(d, t).filter((x) => !OWN_ROW_ROLES.has(x.f.role) && !isHidden(x.f)).map(({ f, v }) => `<dt>${esc(f.name)}</dt><dd>${pageValueHtml(f, v)}</dd>`).join("") +
       sourcesRow(t, d) +
       (t.commonStd ? `<dt>${esc(app.t("terms.f.commonStd"))}</dt><dd class="tcommonstd">${t.commonStd.abbr ? `<code>${esc(t.commonStd.abbr)}</code> ` : ""}${esc(t.commonStd.term)}${t.commonStd.domain ? ` · ${esc(t.commonStd.domain)}` : ""}${t.commonStd.basis ? ` <span class="tsub">${esc(app.t("terms.f.commonStd." + t.commonStd.basis))}</span>` : ""}</dd>` : "") +
       (it ? termSensitiveRow(app, sem, t) : "") + "</dl>";

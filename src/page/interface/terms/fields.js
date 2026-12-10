@@ -2,7 +2,7 @@
 // A term's fields shown as its dictionary's shape says (FIELD_LOOKS, set in 설정): each field in the shape's order, under
 // its own name, as written, in a quote, as chips, as a list, fixed-width, as a code block, bold or muted, small,
 // normal or large; a field set to be
-// left off the cards is. Fields quoted one after another make one quote, titled by the first: an example with its
+// hidden is left off the page and the cards. Fields quoted one after another make one quote, titled by the first: an example with its
 // translations. Nothing here knows a field by its name: the dictionary's JSON is what is shown and how.
 
 import { entryFields, entryKind } from "../../domain/glossary/index.js";
@@ -24,6 +24,20 @@ const recordOf = (d, id) => {
 export const lookOf = (f) => f.look || ROLE_LOOK[f.role] || (f.type === "array" ? "chips" : f.type === "number" ? "code" : "plain");
 /* a role's look when its field has none: a formula as a code block, sources as a list */
 const ROLE_LOOK = { formula: "codeblock", sources: "bullets", sourcesKo: "bullets", synonyms: "chips" };
+
+/**
+ * A field set to be hidden (숨김): left off the entry's page, a group's page and its cards (a card's layout may still
+ * list it); kept in the dictionary and filled in 입력.
+ * @param {{ look?: string } | null | undefined} f
+ */
+export const isHidden = (f) => !!f && f.look === "hidden";
+/**
+ * Whether the entry's field of a role (정의, 유사어, 계산식...) is hidden.
+ * @param {any} d
+ * @param {any} t
+ * @param {string} role
+ */
+export const roleHidden = (d, t, role) => !!(d && d.kinds) && isHidden(entryFields(d, recordOf(d, t.record) || t).find((f) => f.role === role));
 
 /**
  * The words beside an entry's name, in the tree, on its page and its cards: its `label` (its kind's layout says which
@@ -109,8 +123,8 @@ export function cardFieldsHtml(d, t, o = {}) {
 }
 
 /**
- * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; on the
- * page, every field is shown).
+ * A field's value on the term's page, as its look shows it, at its size (a quote as one, its text at the size; a hidden
+ * field is not on the page: its callers leave it off).
  * @param {any} f
  * @param {any} v
  */

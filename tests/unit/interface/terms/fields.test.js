@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dictionaryTerms, newDictionary, putRecord, reshape } from "../../../../src/page/domain/glossary/index.js";
-import { cardFields, cardFieldsHtml, lookOf, pageValueHtml, shownFields } from "../../../../src/page/interface/terms/fields.js";
+import { cardFields, cardFieldsHtml, isHidden, lookOf, pageValueHtml, roleHidden, shownFields } from "../../../../src/page/interface/terms/fields.js";
 
 const shape = {
   levels: [], top: [], termAt: -1, termLabel: "Word",
@@ -29,6 +29,16 @@ test("a field's look: as the shape says, else its role's, else its type's", () =
   assert.equal(lookOf(shape.fields[1]), "chips");
   assert.equal(lookOf({ type: "number", role: "" }), "code");
   assert.equal(lookOf({ type: "string", role: "" }), "plain");
+});
+
+test("hidden (숨김): a field so set, and a role whose field is so set; else not", () => {
+  assert.equal(isHidden(shape.fields[2]), true);
+  assert.equal(isHidden(shape.fields[0]), false);
+  assert.equal(isHidden(undefined), false);
+  assert.equal(roleHidden(d, t, "about"), false);
+  const hid = reshape(d, { ...shape, fields: shape.fields.map((f) => (f.role === "about" ? { ...f, look: "hidden" } : f)) }, 2);
+  assert.equal(roleHidden(hid, dictionaryTerms(hid)[0], "about"), true);
+  assert.equal(roleHidden(hid, dictionaryTerms(hid)[0], "korean"), false, "a role the shape lacks");
 });
 
 test("a card: the fields in the shape's order by their names, quotes together, those off the cards left off", () => {
